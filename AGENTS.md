@@ -1,0 +1,3 @@
+# Development rules
+
+Instant-first development; reserve Codex for narrowly scoped hard problems. No scheduled tasks, background monitoring, or automation workflows. Never commit original disc images, BIOS, proprietary extracted assets, secrets or private Drive links. Use locally supplied lawful copies. Do not claim tests passed without execution evidence. Record source URLs, licenses, pinned revisions and test results. Prefer small reviewable commits. Preserve original gameplay before enhancements. Evaluate Godot + Rust/C++ versus custom native runtime with prototypes; no engine decision is final. Provide complete PowerShell commands for local tests. Update PROJECT_STATE.md after each verified milestone.

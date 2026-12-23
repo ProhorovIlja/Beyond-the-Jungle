@@ -5,7 +5,7 @@ from pathlib import Path
 from pfm_stride import records
 from pfm_textured import export
 
-def load_level(image, level):
+def load_level(image, level, include_scene=False):
     if not 1 <= level <= 11: raise ValueError("level must be 1..11")
     with Path(image).open('rb') as f:
         def read(lba, size):
@@ -36,6 +36,9 @@ def load_level(image, level):
             return read(*current)
         pfm=locate(f'PITFALL/LEVEL_{level:02}/DATA/3DPARTS.PFM')
         tex=locate(f'PITFALL/LEVEL_{level:02}/DATA2/LEVEL{level}.TEX')
+        if include_scene:
+            scene=locate(f'PITFALL/LEVEL_{level:02}/GENERAL/3DOBJ.BIN')
+            return pfm,tex,scene
     return pfm,tex
 
 def prepare(image, destination, mesh=8, level=1):

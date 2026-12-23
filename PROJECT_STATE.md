@@ -1,5 +1,7 @@
-# Project state
+# Project state — Stage 060
 
-Stage 001: repository initialization. Original US BIN/CUE and four BIOS files located in private storage; bytes and checksums not verified. No native runtime, game logic, renderer or multiplayer implemented yet.
+Diagnostic asset pipeline and Godot scene viewer source exist. Prior research reports document disc extraction, PFM/TIM/TEX/EXP analysis and candidate object placements. Reported coverage: 1161/1181 main-level meshes, 26993/27476 textured polygons, 5026/5114 candidate placements with geometry. These historical measurements were not rerun in Stage 060.
 
-Next: inventory and hash inputs locally; parse CUE and ISO9660; identify SYSTEM.CNF and PS-X EXE; document executable load address, entry point and disc layout. Research existing PS1 recompilers and engine candidates. Keep extracted content local.
+Stage 060: viewer.gd now invokes scene_assembler.gd when assets/scene.json exists, with orbit, zoom and WASD panning. Single mesh fallback retained. Godot import, script compilation and rendering remain unverified. Coordinate scale, axes and rotation order are experimental. No playable native build, terrain collision or Rust integration yet.
+
+Next gate: reproducible local scene preparation, then Godot runtime smoke test before further rendering feature development. Keep original assets outside Git. No scheduled or background tasks. Instant-first development; reserve Codex for genuinely difficult tasks.

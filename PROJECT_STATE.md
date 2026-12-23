@@ -5,3 +5,6 @@ Diagnostic asset pipeline and Godot scene viewer source exist. Prior research re
 Stage 060: viewer.gd now invokes scene_assembler.gd when assets/scene.json exists, with orbit, zoom and WASD panning. Single mesh fallback retained. Godot import, script compilation and rendering remain unverified. Coordinate scale, axes and rotation order are experimental. No playable native build, terrain collision or Rust integration yet.
 
 Next gate: reproducible local scene preparation, then Godot runtime smoke test before further rendering feature development. Keep original assets outside Git. No scheduled or background tasks. Instant-first development; reserve Codex for genuinely difficult tasks.
+
+## Stage 100 — verified integration milestone
+All 15 pipeline modules match recorded Git blob hashes. Exact combined prepare_scene CLI passed all eleven main levels: 5114 placements, 5026 with geometry, 1161 mesh resources, 28581 object faces, 202752 terrain faces. 483 unresolved textured triangles and 88 placements without geometry remain. Godot runtime and visual fidelity not verified; no playable build. See docs/research/100-combined-pipeline.md.

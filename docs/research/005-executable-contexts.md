@@ -1,0 +1,7 @@
+# Stage 005
+Disc SHA-256 independently rechecked and matched.
+All 11 level executables load at 0x80018000. Payload sizes in KiB: 402,406,426,420,464,422,432,408,408,392,384. Entry PCs in order: 0x800562d0, 0x80057d2c, 0x8005b8a4, 0x8005bb34, 0x80064f84, 0x8005a3b8, 0x8005e160, 0x80058650, 0x80057580, 0x80052fd8, 0x80051ec0.
+19 executables share the load base. Exact nontrivial aligned 64-byte block intersection across all 19: zero.
+Normalized sliding eight-word windows across eleven levels: 22437 distinct common windows. Level 1 has 78545 distinct qualifying windows; levels 1 and 2 share 27666. Method: little-endian 32-bit words, mask low 26 bits for J/JAL and low 16 bits for opcodes 1,4,5,6,7; retain windows with at least five distinct normalized words. This is a similarity heuristic, not verified function identity; includes data and overlapping windows.
+Asset header observations: PFT samples contain readable object names after eight bytes; PFM samples have differing first words and matching subsequent header fields; SEP begins with pQES in sampled files; TEX samples begin with little-endian 0x10, consistent with TIM-like data but not proof of full format.
+Runtime design: dispatch by executable identity plus guest PC, not PC alone. Keep context-specific code caches and explicit transition hooks. Deduplicate only after semantic validation. No game code or assets committed. No native runtime tested.

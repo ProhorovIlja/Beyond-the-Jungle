@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 from prepare_level import load_level
 from ground_obj import export as export_ground
+from ground_validate import validate as validate_ground
 from scene_manifest import prepare_scene
 from scene_instances import split_meshes
 from test_export_integrity import validate
@@ -21,6 +22,8 @@ def prepare(image, destination, level):
         meshes = split_meshes(output)
         with (output/'ground.obj').open('x', encoding='ascii') as out:
             export_ground(ground, out)
+        with (output/'ground.obj').open(encoding='ascii') as terrain:
+            validate_ground(terrain)
         if dest.exists():
             raise FileExistsError(dest)
         output.rename(dest)

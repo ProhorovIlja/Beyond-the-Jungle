@@ -17,6 +17,20 @@ func assemble() -> Dictionary:
 		return {"error": "Missing placements"}
 	var root := Node3D.new()
 	root.name = "DiagnosticScene"
+	var terrain_loaded := false
+	var terrain_path := manifest_path.get_base_dir().path_join("ground.obj")
+	if ResourceLoader.exists(terrain_path):
+		var terrain_mesh := load(terrain_path) as Mesh
+		if terrain_mesh != null:
+			var terrain := MeshInstance3D.new()
+			terrain.name = "DiagnosticTerrain"
+			terrain.mesh = terrain_mesh
+			terrain.scale = Vector3.ONE / units_per_meter
+			var material := StandardMaterial3D.new()
+			material.cull_mode = BaseMaterial3D.CULL_DISABLED
+			terrain.material_override = material
+			root.add_child(terrain)
+			terrain_loaded = true
 	var cache := {}
 	var missing := 0
 	var placed := 0
@@ -52,4 +66,4 @@ func assemble() -> Dictionary:
 		remove_child(old)
 		old.queue_free()
 	add_child(root)
-	return {"placed": placed, "missing": missing, "cached_ids": cache.size()}
+	return {"placed": placed, "missing": missing, "cached_ids": cache.size(), "terrain_loaded": terrain_loaded}

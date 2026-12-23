@@ -15,6 +15,8 @@ LAYOUTS = {
 def decode(data, offset=0):
     if offset < 0 or offset+4 > len(data): raise ValueError('truncated header')
     tag = struct.unpack_from('<H',data,offset+2)[0]
+    if tag == 0x0607:
+        return dict(type=tag,size=4,vertices=(),normals=(),attributes=(),uv=(),clut=None,page=None,unhandled=True,raw_low_halfword=struct.unpack_from('<H',data,offset)[0])
     if tag not in LAYOUTS: raise ValueError(f'unsupported type {tag:04x}')
     size,v,n,c,u,t = LAYOUTS[tag]
     if offset+size > len(data): raise ValueError('truncated polygon')

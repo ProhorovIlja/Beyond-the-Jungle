@@ -1,0 +1,5 @@
+# Stage 010: PFM layout search
+
+Actual disc assets: 17 PFM archives. Tested 288 combinations of candidate lengths: tags 00000706 and 00000606 each 12..32 bytes in steps of four, zero tag 4..32 bytes in steps of four. Existing four known sizes held fixed. Best exact EOF coverage: 8/17 archives, versus 4/17 baseline. Multiple ties; do not promote candidate sizes to confirmed format. Candidate 00000606 length 28 with 00000706 length 28 or 32 reaches best coverage for all tested zero-tag lengths.
+
+Across successfully yielded mesh prefixes under original strict parser, tested 27,582 polygon records. Counts by tag: 00000906 14417; 00000705 9355; 00000604 3448; 00000403 362. Best simple index arrangement per tag still fails respectively 820,408,143,21 records. Tested grouped and alternating vertex/normal words, reversed alternating, and scaling by 1,2,4,8 with divisibility checks. These are candidate tests, not established index semantics. No exporter implemented. Next: examine loader instructions to resolve record sizes and index interpretation instead of guessing. No proprietary bytes committed.

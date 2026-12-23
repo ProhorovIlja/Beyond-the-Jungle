@@ -3,6 +3,7 @@ import argparse
 import tempfile
 from pathlib import Path
 from prepare_level import load_level
+from ground_obj import export as export_ground
 from scene_manifest import prepare_scene
 from scene_instances import split_meshes
 from test_export_integrity import validate
@@ -12,16 +13,18 @@ def prepare(image, destination, level):
     if dest.exists():
         raise FileExistsError(f'Choose a new output directory: {dest}')
     dest.parent.mkdir(parents=True, exist_ok=True)
-    pfm, tex, scene = load_level(image, level, include_scene=True)
+    pfm, tex, scene, ground = load_level(image, level, include_scene=True, include_ground=True)
     with tempfile.TemporaryDirectory(prefix='.scene-', dir=dest.parent) as tmp:
         output = Path(tmp)/'assets'
         result = prepare_scene(pfm, tex, scene, level, output)
         validate(output)
         meshes = split_meshes(output)
+        with (output/'ground.obj').open('x', encoding='ascii') as out:
+            export_ground(ground, out)
         if dest.exists():
             raise FileExistsError(dest)
         output.rename(dest)
-    return dict(placements=result[0], available=result[1], meshes=len(meshes), export=result[2])
+    return dict(placements=result[0], available=result[1], meshes=len(meshes), terrain='ground.obj', export=result[2])
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)

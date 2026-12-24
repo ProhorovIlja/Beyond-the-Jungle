@@ -1,0 +1,153 @@
+{
+  "schema": "btj-executable-inventory-v1",
+  "disc_sha256": "fbe948f0377674b9b2322b5679674d5d13ce36fc7a33738843bafdb63aeebc25",
+  "images": [
+    {
+      "file": "EXAMPLE/V8DEMO.EXE",
+      "entry": "0x8001985c",
+      "load": "0x80018000",
+      "size": 350208,
+      "sha256": "3a7ec097699d326b82aea5824f220e38ae2e6c0d333ea7015cf0486445c45ed2"
+    },
+    {
+      "file": "PITFALL/BAKULEV/BOSS4.EXE",
+      "entry": "0x8001af3c",
+      "load": "0x80018000",
+      "size": 282624,
+      "sha256": "9f13c77f818432e2f9370d91fc482afe899ca3e0854db621508d4997b3295bb4"
+    },
+    {
+      "file": "PITFALL/CREDITS/MAIN.EXE",
+      "entry": "0x80028428",
+      "load": "0x80018000",
+      "size": 192512,
+      "sha256": "996d0971cb5788c3425af25ef150af1ccfbf8027334da085c46743bd0e415226"
+    },
+    {
+      "file": "PITFALL/GLADLEV/BOSS.EXE",
+      "entry": "0x8001a798",
+      "load": "0x80018000",
+      "size": 274432,
+      "sha256": "dfd9865e9e30c958397ef144b228e0225d6ebf03e5f0c50ecaf115a7207196f4"
+    },
+    {
+      "file": "PITFALL/KRYLLEV/BOSS2.EXE",
+      "entry": "0x8001c640",
+      "load": "0x80018000",
+      "size": 327680,
+      "sha256": "ff3e0462e546d53c5f598c8e190a418652c39cd5ba6c978e06e76183cc00fc6a"
+    },
+    {
+      "file": "PITFALL/LEVEL_01/PITFALL.EXE",
+      "entry": "0x800562d0",
+      "load": "0x80018000",
+      "size": 411648,
+      "sha256": "4ca0c7df0101f064eb7752d7fcb5d5ac0ed81d613103b49f418c786eeb4edb93"
+    },
+    {
+      "file": "PITFALL/LEVEL_02/PITFALL.EXE",
+      "entry": "0x80057d2c",
+      "load": "0x80018000",
+      "size": 415744,
+      "sha256": "84a37da54b0e99980a5a76f5da9c616bc03c75399c4fcb0abec63f33d2e24230"
+    },
+    {
+      "file": "PITFALL/LEVEL_03/PITFALL.EXE",
+      "entry": "0x8005b8a4",
+      "load": "0x80018000",
+      "size": 436224,
+      "sha256": "37a48ad8e280796cd8d451fe0dc11a315907510b0d56778ae999846d3625e34e"
+    },
+    {
+      "file": "PITFALL/LEVEL_04/PITFALL.EXE",
+      "entry": "0x8005bb34",
+      "load": "0x80018000",
+      "size": 430080,
+      "sha256": "16a4389802e23d87f0cc59bcb41088dc9a8a45a9e8f8ecc01686d9901bd34eea"
+    },
+    {
+      "file": "PITFALL/LEVEL_05/PITFALL.EXE",
+      "entry": "0x80064f84",
+      "load": "0x80018000",
+      "size": 475136,
+      "sha256": "a850363e679417ab53d0ceff141a472a036eac2bdbaae0a199a48033dccca2fd"
+    },
+    {
+      "file": "PITFALL/LEVEL_06/PITFALL.EXE",
+      "entry": "0x8005a3b8",
+      "load": "0x80018000",
+      "size": 432128,
+      "sha256": "31095c1446093ed740ebc695ae81fec2779bf3d9a0499dac1a4c07455c555230"
+    },
+    {
+      "file": "PITFALL/LEVEL_07/PITFALL.EXE",
+      "entry": "0x8005e160",
+      "load": "0x80018000",
+      "size": 442368,
+      "sha256": "9108793ece68f5db6654294e681f95ee8e1983dfde1f0046d542b84ccfd952cd"
+    },
+    {
+      "file": "PITFALL/LEVEL_08/PITFALL.EXE",
+      "entry": "0x80058650",
+      "load": "0x80018000",
+      "size": 417792,
+      "sha256": "7a197a601d0bd6e89b964e16400c9c78d59f3400f0e1cbbeb8bc7e617fe5b312"
+    },
+    {
+      "file": "PITFALL/LEVEL_09/PITFALL.EXE",
+      "entry": "0x80057580",
+      "load": "0x80018000",
+      "size": 417792,
+      "sha256": "83e6d0c158adda7caaf0a82e0ba5a3fccf55cda5bca4b046bfd050a3e0a6be47"
+    },
+    {
+      "file": "PITFALL/LEVEL_10/PITFALL.EXE",
+      "entry": "0x80052fd8",
+      "load": "0x80018000",
+      "size": 401408,
+      "sha256": "9d3e74721a224830c6d78d3b97faa962a11187999a787a6c81b46a6106e5c0be"
+    },
+    {
+      "file": "PITFALL/LEVEL_11/PITFALL.EXE",
+      "entry": "0x80051ec0",
+      "load": "0x80018000",
+      "size": 393216,
+      "sha256": "3ad743d2289a6c5e3b57f4ef8e3a3df63735765cb170c69f6aa18f49715f8bb3"
+    },
+    {
+      "file": "PITFALL/PIT2600/PITFALL.EXE",
+      "entry": "0x8001d6f8",
+      "load": "0x80018000",
+      "size": 104448,
+      "sha256": "12101c0343a0fc317d74901a0c19ae81ee25ad6c3a63df0d4a58d515fe5cb330"
+    },
+    {
+      "file": "PITFALL/SHELL/LAUNCH.EXE",
+      "entry": "0x80013e74",
+      "load": "0x80010000",
+      "size": 22528,
+      "sha256": "ed5de6406625d2214a8f13126e0292359576b341f5d3d8da9fa31ea7ebd365ba"
+    },
+    {
+      "file": "PITFALL/SHELL/MOVIE.EXE",
+      "entry": "0x80019b20",
+      "load": "0x80018000",
+      "size": 69632,
+      "sha256": "e1281f1ebe06bbddffd630d3393a3fd361d049e5b628db7e4b8661885b3d40f0"
+    },
+    {
+      "file": "PITFALL/SHELL/SHELL.EXE",
+      "entry": "0x8003c174",
+      "load": "0x80018000",
+      "size": 282624,
+      "sha256": "f1e50cdaab087d6394a728b5f1e741a653d3f8a81af175ce1e93627539822492"
+    },
+    {
+      "file": "SLUS_002.54",
+      "entry": "0x8008db88",
+      "load": "0x80080000",
+      "size": 79872,
+      "sha256": "700363e789c4ac07860fac7e2395b5d78eeb6c97c6874b0e90b96822a6c3e4b2"
+    }
+  ]
+}

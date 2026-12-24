@@ -1,0 +1,35 @@
+{
+  "schema": "psxrecomp AOT methods v1",
+  "game_id": "SLUS-00254",
+  "disc_hashes": {
+    "sha256": "fbe948f0377674b9b2322b5679674d5d13ce36fc7a33738843bafdb63aeebc25"
+  },
+  "strict_bounds": true,
+  "images": [
+    {
+      "method": "psx_exe",
+      "files": [
+        "PITFALL/BAKULEV/BOSS4.EXE",
+        "PITFALL/CREDITS/MAIN.EXE",
+        "PITFALL/GLADLEV/BOSS.EXE",
+        "PITFALL/KRYLLEV/BOSS2.EXE",
+        "PITFALL/LEVEL_01/PITFALL.EXE",
+        "PITFALL/LEVEL_02/PITFALL.EXE",
+        "PITFALL/LEVEL_03/PITFALL.EXE",
+        "PITFALL/LEVEL_04/PITFALL.EXE",
+        "PITFALL/LEVEL_05/PITFALL.EXE",
+        "PITFALL/LEVEL_06/PITFALL.EXE",
+        "PITFALL/LEVEL_07/PITFALL.EXE",
+        "PITFALL/LEVEL_08/PITFALL.EXE",
+        "PITFALL/LEVEL_09/PITFALL.EXE",
+        "PITFALL/LEVEL_10/PITFALL.EXE",
+        "PITFALL/LEVEL_11/PITFALL.EXE",
+        "PITFALL/PIT2600/PITFALL.EXE",
+        "PITFALL/SHELL/LAUNCH.EXE",
+        "PITFALL/SHELL/MOVIE.EXE",
+        "PITFALL/SHELL/SHELL.EXE"
+      ]
+    }
+  ],
+  "expected_records": null
+}

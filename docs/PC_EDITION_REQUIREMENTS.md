@@ -9,3 +9,10 @@ User-approved direction, implementation pending.
 - Integrated settings tabs: display, graphics, controls, audio, co-op, gameplay, accessibility. Fully remappable keyboard/mouse and gamepad controls, deadzones, sensitivity, prompts, vibration, conflict handling and reset defaults.
 - Performance target Ryzen 5 5600 / RTX 4070 12GB / 32GB RAM / Windows 10 Enterprise; verify SDK support, measure before setting FPS promises.
 - Sequence: original boot and gameplay fidelity, native rendering/input/save foundations, enhanced graphics and photo mode, then co-op and expanded cosmetics. No claim of implementation or compatibility until tested.
+
+## Scalability and completion gates
+- Classic/low through ultimate presets; independent quality controls, integrated GPU and low VRAM testing, optional vendor SDKs, native rendering fallback, capability detection. No minimum hardware promises before benchmarks.
+- Frame pacing, shader/PSO caches, compressed assets, streaming budgets, LOD/culling, multithreaded loading, benchmark and telemetry overlay, offline single player, local crash reports, atomic saves and recovery.
+- Co-op exit: host validates readiness per connected player, display "Waiting for your partner..." and "1 / 2 players ready"; allow movement and revoke readiness on leaving exit zone. Transition once all required players ready; disconnect must not deadlock. Apply analogous gates to appropriate boss entrances and cutscenes; test reconnect and duplicate events.
+- Research current stable upstream releases during requested development stages; pin versions, audit licenses, security, compatibility and performance before adoption. No scheduled research or auto-updates.
+- Candidate references checked: https://github.com/microsoft/DirectStorage (GPU decompression; experimental ZSTD not production), https://github.com/microsoft/DirectXShaderCompiler (DXIL/SPIR-V), https://developer.nvidia.com/rtx/streamline/get-started (SDK 2.10.3 shown, Windows 10 2004+, DX12 for DLSS FG), https://github.com/Microsoft/DirectX-Graphics-Samples. Candidates only; no imports or runtime tests.

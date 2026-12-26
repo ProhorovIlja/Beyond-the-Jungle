@@ -16,3 +16,10 @@
 *.dll
 *.pdb
 .env
+
+/native/game/assets/
+/native/game/.godot/
+/native/target/
+/native/godot-adapter/target/
+/prototype/assets/
+/prototype/.godot/

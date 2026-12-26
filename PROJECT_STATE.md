@@ -8,3 +8,6 @@ Next gate: reproducible local scene preparation, then Godot runtime smoke test b
 
 ## Stage 100 — verified integration milestone
 All 15 pipeline modules match recorded Git blob hashes. Exact combined prepare_scene CLI passed all eleven main levels: 5114 placements, 5026 with geometry, 1161 mesh resources, 28581 object faces, 202752 terrain faces. 483 unresolved textured triangles and 88 placements without geometry remain. Godot runtime and visual fidelity not verified; no playable build. See docs/research/100-combined-pipeline.md.
+
+## Stage 199 — native scene loader source
+Native Rust tick core and experimental Godot adapter/harness exist but have not been compiled here. Added standalone native/game/level_loader.gd for diagnostic GLB loading with SHA256 checks and reusable instances. Executed independent Python checks against private Stage 198 manifest and Stage 197 model files: 68 matching checksums, 166 unique slots with resolved model references and four-component raw transforms. Loader itself not executed or wired into main.gd; terrain not integrated, coordinates unverified. Godot and Cargo absent from PATH. Next package assets, wire loader and camera, and execute engine smoke test when available. No proprietary assets committed. No playable native build yet.

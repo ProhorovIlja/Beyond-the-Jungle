@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod input;
 /// Presentation never owns or changes gameplay state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Presentation { Classic, Remastered }

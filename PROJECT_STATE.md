@@ -65,3 +65,6 @@ Actual container commands: Python unittest discovery in tools passed 8 tests; ca
 
 ## Stage 255 — native input core
 Added platform-independent InputTracker with held/pressed/released masks sampled per simulation tick. Actual local cargo test --offline: 6 passed; cargo build --release --offline: success. Input module blob 359653804ad2db6645381514f2301ef114d5df6f; lib blob bfed353bde6f67dcf9bedde29f881851af49fd22. Original action mappings and Godot adapter integration remain pending. Reference emulators are development tools only, never shipping dependencies.
+
+## Stage 256 — simulation input integration
+Simulation owns input tracker and last frame; step_with_input samples once per tick, step retains held mask. Actual local cargo test --offline: 7 passed; cargo build --release --offline: success. Tested blobs match GitHub: lib.rs aee3a7629b438ef97e4b3bb268c54a858cc94179, input.rs 1a8897a1de41515bcd4f985108fb57f135a28c3e. Godot adapter not yet wired or compiled; original action mappings and timing remain unverified.

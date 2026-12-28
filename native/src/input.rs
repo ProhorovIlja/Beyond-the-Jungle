@@ -7,7 +7,7 @@ pub struct InputFrame {
     pub released: u16,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct InputTracker {
     previous: u16,
 }

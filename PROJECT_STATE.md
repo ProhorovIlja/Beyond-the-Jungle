@@ -17,3 +17,6 @@ Native main.gd now loads a diagnostic level via --level-dir=<directory>, provide
 
 ## Stage 201 — terrain integration (source only)
 Optional scene.json terrain entry: {"file":"terrain.glb","sha256":"<64-character SHA256>"}. Loader checks hash and GLTF import before attaching staged scene; terrain uses existing experimental 1/256 raw scale. Older object-only manifests remain supported. Reference: https://docs.godotengine.org/en/stable/classes/class_gltfdocument.html. Stage 194 recorded 18432 terrain faces; not rerun here. Commit 53264d0d474586f13c632c77d8159bfcfb2830f1. No engine execution, collision certification or original coordinate verification. Next package private terrain and object assets and run smoke test. No proprietary assets committed.
+
+## Stage 202 — native package CLI (source only)
+Added tools/package_native_level.py (Python 3.11+) to assemble existing private manifest, model GLBs and optional terrain GLB into a new output directory. Checks model hashes, IDs, filenames, placement references and slot uniqueness; generates terrain hash and stages output before rename. Commit eec4b7cf5d1e80d801962bfdfc4872d09aaa9bfa. Not executed against real or synthetic assets in this stage. Use ignored private/ output. Next execute packaging tests and Godot smoke test. No proprietary assets committed.

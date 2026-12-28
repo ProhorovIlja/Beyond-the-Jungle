@@ -44,3 +44,6 @@ Executed Godot 4.8 headless collision smoke against all eleven Stage 209 terrain
 
 ## Stage 211 — opt-in production terrain collision (implementation only)
 Added optional terrain_collision bool to load_level, default false; generates trimesh collision only for non-null terrain meshes in staged terrain subtree. Main preview accepts --terrain-collision. Commits 9b71af77 and 7c441325. New implementation not runtime-tested in this stage; Stage 210 diagnostic is not evidence of this exact path. Original object integration remains pending. Next test production path with terrain-only and mixed packages, verify no object collision and no regression in default mode.
+
+## Stage 212–213 — production collision regression
+Reran local Godot 4.8 production_smoke.gd and mixed_smoke.gd: 11 terrain packages, 275/275 rays; mixed synthetic fixture produced zero object bodies in both modes and terrain bodies 0/1. Both exited 0. Added native/game/tests/production_collision.gd (ad9d290), executed identical local script against eleven packages, 275/275, exit 0. Engine root warning only. No original object integration or player controller yet. Next original object extraction and experimental character controller. No proprietary assets committed.

@@ -23,3 +23,6 @@ Added tools/package_native_level.py (Python 3.11+) to assemble existing private 
 
 ## Stage 203 — synthetic packaging regression execution
 Python 3.13.5: eight unittest cases passed in 0.062 seconds against a local reproduction of the committed package function (not a byte-identical checkout). Covered objects, terrain, invalid hash, duplicate asset, duplicate slot, unresolved model, path traversal and existing output. Synthetic byte fixtures, not valid GLBs; no rendering or original assets tested. Godot, Cargo and rustc not found on PATH. Next retain tests in repo and acquire compatible engine for smoke test. No proprietary assets committed.
+
+## Stage 205 — Linux Godot runtime activation
+User-supplied standard Godot Linux x86-64 ZIP extracted locally. `--headless --version` returned 4.8.stable.official.6b1d9928d. Independent minimal SceneTree script instantiated Node3D, GLTFDocument and GLTFState and printed BTJ_ENGINE_SMOKE_OK; exit 0. Root execution warning observed; graphics/audio not validated. Local Stage 203 synthetic suite rerun: 8/8 in 0.036s (not exact committed Stage 204 suite). No original assets or binaries committed. Actual repository scene and Rust adapter not yet executed. Next: exact project scene and valid synthetic GLB smoke test.

@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod input;
+use input::{InputFrame, InputTracker};
 /// Presentation never owns or changes gameplay state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Presentation { Classic, Remastered }
@@ -8,10 +9,17 @@ pub enum Presentation { Classic, Remastered }
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Simulation {
     tick: u64,
+    input_tracker: InputTracker,
+    input_frame: InputFrame,
 }
 impl Simulation {
     pub fn tick(&self) -> u64 { self.tick }
-    pub fn step(&mut self) { self.tick = self.tick.saturating_add(1); }
+    pub fn step(&mut self) { self.step_with_input(self.input_frame.held); }
+    pub fn step_with_input(&mut self, held: u16) {
+        self.input_frame = self.input_tracker.sample(held);
+        self.tick = self.tick.saturating_add(1);
+    }
+    pub fn input(&self) -> InputFrame { self.input_frame }
 }
 
 /// Proposed 60 Hz clock; original timing still requires validation.
@@ -30,6 +38,18 @@ impl Clock {
 mod tests {
     use super::*;
     use std::time::Duration;
+    #[test]
+    fn input_is_sampled_once_per_tick() {
+        let mut simulation = Simulation::default();
+        simulation.step_with_input(3);
+        assert_eq!(simulation.input().pressed, 3);
+        simulation.step();
+        assert_eq!(simulation.input().held, 3);
+        assert_eq!(simulation.input().pressed, 0);
+        simulation.step_with_input(2);
+        assert_eq!(simulation.input().released, 1);
+        assert_eq!(simulation.tick(), 3);
+    }
     #[test]
     fn exact_second() {
         let mut clock = Clock::default();

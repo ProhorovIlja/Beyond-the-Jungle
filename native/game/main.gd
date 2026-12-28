@@ -78,10 +78,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func spawn_player() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var query := PhysicsRayQueryParameters3D.create(Vector3(0,500,0), Vector3(0,-500,0))
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := preload("res://spawn_selector.gd").find_ground(get_world_3d().direct_space_state)
 	if hit.is_empty():
-		preview_status = "Player preview unavailable: no terrain at origin"
+		preview_status = "Player preview unavailable: no suitable diagnostic spawn"
 		return
 	player = Player.new()
 	player.position = to_local(hit.position + Vector3.UP * 1.1)

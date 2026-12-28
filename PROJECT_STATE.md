@@ -14,3 +14,6 @@ Native Rust tick core and experimental Godot adapter/harness exist but have not 
 
 ## Stage 200 — diagnostic preview wiring (source only)
 Native main.gd now loads a diagnostic level via --level-dir=<directory>, provides a movable camera and directional light, and keeps preview independent of the optional Rust session. Simulation remains disabled when extension is absent. Commit 811cc5491d4cd36871deecc87eaa5bd978045193. Godot compilation and rendering not executed; terrain and original transform verification remain pending. No proprietary assets added. Next validate packaged Level 01 assets and integrate terrain with explicit checksum and coordinate convention.
+
+## Stage 201 — terrain integration (source only)
+Optional scene.json terrain entry: {"file":"terrain.glb","sha256":"<64-character SHA256>"}. Loader checks hash and GLTF import before attaching staged scene; terrain uses existing experimental 1/256 raw scale. Older object-only manifests remain supported. Reference: https://docs.godotengine.org/en/stable/classes/class_gltfdocument.html. Stage 194 recorded 18432 terrain faces; not rerun here. Commit 53264d0d474586f13c632c77d8159bfcfb2830f1. No engine execution, collision certification or original coordinate verification. Next package private terrain and object assets and run smoke test. No proprietary assets committed.

@@ -41,3 +41,6 @@ Executed local equivalent of ground_archive/ground_topology/ground_obj using the
 
 ## Stage 210 — terrain collision diagnostic
 Executed Godot 4.8 headless collision smoke against all eleven Stage 209 terrain-only packages. MeshInstance3D.create_trimesh_collision, two physics frames, 25 vertical rays per level at X/Z {-120,-60,0,60,120}, Y 500 to -500. All eleven returned 25/25, total 275/275; BTJ_COLLISION_OK, exit 0. Root warning. Harness retained in native/game/tests/collision_smoke.gd with additional empty-argument guard not rerun. No gameplay collision fidelity, normals, slopes, seams or player movement certified. No production loader changes. Next integrate original objects and terrain-only collision option.
+
+## Stage 211 — opt-in production terrain collision (implementation only)
+Added optional terrain_collision bool to load_level, default false; generates trimesh collision only for non-null terrain meshes in staged terrain subtree. Main preview accepts --terrain-collision. Commits 9b71af77 and 7c441325. New implementation not runtime-tested in this stage; Stage 210 diagnostic is not evidence of this exact path. Original object integration remains pending. Next test production path with terrain-only and mixed packages, verify no object collision and no regression in default mode.

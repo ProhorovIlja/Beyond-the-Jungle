@@ -27,7 +27,7 @@ func _ready() -> void:
 			var directory := arg.trim_prefix("--level-dir=")
 			var loader := LevelLoader.new()
 			add_child(loader)
-			if not directory.is_empty() and loader.load_level(directory):
+			if not directory.is_empty() and loader.load_level(directory, args.has("--terrain-collision")):
 				preview_status = "Diagnostic object preview loaded (transforms unverified)"
 			else:
 				preview_status = "Level load failed"

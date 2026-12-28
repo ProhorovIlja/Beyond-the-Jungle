@@ -20,3 +20,6 @@ Optional scene.json terrain entry: {"file":"terrain.glb","sha256":"<64-character
 
 ## Stage 202 — native package CLI (source only)
 Added tools/package_native_level.py (Python 3.11+) to assemble existing private manifest, model GLBs and optional terrain GLB into a new output directory. Checks model hashes, IDs, filenames, placement references and slot uniqueness; generates terrain hash and stages output before rename. Commit eec4b7cf5d1e80d801962bfdfc4872d09aaa9bfa. Not executed against real or synthetic assets in this stage. Use ignored private/ output. Next execute packaging tests and Godot smoke test. No proprietary assets committed.
+
+## Stage 203 — synthetic packaging regression execution
+Python 3.13.5: eight unittest cases passed in 0.062 seconds against a local reproduction of the committed package function (not a byte-identical checkout). Covered objects, terrain, invalid hash, duplicate asset, duplicate slot, unresolved model, path traversal and existing output. Synthetic byte fixtures, not valid GLBs; no rendering or original assets tested. Godot, Cargo and rustc not found on PATH. Next retain tests in repo and acquire compatible engine for smoke test. No proprietary assets committed.

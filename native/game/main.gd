@@ -7,6 +7,7 @@ var session: RefCounted
 var status: Label
 var preview_status := "No level requested"
 var camera: Camera3D
+var previous_held := 0
 
 func _ready() -> void:
 	var layer := CanvasLayer.new()
@@ -40,11 +41,21 @@ func _ready() -> void:
 			break
 	if ClassDB.class_exists("BtjSession"):
 		session = ClassDB.instantiate("BtjSession") as RefCounted
-	set_physics_process(session != null)
+	set_physics_process(true)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	var held := 0
+	if is_instance_valid(player):
+		held = Player.sample_keyboard()
+	var pressed := held & ~previous_held
+	previous_held = held
 	if session != null:
-		session.call("step")
+		if not session.call("step_with_input", held):
+			return
+		pressed = int(session.call("input_pressed"))
+		held = int(session.call("input_held"))
+	if is_instance_valid(player):
+		player.advance(delta, held, pressed)
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player):

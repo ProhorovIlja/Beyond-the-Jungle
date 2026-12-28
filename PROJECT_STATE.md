@@ -26,3 +26,6 @@ Python 3.13.5: eight unittest cases passed in 0.062 seconds against a local repr
 
 ## Stage 205 — Linux Godot runtime activation
 User-supplied standard Godot Linux x86-64 ZIP extracted locally. `--headless --version` returned 4.8.stable.official.6b1d9928d. Independent minimal SceneTree script instantiated Node3D, GLTFDocument and GLTFState and printed BTJ_ENGINE_SMOKE_OK; exit 0. Root execution warning observed; graphics/audio not validated. Local Stage 203 synthetic suite rerun: 8/8 in 0.036s (not exact committed Stage 204 suite). No original assets or binaries committed. Actual repository scene and Rust adapter not yet executed. Next: exact project scene and valid synthetic GLB smoke test.
+
+## Stage 206 — synthetic GLB runtime smoke
+Godot 4.8 headless: valid synthetic box GLBs generated with trimesh for object and terrain; manifest hashes verified by loader. Smoke script asserted successful load, two staged children, terrain metadata and raw position [256,0,0] -> [1,0,0]; BTJ_GLB_SMOKE_OK, exit 0. Local main scene also ran for 10 frames with fixture argument, exit 0, no script errors. Local source copies reconstructed from repository text; original assets, visual rendering, collision and Rust not validated. Root warning only. Next: retain smoke harness and test original level resources.

@@ -1,6 +1,8 @@
 extends Node3D
 ## Diagnostic preview; not recovered gameplay.
 const LevelLoader = preload("res://level_loader.gd")
+const Player = preload("res://diagnostic_player.gd")
+var player: CharacterBody3D
 var session: RefCounted
 var status: Label
 var preview_status := "No level requested"
@@ -27,8 +29,10 @@ func _ready() -> void:
 			var directory := arg.trim_prefix("--level-dir=")
 			var loader := LevelLoader.new()
 			add_child(loader)
-			if not directory.is_empty() and loader.load_level(directory, args.has("--terrain-collision")):
+			if not directory.is_empty() and loader.load_level(directory, (args.has("--terrain-collision") or args.has("--player-preview"))):
 				preview_status = "Diagnostic object preview loaded (transforms unverified)"
+				if args.has("--player-preview"):
+					spawn_player.call_deferred()
 			else:
 				preview_status = "Level load failed"
 				push_error(preview_status)
@@ -43,6 +47,11 @@ func _physics_process(_delta: float) -> void:
 		session.call("step")
 
 func _process(delta: float) -> void:
+	if is_instance_valid(player):
+		camera.global_position = player.global_position + Vector3(0, 5, 9)
+		camera.look_at(player.global_position + Vector3.UP)
+		status.text = preview_status + "\nWASD: walk / Space: jump (diagnostic)"
+		return
 	var motion := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W):
 		motion -= camera.global_basis.z
@@ -65,3 +74,21 @@ func _process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if session != null and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F8:
 		session.call("set_remastered", not bool(session.call("is_remastered")))
+
+func spawn_player() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var query := PhysicsRayQueryParameters3D.create(Vector3(0,500,0), Vector3(0,-500,0))
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		preview_status = "Player preview unavailable: no terrain at origin"
+		return
+	player = Player.new()
+	player.position = to_local(hit.position + Vector3.UP * 1.1)
+	add_child(player)
+	var visual := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	visual.mesh = capsule
+	player.add_child(visual)

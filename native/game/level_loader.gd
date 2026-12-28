@@ -51,5 +51,33 @@ func load_level(directory: String) -> bool:
 		anchor.set_meta("asset_id", id)
 		anchor.add_child(models[id].instantiate())
 		staged.add_child(anchor)
+	# Optional terrain uses the same experimental raw-unit convention.
+	if manifest.has("terrain"):
+		var terrain = manifest["terrain"]
+		if not terrain is Dictionary or terrain.get("file") != "terrain.glb":
+			staged.free()
+			return false
+		var terrain_path := directory.path_join("terrain.glb")
+		var expected := str(terrain.get("sha256", ""))
+		if expected.length() != 64 or FileAccess.get_sha256(terrain_path) != expected:
+			staged.free()
+			return false
+		var terrain_doc := GLTFDocument.new()
+		var terrain_state := GLTFState.new()
+		if terrain_doc.append_from_file(terrain_path, terrain_state) != OK:
+			staged.free()
+			return false
+		var terrain_scene := terrain_doc.generate_scene(terrain_state)
+		if terrain_scene == null:
+			staged.free()
+			return false
+		var terrain_anchor := Node3D.new()
+		terrain_anchor.name = "DiagnosticTerrain"
+		terrain_anchor.scale = Vector3.ONE / UNITS
+		terrain_anchor.add_child(terrain_scene)
+		staged.add_child(terrain_anchor)
+		staged.set_meta("terrain_loaded", true)
+	else:
+		staged.set_meta("terrain_loaded", false)
 	add_child(staged)
 	return true

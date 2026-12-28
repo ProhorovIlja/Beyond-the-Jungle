@@ -2,7 +2,7 @@ extends Node3D
 ## Diagnostic raw coordinate convention, not certified original transforms.
 const UNITS := 256.0
 
-func load_level(directory: String) -> bool:
+func load_level(directory: String, terrain_collision: bool = false) -> bool:
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string(directory.path_join("scene.json")))
 	if not manifest is Dictionary or manifest.get("version") != 1:
 		return false
@@ -75,6 +75,10 @@ func load_level(directory: String) -> bool:
 		terrain_anchor.name = "DiagnosticTerrain"
 		terrain_anchor.scale = Vector3.ONE / UNITS
 		terrain_anchor.add_child(terrain_scene)
+		if terrain_collision:
+			for mesh in terrain_anchor.find_children("*", "MeshInstance3D", true, false):
+				if mesh.mesh != null:
+					mesh.create_trimesh_collision()
 		staged.add_child(terrain_anchor)
 		staged.set_meta("terrain_loaded", true)
 	else:

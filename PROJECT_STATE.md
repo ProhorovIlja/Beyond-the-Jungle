@@ -29,3 +29,6 @@ User-supplied standard Godot Linux x86-64 ZIP extracted locally. `--headless --v
 
 ## Stage 206 — synthetic GLB runtime smoke
 Godot 4.8 headless: valid synthetic box GLBs generated with trimesh for object and terrain; manifest hashes verified by loader. Smoke script asserted successful load, two staged children, terrain metadata and raw position [256,0,0] -> [1,0,0]; BTJ_GLB_SMOKE_OK, exit 0. Local main scene also ran for 10 frames with fixture argument, exit 0, no script errors. Local source copies reconstructed from repository text; original assets, visual rendering, collision and Rust not validated. Root warning only. Next: retain smoke harness and test original level resources.
+
+## Stage 207 — loader rejection regression
+Executed Godot 4.8 headless regression with valid synthetic object/terrain and two copies with invalid object or terrain SHA-256. BTJ_REGRESSION_OK, exit 0. Existing staged scene remained attached and no additional scene was attached on either rejection. All four project source Git blob hashes matched repository. Harness retained in native/game/tests/loader_regression.gd (fe19a139). Requires three fixture directory arguments: valid, bad object hash, bad terrain hash. Original level loading remains pending; synthetic fixtures only. Next retain fixture generator and obtain original level data.

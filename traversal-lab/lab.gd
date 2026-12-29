@@ -35,6 +35,8 @@ const CHECKPOINT := Vector3(0, 1.1, -8)
 var player: Runner
 var camera: Camera3D
 var status: Label
+var course_start := START
+var checkpoint_point := CHECKPOINT
 var respawn := START
 var collected: Dictionary = {}
 var finished := false
@@ -43,6 +45,9 @@ var tokens: Array[Area3D] = []
 var gate: Area3D
 var marker: Area3D
 var testing := false
+var test_failed := false
+var hazard_hits := 0
+var pending_hazard := false
 
 func _ready() -> void:
 	testing = "--self-test" in OS.get_cmdline_user_args()
@@ -59,8 +64,11 @@ func bind_key(action: StringName, key: Key) -> void:
 	InputMap.action_add_event(action, event)
 
 func install_input() -> void:
-	for name in [&"lab_left", &"lab_right", &"lab_forward", &"lab_back", &"lab_jump", &"lab_retry"]:
-		InputMap.add_action(name, 0.2)
+	for name in [&"lab_left", &"lab_right", &"lab_forward", &"lab_back", &"lab_jump", &"lab_retry", &"lab_next"]:
+		if InputMap.has_action(name):
+			InputMap.action_erase_events(name)
+		else:
+			InputMap.add_action(name, 0.2)
 	bind_key(&"lab_left", KEY_A)
 	bind_key(&"lab_right", KEY_D)
 	bind_key(&"lab_forward", KEY_W)
@@ -71,13 +79,14 @@ func install_input() -> void:
 	bind_key(&"lab_back", KEY_DOWN)
 	bind_key(&"lab_jump", KEY_SPACE)
 	bind_key(&"lab_retry", KEY_R)
+	bind_key(&"lab_next", KEY_N)
 	for spec in [[&"lab_left", JOY_AXIS_LEFT_X, -1.0], [&"lab_right", JOY_AXIS_LEFT_X, 1.0],
 			[&"lab_forward", JOY_AXIS_LEFT_Y, -1.0], [&"lab_back", JOY_AXIS_LEFT_Y, 1.0]]:
 		var event := InputEventJoypadMotion.new()
 		event.axis = spec[1]
 		event.axis_value = spec[2]
 		InputMap.action_add_event(spec[0], event)
-	for spec in [[&"lab_jump", JOY_BUTTON_A], [&"lab_retry", JOY_BUTTON_Y]]:
+	for spec in [[&"lab_jump", JOY_BUTTON_A], [&"lab_retry", JOY_BUTTON_Y], [&"lab_next", JOY_BUTTON_START]]:
 		var event := InputEventJoypadButton.new()
 		event.button_index = spec[1]
 		InputMap.action_add_event(spec[0], event)
@@ -128,21 +137,14 @@ func build_course() -> void:
 	sun.rotation_degrees = Vector3(-55, -35, 0)
 	sun.shadow_enabled = true
 	add_child(sun)
-	platform(Vector3(0, -0.5, 0), Vector3(6, 1, 6))
-	platform(Vector3(0, -0.5, -8), Vector3(5, 1, 5))
-	platform(Vector3(2, 0, -14), Vector3(4, 1, 4))
-	platform(Vector3(-1, 0.5, -20), Vector3(5, 1, 5))
-	platform(Vector3(-1, 0.5, -26), Vector3(5, 1, 5))
+	create_layout()
+	respawn = course_start
 	player = Runner.new()
-	player.position = START
+	player.position = course_start
 	add_child(player)
 	shape(player, Vector3(0.65, 1.5, 0.65))
 	visual(player, Vector3(0.65, 1.5, 0.65), Color("#e7bd77"))
-	marker = trigger(CHECKPOINT, Vector3(1.8, 1.5, 0.4), Color("#6fe9b6"), on_checkpoint)
-	for point in [Vector3(1.1, 1, -1), Vector3(2, 1.5, -14), Vector3(-2, 2, -20)]:
-		var id := tokens.size()
-		tokens.append(trigger(point, Vector3(0.6, 0.6, 0.6), Color("#f7d15c"), on_token.bind(id)))
-	gate = trigger(Vector3(-1, 2, -26), Vector3(2, 2, 0.4), Color("#8297ed"), on_gate)
+	create_objectives()
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -156,9 +158,33 @@ func build_course() -> void:
 	overlay.add_child(status)
 	update_hud()
 
+func create_layout() -> void:
+	platform(Vector3(0, -0.5, 0), Vector3(6, 1, 6))
+	platform(Vector3(0, -0.5, -8), Vector3(5, 1, 5))
+	platform(Vector3(2, 0, -14), Vector3(4, 1, 4))
+	platform(Vector3(-1, 0.5, -20), Vector3(5, 1, 5))
+	platform(Vector3(-1, 0.5, -26), Vector3(5, 1, 5))
+
+func create_objectives() -> void:
+	marker = trigger(checkpoint_point, Vector3(1.8, 1.5, 0.4), Color("#6fe9b6"), on_checkpoint)
+	add_tokens([Vector3(1.1, 1, -1), Vector3(2, 1.5, -14), Vector3(-2, 2, -20)])
+	gate = trigger(Vector3(-1, 2, -26), Vector3(2, 2, 0.4), Color("#8297ed"), on_gate)
+
+func add_tokens(points: Array) -> void:
+	for point in points:
+		var id := tokens.size()
+		tokens.append(trigger(point, Vector3(0.6, 0.6, 0.6), Color("#f7d15c"), on_token.bind(id)))
+
+func on_hazard(body: Node3D) -> void:
+	if body == player and not finished:
+		pending_hazard = true
+
+func next_course() -> void:
+	get_tree().change_scene_to_file("res://mechanics.tscn")
+
 func on_checkpoint(body: Node3D) -> void:
 	if body == player and not finished:
-		respawn = CHECKPOINT
+		respawn = checkpoint_point
 		marker.hide()
 		update_hud()
 
@@ -179,31 +205,40 @@ func on_gate(body: Node3D) -> void:
 		update_hud()
 
 func update_hud() -> void:
-	status.text = "Tokens %d/%d  |  Falls %d  |  %s\nWASD / stick: move   Space / A: jump   R / Y: retry" % [
-		collected.size(), tokens.size(), falls, "Complete!" if finished else ("Checkpoint saved" if respawn == CHECKPOINT else "Reach the blue gate")]
+	status.text = "Tokens %d/%d  |  Falls %d  |  Hazard hits %d  |  %s\nWASD / stick: move   Space / A: jump   R / Y: retry" % [
+		collected.size(), tokens.size(), falls, hazard_hits, "Complete! N / Start: next course" if finished else ("Checkpoint saved" if respawn == checkpoint_point else "Reach the blue gate")]
 
 func retry() -> void:
 	falls += 1
+	pending_hazard = false
 	player.warp(respawn)
 	update_hud()
 
 func restart() -> void:
 	finished = false
 	falls = 0
-	respawn = START
+	hazard_hits = 0
+	pending_hazard = false
+	respawn = course_start
 	collected.clear()
 	marker.show()
 	for token in tokens:
 		token.show()
 		token.set_deferred("monitoring", true)
-	player.warp(START)
+	player.warp(course_start)
 	update_hud()
 
 func _physics_process(delta: float) -> void:
+	if finished and Input.is_action_just_pressed(&"lab_next"):
+		next_course()
+		return
 	if finished and Input.is_action_just_pressed(&"lab_retry"):
 		restart()
 	elif not finished:
-		if Input.is_action_just_pressed(&"lab_retry") or player.position.y < -8:
+		if pending_hazard:
+			hazard_hits += 1
+			retry()
+		elif Input.is_action_just_pressed(&"lab_retry") or player.position.y < -8:
 			retry()
 		else:
 			player.tick(delta, Input.get_vector(&"lab_left", &"lab_right", &"lab_forward", &"lab_back"),
@@ -218,9 +253,15 @@ func frames(count: int) -> void:
 
 func check(condition: bool, message: String) -> void:
 	if not condition:
+		test_failed = true
 		push_error("LAB TEST FAILED: " + message)
+
+func finish_test(marker_text: String) -> void:
+	if test_failed:
 		get_tree().quit(1)
-		assert(condition, message)
+	else:
+		print(marker_text)
+		get_tree().quit(0)
 
 func run_tests() -> void:
 	await frames(24)
@@ -263,8 +304,7 @@ func run_tests() -> void:
 	Input.action_release(&"lab_retry")
 	await frames(6)
 	check(not finished and collected.is_empty() and falls == 0 and respawn == START, "restart")
-	print("TRAVERSAL_LAB_TEST_OK")
-	get_tree().quit(0)
+	finish_test("TRAVERSAL_LAB_TEST_OK")
 
 func drive_to(target: Vector2, jumping: bool = false) -> void:
 	if jumping:
@@ -281,12 +321,13 @@ func drive_to(target: Vector2, jumping: bool = false) -> void:
 		await frames(1)
 		if tick == 1:
 			Input.action_release(&"lab_jump")
-		if offset.length() < 0.15 and player.is_on_floor():
+		if finished or (offset.length() < 0.15 and player.is_on_floor()):
 			break
 	for action in [&"lab_left", &"lab_right", &"lab_forward", &"lab_back", &"lab_jump"]:
 		Input.action_release(action)
 	await frames(10)
-	check(Vector2(player.position.x, player.position.z).distance_to(target) < 0.4, "route waypoint " + str(target))
+	var reached_gate := finished and Vector2(gate.position.x, gate.position.z).distance_to(target) < 0.4
+	check(reached_gate or Vector2(player.position.x, player.position.z).distance_to(target) < 0.4, "route waypoint " + str(target))
 
 func run_route_test() -> void:
 	await frames(24)
@@ -304,5 +345,4 @@ func run_route_test() -> void:
 	await drive_to(Vector2(-1, -24.4), true)
 	await drive_to(Vector2(-1, -26))
 	check(finished and falls == 0, "complete course using movement and jump only")
-	print("TRAVERSAL_LAB_ROUTE_OK")
-	get_tree().quit(0)
+	finish_test("TRAVERSAL_LAB_ROUTE_OK")

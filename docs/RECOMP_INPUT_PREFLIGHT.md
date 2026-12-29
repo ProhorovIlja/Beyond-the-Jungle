@@ -45,3 +45,17 @@ the CUE and omit the entire `--parts` argument. The checker deliberately
 rejects multi-track layouts and nonzero INDEX offsets. It emits only metadata;
 it does not concatenate parts, extract files or change the inputs. A verified
 result is evidence of input identity, not of gameplay or engine compatibility.
+
+## Read-only filesystem inventory without concatenation
+
+In the same private input folder, run this from the repository root:
+
+```powershell
+$InputDir = Join-Path (Get-Location) 'inputs'
+python .\tools\disc_audit.py --parts (Join-Path $InputDir 'pitfall-usa.part001') (Join-Path $InputDir 'pitfall-usa.part002') (Join-Path $InputDir 'pitfall-usa.part003')
+if ($LASTEXITCODE -ne 0) { throw 'Disc inventory failed' }
+python -m unittest discover -s tools -p test_raw_disc.py -v
+if ($LASTEXITCODE -ne 0) { throw 'Raw disc regression failed' }
+```
+
+The audit returns only file records and boot-header metadata; keep the output private. It is not a full verification of all file payloads, XA audio, gameplay or executable logic. Input files are never modified.

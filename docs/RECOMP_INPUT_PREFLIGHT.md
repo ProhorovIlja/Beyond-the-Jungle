@@ -59,3 +59,31 @@ if ($LASTEXITCODE -ne 0) { throw 'Raw disc regression failed' }
 ```
 
 The audit returns only file records and boot-header metadata; keep the output private. It is not a full verification of all file payloads, XA audio, gameplay or executable logic. Input files are never modified.
+
+## Native raw sector integrity scan
+
+The standalone C++17 scanner checks sector sync, Mode 2 marker, duplicated
+subheader, and the stored error-detection code (EDC) of each Form 1 or Form 2
+sector. It streams the supplied parts directly. Form 2 sectors with an absent
+EDC are reported as partial coverage rather than verified. It does not check
+ECC parity, recreate missing sectors, extract media, or run game code.
+Use the input preflight first to verify the correct part ordering and identity.
+
+Windows PowerShell, from the repository root, with a GCC-compatible C++17
+compiler (for example g++) on PATH:
+
+```powershell
+$InputDir = Join-Path (Get-Location) 'inputs'
+$BuildDir = Join-Path (Get-Location) 'build'
+New-Item -ItemType Directory -Force $BuildDir | Out-Null
+$Scanner = Join-Path $BuildDir 'raw_sector_scan.exe'
+g++ -std=c++17 -O3 -Wall -Wextra -Wpedantic -Werror .\tools\raw_sector_scan.cpp -o $Scanner
+if ($LASTEXITCODE -ne 0) { throw 'Scanner compilation failed' }
+& $Scanner (Join-Path $InputDir 'pitfall-usa.part001') (Join-Path $InputDir 'pitfall-usa.part002') (Join-Path $InputDir 'pitfall-usa.part003')
+if ($LASTEXITCODE -ne 0) { throw 'Sector scan failed' }
+$env:CXX = 'g++'
+python -m unittest discover -s tools -p test_raw_sector_scan.py -v
+if ($LASTEXITCODE -ne 0) { throw 'Sector regression failed' }
+```
+
+Linux/GCC execution was verified; the Windows instructions were not run in this pass.

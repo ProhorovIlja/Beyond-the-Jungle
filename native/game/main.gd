@@ -8,6 +8,9 @@ var status: Label
 var preview_status := "No level requested"
 var camera: Camera3D
 var previous_held := 0
+var harry_visual: Node3D
+var animation_session: RefCounted
+var animation_phase := 0.0
 
 func _ready() -> void:
 	var layer := CanvasLayer.new()
@@ -56,6 +59,12 @@ func _physics_process(delta: float) -> void:
 		held = int(session.call("input_held"))
 	if is_instance_valid(player):
 		player.advance(delta, held, pressed)
+		if is_instance_valid(harry_visual):
+			animation_phase += delta * 15.0 # Diagnostic cadence, not original timing.
+			while animation_phase >= 1.0:
+				animation_phase -= 1.0
+				animation_session.call("advance_animation", 1)
+			harry_visual.apply_pose(animation_session.call("animation_rotations"))
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player):
@@ -96,9 +105,36 @@ func spawn_player() -> void:
 	player = Player.new()
 	player.position = to_local(hit.position + Vector3.UP * 1.1)
 	add_child(player)
+	if attach_harry():
+		return
 	var visual := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.35
 	capsule.height = 1.8
 	visual.mesh = capsule
 	player.add_child(visual)
+
+# Optional private assets; failure leaves the diagnostic capsule available.
+func attach_harry() -> bool:
+	var directory := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--harry-dir="):
+			directory = arg.trim_prefix("--harry-dir=")
+	if directory.is_empty() or not ClassDB.class_exists("BtjSession"):
+		return false
+	var candidate = ClassDB.instantiate("BtjSession")
+	if not candidate.load_animation_archive(FileAccess.get_file_as_bytes(directory.path_join("ANIMATIO.ANM"))) or not candidate.select_animation(0):
+		push_warning("Harry animation unavailable; using capsule")
+		return false
+	var rig = preload("res://harry_rig.gd").new()
+	if not rig.load_parts(directory.path_join("attachments.json"), directory) or not rig.apply_pose(candidate.animation_rotations()):
+		rig.free()
+		push_warning("Harry rig unavailable; using capsule")
+		return false
+	rig.scale = Vector3.ONE / 256.0
+	rig.rotation.z = PI
+	player.add_child(rig)
+	harry_visual = rig
+	animation_session = candidate
+	preview_status += " / experimental Harry visual"
+	return true

@@ -18,9 +18,18 @@ godot --headless --path traversal-lab res://switchyard.tscn -- --switchyard-rout
 godot --headless --path traversal-lab --script res://transition_test.gd
 godot --headless --path traversal-lab --script res://ui_test.gd -- --ui-test
 godot --headless --path traversal-lab --script res://save_test.gd -- --save-test
+godot --headless --path traversal-lab --script res://music_test.gd -- --music-test
 ```
 
-- Main menu offers direct access to all three courses and Settings.
+- Main menu offers direct access to all three courses, saved checkpoints, Settings
+  and the Music player.
+- Music player: import locally supplied WAV, OGG Vorbis or MP3 files into
+  `user://music`, or place them there manually and select Rescan. Import does
+  not overwrite existing names. No soundtrack files are bundled.
+- Playback includes previous/next, play/pause, stop, seek, volume, shuffle with
+  non-repeating cycles, repeat off/all/one, track list and elapsed/duration display.
+  Preferences persist in `user://traversal_music.cfg`. Playback continues on
+  other title-menu pages and stops on entering gameplay.
 - Escape / controller Back pauses; resume, restart, save checkpoint, settings and main menu are available.
 - Save checkpoint explicitly writes a separate slot for the current course.
   Load checkpoint in the main menu lists all three slots. A fresh course does not erase its save.
@@ -62,7 +71,12 @@ Tests:
   It uses isolated test files and deletes them after the run.
 - Each local save file (`user://traversal_save_0.cfg` through `_2.cfg`) has a versioned
   schema; a temporary file is validated before replacement. Saving is explicit, never scheduled.
-- Verified on Godot 4.8 Linux headless; actual window mode and VSync behavior, physical controller and Windows export
+- Music-test creates silent WAV fixtures and checks import, name collision, playback,
+  pause/resume, seeking, repeat on real track completion, shuffle/history, volume,
+  invalid audio, preference reload and title-scene teardown. Optional silent OGG
+  and MP3 fixtures via `--codec-test-dir=/path/to/fixtures` exercise both decoders;
+  filenames must be `silent.ogg` and `silent.mp3`.
+- Verified on Godot 4.8 Linux headless; actual audio output hardware, actual window mode and VSync behavior, physical controller and Windows export
   have not been independently tested.
 
 Engine reference: [AnimatableBody3D](https://docs.godotengine.org/en/stable/classes/class_animatablebody3d.html).
@@ -72,3 +86,5 @@ Trigger and collision reference: [Area3D](https://docs.godotengine.org/en/stable
 Pause and settings references: [Pausing games](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html), [ConfigFile](https://docs.godotengine.org/en/stable/classes/class_configfile.html).
 
 Save file reference: [DirAccess](https://docs.godotengine.org/en/stable/classes/class_diraccess.html).
+
+Local audio references: [AudioStreamWAV](https://docs.godotengine.org/en/stable/classes/class_audiostreamwav.html), [AudioStreamOggVorbis](https://docs.godotengine.org/en/stable/classes/class_audiostreamoggvorbis.html), [AudioStreamMP3](https://docs.godotengine.org/en/stable/classes/class_audiostreammp3.html).

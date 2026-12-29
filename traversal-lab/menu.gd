@@ -10,6 +10,8 @@ var saves_panel: VBoxContainer
 var save_buttons: Array[Button] = []
 var saves_message: Label
 var saves_back: Button
+var music_panel: VBoxContainer
+var music_service
 
 func _ready() -> void:
 	# Preserve existing CLI regression entry points after introducing the menu.
@@ -32,6 +34,7 @@ func _ready() -> void:
 	first_button = course_buttons[0]
 	Style.button(menu, "Load checkpoint", show_saves)
 	Style.button(menu, "Settings", show_settings)
+	Style.button(menu, "Music player", show_music)
 	Style.button(menu, "Quit", func(): get_tree().quit())
 	settings_panel = SettingsPanel.new()
 	box.add_child(settings_panel)
@@ -46,6 +49,16 @@ func _ready() -> void:
 	saves_panel.add_child(saves_message)
 	saves_back = Style.button(saves_panel, "Back", show_menu)
 	saves_panel.hide()
+	music_service = preload("res://music_player.gd").new()
+	if Array(args).any(func(arg): return arg in ["--music-test", "--ui-test", "--save-test"]):
+		music_service.music_dir = "user://traversal_music_test"
+		music_service.preferences_path = "user://traversal_music_test.cfg"
+	add_child(music_service)
+	music_panel = preload("res://music_panel.gd").new()
+	music_panel.service = music_service
+	box.add_child(music_panel)
+	music_panel.back_requested.connect(show_menu)
+	music_panel.hide()
 	first_button.grab_focus()
 
 func start_course(index: int) -> void:
@@ -53,6 +66,7 @@ func start_course(index: int) -> void:
 
 func show_settings() -> void:
 	menu.hide()
+	music_panel.hide()
 	saves_panel.hide()
 	settings_panel.show()
 	settings_panel.refresh()
@@ -61,11 +75,13 @@ func show_settings() -> void:
 func show_menu() -> void:
 	settings_panel.hide()
 	saves_panel.hide()
+	music_panel.hide()
 	menu.show()
 	first_button.grab_focus()
 
 func show_saves() -> void:
 	menu.hide()
+	music_panel.hide()
 	settings_panel.hide()
 	saves_panel.show()
 	saves_message.text = "Select a saved course"
@@ -86,3 +102,11 @@ func resume_course(index: int) -> void:
 	if AppState.load_course(index, true) != OK:
 		show_saves()
 		saves_message.text = "Could not load this checkpoint"
+
+func show_music() -> void:
+	menu.hide()
+	settings_panel.hide()
+	saves_panel.hide()
+	music_panel.show()
+	music_panel.refresh_library()
+	music_panel.focus_first()

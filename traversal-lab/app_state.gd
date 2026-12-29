@@ -13,7 +13,7 @@ var pending_resume: Dictionary = {}
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if "--ui-test" in args or "--save-test" in args:
+	if "--ui-test" in args or "--save-test" in args or "--music-test" in args:
 		save_store.prefix = "user://traversal_test_save_"
 		settings_path = "user://traversal_settings-test.cfg"
 		if "--ui-test" in args:

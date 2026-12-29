@@ -1,0 +1,5 @@
+# Stage 329 — Retail shell evidence
+
+Read PITFALL/SHELL/SHELL.EXE from local st290/disc.bin using inventory LBA and Mode 2 Form 1 user bytes. Size 284672, SHA256 0ecbd713c203f2ca1a47784b88e0afc43137e464b31e3334326bf7d66ebb63d7. Header entry 0x8003c174, GP 0, load 0x80018000, payload 0x45000. NUL-terminated ASCII strings at file offsets: 0x8d4 LAST SAVE; 0x1244 MEMORY CARD SWITCHED; 0x1270 NO MEMORY CARD; 0x1294 MEMORY CARD UNKNOWN; 0x12f0 SAVE FILE; 0x1328 BAD PASSWORD; 0x1360 PRESS A BUTTON TO ASSIGN. Presence does not prove reachable menu or exact layout.
+
+Reopened st294/disasm.txt: 0x8004e9e8 loads 0x8010de0e into $2, 0x8004e9f0 loads 0x8010de0f into $3, 0x8004ea04 shifts $2 by 24, 0x8004ea08 shifts $3 by 16. Primary 0x8010ddea shifted 8 at 0x8004ea28, 0x8010ddeb unshifted, NOR at 0x8004ea30. This independently supports Stage 328 byte order and supersedes Stage 322/323 contradictory conclusions where applicable. User explicitly prefers final retail controls over demo artwork. Exact physical action mapping remains unverified. No runtime tests performed in this stage. No proprietary assets committed.

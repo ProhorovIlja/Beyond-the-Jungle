@@ -66,3 +66,36 @@ mod transition_tests {
         }
     }
 }
+
+ 
+/// E0-held subpath at 0x8002d100..0x8002d2bc, after earlier branches.
+/// Returns clip and optional raw heading. Other side effects are not modeled.
+pub fn e0_direction(held: u16, masks: [u16; 4], base: i32) -> (u32, Option<i32>) {
+    let [cc,d0,d4,d8] = masks.map(|m| held & m != 0);
+    let offset = if d4 && cc { 0xa00 }
+        else if cc && d8 { 0x600 }
+        else if d8 && d0 { 0x200 }
+        else if d0 && d4 { 0xe00 }
+        else if d4 && !cc { 0xc00 }
+        else if cc && !d8 { 0x800 }
+        else if d8 && !d0 { 0x400 }
+        else if d0 && !d4 { 0 }
+        else { return (16,None); };
+    (50,Some(base.wrapping_add(offset)))
+}
+
+#[cfg(test)]
+mod direction_tests {
+    use super::*;
+    #[test]
+    fn all_direction_combinations() {
+        let expected = [None,Some(0x800),Some(0),Some(0x800),Some(0xc00),Some(0xa00),Some(0xe00),Some(0xa00),Some(0x400),Some(0x600),Some(0x200),Some(0x600),Some(0xc00),Some(0xa00),Some(0x200),Some(0xa00)];
+        for (held,offset) in expected.into_iter().enumerate() {
+            assert_eq!(e0_direction(held as u16,[1,2,4,8],100), (if offset.is_some(){50}else{16},offset.map(|v|v+100)));
+        }
+    }
+    #[test]
+    fn raw_heading_wraps_as_mips_addu() {
+        assert_eq!(e0_direction(8,[1,2,4,8],i32::MAX),(50,Some(i32::MIN+1023)));
+    }
+}

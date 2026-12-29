@@ -29,6 +29,11 @@ impl Simulation {
         self.tick = self.tick.saturating_add(1);
     }
     pub fn input(&self) -> InputFrame { self.input_frame }
+    /// Evaluate the recovered state-zero subpath using this tick's input.
+    /// Caller supplies original runtime masks and mode; no guessed defaults.
+    pub fn state_zero_transition(&self, e4: u16, e8: u16, dc: u16, mode: i32) -> state_zero_input::Transition {
+        state_zero_input::transition(self.input_frame, e4, e8, dc, mode)
+    }
 }
 
 /// Proposed 60 Hz clock; original timing still requires validation.
@@ -58,6 +63,18 @@ mod tests {
         simulation.step_with_input(2);
         assert_eq!(simulation.input().released, 1);
         assert_eq!(simulation.tick(), 3);
+    }
+    #[test]
+    fn state_zero_uses_sampled_edges() {
+        use state_zero_input::Transition;
+        let mut sim = Simulation::default();
+        sim.step_with_input(3);
+        assert_eq!(sim.state_zero_transition(1,2,4,0), Transition::ResetTo(12));
+        sim.step();
+        assert_eq!(sim.state_zero_transition(1,2,4,0), Transition::Unchanged);
+        sim.step_with_input(0);
+        sim.step_with_input(2);
+        assert_eq!(sim.state_zero_transition(1,2,4,1), Transition::ResetTo(18));
     }
     #[test]
     fn exact_second() {

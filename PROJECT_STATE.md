@@ -68,3 +68,6 @@ Added platform-independent InputTracker with held/pressed/released masks sampled
 
 ## Stage 256 — simulation input integration
 Simulation owns input tracker and last frame; step_with_input samples once per tick, step retains held mask. Actual local cargo test --offline: 7 passed; cargo build --release --offline: success. Tested blobs match GitHub: lib.rs aee3a7629b438ef97e4b3bb268c54a858cc94179, input.rs 1a8897a1de41515bcd4f985108fb57f135a28c3e. Godot adapter not yet wired or compiled; original action mappings and timing remain unverified.
+
+## Stage 303 — optional animated player visual (source only)
+Main preview accepts --harry-dir=<private directory> alongside --player-preview and --level-dir. Expects attachments.json, mesh_0.glb through mesh_14.glb, ANIMATIO.ANM. Uses separate native animation session, clip zero, provisional 15 Hz cadence, 1/256 scale and PI Z rotation. Capsule collider unchanged; visual capsule fallback on asset or extension failure. Source committed; engine execution not performed in this stage. Original movement, clip mapping, scale, foot alignment and cadence unverified. Earlier reported runtime results require independent reproduction before certification. No proprietary assets committed.

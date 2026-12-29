@@ -19,6 +19,12 @@ func _ready() -> void:
 	if "--self-test" in args or "--route-test" in args:
 		call_deferred("start_course", 0)
 		return
+	if "--mechanics-test" in args:
+		call_deferred("start_course", 1)
+		return
+	if "--switchyard-test" in args or "--switchyard-route-test" in args:
+		call_deferred("start_course", 2)
+		return
 	theme = Style.theme()
 	var background := ColorRect.new()
 	background.color = Color("#192734")
@@ -53,6 +59,9 @@ func _ready() -> void:
 	if Array(args).any(func(arg): return arg in ["--music-test", "--ui-test", "--save-test"]):
 		music_service.music_dir = "user://traversal_music_test"
 		music_service.preferences_path = "user://traversal_music_test.cfg"
+	elif "--build-smoke" in args:
+		music_service.music_dir = "user://traversal_build_smoke_music"
+		music_service.preferences_path = "user://traversal_build_smoke_music.cfg"
 	add_child(music_service)
 	music_panel = preload("res://music_panel.gd").new()
 	music_panel.service = music_service

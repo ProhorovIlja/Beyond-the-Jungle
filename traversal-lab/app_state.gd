@@ -18,6 +18,9 @@ func _ready() -> void:
 		settings_path = "user://traversal_settings-test.cfg"
 		if "--ui-test" in args:
 			load_settings()
+	elif "--build-smoke" in args or "--build-tool" in args:
+		save_store.prefix = "user://traversal_build_smoke_save_"
+		settings_path = "user://traversal_build_smoke_settings.cfg"
 	elif not Array(args).any(func(arg): return arg in ["--self-test", "--route-test", "--mechanics-test", "--switchyard-test", "--switchyard-route-test"]):
 		load_settings()
 	apply_settings()

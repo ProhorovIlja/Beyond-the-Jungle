@@ -4,6 +4,8 @@ Independent original Godot 4.8 playground for character movement, physics, colli
 checkpoints, moving platforms, interactive interlocks, hazards and course completion. Uses only generated
 primitives, not retail data.
 
+For standalone Windows/Linux executables and reproducible packages, see [BUILD.md](BUILD.md).
+
 Run from repository root:
 
 ```sh
@@ -76,8 +78,9 @@ Tests:
   invalid audio, preference reload and title-scene teardown. Optional silent OGG
   and MP3 fixtures via `--codec-test-dir=/path/to/fixtures` exercise both decoders;
   filenames must be `silent.ogg` and `silent.mp3`.
-- Verified on Godot 4.8 Linux headless; actual audio output hardware, actual window mode and VSync behavior, physical controller and Windows export
-  have not been independently tested.
+- Verified on Godot 4.8 Linux headless; actual audio output hardware, actual window mode and VSync behavior, physical controller and Windows execution
+  have not been independently tested. Native Windows/Linux export, Linux runtime
+  and embedded Windows game-data smoke tests are covered by the build tool.
 
 Engine reference: [AnimatableBody3D](https://docs.godotengine.org/en/stable/classes/class_animatablebody3d.html).
 

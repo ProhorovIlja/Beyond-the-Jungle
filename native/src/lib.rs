@@ -2,6 +2,7 @@
 
 pub mod input;
 pub mod animation_motion;
+pub mod animation_cursor;
 use input::{InputFrame, InputTracker};
 /// Presentation never owns or changes gameplay state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

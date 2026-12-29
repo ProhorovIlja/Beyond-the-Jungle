@@ -71,3 +71,6 @@ Simulation owns input tracker and last frame; step_with_input samples once per t
 
 ## Stage 303 — optional animated player visual (source only)
 Main preview accepts --harry-dir=<private directory> alongside --player-preview and --level-dir. Expects attachments.json, mesh_0.glb through mesh_14.glb, ANIMATIO.ANM. Uses separate native animation session, clip zero, provisional 15 Hz cadence, 1/256 scale and PI Z rotation. Capsule collider unchanged; visual capsule fallback on asset or extension failure. Source committed; engine execution not performed in this stage. Original movement, clip mapping, scale, foot alignment and cadence unverified. Earlier reported runtime results require independent reproduction before certification. No proprietary assets committed.
+
+## Stage 322 — controller decoder correction
+Rechecked original Level 01 instructions 0x8004e9e4–0x8004ea34. Secondary buffer +2 maps to bits 16–23, +3 to bits 24–31, unlike primary order. Corrected decoder and test expectations. Local rustc test run: 38 passed, zero failed; corrected decoder blob 02047d54e859c07c9d0a1c780cf11f3ac8d52f81. Other local modules not individually compared to remote. No Godot integration or physical button mapping verified.

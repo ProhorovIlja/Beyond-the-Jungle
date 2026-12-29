@@ -52,6 +52,22 @@ impl BtjSession {
         cursor.advance(increment);
         true
     }
+    /// Horizontal root motion of the currently selected retail frame.
+    /// Returns two original-coordinate components, without applying collision.
+    /// Empty result indicates invalid heading/scale or missing playback.
+    #[func]
+    fn animation_horizontal_motion(&self, heading: i64, scale: i64, relative: bool) -> PackedInt32Array {
+        let mut result = PackedInt32Array::new();
+        let (Ok(heading), Ok(scale)) = (i16::try_from(heading), i32::try_from(scale)) else { return result; };
+        if let Some((index, cursor)) = self.playback.as_ref() {
+            if let Some(frame) = self.clips[*index].frame(cursor) {
+                let (x, z) = frame.motion.horizontal(heading, scale, relative);
+                result.push(x);
+                result.push(z);
+            }
+        }
+        result
+    }
     /// Raw angles, flattened by joint ID; empty when no clip is selected.
     #[func]
     fn animation_rotations(&self) -> PackedInt32Array {

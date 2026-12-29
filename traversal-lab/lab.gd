@@ -48,49 +48,15 @@ var testing := false
 var test_failed := false
 var hazard_hits := 0
 var pending_hazard := false
+var pause_overlay: CanvasLayer
 
 func _ready() -> void:
 	testing = "--self-test" in OS.get_cmdline_user_args()
-	install_input()
 	build_course()
 	if testing:
 		run_tests()
 	elif "--route-test" in OS.get_cmdline_user_args():
 		run_route_test()
-
-func bind_key(action: StringName, key: Key) -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = key
-	InputMap.action_add_event(action, event)
-
-func install_input() -> void:
-	for name in [&"lab_left", &"lab_right", &"lab_forward", &"lab_back", &"lab_jump", &"lab_retry", &"lab_next", &"lab_interact"]:
-		if InputMap.has_action(name):
-			InputMap.action_erase_events(name)
-		else:
-			InputMap.add_action(name, 0.2)
-	bind_key(&"lab_left", KEY_A)
-	bind_key(&"lab_right", KEY_D)
-	bind_key(&"lab_forward", KEY_W)
-	bind_key(&"lab_back", KEY_S)
-	bind_key(&"lab_left", KEY_LEFT)
-	bind_key(&"lab_right", KEY_RIGHT)
-	bind_key(&"lab_forward", KEY_UP)
-	bind_key(&"lab_back", KEY_DOWN)
-	bind_key(&"lab_jump", KEY_SPACE)
-	bind_key(&"lab_retry", KEY_R)
-	bind_key(&"lab_next", KEY_N)
-	bind_key(&"lab_interact", KEY_E)
-	for spec in [[&"lab_left", JOY_AXIS_LEFT_X, -1.0], [&"lab_right", JOY_AXIS_LEFT_X, 1.0],
-			[&"lab_forward", JOY_AXIS_LEFT_Y, -1.0], [&"lab_back", JOY_AXIS_LEFT_Y, 1.0]]:
-		var event := InputEventJoypadMotion.new()
-		event.axis = spec[1]
-		event.axis_value = spec[2]
-		InputMap.action_add_event(spec[0], event)
-	for spec in [[&"lab_jump", JOY_BUTTON_A], [&"lab_retry", JOY_BUTTON_Y], [&"lab_next", JOY_BUTTON_START], [&"lab_interact", JOY_BUTTON_X]]:
-		var event := InputEventJoypadButton.new()
-		event.button_index = spec[1]
-		InputMap.action_add_event(spec[0], event)
 
 func visual(parent: Node3D, size: Vector3, color: Color) -> void:
 	var mesh := MeshInstance3D.new()
@@ -162,6 +128,8 @@ func build_course() -> void:
 	status.position = Vector2(18, 14)
 	status.add_theme_font_size_override("font_size", 19)
 	overlay.add_child(status)
+	pause_overlay = preload("res://pause_overlay.gd").new()
+	add_child(pause_overlay)
 	update_hud()
 
 func create_layout() -> void:
@@ -211,8 +179,8 @@ func on_gate(body: Node3D) -> void:
 		update_hud()
 
 func update_hud() -> void:
-	status.text = "Tokens %d/%d  |  Falls %d  |  Hazard hits %d  |  %s\nWASD / stick: move   Space / A: jump   R / Y: retry" % [
-		collected.size(), tokens.size(), falls, hazard_hits, "Complete! N / Start: next course" if finished else ("Checkpoint saved" if respawn == checkpoint_point else "Reach the blue gate")]
+	status.text = "Tokens %d/%d  |  Falls %d  |  Hazard hits %d  |  %s\nWASD / stick: move   %s / A: jump   R / Y: retry   Esc / Back: pause" % [
+		collected.size(), tokens.size(), falls, hazard_hits, "Complete! N / Start: next course" if finished else ("Checkpoint saved" if respawn == checkpoint_point else "Reach the blue gate"), AppState.jump_label()]
 
 func retry() -> void:
 	falls += 1
@@ -250,7 +218,7 @@ func _physics_process(delta: float) -> void:
 			player.tick(delta, Input.get_vector(&"lab_left", &"lab_right", &"lab_forward", &"lab_back"),
 				Input.is_action_just_pressed(&"lab_jump"))
 	var target := player.position + Vector3(0, 6.5, 9.5)
-	camera.position = camera.position.lerp(target, 1.0 - exp(-8.0 * delta))
+	camera.position = camera.position.lerp(target, 1.0 - exp(-AppState.camera_response * delta))
 	camera.look_at(player.position + Vector3(0, 0, -3))
 
 func frames(count: int) -> void:

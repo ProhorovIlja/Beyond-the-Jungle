@@ -76,7 +76,7 @@ func patrol_position(t: float) -> Vector3:
 func update_hud() -> void:
 	super.update_hud()
 	if not finished:
-		status.text += "\n" + ("Interlock open — avoid the red patrol" if unlocked else ("E / X: activate switch" if near_lever else "Find the yellow switch to open the interlock"))
+		status.text += "\n" + ("Interlock open — avoid the red patrol" if unlocked else ((AppState.interact_label() + " / X: activate switch") if near_lever else "Find the yellow switch to open the interlock"))
 
 func _physics_process(delta: float) -> void:
 	if not finished:

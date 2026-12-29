@@ -1,5 +1,5 @@
 use godot::prelude::*;
-use btj_core::{Simulation, Presentation};
+use btj_core::{Simulation, Presentation, animation_clip::{Clip, decode_archive}, animation_cursor::AnimationCursor};
 
 struct BtjExtension;
 #[gdextension]
@@ -9,6 +9,8 @@ unsafe impl ExtensionLibrary for BtjExtension {}
 #[class(base=RefCounted)]
 struct BtjSession {
     simulation: Simulation,
+    clips: Vec<Clip>,
+    playback: Option<(usize, AnimationCursor)>,
     presentation: Presentation,
     base: Base<RefCounted>,
 }
@@ -16,12 +18,51 @@ struct BtjSession {
 #[godot_api]
 impl IRefCounted for BtjSession {
     fn init(base: Base<RefCounted>) -> Self {
-        Self { simulation: Simulation::default(), presentation: Presentation::Classic, base }
+        Self { clips: Vec::new(), playback: None, simulation: Simulation::default(), presentation: Presentation::Classic, base }
     }
 }
 
 #[godot_api]
 impl BtjSession {
+    /// Replace the archive only after successful decoding.
+    #[func]
+    fn load_animation_archive(&mut self, bytes: PackedByteArray) -> bool {
+        let Ok(clips) = decode_archive(bytes.as_slice()) else { return false; };
+        self.clips = clips;
+        self.playback = None;
+        true
+    }
+    #[func]
+    fn animation_clip_count(&self) -> i64 { self.clips.len() as i64 }
+    #[func]
+    fn select_animation(&mut self, index: i64) -> bool {
+        let Ok(index) = usize::try_from(index) else { return false; };
+        let Some(clip) = self.clips.get(index) else { return false; };
+        self.playback = Some((index, clip.cursor()));
+        true
+    }
+    #[func]
+    fn animation_frame_index(&self) -> i64 {
+        self.playback.as_ref().map_or(-1, |(_, cursor)| i64::from(cursor.frame()))
+    }
+    #[func]
+    fn advance_animation(&mut self, increment: i64) -> bool {
+        let Ok(increment) = u32::try_from(increment) else { return false; };
+        let Some((_, cursor)) = self.playback.as_mut() else { return false; };
+        cursor.advance(increment);
+        true
+    }
+    /// Raw angles, flattened by joint ID; empty when no clip is selected.
+    #[func]
+    fn animation_rotations(&self) -> PackedInt32Array {
+        let mut result = PackedInt32Array::new();
+        if let Some((index, cursor)) = self.playback.as_ref() {
+            if let Some(frame) = self.clips[*index].frame(cursor) {
+                for joint in frame.rotations { for angle in joint { result.push(i32::from(angle)); } }
+            }
+        }
+        result
+    }
     #[func]
     fn step(&mut self) { self.simulation.step(); }
     /// Reject invalid masks without advancing simulation.

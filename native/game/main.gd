@@ -11,6 +11,7 @@ var previous_held := 0
 var harry_visual: Node3D
 var animation_session: RefCounted
 var animation_phase := 0.0
+var root_motion_preview := false
 
 func _ready() -> void:
 	var layer := CanvasLayer.new()
@@ -28,6 +29,7 @@ func _ready() -> void:
 	add_child(light)
 	light.rotation_degrees = Vector3(-55, -30, 0)
 	var args := OS.get_cmdline_user_args()
+	root_motion_preview = args.has("--root-motion-preview")
 	for arg in args:
 		if arg.begins_with("--level-dir="):
 			var directory := arg.trim_prefix("--level-dir=")
@@ -58,19 +60,27 @@ func _physics_process(delta: float) -> void:
 		pressed = int(session.call("input_pressed"))
 		held = int(session.call("input_held"))
 	if is_instance_valid(player):
-		player.advance(delta, held, pressed)
+		var use_root := root_motion_preview and is_instance_valid(harry_visual)
+		player.advance(delta, held, pressed, use_root)
 		if is_instance_valid(harry_visual):
 			animation_phase += delta * 15.0 # Diagnostic cadence, not original timing.
 			while animation_phase >= 1.0:
 				animation_phase -= 1.0
-				animation_session.call("advance_animation", 1)
+				if use_root:
+					var result: Dictionary = player.advance_retail_frame(animation_session, 0, 4096, false, Vector3.RIGHT / 256.0, Vector3.BACK / 256.0)
+					if not result.ok:
+						root_motion_preview = false
+						push_warning("Root motion preview unavailable")
+						break
+				else:
+					animation_session.call("advance_animation", 1)
 			harry_visual.apply_pose(animation_session.call("animation_rotations"))
 
 func _process(delta: float) -> void:
 	if is_instance_valid(player):
 		camera.global_position = player.global_position + Vector3(0, 5, 9)
 		camera.look_at(player.global_position + Vector3.UP)
-		status.text = preview_status + "\nWASD: walk / Space: jump (diagnostic)"
+		status.text = preview_status + ("\nExperimental root motion / Space: jump" if root_motion_preview and is_instance_valid(harry_visual) else "\nWASD: walk / Space: jump (diagnostic)")
 		return
 	var motion := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W):

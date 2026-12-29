@@ -21,6 +21,7 @@ pub struct Simulation {
     tick: u64,
     input_tracker: InputTracker,
     input_frame: InputFrame,
+    character: character_state::CharacterState,
 }
 impl Simulation {
     pub fn tick(&self) -> u64 { self.tick }
@@ -30,6 +31,12 @@ impl Simulation {
         self.tick = self.tick.saturating_add(1);
     }
     pub fn input(&self) -> InputFrame { self.input_frame }
+    pub fn character(&self) -> &character_state::CharacterState { &self.character }
+    /// Explicit partial gameplay step; caller must establish the recovered subpath.
+    pub fn step_state_zero(&mut self, held: u16, e4: u16, e8: u16, dc: u16, mode: i32) -> state_zero_input::Transition {
+        self.step_with_input(held);
+        self.character.apply_state_zero(self.input_frame, e4, e8, dc, mode)
+    }
     /// Evaluate the recovered state-zero subpath using this tick's input.
     /// Caller supplies original runtime masks and mode; no guessed defaults.
     pub fn state_zero_transition(&self, e4: u16, e8: u16, dc: u16, mode: i32) -> state_zero_input::Transition {
@@ -76,6 +83,17 @@ mod tests {
         sim.step_with_input(0);
         sim.step_with_input(2);
         assert_eq!(sim.state_zero_transition(1,2,4,1), Transition::ResetTo(18));
+    }
+    #[test]
+    fn simulation_owns_character_transition() {
+        use state_zero_input::Transition;
+        let mut sim = Simulation::default();
+        assert_eq!(sim.step_state_zero(3,1,2,4,0), Transition::ResetTo(12));
+        assert_eq!(sim.character().animation, 12);
+        assert_eq!(sim.character().frame, 0);
+        assert_eq!(sim.step_state_zero(3,1,2,4,0), Transition::Unresolved);
+        assert_eq!(sim.character().animation, 12);
+        assert_eq!(sim.tick(), 2);
     }
     #[test]
     fn exact_second() {

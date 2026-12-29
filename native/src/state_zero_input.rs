@@ -29,3 +29,40 @@ mod tests {
         assert_eq!(select(input,0,0,0),Branch::Fallthrough);
     }
 }
+
+/// Partial transition outcome, not the complete state handler.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Transition { Unchanged, ResetTo(u32), Unresolved }
+
+/// Models only animation index and reset effects. Heading and audio calls
+/// in the original branches remain outside this function.
+pub fn transition(input: InputFrame, e4: u16, e8: u16, dc: u16, mode: i32) -> Transition {
+    match select(input, e4, e8, dc) {
+        Branch::HeldE4 => if input.pressed & e8 != 0 { Transition::ResetTo(12) } else { Transition::Unchanged },
+        Branch::PressedE8 => Transition::ResetTo(if mode == 1 { 18 } else { 12 }),
+        _ => Transition::Unresolved,
+    }
+}
+
+#[cfg(test)]
+mod transition_tests {
+    use super::*;
+    #[test]
+    fn original_e8_paths() {
+        for mode in [-1,0,1,2] {
+            for held in [0,1] {
+                for pressed in [0,2] {
+                    let input = InputFrame { held: held | pressed, pressed, released: 0 };
+                    let expected = match (held,pressed,mode) {
+                        (1,0,_) => Transition::Unchanged,
+                        (1,2,_) => Transition::ResetTo(12),
+                        (0,2,1) => Transition::ResetTo(18),
+                        (0,2,_) => Transition::ResetTo(12),
+                        _ => Transition::Unresolved,
+                    };
+                    assert_eq!(transition(input,1,2,4,mode),expected);
+                }
+            }
+        }
+    }
+}

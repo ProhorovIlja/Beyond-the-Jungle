@@ -1,4 +1,4 @@
-extends CharacterBody3D
+extends "res://retail_motion_body.gd"
 ## Diagnostic controller only; not original Pitfall movement.
 @export var walk_speed: float = 6.0
 @export var jump_speed: float = 5.0
@@ -28,14 +28,14 @@ static func sample_keyboard() -> int:
 	if Input.is_physical_key_pressed(KEY_SPACE): held |= JUMP
 	return held
 
-func advance(delta: float, held: int, pressed: int) -> void:
+func advance(delta: float, held: int, pressed: int, root_motion: bool = false) -> void:
 	var direction := Vector3(
 		float(bool(held & RIGHT)) - float(bool(held & LEFT)),
 		0.0,
 		float(bool(held & BACK)) - float(bool(held & FORWARD))
 	).normalized()
-	velocity.x = direction.x * walk_speed
-	velocity.z = direction.z * walk_speed
+	velocity.x = 0.0 if root_motion else direction.x * walk_speed
+	velocity.z = 0.0 if root_motion else direction.z * walk_speed
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif pressed & JUMP:

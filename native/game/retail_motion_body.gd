@@ -1,0 +1,24 @@
+extends CharacterBody3D
+## Experimental retail root motion consumer. Coordinate calibration is supplied
+## explicitly by the caller; no retail timing or axis assumptions are implicit.
+
+func apply_horizontal_frame(session: Object, heading: int, scale_raw: int,
+		relative: bool, raw_x_axis: Vector3, raw_z_axis: Vector3) -> Dictionary:
+	if not raw_x_axis.is_finite() or not raw_z_axis.is_finite():
+		return {"ok": false}
+	if raw_x_axis.y != 0.0 or raw_z_axis.y != 0.0:
+		return {"ok": false}
+	if raw_x_axis.length_squared() == 0.0 or raw_z_axis.length_squared() == 0.0:
+		return {"ok": false}
+	if absf(raw_x_axis.normalized().dot(raw_z_axis.normalized())) > 0.0001:
+		return {"ok": false}
+	var raw: PackedInt32Array = session.animation_horizontal_motion(heading, scale_raw, relative)
+	if raw.size() != 2:
+		return {"ok": false}
+	var requested := raw_x_axis * float(raw[0]) + raw_z_axis * float(raw[1])
+	if not requested.is_finite():
+		return {"ok": false}
+	var before := global_position
+	var collision: KinematicCollision3D = move_and_collide(requested)
+	return {"ok": true, "requested": requested,
+		"applied": global_position - before, "blocked": collision != null}

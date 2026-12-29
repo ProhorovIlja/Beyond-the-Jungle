@@ -1,0 +1,3 @@
+# Stage 287 — Animation archive loader cross-reference
+
+Executed fresh ISO9660 reads from the three local USA disc parts using st281/scan.py. Level 01 PITFALL.EXE load base 0x80018000. Full ANIMATIO.ANM pathname begins at 0x800187a8. Raw aligned MIPS scan found LUI a0,0x8002 at 0x8001f2c0 followed by ADDIU a0,a0,0x87a8 at 0x8001f2c4 (signed immediate). LUI a1,0x8011 at 0x8001f2c8, JAL 0x8004bfac at 0x8001f2cc, ORI a1,a1,0x8000 in delay slot; return value stored by SW v0,0x077c(gp) at 0x8001f2d4. Candidate destination 0x80118000 and GP-relative result slot provide leads for consumer tracing. Function semantics, GP base, animation timing, rotation order and special entry semantics not established. No runtime test or proprietary asset commit.

@@ -8,6 +8,7 @@ pub mod animation_clip;
 pub mod original_rng;
 pub mod animation_variation;
 pub mod controller_decode;
+pub mod controller_status;
 use input::{InputFrame, InputTracker};
 /// Presentation never owns or changes gameplay state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

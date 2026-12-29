@@ -49,10 +49,15 @@ var test_failed := false
 var hazard_hits := 0
 var pending_hazard := false
 var pause_overlay: CanvasLayer
+var elapsed_seconds := 0.0
+var displayed_second := 0
 
 func _ready() -> void:
 	testing = "--self-test" in OS.get_cmdline_user_args()
 	build_course()
+	var saved := AppState.consume_resume(scene_file_path)
+	if not saved.is_empty():
+		restore_snapshot(saved)
 	if testing:
 		run_tests()
 	elif "--route-test" in OS.get_cmdline_user_args():
@@ -179,8 +184,43 @@ func on_gate(body: Node3D) -> void:
 		update_hud()
 
 func update_hud() -> void:
-	status.text = "Tokens %d/%d  |  Falls %d  |  Hazard hits %d  |  %s\nWASD / stick: move   %s / A: jump   R / Y: retry   Esc / Back: pause" % [
-		collected.size(), tokens.size(), falls, hazard_hits, "Complete! N / Start: next course" if finished else ("Checkpoint saved" if respawn == checkpoint_point else "Reach the blue gate"), AppState.jump_label()]
+	status.text = "Tokens %d/%d  |  Falls %d  |  Hits %d  |  %02d:%02d  |  %s\nWASD / stick: move   %s / A: jump   R / Y: retry   Esc / Back: pause" % [
+		collected.size(), tokens.size(), falls, hazard_hits, int(elapsed_seconds) / 60, int(elapsed_seconds) % 60, "Complete! N / Start: next course" if finished else ("Checkpoint saved" if respawn == checkpoint_point else "Reach the blue gate"), AppState.jump_label()]
+
+func snapshot() -> Dictionary:
+	var ids := collected.keys()
+	ids.sort()
+	return {"version": AppState.save_store.VERSION, "course": AppState.COURSE_PATHS.find(scene_file_path),
+		"checkpoint": respawn == checkpoint_point, "tokens": ids, "falls": falls,
+		"hazard_hits": hazard_hits, "elapsed_ms": roundi(elapsed_seconds * 1000),
+		"switch_open": snapshot_switch(), "finished": finished}
+
+func snapshot_switch() -> bool:
+	return false
+
+func restore_switch(_opened: bool) -> void:
+	pass
+
+func restore_snapshot(saved: Dictionary) -> void:
+	respawn = checkpoint_point if saved["checkpoint"] else course_start
+	if saved["checkpoint"]:
+		marker.hide()
+	collected.clear()
+	for id in saved["tokens"]:
+		collected[id] = true
+		tokens[id].hide()
+		tokens[id].set_deferred("monitoring", false)
+	falls = saved["falls"]
+	hazard_hits = saved["hazard_hits"]
+	elapsed_seconds = float(saved["elapsed_ms"]) / 1000.0
+	displayed_second = int(elapsed_seconds)
+	finished = saved["finished"]
+	pending_hazard = false
+	restore_switch(saved["switch_open"])
+	player.warp(respawn)
+	camera.position = player.position + Vector3(0, 6.5, 9.5)
+	camera.look_at(player.position + Vector3(0, 0, -3))
+	update_hud()
 
 func retry() -> void:
 	falls += 1
@@ -192,6 +232,8 @@ func restart() -> void:
 	finished = false
 	falls = 0
 	hazard_hits = 0
+	elapsed_seconds = 0.0
+	displayed_second = 0
 	pending_hazard = false
 	respawn = course_start
 	collected.clear()
@@ -209,6 +251,10 @@ func _physics_process(delta: float) -> void:
 	if finished and Input.is_action_just_pressed(&"lab_retry"):
 		restart()
 	elif not finished:
+		elapsed_seconds += delta
+		if int(elapsed_seconds) != displayed_second:
+			displayed_second = int(elapsed_seconds)
+			update_hud()
 		if pending_hazard:
 			hazard_hits += 1
 			retry()

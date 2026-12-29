@@ -3,16 +3,21 @@ extends Node
 
 const DEFAULTS := {"fullscreen": false, "vsync": true, "deadzone": 0.2,
 	"camera_response": 8.0, "jump_key": 0, "interact_key": 0}
+const COURSE_TITLES := ["Ridge crossing", "Shuttle crossing", "Switchyard"]
 const COURSE_PATHS := ["res://lab.tscn", "res://mechanics.tscn", "res://switchyard.tscn"]
 var settings: Dictionary = DEFAULTS.duplicate()
 var settings_path := "user://traversal_settings.cfg"
 var camera_response := 8.0
+var save_store = preload("res://save_store.gd").new()
+var pending_resume: Dictionary = {}
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if "--ui-test" in args:
+	if "--ui-test" in args or "--save-test" in args:
+		save_store.prefix = "user://traversal_test_save_"
 		settings_path = "user://traversal_settings-test.cfg"
-		load_settings()
+		if "--ui-test" in args:
+			load_settings()
 	elif not Array(args).any(func(arg): return arg in ["--self-test", "--route-test", "--mechanics-test", "--switchyard-test", "--switchyard-route-test"]):
 		load_settings()
 	apply_settings()
@@ -104,3 +109,22 @@ func install_input() -> void:
 		var event := InputEventJoypadButton.new()
 		event.button_index = spec[1]
 		InputMap.action_add_event(spec[0], event)
+
+func load_course(index: int, saved: bool = false) -> Error:
+	if index < 0 or index >= COURSE_PATHS.size():
+		return ERR_INVALID_PARAMETER
+	pending_resume.clear()
+	if saved:
+		pending_resume = save_store.read_slot(index)
+		if pending_resume.is_empty():
+			return ERR_FILE_CORRUPT
+	var error := get_tree().change_scene_to_file(COURSE_PATHS[index])
+	if error != OK:
+		pending_resume.clear()
+	return error
+
+func consume_resume(path: String) -> Dictionary:
+	var state := pending_resume.duplicate(true)
+	pending_resume.clear()
+	var index := COURSE_PATHS.find(path)
+	return state if save_store.valid(state, index) else {}

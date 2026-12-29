@@ -6,6 +6,7 @@ var root: Control
 var menu: VBoxContainer
 var resume_button: Button
 var settings_panel: VBoxContainer
+var save_message: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -24,8 +25,12 @@ func _ready() -> void:
 	box.add_child(menu)
 	resume_button = Style.button(menu, "Resume", close)
 	Style.button(menu, "Restart course", restart_course)
+	Style.button(menu, "Save checkpoint", save_checkpoint)
 	Style.button(menu, "Settings", show_settings)
 	Style.button(menu, "Main menu", leave_course)
+	save_message = Label.new()
+	save_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu.add_child(save_message)
 	settings_panel = SettingsPanel.new()
 	box.add_child(settings_panel)
 	settings_panel.back_requested.connect(show_menu)
@@ -44,6 +49,7 @@ func _input(event: InputEvent) -> void:
 
 func open() -> void:
 	root.show()
+	save_message.text = ""
 	show_menu()
 	get_tree().paused = true
 
@@ -70,3 +76,8 @@ func restart_course() -> void:
 func leave_course() -> void:
 	close()
 	get_tree().change_scene_to_file("res://menu.tscn")
+
+func save_checkpoint() -> void:
+	var state: Dictionary = get_parent().snapshot()
+	var error: Error = AppState.save_store.write_slot(state["course"], state)
+	save_message.text = "Checkpoint saved" if error == OK else "Save failed — previous save retained"

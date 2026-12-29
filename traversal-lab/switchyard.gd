@@ -86,6 +86,16 @@ func _physics_process(delta: float) -> void:
 			interact()
 	super._physics_process(delta)
 
+func snapshot_switch() -> bool:
+	return unlocked
+
+func restore_switch(opened: bool) -> void:
+	unlocked = opened
+	near_lever = false
+	door_shape.set_deferred("disabled", opened)
+	door.visible = not opened
+	lever.visible = not opened
+
 func retry() -> void:
 	near_lever = false
 	super.retry()

@@ -17,10 +17,17 @@ godot --headless --path traversal-lab res://switchyard.tscn -- --switchyard-test
 godot --headless --path traversal-lab res://switchyard.tscn -- --switchyard-route-test
 godot --headless --path traversal-lab --script res://transition_test.gd
 godot --headless --path traversal-lab --script res://ui_test.gd -- --ui-test
+godot --headless --path traversal-lab --script res://save_test.gd -- --save-test
 ```
 
 - Main menu offers direct access to all three courses and Settings.
-- Escape / controller Back pauses; resume, restart, settings and main menu are available.
+- Escape / controller Back pauses; resume, restart, save checkpoint, settings and main menu are available.
+- Save checkpoint explicitly writes a separate slot for the current course.
+  Load checkpoint in the main menu lists all three slots. A fresh course does not erase its save.
+  Resume returns to the last reached checkpoint (or starting platform), restores pickups,
+  puzzle state, falls, hazard hits, elapsed time and completion. Moving hazards/platforms
+  restart in their original phase.
+- The gameplay timer stops while paused or after completion.
 - Settings persist in `user://traversal_settings.cfg`: fullscreen, VSync,
   controller deadzone, camera response and alternate Jump (Space/J) and
   Interact (E/F) keys. Restore defaults is available.
@@ -50,6 +57,11 @@ Tests:
 - UI-test checks menu navigation, saved settings reload, validation, live
   key mappings and HUD, physics pause/resume, restarting and returning to menu.
   It uses a separate settings file, removed after the test.
+- Save-test round-trips all three slots, completed saves, fresh runs, corrupted
+  schemas, invalid writes, puzzle collision/visual state, pause timing and slot isolation.
+  It uses isolated test files and deletes them after the run.
+- Each local save file (`user://traversal_save_0.cfg` through `_2.cfg`) has a versioned
+  schema; a temporary file is validated before replacement. Saving is explicit, never scheduled.
 - Verified on Godot 4.8 Linux headless; actual window mode and VSync behavior, physical controller and Windows export
   have not been independently tested.
 
@@ -58,3 +70,5 @@ Engine reference: [AnimatableBody3D](https://docs.godotengine.org/en/stable/clas
 Trigger and collision reference: [Area3D](https://docs.godotengine.org/en/stable/classes/class_area3d.html), [CollisionShape3D](https://docs.godotengine.org/en/stable/classes/class_collisionshape3d.html).
 
 Pause and settings references: [Pausing games](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html), [ConfigFile](https://docs.godotengine.org/en/stable/classes/class_configfile.html).
+
+Save file reference: [DirAccess](https://docs.godotengine.org/en/stable/classes/class_diraccess.html).

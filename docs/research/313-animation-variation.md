@@ -1,0 +1,5 @@
+# Stage 313 — animation variation and RNG
+
+Inspected local Level 01 disassembly st294/disasm.txt. At 0x8002ccbc–0x8002ccec the frame index advances by the global increment and is compared with the clip frame count. On completion 0x8002ccf0–0x8002cd0c resets frame to zero, increments GP+0x23c and compares against GP+0x2e8 & 15. If counter exceeds threshold, calls 0x80058660 at 0x8002cd14. The signed division-by-three sequence 0x8002cd1c–0x8002cd3c computes remainder; branches 0x8002cd40–0x8002cd7c assign clips 2,3,35 for remainders 0,1,2 respectively. 0x8002cd80–0x8002cd90 overrides with 54 if byte GP+0x374 equals 1, within this variation branch only.
+
+RNG 0x80058660–0x80058684: state at GP+0x4f8, low 32 bits of state*0x41c64e6d + 0x3039, return (state >> 16) & 0x7fff. 0x80058688 stores argument a0 to state. Static instruction evidence only; seed initialization, call ordering, gameplay labels and runtime equivalence not established. No implementation or engine tests in this stage. No proprietary assets committed.

@@ -22,3 +22,20 @@ func apply_horizontal_frame(session: Object, heading: int, scale_raw: int,
 	var collision: KinematicCollision3D = move_and_collide(requested)
 	return {"ok": true, "requested": requested,
 		"applied": global_position - before, "blocked": collision != null}
+
+## Consume exactly one animation frame per caller-controlled animation tick.
+## Collision does not prevent animation progression.
+func advance_retail_frame(session: Object, heading: int, scale_raw: int,
+		relative: bool, raw_x_axis: Vector3, raw_z_axis: Vector3) -> Dictionary:
+	if not session.has_method("advance_animation") or not session.has_method("animation_frame_index"):
+		return {"ok": false}
+	var frame_before: int = session.animation_frame_index()
+	if frame_before < 0:
+		return {"ok": false}
+	var result := apply_horizontal_frame(session, heading, scale_raw, relative, raw_x_axis, raw_z_axis)
+	if not result.ok:
+		return result
+	result["frame_before"] = frame_before
+	result["advanced"] = session.advance_animation(1)
+	result["frame_after"] = session.animation_frame_index()
+	return result

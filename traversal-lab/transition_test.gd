@@ -13,7 +13,7 @@ func run() -> void:
 		quit(1)
 		return
 	await frames(24)
-	for expected in ["res://mechanics.tscn", "res://lab.tscn"]:
+	for expected in ["res://mechanics.tscn", "res://switchyard.tscn", "res://lab.tscn"]:
 		var old = current_scene
 		# Satisfy the completion precondition; course completion itself is tested
 		# by the separate physics route suites.

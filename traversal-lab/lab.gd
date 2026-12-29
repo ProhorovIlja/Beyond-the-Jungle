@@ -64,7 +64,7 @@ func bind_key(action: StringName, key: Key) -> void:
 	InputMap.action_add_event(action, event)
 
 func install_input() -> void:
-	for name in [&"lab_left", &"lab_right", &"lab_forward", &"lab_back", &"lab_jump", &"lab_retry", &"lab_next"]:
+	for name in [&"lab_left", &"lab_right", &"lab_forward", &"lab_back", &"lab_jump", &"lab_retry", &"lab_next", &"lab_interact"]:
 		if InputMap.has_action(name):
 			InputMap.action_erase_events(name)
 		else:
@@ -80,13 +80,14 @@ func install_input() -> void:
 	bind_key(&"lab_jump", KEY_SPACE)
 	bind_key(&"lab_retry", KEY_R)
 	bind_key(&"lab_next", KEY_N)
+	bind_key(&"lab_interact", KEY_E)
 	for spec in [[&"lab_left", JOY_AXIS_LEFT_X, -1.0], [&"lab_right", JOY_AXIS_LEFT_X, 1.0],
 			[&"lab_forward", JOY_AXIS_LEFT_Y, -1.0], [&"lab_back", JOY_AXIS_LEFT_Y, 1.0]]:
 		var event := InputEventJoypadMotion.new()
 		event.axis = spec[1]
 		event.axis_value = spec[2]
 		InputMap.action_add_event(spec[0], event)
-	for spec in [[&"lab_jump", JOY_BUTTON_A], [&"lab_retry", JOY_BUTTON_Y], [&"lab_next", JOY_BUTTON_START]]:
+	for spec in [[&"lab_jump", JOY_BUTTON_A], [&"lab_retry", JOY_BUTTON_Y], [&"lab_next", JOY_BUTTON_START], [&"lab_interact", JOY_BUTTON_X]]:
 		var event := InputEventJoypadButton.new()
 		event.button_index = spec[1]
 		InputMap.action_add_event(spec[0], event)
@@ -101,12 +102,13 @@ func visual(parent: Node3D, size: Vector3, color: Color) -> void:
 	mesh.material_override = material
 	parent.add_child(mesh)
 
-func shape(parent: CollisionObject3D, size: Vector3) -> void:
+func shape(parent: CollisionObject3D, size: Vector3) -> CollisionShape3D:
 	var collider := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	collider.shape = box
 	parent.add_child(collider)
+	return collider
 
 func platform(point: Vector3, size: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -117,6 +119,8 @@ func platform(point: Vector3, size: Vector3) -> void:
 
 func trigger(point: Vector3, size: Vector3, tint: Color, callback: Callable) -> Area3D:
 	var area := Area3D.new()
+	area.collision_layer = 0
+	area.collision_mask = 2
 	area.position = point
 	add_child(area)
 	shape(area, size)
@@ -140,6 +144,8 @@ func build_course() -> void:
 	create_layout()
 	respawn = course_start
 	player = Runner.new()
+	player.collision_layer = 2
+	player.collision_mask = 1
 	player.position = course_start
 	add_child(player)
 	shape(player, Vector3(0.65, 1.5, 0.65))

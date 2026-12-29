@@ -57,7 +57,7 @@ func restart() -> void:
 	super.restart()
 
 func next_course() -> void:
-	get_tree().change_scene_to_file("res://lab.tscn")
+	get_tree().change_scene_to_file("res://switchyard.tscn")
 
 func run_mechanics_test() -> void:
 	await frames(24)

@@ -72,6 +72,31 @@ impl BtjSession {
         self.simulation.step_with_input(mask);
         true
     }
+    /// Experimental recovered subpath, not the general gameplay update.
+    /// Requires both possible destination clips before mutating simulation.
+    /// Returns -1 for invalid arguments/archive, 0 unchanged, 1 transition,
+    /// 2 unresolved. The caller must establish the original branch context.
+    #[func]
+    fn step_recovered_state_zero(&mut self, held: i64, e4: i64, e8: i64, dc: i64, mode: i64) -> i64 {
+        let (Ok(held), Ok(e4), Ok(e8), Ok(dc), Ok(mode)) = (
+            u16::try_from(held), u16::try_from(e4), u16::try_from(e8),
+            u16::try_from(dc), i32::try_from(mode)
+        ) else { return -1; };
+        if self.clips.len() <= 18 { return -1; }
+        match self.simulation.step_state_zero(held, e4, e8, dc, mode) {
+            btj_core::state_zero_input::Transition::ResetTo(index) => {
+                let index = index as usize;
+                self.playback = Some((index, self.clips[index].cursor()));
+                1
+            }
+            btj_core::state_zero_input::Transition::Unchanged => 0,
+            btj_core::state_zero_input::Transition::Unresolved => 2,
+        }
+    }
+    #[func]
+    fn active_animation_index(&self) -> i64 {
+        self.playback.as_ref().map_or(-1, |(index, _)| *index as i64)
+    }
     #[func]
     fn input_held(&self) -> i64 { i64::from(self.simulation.input().held) }
     #[func]

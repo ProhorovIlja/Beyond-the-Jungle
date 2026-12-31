@@ -9,6 +9,7 @@ static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, p
 static int corrupt_draw;
 static unsigned ground_calls,pause_edges;
 static int corrupt_ground;
+static uint32_t steep_from=UINT32_MAX;
 static int online=0;
 static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
@@ -87,14 +88,18 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
         assert(budget==200000u);
         c->gte_data[0]=0x12345678u;c->gte_ctrl[7]=0x2468u;
         if(corrupt_ground)put(GP+0x154u,psx_mod_read_word(GP+0x154u)+1);
-        *charged=0;return 0x1000u+(a1-0x5000u)/4u;
+        *charged=0;return 0x1000u+(a1-0x5000u)/4u+(a1>=steep_from?256u:0u);
+    }
+    if(fn==P2_NATIVE_SIN||fn==P2_NATIVE_COS) {
+        assert(ra==0x80032e98u&&a0<=0xfffu&&a1==0&&a2==0&&a3==0);
+        *charged=0;return fn==P2_NATIVE_SIN?4096u:0;
     }
     if(fn==BODY_DRAW) {
         ++draw_calls;assert(ra==DRAW_CALL+8&&a0==psx_mod_read_word(private_storage)&&a1==DRAW_MATRIX&&a2==DRAW_OT_BASE);
         assert(a3==0x1000u-(psx_mod_read_word(private_storage+P2_HEADING)&0xfffu)&&budget==2000000u);
         assert(psx_mod_read_word(c->gpr[29]+16u)==private_storage+P2_OUTPUT_OFFSET);
         assert(psx_mod_read_word(a0+0x1cu)==
-          psx_mod_read_word(private_storage+P2_GROUND_Y)+psx_mod_read_word(private_storage+P2_ANIM_Y)-psx_mod_read_word(0x80073948u));
+          psx_mod_read_word(private_storage+P2_VERTICAL_BASE)+psx_mod_read_word(private_storage+P2_ANIM_Y)-psx_mod_read_word(0x80073948u));
         assert(psx_mod_read_word(a0+0x1cu)!=psx_mod_read_word(0x800a001cu));
         const uint32_t base=psx_mod_read_word(GP+0x7dcu);
         assert(base==GPU_BASE_MIN);
@@ -113,6 +118,15 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
             ++pose_calls;assert(a1==0x80119000u);put(node+0x10,0x1234);
         } else {
             ++motion_calls;assert(ra==0x80032e98u);
+            if(a1>=0x8011a000u) {
+                unsigned state=(a1-0x8011a000u)/0x100u;
+                unsigned index=((a1-0x8011a000u)%0x100u)/8u;
+                assert(action_clip_length(state)&&index<action_clip_length(state));
+                put(node+0x10,a2);*charged=0;
+                if(state==P2_JUMP_STAND||state==P2_JUMP_FORWARD)return (uint32_t)(-400-(int)index*50);
+                if(state==P2_FALL_STAND||state==P2_FALL_FORWARD)return (uint32_t)-420;
+                return (uint32_t)-383;
+            }
             assert(a1==0x80119100u||a1==0x80119108u||a1==0x80119200u||a1==0x80119208u);
             if(a1>=0x80119200u) {put(node+0x18,psx_mod_read_word(node+0x18)+100u);}
             put(node+0x10,a2);
@@ -142,7 +156,7 @@ int main(int argc,char **argv) {
     assert(registration==7 && ctor_cb && update_cb && pose_cb && draw_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-terrain-pause-v6"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-actions-v7"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -326,6 +340,68 @@ int main(int argc,char **argv) {
     puts("BTJ original ground call boundary verified: own X/Z,Y+pose, guards, paused freeze, GP/GTE restore, invalid surface clamps");
     puts("BTJ original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, spawn bound");
     assert(identity(BODY_DRAW,draw_sha)&&identity(0x80021cf4u,draw_call_sha)&&identity(MESH_DRAW,mesh_sha));
+    /* Conservative terrain gate: a valid interpolation that suddenly
+     * differs by >128 native units must not teleport P2 up/down a step. */
+    put(root+0x18u,0x5000u);buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    steep_from=0x5001u;buttons=0xffefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(root+0x18u)==0x5000u&&psx_mod_read_word(private_storage+P2_GROUND_Y)==0x1000u);
+    steep_from=UINT32_MAX;
+    /* Actual original action identities and synthetic frame descriptors.
+     * Stub verifies routing/phase arithmetic; the guest pose is mocked. */
+    put(GP+0xdcu,0x40u);put(GP+0xe8u,0x80u);
+    assert(native_actions_ready());
+    put(GP+0xdcu,0x20u);assert(!native_actions_ready());put(GP+0xdcu,0x40u);
+    ram_image[0x8002fb64u-0x80000000u]^=1;assert(!native_actions_ready());ram_image[0x8002fb64u-0x80000000u]^=1;
+    assert(native_actions_ready());
+    for(unsigned st=0;st<=P2_ATTACK_MOVING;++st) {
+        const unsigned n=action_clip_length(st);
+        if(!n)continue;
+        const uint32_t base=0x8011a000u+st*0x100u;
+        put(ANIM_LENGTH_TABLE+st*4u,n);put(ANIM_FRAME_TABLE+st*4u,base);
+        for(unsigned j=0;j<n;++j){put(base+j*8u,1);put(base+j*8u+4u,0x80119300u);}
+    }
+    assert(frame_for(P2_JUMP_STAND,10,NULL));
+    put(ANIM_LENGTH_TABLE+P2_JUMP_STAND*4u,16);assert(!frame_for(P2_JUMP_STAND,10,NULL));
+    put(ANIM_LENGTH_TABLE+P2_JUMP_STAND*4u,17);
+    /* Stand still first: move from directional clip to idle, then press Cross. */
+    buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    const uint32_t static_x=psx_mod_read_word(root+0x18u),floor0=psx_mod_read_word(private_storage+P2_GROUND_Y);
+    buttons=0xbfffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_JUMP_STAND);
+    assert(psx_mod_read_word(private_storage+P2_POSE_FRAME)==1);
+    /* Held Cross cannot start over; exactly 11 takeoff frames. */
+    for(unsigned j=1;j<11;++j){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_JUMP_STAND&&psx_mod_read_word(private_storage+P2_POSE_FRAME)==11);
+    ++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_FALL_STAND);
+    assert(psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==floor0-638u);
+    assert(psx_mod_read_word(root+0x1cu)==floor0-638u-420u);
+    /* A paused mid-air tick must not change base, pose or fall counter. */
+    put(GP+0x804u,0);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    const uint32_t air_pause=profile->state_digest();pose_cb(&cpu,POSE_APPLY);assert(profile->state_digest()==air_pause);
+    put(GP+0x804u,1);
+    ++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_FALL_STEPS)==2&&psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==floor0-618u);
+    for(unsigned j=0;j<5;++j){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_LAND_STAND&&psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==floor0);
+    for(unsigned j=0;j<5;++j){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_IDLE_STATE);
+    assert(psx_mod_read_word(root+0x18u)==static_x);
+    /* Native Square attack uses one original clip, one edge; no hit events. */
+    buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    buttons=0x7fffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_ATTACK_STAND);
+    for(unsigned j=0;j<12;++j){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_IDLE_STATE);
+    ActionStep j=action_step(P2_DIRECTION_STATE,3,0x400,0x400,1,0x40,1,32,32,0);
+    assert(j.state==P2_JUMP_FORWARD&&j.index==0);
+    j=action_step(P2_JUMP_FORWARD,9,0x400,0x400,1,0,1,32,32,0);
+    assert(j.state==P2_FALL_FORWARD&&j.base==-378&&j.fall_steps==1);
+    j=action_step(P2_FALL_FORWARD,4,0x400,0x400,1,0,1,31,32,5);
+    assert(j.state==P2_LAND_MOVING&&j.base==32);
+    assert(shift12(-1)==-1&&shift12(-368640)==-90&&shift12(368640)==90);
+    uint32_t xx=0x5000u,zz=0x6000u;assert(native_fall_travel(&cpu,0x400u,&xx,&zz)&&xx==0x505au&&zz==0x6000u);
+    puts("BTJ v7 original action boundary verified: standing jump and gravity landing, pause in air, held-edge attack, directional phase and native travel routing");
     /* Synthetic resident model pointers and a 15-node tree. The actual
      * stock mesh renderer is NOT executed by this harness. */
     const uint32_t model=0x80119400u,list=0x80119500u;

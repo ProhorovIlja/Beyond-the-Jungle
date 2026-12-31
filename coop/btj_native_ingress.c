@@ -60,6 +60,13 @@ static const char pose_init_sha[] = "ac061ffc18ddbc0239da0747e7f1e83c5ea47bda9db
 static const char draw_sha[] = "dcb32966ad2f17a479d8262ca359fdedf6694cfeea8d0e4b55210d84db26a8a2";
 static const char draw_call_sha[] = "a535d811c467b8a6cb4d17febaa394dd99610fef6638c2f94a7a45cb029d1250";
 static const char mesh_sha[] = "b53aa2422ef459b89067616516de9eac32eb57d3ce7132710ebf6fd7d6010007";
+static const char jump_entry_sha[]="efa3e3df87e9b799a8f75cb140b4d663292b30407bbbd1f4d8171d22793f1162";
+static const char jump_stand_sha[]="1cfd956557a265b57ef2efb9511a19d3dd0cfd04cdf53ceb8623c625e06592ae";
+static const char attack_entry_sha[]="43c7be03d95dea04d1a1e1bbf4cf91ca1fe8a004a10852eecfb3b59754745372";
+static const char fall_update_sha[]="d4d22f5910a58a897269397da50ec4927ee7cb6da042ec34b80c64e3def1e226";
+static const char land_update_sha[]="06e08aa25b53d9fa8a061ae19423f7ccbbd3c154ffa9d855ef118ac4e5a56479";
+static const char sine_sha[]="e7aa6e710fb280f83378d192974701bcab10aaa4698056b68c4d3a72fd34bd78";
+static const char cosine_sha[]="eb4afbd76797e46bb4253b688474aed336f5076e732fb6b7123b6a4b009931b4";
 static const char ground_height_sha[] = "c1451a9bfca9c1b9f49ba29a5ed7e78792ee549405b2c5feff3b38dd56873326";
 static const char ground_triangle_sha[] = "f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
 static const char ground_caller_sha[] = "9d8a1e43345d4588cced1a7e675e5e52f693764756e1c93ec19f604e2d8c13d0";
@@ -68,6 +75,18 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define ANIM_LENGTH_TABLE 0x80094cb8u
 #define P2_IDLE_STATE 0u
 #define P2_DIRECTION_STATE 8u
+#define P2_JUMP_FORWARD 1u
+#define P2_JUMP_STAND 14u
+#define P2_FALL_STAND 48u
+#define P2_FALL_FORWARD 49u
+#define P2_LAND_STAND 28u
+#define P2_LAND_FORWARD 37u
+#define P2_ATTACK_STAND 12u
+#define P2_ATTACK_MOVING 51u
+#define P2_LAND_MOVING 9u
+#define P2_NATIVE_SIN 0x8005e588u
+#define P2_NATIVE_COS 0x8005e664u
+#define P2_STEP_GUARD 128 /* bounded surface gate, not full original obstacle solver */
 #define P2_MOTION_LIMIT 0x300u /* diagnostic only until terrain/collision integration */
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
@@ -90,6 +109,8 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_GROUND_Y 0x904u
 #define P2_ANIM_Y 0x908u
 #define P2_GROUND_SAMPLE_OK 0x90cu
+#define P2_VERTICAL_BASE 0x910u
+#define P2_FALL_STEPS 0x914u
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
@@ -310,9 +331,24 @@ static int native_heading(uint32_t mask,uint32_t camera,uint32_t *angle) {
     *angle=(camera+offset)&0xfffu;
     return 1;
 }
+static unsigned action_clip_length(uint32_t state) {
+    switch(state) {
+      case P2_JUMP_FORWARD:return 9;
+      case P2_JUMP_STAND:return 17;
+      case P2_FALL_STAND:case P2_FALL_FORWARD:return 9;
+      case P2_LAND_STAND:return 5;
+      case P2_LAND_FORWARD:return 9;
+      case P2_LAND_MOVING:return 7;
+      case P2_ATTACK_STAND:return 12;
+      case P2_ATTACK_MOVING:return 6;
+      default:return 0;
+    }
+}
 static uint32_t frame_for(uint32_t state,uint32_t index,uint32_t *length) {
-    if(state!=P2_IDLE_STATE && state!=P2_DIRECTION_STATE) return 0;
+    const unsigned expected=action_clip_length(state);
+    if(!expected&&state!=P2_IDLE_STATE&&state!=P2_DIRECTION_STATE)return 0;
     const uint32_t n=psx_mod_read_word(ANIM_LENGTH_TABLE+state*4u);
+    if(expected&&n!=expected)return 0;
     const uint32_t base=psx_mod_read_word(ANIM_FRAME_TABLE+state*4u);
     if(!n||n>512u||!ram(base,8u*n)||index>=n) return 0;
     if(length)*length=n;
@@ -380,12 +416,74 @@ static int native_ground_height(CPUState *cpu,uint32_t x,uint32_t z,uint32_t *he
     if(charged||!intact||(int32_t)y<-32768||(int32_t)y>32767)return 0;
     *height=y;return 1;
 }
-/* Bounded, title-integrated root-motion qualification on the actual original
- * recurring pose edge. No whole-player update or shared-world effects.
- * State 0 and state 8 are original idle/directional pose sequences. This
- * exercises their original frame records and native pose routine, not
- * replacement animation/physics. Ground collision/jump/attack are not
- * implemented: refuse motion outside the local spawn envelope. */
+/* Exact reviewed original action and gravity code anchors, separate from
+ * the animation asset identity already qualified by the native constructor.
+ * This is a bounded action pass, not duplicated world/AI/audio logic. */
+static int native_actions_ready(void) {
+    return identity(0x8002ce44u,jump_entry_sha)&&identity(0x8002fb64u,jump_stand_sha)&&
+           identity(0x8002cdacu,attack_entry_sha)&&identity(0x80033bb4u,fall_update_sha)&&
+           identity(0x80033c84u,land_update_sha)&&
+           identity(P2_NATIVE_SIN,sine_sha)&&identity(P2_NATIVE_COS,cosine_sha)&&
+           psx_mod_read_word(GP+0xdcu)==0x40u&&psx_mod_read_word(GP+0xe8u)==0x80u;
+}
+/* Native forward-fall path applies 90*sin(yaw)>>12, -90*cos(yaw)>>12.
+ * Use existing original trigonometric routines. Signed floor division is
+ * explicit instead of relying on implementation-defined negative shifts. */
+static int32_t shift12(int32_t v) {return v>=0?v/4096:-(((-v)+4095)/4096);}
+static int native_fall_travel(CPUState *cpu,uint32_t angle,uint32_t *x,uint32_t *z) {
+    int charged=0;
+    const int32_t si=(int32_t)psx_mod_call_guest_uncharged(cpu,P2_NATIVE_SIN,cpu->gpr[31],angle,0,0,0,200000u,&charged);
+    if(charged||si < -4096||si>4096)return 0;
+    const int32_t co=(int32_t)psx_mod_call_guest_uncharged(cpu,P2_NATIVE_COS,cpu->gpr[31],angle,0,0,0,200000u,&charged);
+    if(charged||co < -4096||co>4096)return 0;
+    *x+=(uint32_t)shift12(90*si);*z+=(uint32_t)shift12(-90*co);return 1;
+}
+static int is_fall(uint32_t state) {return state==P2_FALL_STAND||state==P2_FALL_FORWARD;}
+/* Original state 14 applies 11 frames then shifts world base -638 into
+ * state 48. State 1 advances nine frames then shifts -410 into state 49.
+ * The reviewed collision fall update increments its counter, adds
+ * 5*counter^2 to the preceding world base and clamps on crossing floor.
+ * Reuse those rules for the private actor, without writing P1's GP fields. */
+typedef struct {uint32_t state,index,angle,fall_steps;int32_t base;} ActionStep;
+static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32_t dir_angle,
+        int directional,uint32_t pressed,int actions,int32_t base,int32_t floor,uint32_t fall_steps) {
+    ActionStep a={directional?P2_DIRECTION_STATE:P2_IDLE_STATE,0,directional?dir_angle:heading,0,floor};
+    if(actions&&action_clip_length(old)) {
+        const unsigned n=action_clip_length(old);
+        a.state=old;a.index=next;a.angle=heading;a.base=base;a.fall_steps=fall_steps;
+        if(old==P2_JUMP_STAND&&next>=11u) {
+            a.state=P2_FALL_STAND;a.index=0;a.base=floor-638;a.fall_steps=1;return a;
+        }
+        if(old==P2_JUMP_FORWARD&&next>=9u) {
+            a.state=P2_FALL_FORWARD;a.index=0;a.base=floor-410;a.fall_steps=1;return a;
+        }
+        if(is_fall(old)) {
+            if(fall_steps<64u)++a.fall_steps;
+            const int64_t after=(int64_t)base+5*(int64_t)a.fall_steps*a.fall_steps;
+            if(after>floor||fall_steps>=64u) {
+                a.state=old==P2_FALL_STAND?P2_LAND_STAND:
+                    ((directional&&dir_angle==heading)?P2_LAND_MOVING:P2_LAND_FORWARD);
+                a.index=0;a.base=floor;a.fall_steps=0;return a;
+            }
+            a.base=(int32_t)after;if(a.index>=n)a.index=n-1;return a;
+        }
+        if(next<n) {
+            /* Native standing/directional takeoff and attack own the pose
+             * until completion; later mid-air steering/attack needs its
+             * own original world collision and damage qualification. */
+            a.base=floor;a.fall_steps=0;return a;
+        }
+        a=(ActionStep){directional?P2_DIRECTION_STATE:P2_IDLE_STATE,0,directional?dir_angle:heading,0,floor};
+    }
+    if(actions&&(pressed&0x80u))a.state=directional?P2_ATTACK_MOVING:P2_ATTACK_STAND;
+    else if(actions&&(pressed&0x40u))a.state=directional?P2_JUMP_FORWARD:P2_JUMP_STAND;
+    else if(a.state==old&&!action_clip_length(old))a.index=next;
+    return a;
+}
+/* Bounded, title-integrated native body/action pass. No whole-player update,
+ * enemy hit or shared-world effects. The native body remains independent;
+ * the diagnostic position envelope and conservative terrain step gate
+ * remain until the actual world collision path is safely integrated. */
 static void online_pose(CPUState *cpu,uint32_t address) {
     if(!private_table||!cpu||cpu->gpr[4]!=P1_TABLE||cpu->gpr[31]!=0x80032e98u||
        !guard(cpu,address,POSE_APPLY,pose_sha,0x80032e80u,pose_update_sha))return;
@@ -406,11 +504,16 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     if(step!=1u)return;
     const uint32_t mask=psx_mod_read_word(s+P2_NATIVE_HELD);
     const uint32_t oldstate=psx_mod_read_word(s+P2_POSE_STATE);
-    uint32_t angle=ready?psx_mod_read_word(s+P2_HEADING):psx_mod_read_word(GP+0x284)&0xfffu;
-    const int directional=native_heading(mask,psx_mod_read_word(GP+0x740),&angle);
-    const uint32_t state=directional?P2_DIRECTION_STATE:P2_IDLE_STATE;
-    uint32_t length=0,index=ready&&state==oldstate?psx_mod_read_word(s+P2_POSE_FRAME):0;
-    uint32_t frame=frame_for(state,index,&length);
+    const uint32_t heading=ready?psx_mod_read_word(s+P2_HEADING):psx_mod_read_word(GP+0x284)&0xfffu;
+    uint32_t dir_angle=heading;
+    const int directional=native_heading(mask,psx_mod_read_word(GP+0x740),&dir_angle);
+    const int actions=ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&native_actions_ready();
+    ActionStep act=action_step(oldstate,ready?psx_mod_read_word(s+P2_POSE_FRAME):0,
+          heading,dir_angle,directional,psx_mod_read_word(s+P2_NATIVE_PRESSED),actions,
+          (int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),
+          psx_mod_read_word(s+P2_FALL_STEPS));
+    const uint32_t state=act.state,angle=act.angle,index=act.index;
+    uint32_t length=0,frame=frame_for(state,index,&length);
     if(!frame||!frame_valid(frame,NULL)) {
         psx_mod_counter_add("btj.ingress.p2_motion_frame_reject",1);
         if(trace() && !ready) fprintf(stderr,"BTJ_P2_MOTION_REJECT state=%u index=%u frame=%08x\n",(unsigned)state,(unsigned)index,frame);
@@ -423,6 +526,19 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         psx_mod_write_word(s+P2_READY,1);
     }
     const uint32_t x0=psx_mod_read_word(p2+0x18),z0=psx_mod_read_word(p2+0x20);
+    if(state==P2_FALL_FORWARD) {
+        uint32_t x=x0,z=z0;
+        if(!native_fall_travel(cpu,angle,&x,&z))return;
+        psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
+    }
+    if(trace()) {
+        const uint32_t p1state=psx_mod_read_word(GP+0x1d0u);
+        if(action_clip_length(p1state))
+            fprintf(stderr,"BTJ_P1_ACTION tick=%u state=%u frame=%u base=%08x fall=%u x=%08x z=%08x\n",
+             (unsigned)tick,(unsigned)p1state,(unsigned)psx_mod_read_word(GP+0x1ccu),
+             psx_mod_read_word(GP+0x290u),(unsigned)psx_mod_read_word(GP+0x2b8u),
+             psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u));
+    }
     int charged=0;
     /* Same explicit-table original native call, private root motion.
      * The original P1 pose call follows normally when this hook returns. */
@@ -436,7 +552,13 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     if(limited){psx_mod_write_word(p2+0x18,x0);psx_mod_write_word(p2+0x20,z0);x=x0;z=z0;}
     uint32_t floor_y=0;
     int ground=native_ground_height(cpu,x,z,&floor_y);
-    if(!ground && (x!=x0||z!=z0)) {
+    /* Don't snap through a steep surface change while the native obstacle
+     * contacts are not yet qualified. Native -128 fall threshold supplies
+     * a conservative magnitude; no claim that this is general collision. */
+    const int64_t floor_delta=(int64_t)(int32_t)floor_y-(int32_t)psx_mod_read_word(s+P2_GROUND_Y);
+    const int steep=ground&&ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&
+        (floor_delta>P2_STEP_GUARD||floor_delta<-P2_STEP_GUARD);
+    if((!ground||steep) && (x!=x0||z!=z0)) {
         /* Invalid/unloaded terrain is not permission to move. */
         x=x0;z=z0;psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
         ground=native_ground_height(cpu,x,z,&floor_y);
@@ -454,7 +576,10 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         psx_mod_write_word(s+P2_GROUND_VALID,1u);
         psx_mod_write_word(s+P2_GROUND_Y,floor_y);
         psx_mod_write_word(s+P2_ANIM_Y,anim_y);
-        psx_mod_write_word(p2+0x1cu,floor_y+anim_y);
+        const uint32_t base=is_fall(state)?(uint32_t)act.base:floor_y;
+        psx_mod_write_word(s+P2_VERTICAL_BASE,base);
+        psx_mod_write_word(s+P2_FALL_STEPS,act.fall_steps);
+        psx_mod_write_word(p2+0x1cu,base+anim_y);
         psx_mod_counter_add("btj.ingress.p2_native_ground",1);
     } else {
         psx_mod_counter_add("btj.ingress.p2_ground_unavailable",1);
@@ -463,7 +588,13 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         fprintf(stderr,"BTJ_P2_GROUND tick=%u valid=%d floor=%08x anim=%08x p1floor=%08x\n",
                   (unsigned)tick,ground,floor_y,anim_y,psx_mod_read_word(GP+0x290u));
     psx_mod_write_word(s+P2_POSE_STATE,state);
-    psx_mod_write_word(s+P2_POSE_FRAME,(index+step)%length);
+    psx_mod_write_word(s+P2_POSE_FRAME,action_clip_length(state)?index+step:(index+step)%length);
+    if(action_clip_length(state)) {
+        psx_mod_counter_add("btj.ingress.p2_native_action_pose",1);
+        if(trace())fprintf(stderr,"BTJ_P2_ACTION tick=%u state=%u frame=%u floor=%08x base=%08x anim=%08x fall=%u x=%08x z=%08x valid=%d\n",
+           (unsigned)tick,(unsigned)state,(unsigned)index,floor_y,psx_mod_read_word(s+P2_VERTICAL_BASE),anim_y,
+           (unsigned)act.fall_steps,x,z,ground);
+    }
     psx_mod_write_word(s+P2_HEADING,angle);
     psx_mod_write_word(s+P2_POSE_TICK,tick);
     psx_mod_counter_add("btj.ingress.p2_native_motion_pose",1);
@@ -762,7 +893,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-terrain-pause-v6",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-actions-v7",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2

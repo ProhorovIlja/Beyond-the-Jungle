@@ -246,3 +246,7 @@ Extends native type0 moving contact to P2 when the target is already in P1's ori
 v22 shared-region native PASS: actual region30/slot0 present in original P1 list, both in physical region30, P1 outside contact radius. Original moving phase updated, native local polygon hit P2 only255→239 at4739, P1 HP255 and both lives unchanged. No appended target; 115/115 native sampled digests, driver/peers exit0. Prior remote swept regression running.
 
 v22 remote swept regression PASS: real remote region25/0, private P2 damage at4739, P1 unaffected, 15 exact list restores/aux skips each and 115/115 matching native samples. Ordinary build excludes diagnostics. Next: both players eligible simultaneously (preserve original P1 contact while also evaluating P2), then traversal and campaign.
+
+## Online co-op v23 — simultaneous original-region moving contact
+
+Native original moving line evaluated independently against P2 previous/current draw points when P1 also eligible. Native P1 NCLIP results validated, CPU and original P1 damage path preserved. P2 personal 16HP, mixed prior P1 hurt gate preserves second geometry for P2. C harness/sanitizers/Python tests pass; live actual paired-contact test pending.

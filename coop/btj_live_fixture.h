@@ -326,10 +326,33 @@ _Static_assert(FIX_MOVE_P2_LIVES+4u<=ARENA_BYTES,"moving fixture bounds");
 #define FIX_TRAP_OBSERVE_TICK 0xedcu
 _Static_assert(FIX_TRAP_OBSERVE_TICK+4u<=ARENA_BYTES,"trap fixture bounds");
 #ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+#ifdef BTJ_COOP_TEST_DUAL_MOVING_ONLY
+static void fixture_dual_moving_begin(uint32_t tick) {
+    const uint32_t s=private_storage,p2=enemy_target_root(tick),p1=psx_mod_read_word(ROOT_SLOT);
+    if(psx_mod_read_word(s+FIX_STAGE)!=13u||psx_mod_read_word(s+FIX_FAILED)||!p2||!ram(p1,NODE_BYTES))return;
+    if(fixture_hp1()!=255u||psx_mod_read_word(s+P2_HEALTH)!=255u){fixture_fail(13u,"damage before simultaneous native contact");return;}
+    uint64_t visited;unsigned count;
+    if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<(FIX_TRAP_TARGET/32u))))return;
+    /* Diagnostic placement of the original actor, AFTER its native
+     * previous-position capture. Never write previous-position globals,
+     * HP, native trap state or any collision result. */
+    const uint32_t x=psx_mod_read_word(p2+0x18u),y=psx_mod_read_word(p2+0x1cu),z=psx_mod_read_word(p2+0x20u);
+    psx_mod_write_word(p1+0x18u,x);psx_mod_write_word(p1+0x1cu,y-psx_mod_read_word(0x80073948u));psx_mod_write_word(p1+0x20u,z);
+    fprintf(stderr,"BTJ_FIXTURE_DUAL_MOVING_BEGIN tick=%u p1prev=%d/%d current=%d/%d/%d p2=%d/%d p1hp=%u p2hp=%u\n",
+       tick,(int32_t)psx_mod_read_word(0x800b3afcu),(int32_t)psx_mod_read_word(0x800b3b04u),
+       (int32_t)x,(int32_t)y,(int32_t)z,(int32_t)psx_mod_read_word(s+P2_PREVIOUS_X),(int32_t)psx_mod_read_word(s+P2_PREVIOUS_Z),
+       fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH));
+}
+#endif
 static void fixture_sweep_observe(uint32_t tick,unsigned id,uint32_t a,uint32_t b,uint32_t x,uint32_t y,uint32_t z) {
     const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=enemy_target_root(tick);
     if(id!=FIX_TRAP_TARGET||psx_mod_read_word(s+FIX_STAGE)!=13u||!p2||
+#ifdef BTJ_COOP_TEST_DUAL_MOVING_ONLY
+       remote_region_active(id/32u)||psx_mod_read_word(s+P2_LOCAL_MECH_TAG)||
+       horizontal_distance(p1,x,z)>799999u||fixture_hp1()!=255u||
+#else
        !remote_region_active(id/32u)||horizontal_distance(p1,x,z)<=65000000u||
+#endif
        psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_TRAP_HITS)!=psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
     const int32_t ax=(int16_t)a,az=(int16_t)(a>>16),bx=(int16_t)b,bz=(int16_t)(b>>16);
     const int32_t dx=bx-ax,dz=bz-az,ad_x=dx<0?-dx:dx,ad_z=dz<0?-dz:dz,scale=ad_x>ad_z?ad_x:ad_z;
@@ -343,7 +366,12 @@ static void fixture_sweep_observe(uint32_t tick,unsigned id,uint32_t a,uint32_t 
         psx_mod_write_word(s+FIX_SWEEP_NX,(uint32_t)nx);psx_mod_write_word(s+FIX_SWEEP_NZ,(uint32_t)nz);
         psx_mod_write_word(s+FIX_TRAP_OBSERVE_TICK,tick);
         psx_mod_write_word(s+FIX_TRAP_P1_HP,fixture_hp1());psx_mod_write_word(s+FIX_TRAP_P2_HP,psx_mod_read_word(s+P2_HEALTH));
-        fprintf(stderr,"BTJ_FIXTURE_REMOTE_SWEPT_LINE tick=%u region=%u slot=%u a=%08x b=%08x mid=%d/%d/%d normal=%d/%d p1dist=%u\n",
+        fprintf(stderr,
+#ifdef BTJ_COOP_TEST_DUAL_MOVING_ONLY
+             "BTJ_FIXTURE_DUAL_SWEPT_LINE tick=%u region=%u slot=%u a=%08x b=%08x mid=%d/%d/%d normal=%d/%d p1dist=%u\n",
+#else
+             "BTJ_FIXTURE_REMOTE_SWEPT_LINE tick=%u region=%u slot=%u a=%08x b=%08x mid=%d/%d/%d normal=%d/%d p1dist=%u\n",
+#endif
              tick,id/32u,id%32u,a,b,(int32_t)cx,(int32_t)y,(int32_t)cz,nx,nz,horizontal_distance(p1,x,z));
     }
     psx_mod_write_word(s+FIX_TRAP_CENTER,cx);psx_mod_write_word(s+FIX_TRAP_CENTER+4u,y);
@@ -537,7 +565,11 @@ static void fixture_trap_after(uint32_t tick) {
     const uint32_t hp=psx_mod_read_word(s+FIX_TRAP_P2_HP);
     if(!psx_mod_read_word(s+FIX_TRAP_SEEN)||tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u||
        hits!=baseline+1u||hp<=16u||psx_mod_read_word(s+P2_HEALTH)!=hp-16u||
+#ifdef BTJ_COOP_TEST_DUAL_MOVING_ONLY
+       fixture_hp1()+16u!=psx_mod_read_word(s+FIX_TRAP_P1_HP)){
+#else
        fixture_hp1()!=psx_mod_read_word(s+FIX_TRAP_P1_HP)){
+#endif
         fixture_fail(13u,"isolated original trap damage or outside-contact rejection");return;
     }
     #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
@@ -551,8 +583,11 @@ static void fixture_trap_after(uint32_t tick) {
        psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES)==psx_mod_read_word(s+FIX_MOVE_RESTORE_BASE)||
 #endif
        psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_MOVE_P1_LIVES)||
-       psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_MOVE_P2_LIVES)||
-       horizontal_distance(psx_mod_read_word(ROOT_SLOT),psx_mod_read_word(s+FIX_MOVE_P1_X),psx_mod_read_word(s+FIX_MOVE_P1_Z))>16384u) {
+       psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_MOVE_P2_LIVES)
+#ifndef BTJ_COOP_TEST_DUAL_MOVING_ONLY
+       ||horizontal_distance(psx_mod_read_word(ROOT_SLOT),psx_mod_read_word(s+FIX_MOVE_P1_X),psx_mod_read_word(s+FIX_MOVE_P1_Z))>16384u
+#endif
+       ) {
         fixture_fail(13u,"remote movement, isolated lives or exact list restore");return;
     }
 #endif

@@ -288,7 +288,94 @@ static void fixture_combat_after(uint32_t tick) {
 #endif
 }
 #endif
+#ifdef BTJ_COOP_TEST_TRAP_ONLY
+#define FIX_TRAP_TARGET (30u*32u)
+#define FIX_TRAP_SEEN 0xec0u
+#define FIX_TRAP_CENTER 0xec4u
+#define FIX_TRAP_P1_HP 0xed0u
+#define FIX_TRAP_P2_HP 0xed4u
+#define FIX_TRAP_HIT_BASE 0xed8u
+#define FIX_TRAP_OBSERVE_TICK 0xedcu
+_Static_assert(FIX_TRAP_OBSERVE_TICK+4u<=ARENA_BYTES,"trap fixture bounds");
+static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],uint32_t x,uint32_t z) {
+    const uint32_t s=private_storage;
+    if(id!=FIX_TRAP_TARGET||psx_mod_read_word(s+FIX_STAGE)!=13u||
+       psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_TRAP_HITS)>psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+    if(trap_inside(trap_local_point(psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u)),v))return;
+    int64_t xx=0,zz=0;
+    for(unsigned k=0;k<4;++k){xx+=(int16_t)v[k];zz+=(int16_t)(v[k]>>16);}
+    const uint32_t cx=(x&~0x3fffu)+(uint32_t)(xx/4+8192),
+                   cz=(z&~0x3fffu)+(uint32_t)(zz/4+8192);
+    if(!trap_inside(trap_local_point(cx,cz),v))return;
+    const uint32_t cy=psx_mod_read_word(MECHANIC_POS+id*16u+4u);
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)) {
+        psx_mod_write_word(s+FIX_TRAP_OBSERVE_TICK,tick);
+        psx_mod_write_word(s+FIX_TRAP_P1_HP,fixture_hp1());
+        psx_mod_write_word(s+FIX_TRAP_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+        fprintf(stderr,"BTJ_FIXTURE_TRAP_POLYGON tick=%u region=%u slot=%u center=%d/%d/%d p1hp=%u p2hp=%u\n",
+             tick,id/32u,id%32u,(int32_t)cx,(int32_t)cy,(int32_t)cz,fixture_hp1(),
+             (unsigned)psx_mod_read_word(s+P2_HEALTH));
+    }
+    psx_mod_write_word(s+FIX_TRAP_CENTER,cx);psx_mod_write_word(s+FIX_TRAP_CENTER+4u,cy);
+    psx_mod_write_word(s+FIX_TRAP_CENTER+8u,cz);psx_mod_write_word(s+FIX_TRAP_SEEN,1u);
+}
+static void fixture_trap_draw(uint32_t tick) {
+    const uint32_t s=private_storage,root=psx_mod_read_word(s);
+    if(psx_mod_read_word(s+FIX_STAGE)!=13u||!psx_mod_read_word(s+FIX_TRAP_SEEN)||
+       psx_mod_read_word(s+P2_TRAP_HITS)!=psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
+    uint32_t x=psx_mod_read_word(s+FIX_TRAP_CENTER),y=psx_mod_read_word(s+FIX_TRAP_CENTER+4u),
+        z=psx_mod_read_word(s+FIX_TRAP_CENTER+8u);
+    /* Outside first, then the actual transformed polygon centroid. The
+     * production hook sees the previous native renderer's real actor root. */
+    if(tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u)x-=1500u;
+    uint32_t region;unsigned tx,tz;
+    if(!terrain_region(x,z,&region,&tx,&tz))return;
+    psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,y);psx_mod_write_word(root+0x20u,z);
+    psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+}
+static void fixture_trap_before(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st==14u)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        if(!psx_mod_read_byte(MECHANIC_COUNT+30u)||psx_mod_read_byte(MECHANIC_TYPE+FIX_TRAP_TARGET)!=0u||!regen_census()){
+            fixture_fail(13u,"original type0 mechanic absent");return;
+        }
+        psx_mod_write_word(s+FIX_TRAP_HIT_BASE,psx_mod_read_word(s+P2_TRAP_HITS));
+        psx_mod_write_word(s+FIX_STAGE,13u);
+        fprintf(stderr,"BTJ_FIXTURE_TRAP_START tick=%u\n",tick);
+    }
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
+    if(!ram(p1,NODE_BYTES)){fixture_fail(13u,"P1 root");return;}
+    psx_mod_write_word(p1+0x18u,psx_mod_read_word(pos)+800u);
+    psx_mod_write_word(p1+0x20u,psx_mod_read_word(pos+8u));
+    psx_mod_write_word(p1+0x1cu,psx_mod_read_word(pos+4u)-psx_mod_read_word(0x80073948u));
+}
+static void fixture_trap_after(uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(psx_mod_read_word(s+FIX_STAGE)!=13u||psx_mod_read_word(s+FIX_FAILED))return;
+    const uint32_t hits=psx_mod_read_word(s+P2_TRAP_HITS),baseline=psx_mod_read_word(s+FIX_TRAP_HIT_BASE);
+    if(hits==baseline)return;
+    const uint32_t hp=psx_mod_read_word(s+FIX_TRAP_P2_HP);
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)||tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u||
+       hits!=baseline+1u||hp<=16u||psx_mod_read_word(s+P2_HEALTH)!=hp-16u||
+       fixture_hp1()!=psx_mod_read_word(s+FIX_TRAP_P1_HP)){
+        fixture_fail(13u,"isolated original trap damage or outside-contact rejection");return;
+    }
+    fprintf(stderr,"BTJ_FIXTURE_PASS stage=13 tick=%u hp=%u/%u hits=%u\n",
+         tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),hits-baseline);
+    const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(root+0x18u)-2000u;
+    psx_mod_write_word(root+0x18u,x);psx_mod_write_word(s+P2_SPAWN_X,x);
+    psx_mod_write_word(s+FIX_STAGE,14u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+}
+#endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_TRAP_ONLY
+    fixture_trap_before(tick);(void)cpu;return;
+#endif
 #ifdef BTJ_COOP_TEST_COMBAT_ONLY
     fixture_combat_before(tick);(void)cpu;return;
 #endif
@@ -398,6 +485,9 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_TRAP_ONLY
+    fixture_trap_after(tick);(void)cpu;return;
+#endif
 #ifdef BTJ_COOP_TEST_COMBAT_ONLY
     fixture_combat_after(tick);(void)cpu;return;
 #endif

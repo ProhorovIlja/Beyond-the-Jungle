@@ -58,6 +58,14 @@ static const char p1_death_skip_sha[]="6b5905df0596fc03cbbcb569f80d8aab62e058f0f
 static const char p1_draw_projection_sha[]="3451e286038d029174d9d30ea1fc875887b95fa7b58edc29a34a389427b6e8b7";
 static const char p1_reset_fields_sha[]="c2b10fb2e7b24e6dc718421d9aed4993e9e830fe55aa5d9c3204feeee9a3048a";
 static const char p1_reset_pose_sha[]="96cde90cbf463a2ab276bc9e3d77b198249426523e9c4b8ef4fa9e98f404fb66";
+static const char trap_call_sha[]="d840bb54a2c32e76c0761b393a7daf90d845c2f82a73856b9ab39106038834da";
+static const char trap_entry_sha[]="3b9928cff6efe8a8c7a7d3af3a204bcec53a5963b7358ac1cded8cc6db6e9f54";
+static const char trap_distance_sha[]="1bae29be87bccfb31c1367378f32684c4976eac3a31dd242b825f5fde8670a91";
+static const char trap_height_sha[]="9a2b10db9d025c7366c242e85b676636fd09bc9f7557db43e84723192dfcf081";
+static const char trap_polygon_sha[]="075e1502506f01416d53e994ccefbfd80961829f956cdfa6988e4fb5b30e3a38";
+static const char trap_hit_guard_sha[]="aa6027fcdf2bae6734b40982f22f7c71a6ab6be31b15b493e9e3a572245085b2";
+static const char trap_debit_sha[]="b387810303e69b8e35071b2b711ade1caf59d7397f77a3851bd2b39f7eb5949f";
+static const char trap_nclip_sha[]="f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
 static const char enemy_region_sha[]="a6333bf914a32f90fcf873a1e8a2e978a419b7e845337ce4bd0fb3fb8298468d";
 static const char enemy_region_distance_sha[]="75ee00b61762a7af25e1e1998fda1702e28396d52a9d242f6b0a701a8835c817";
 static const char enemy_target_distance_sha[]="ff843a89a9789649011c2068392dfd9ca476319fef35eaebb78569c7fefa4077";
@@ -129,6 +137,7 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_ATTACK_MOVING 51u
 #define P2_LAND_MOVING 9u
 #define P2_HURT_STATE 58u
+#define P2_TRAP_HURT_STATE 57u
 #define P2_NATIVE_SIN 0x8005e588u
 #define P2_NATIVE_COS 0x8005e664u
 #define P2_STEP_GUARD 128 /* bounded surface gate, not full original obstacle solver */
@@ -230,6 +239,9 @@ _Static_assert(P1_RESPAWN_TICK+4u<=ARENA_BYTES,"P1 respawn arena bounds");
 #define P2_ENEMY_TARGETS 0xe34u
 #define P2_ENEMY_CHARGES 0xe38u
 #define P2_ENEMY_DISPATCH 0xe3cu
+#define P2_TRAP_HITS 0xeb0u
+#define TRAP_POLYGON_GATE 0x80043c30u
+_Static_assert(P2_TRAP_HITS+4u<=ARENA_BYTES,"trap state bounds");
 #define COMBAT_SENTINEL 0x7fffffffu
 _Static_assert(P2_ENEMY_DISPATCH+4u<=ARENA_BYTES,"combat arena bounds");
 
@@ -467,8 +479,8 @@ static unsigned action_clip_length(uint32_t state) {
       case P2_LAND_MOVING:return 7;
       case P2_ATTACK_STAND:return 12;
       case P2_ATTACK_MOVING:return 6;
-      case P2_HURT_STATE: {
-          const uint32_t n=psx_mod_read_word(ANIM_LENGTH_TABLE+P2_HURT_STATE*4u);
+      case P2_TRAP_HURT_STATE:case P2_HURT_STATE: {
+          const uint32_t n=psx_mod_read_word(ANIM_LENGTH_TABLE+state*4u);
           return n>1u&&n<=128u?n:0u;
       }
       default:return 0;
@@ -868,6 +880,10 @@ static int validate_gpu_links(uint32_t ot,const uint32_t *old_ot,uint32_t base,
 static void fixture_combat_draw(uint32_t tick);
 static void fixture_combat_observe(CPUState *cpu,uint32_t tick);
 #endif
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
+static void fixture_trap_draw(uint32_t tick);
+static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t corners[4],uint32_t x,uint32_t z);
+#endif
 static void draw_entry(CPUState *cpu,uint32_t address) {
     if(!psx_netplay_active()||!private_table||!cpu||cpu->gpr[31]!=DRAW_CALL+8u||
        !guard(cpu,address,BODY_DRAW,draw_sha,0x80021cf4u,draw_call_sha)||
@@ -918,6 +934,9 @@ static void draw_entry(CPUState *cpu,uint32_t address) {
      * Never persist the temporary render-space coordinates. */
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
     fixture_combat_draw(tick);
+#endif
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
+    fixture_trap_draw(tick);
 #endif
     const uint32_t px=psx_mod_read_word(p2+0x18),py=psx_mod_read_word(p2+0x1c),pz=psx_mod_read_word(p2+0x20);
     const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu);
@@ -1424,6 +1443,69 @@ static int regen_census(void) {
                                   regen_census_sha[2*i+1]!=hex[hash[i]&15u])return 0;
     return 1;
 }
+/* Original Level01 type0 mechanism's second contact test uses four
+ * native transformed model vertices and GTE NCLIP orientation tests.
+ * Reuse the actual resident polygon and original root/height window;
+ * leave the original P1 branch and original mechanism movement intact.
+ * Scope: only already-evaluated native polygons; the swept branch and
+ * P1-gated/remote polygon generation require later integration. */
+static uint32_t trap_local_point(uint32_t x,uint32_t z) {
+    return (uint16_t)((x&0x3fffu)-8192u)|((uint32_t)(uint16_t)((z&0x3fffu)-8192u)<<16);
+}
+static int64_t trap_cross(uint32_t p,uint32_t a,uint32_t b) {
+    const int64_t x=(int16_t)p,z=(int16_t)(p>>16);
+    return ((int64_t)(int16_t)a-x)*((int64_t)(int16_t)(b>>16)-z)-
+           ((int64_t)(int16_t)(a>>16)-z)*((int64_t)(int16_t)b-x);
+}
+static int trap_inside(uint32_t p,const uint32_t vertices[4]) {
+    int pos=0,neg=0;
+    int64_t area=0;
+    for(unsigned k=0;k<4;++k) {
+        const int64_t a=trap_cross(p,vertices[k],vertices[(k+1u)%4u]);
+        if(a<INT32_MIN||a>INT32_MAX)return 0;
+        pos|=a>0;neg|=a<0;
+        area+=trap_cross(vertices[0],vertices[k],vertices[(k+1u)%4u]);
+    }
+    return area!=0&&!(pos&&neg);
+}
+static void trap_polygon_gate(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage,tick=psx_netplay_sim_tick(),p2=enemy_target_root(tick);
+    if(address!=TRAP_POLYGON_GATE||!p2||!cpu||cpu->gpr[28]!=GP||
+       cpu->gpr[22]!=0u||!ram(cpu->gpr[29],856u)||
+       psx_mod_read_word(cpu->gpr[29]+0x354u)!=0x80021048u||
+       !regen_census()||!identity(0x80021034u,trap_call_sha)||!identity(0x80042948u,trap_entry_sha)||
+       !identity(0x800439e4u,trap_distance_sha)||!identity(0x80043a00u,trap_height_sha)||
+       !identity(0x80043c1cu,trap_polygon_sha)||!identity(0x80043c70u,trap_hit_guard_sha)||
+       !identity(0x80043c94u,trap_debit_sha)||!identity(0x80060b2cu,trap_nclip_sha))return;
+    const uint32_t sp=cpu->gpr[29],p1=psx_mod_read_word(ROOT_SLOT);
+    const unsigned r=psx_mod_read_word(sp+0x298u),j=psx_mod_read_word(sp+0x2a0u);
+    if(r>=36u||j>=32u||j>=psx_mod_read_byte(MECHANIC_COUNT+r)||
+       !ram(p1,NODE_BYTES)||psx_mod_read_byte(MECHANIC_TYPE+r*32u+j)!=0u)return;
+    const uint32_t p1local=psx_mod_read_word(sp+0x248u);
+    if(p1local!=trap_local_point(psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u)))return;
+    const uint32_t vertices[4]={psx_mod_read_word(sp+0x228u),psx_mod_read_word(sp+0x230u),
+                                psx_mod_read_word(sp+0x238u),psx_mod_read_word(sp+0x240u)};
+    const unsigned regs[4]={30u,18u,17u,2u};
+    for(unsigned k=0;k<4;++k)if(trap_cross(p1local,vertices[k],vertices[(k+1u)%4u])!=(int32_t)cpu->gpr[regs[k]])return;
+    const uint32_t x=psx_mod_read_word(sp+0x280u),y=psx_mod_read_word(sp+0x284u),z=psx_mod_read_word(sp+0x288u);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
+    fixture_trap_observe(tick,r*32u+j,vertices,x,z);
+#endif
+    const int64_t dy=(int64_t)(int32_t)psx_mod_read_word(p2+0x1cu)-(int32_t)y;
+    if(horizontal_distance(p2,x,z)>799999u||dy<-389||dy>199||
+       psx_mod_read_word(s+P2_POSE_STATE)==P2_TRAP_HURT_STATE||
+       !trap_inside(trap_local_point(psx_mod_read_word(p2+0x18u),psx_mod_read_word(p2+0x20u)),vertices)||
+       !identity(0x80032c2cu,hurt_fallback_sha))return;
+    uint32_t length=0,frame=frame_for(P2_TRAP_HURT_STATE,0u,&length);
+    if(!frame||!frame_valid(frame,NULL))return;
+    const unsigned hp=psx_mod_read_word(s+P2_HEALTH),next=hp>16u?hp-16u:0u;
+    psx_mod_write_word(s+P2_HEALTH,next);
+    psx_mod_write_word(s+P2_POSE_STATE,P2_TRAP_HURT_STATE);
+    psx_mod_write_word(s+P2_POSE_FRAME,0u);
+    count_target(P2_TRAP_HITS);
+    if(trace())fprintf(stderr,"BTJ_P2_TRAP_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d dy=%d pose=%u clip=%u\n",
+       tick,r,j,hp,next,terrain_s16(GP+0x2bcu),(int)dy,P2_TRAP_HURT_STATE,length);
+}
 static void regen_p2(uint32_t tick) {
     const uint32_t s=private_storage,root=psx_mod_read_word(s);
     const uint32_t hp=psx_mod_read_word(s+P2_HEALTH),crystals=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
@@ -1827,16 +1909,18 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-target-v15-fixture-death",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
+        .compatibility_id="btj-native-coop-trap-v16-fixture-trap",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
+        .compatibility_id="btj-native-coop-trap-v16-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-target-v15-fixture-enemy",
+        .compatibility_id="btj-native-coop-trap-v16-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-target-v15-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-trap-v16-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-target-v15-fixture-v5",
+        .compatibility_id="btj-native-coop-trap-v16-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-target-v15",
+        .compatibility_id="btj-native-coop-trap-v16",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
@@ -1859,6 +1943,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_instruction(ENEMY_CHARGE_X,0x8ca30018u,enemy_charge_x) ||
         !psx_game_register_netplay_instruction(ENEMY_CHARGE_Y,0x00641823u,enemy_charge_y) ||
         !psx_game_register_netplay_instruction(ENEMY_CHARGE_Z,0xa4430000u,enemy_charge_z) ||
+        !psx_game_register_netplay_instruction(TRAP_POLYGON_GATE,0x1fc00009u,trap_polygon_gate) ||
         !psx_game_register_netplay_instruction(P1_DEATH_GATE,0x10400065u,p1_death_gate) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");

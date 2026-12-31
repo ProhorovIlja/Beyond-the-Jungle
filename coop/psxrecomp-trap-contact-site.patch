@@ -1,0 +1,11 @@
+--- a/game.toml
++++ b/game.toml
+@@ -38,7 +38,7 @@
+ strict = true
+ # Original Level 01 constructor and actor update guarded by native title hook.
+ # Original Level 01 type2 enemy contact and native kill branch.
+-mod_instruction_sites = ["0x8001C8A8", "0x8001C974", "0x8001C9A8", "0x8001CB90", "0x80022340", "0x8003FD6C", "0x8001C57C", "0x8001C82C", "0x8001C86C", "0x8001C898"]
++mod_instruction_sites = ["0x8001C8A8", "0x8001C974", "0x8001C9A8", "0x8001CB90", "0x80022340", "0x8003FD6C", "0x8001C57C", "0x8001C82C", "0x8001C86C", "0x8001C898", "0x80043C30"]
+ mod_function_entry_funcs = ["0x80053CF8", "0x8002ACC0", "0x80053FB0", "0x80052880", "0x80044F14", "0x80045C8C"]
+ 
+ [runtime]

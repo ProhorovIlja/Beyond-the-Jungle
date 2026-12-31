@@ -236,3 +236,5 @@ Added consecutive actual P2 draw-root history and original first type0 moving co
 v21 final swept native PASS: actual region25/0 moving native line and sequential real P2 draw roots crossed at4739, native sign-XOR confirmed private P2 HP255→239, P1 HP255 and both lives unchanged. 15 list restores and skips per auxiliary handler, 115 matched canonical samples0..4768, driver/peers exit0. Prior v20 second polygon native regression running.
 
 Initial v21 second-polygon regression encountered the newly enabled earlier swept contact (correct private debit, not the intended second path). Revised only diagnostic placement to follow actual native obstacle motion while remaining outside before direct placement at its observed polygon; rerun pending.
+
+v21 final second-polygon regression PASS independently: actual contact4739 HP255→239 only P2, P1 HP255, original moving phase, both life counters unchanged; 15 restored passes/skips each auxiliary, 115/115 native sampled digests. Both native moving contact branches verified separately; ordinary build excludes diagnostics. Next same-region P2 contact independence, native traversal and campaign.

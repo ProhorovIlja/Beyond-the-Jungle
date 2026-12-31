@@ -107,3 +107,10 @@ See [E11.md](E11.md) for a strict application control-intent protocol,
 authenticated-transport adapter contract, reconnect generation and baseline
 gates, cached accept/reject replies and reproducible delivery-fault tests.
 No internet transport, actual runtime pause or in-game co-op wired.
+
+## Stage E12
+
+See [E12.md](E12.md) for passive path-aware RTT/variation and finalized loss
+diagnostics, lifecycle labels, and a read-only native netplay telemetry ABI
+adapter. No extra input delay, timers or probes introduced; actual transport
+metrics and HUD integration remain unverified.

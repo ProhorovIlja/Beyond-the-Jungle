@@ -36,3 +36,7 @@ Example paths and scale are illustrative, not your actual installation or a meas
 3. Test two-player rules on original synthetic fixtures and a generic transport harness; actual engine-side player and world integration is a separate task, not certified. Test reliable events, duplicate delivery, lag/loss, reconnect, per-player camera and canonical state. No new transport selected without testing built-in capabilities.
 4. Add graphics profiling/adapter, Vulkan vs GL visual parity and device selection. Add actual multi-input UI, autosave trigger, authorized audio playback and optional Discord adapter. Test on Windows and real hardware; do not claim readiness until verified.
 5. Release only after build, regression, packaging, security and license checks. No distribution of original game or firmware. No background jobs or scheduled automation.
+
+## Stage E02
+
+See [E02.md](E02.md) for the runtime ABI bridge, benchmark analysis and hardware inventory.

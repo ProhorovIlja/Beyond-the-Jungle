@@ -372,7 +372,140 @@ static void fixture_trap_after(uint32_t tick) {
     psx_mod_write_word(s+FIX_STAGE,14u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
 }
 #endif
+#ifdef BTJ_COOP_TEST_FATAL_ONLY
+#define FIX_FATAL_TARGET (19u*32u)
+#define FIX_FATAL_CP (25u*32u)
+#define FIX_FATAL_SEEN 0xee0u
+#define FIX_FATAL_CENTER 0xee4u
+#define FIX_FATAL_ORIENTATION 0xef0u
+#define FIX_FATAL_P1_HP 0xef4u
+#define FIX_FATAL_P1_LIVES 0xef8u
+#define FIX_FATAL_P2_LIVES 0xefcu
+#define FIX_FATAL_BASE 0xf00u
+#define FIX_FATAL_RESPAWN_BASE 0xf04u
+#define FIX_FATAL_OBSERVE_TICK 0xf08u
+#define FIX_FATAL_P1_STOCK 0xf0cu
+#define FIX_FATAL_P2_STOCK 0xf10u
+#define FIX_FATAL_SHARED_STOCK 0xf14u
+#define FIX_FATAL_P1_X 0xf18u
+#define FIX_FATAL_P1_Z 0xf1cu
+_Static_assert(FIX_FATAL_P1_Z+4u<=ARENA_BYTES,"fatal fixture arena");
+static void fixture_fatal_observe(uint32_t tick,unsigned id,unsigned orientation,const uint32_t v[5],uint32_t x,uint32_t y,uint32_t z) {
+    const uint32_t s=private_storage;
+    if(id!=FIX_FATAL_TARGET||psx_mod_read_word(s+FIX_STAGE)!=16u||psx_mod_read_word(s+FIX_FAILED)||
+       psx_mod_read_word(s+P2_FATAL_HITS)!=psx_mod_read_word(s+FIX_FATAL_BASE))return;
+    if(psx_mod_read_word(s+FIX_FATAL_SEEN)&&orientation!=psx_mod_read_word(s+FIX_FATAL_ORIENTATION))return;
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+    if(trap_inside_n(trap_local_point(psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u)),v,5u))return;
+    int64_t xx=0,zz=0;
+    for(unsigned k=0;k<5;++k){xx+=(int16_t)v[k];zz+=(int16_t)(v[k]>>16);}
+    const uint32_t cx=(x&~0x3fffu)+(uint32_t)(xx/5+8192),
+                   cz=(z&~0x3fffu)+(uint32_t)(zz/5+8192);
+    if(!trap_inside_n(trap_local_point(cx,cz),v,5u))return;
+    if(!psx_mod_read_word(s+FIX_FATAL_SEEN)) {
+        psx_mod_write_word(s+FIX_FATAL_OBSERVE_TICK,tick);
+        psx_mod_write_word(s+FIX_FATAL_ORIENTATION,orientation);
+        psx_mod_write_word(s+FIX_FATAL_P1_HP,fixture_hp1());
+        psx_mod_write_word(s+FIX_FATAL_P1_LIVES,psx_mod_read_byte(GP+0x27cu));
+        psx_mod_write_word(s+FIX_FATAL_P2_LIVES,psx_mod_read_word(s+P2_LIVES));
+        psx_mod_write_word(s+FIX_FATAL_P1_STOCK,psx_mod_read_word(GP+0x380u));
+        psx_mod_write_word(s+FIX_FATAL_P2_STOCK,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
+        psx_mod_write_word(s+FIX_FATAL_SHARED_STOCK,psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS));
+        fprintf(stderr,"BTJ_FIXTURE_FATAL_POLYGON tick=%u region=%u slot=%u orientation=%u center=%d/%d/%d p1hp=%u p2lives=%u\n",
+             tick,id/32u,id%32u,orientation,(int32_t)cx,(int32_t)y,(int32_t)cz,fixture_hp1(),
+             (unsigned)psx_mod_read_word(s+P2_LIVES));
+    }
+    psx_mod_write_word(s+FIX_FATAL_CENTER,cx);psx_mod_write_word(s+FIX_FATAL_CENTER+4u,y);
+    psx_mod_write_word(s+FIX_FATAL_CENTER+8u,cz);psx_mod_write_word(s+FIX_FATAL_SEEN,1u);
+    psx_mod_write_word(s+FIX_FATAL_P1_X,psx_mod_read_word(p1+0x18u));
+    psx_mod_write_word(s+FIX_FATAL_P1_Z,psx_mod_read_word(p1+0x20u));
+}
+static void fixture_fatal_draw(uint32_t tick) {
+    const uint32_t s=private_storage,root=psx_mod_read_word(s);
+    if(psx_mod_read_word(s+FIX_STAGE)!=16u||!psx_mod_read_word(s+FIX_FATAL_SEEN)||
+       psx_mod_read_word(s+P2_FATAL_HITS)!=psx_mod_read_word(s+FIX_FATAL_BASE))return;
+    uint32_t x=psx_mod_read_word(s+FIX_FATAL_CENTER),y=psx_mod_read_word(s+FIX_FATAL_CENTER+4u),
+        z=psx_mod_read_word(s+FIX_FATAL_CENTER+8u);
+    /* Outside first, then the actual observed original polygon. */
+    if(tick-psx_mod_read_word(s+FIX_FATAL_OBSERVE_TICK)<4u)x-=1800u;
+    uint32_t region;unsigned tx,tz;
+    if(!terrain_region(x,z,&region,&tx,&tz))return;
+    psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,y);psx_mod_write_word(root+0x20u,z);
+    psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+}
+static void fixture_fatal_before(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st==17u)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        if(!psx_mod_read_byte(MECHANIC_COUNT+19u)||psx_mod_read_byte(MECHANIC_TYPE+FIX_FATAL_TARGET)!=2u||!regen_census()){
+            fixture_fail(15u,"original type2 mechanic absent");return;
+        }
+        psx_mod_write_word(s+FIX_STAGE,15u);return;
+    }
+    if(st==15u) {
+        if(psx_mod_read_word(s+P2_POSE_STATE)!=P2_IDLE_STATE)return;
+        const unsigned prep=psx_mod_read_word(s+FIX_CP_PREP);
+        if(!prep&&psx_mod_read_byte(PICKUP_STATE+FIX_FATAL_CP)!=0u)return;
+        if(!fixture_place(NULL,PICKUP_POS+FIX_FATAL_CP*16u,prep?0:1000)){
+            fixture_fail(st,"original checkpoint placement");return;
+        }
+        psx_mod_write_word(s+FIX_CP_PREP,1u);return;
+    }
+    if(st!=16u||psx_mod_read_word(s+P2_FATAL_HITS)!=psx_mod_read_word(s+FIX_FATAL_BASE))return;
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_FATAL_TARGET*16u;
+    if(!ram(p1,NODE_BYTES)){fixture_fail(st,"P1 root");return;}
+    /* Keep P1 in native broadphase, outside the actual five-point pit. */
+    psx_mod_write_word(p1+0x18u,psx_mod_read_word(pos)+1100u);
+    psx_mod_write_word(p1+0x20u,psx_mod_read_word(pos+8u));
+    psx_mod_write_word(p1+0x1cu,psx_mod_read_word(pos+4u)-psx_mod_read_word(0x80073948u));
+}
+static void fixture_fatal_after(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED))return;
+    if(st==15u&&psx_mod_read_word(s+P2_CHECKPOINT_ID)==FIX_FATAL_CP+1u) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=15 tick=%u checkpoint=%u\n",tick,FIX_FATAL_CP+1u);
+        psx_mod_write_word(s+FIX_FATAL_BASE,psx_mod_read_word(s+P2_FATAL_HITS));
+        psx_mod_write_word(s+FIX_FATAL_RESPAWN_BASE,psx_mod_read_word(s+P2_RESPAWNS));
+        psx_mod_write_word(s+FIX_STAGE,16u);return;
+    }
+    if(st!=16u)return;
+    const uint32_t hits=psx_mod_read_word(s+P2_FATAL_HITS),baseline=psx_mod_read_word(s+FIX_FATAL_BASE);
+    if(hits==baseline)return;
+    if(!psx_mod_read_word(s+FIX_FATAL_SEEN)||hits!=baseline+1u||
+       psx_mod_read_word(s+P2_FATAL_TICK)-psx_mod_read_word(s+FIX_FATAL_OBSERVE_TICK)<4u||
+       psx_mod_read_word(s+P2_FATAL_LAST_ID)!=FIX_FATAL_TARGET+1u||
+       fixture_hp1()!=psx_mod_read_word(s+FIX_FATAL_P1_HP)||
+       psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_FATAL_P1_LIVES)||
+       psx_mod_read_byte(GP+0x280u)||psx_mod_read_word(s+P2_CHECKPOINT_ID)!=FIX_FATAL_CP+1u){
+        fixture_fail(st,"fatal trap did not isolate P2 or preserve checkpoint");return;
+    }
+    if(psx_mod_read_word(s+P2_RESPAWNS)==psx_mod_read_word(s+FIX_FATAL_RESPAWN_BASE))return;
+    const uint32_t root=psx_mod_read_word(s);
+    if(psx_mod_read_word(s+P2_RESPAWNS)!=psx_mod_read_word(s+FIX_FATAL_RESPAWN_BASE)+1u||
+       psx_mod_read_word(s+P2_HEALTH)!=255u||
+       psx_mod_read_word(s+P2_LIVES)+1u!=psx_mod_read_word(s+FIX_FATAL_P2_LIVES)||
+       psx_mod_read_word(root+0x18u)!=psx_mod_read_word(NATIVE_CHECKPOINT)||
+       psx_mod_read_word(root+0x20u)!=psx_mod_read_word(NATIVE_CHECKPOINT+8u)||
+       psx_mod_read_word(GP+0x380u)!=psx_mod_read_word(s+FIX_FATAL_P1_STOCK)||
+       psx_mod_read_word(s+P2_CRYSTAL_BALANCE)!=psx_mod_read_word(s+FIX_FATAL_P2_STOCK)||
+       psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)!=psx_mod_read_word(s+FIX_FATAL_SHARED_STOCK)||
+       horizontal_distance(psx_mod_read_word(ROOT_SLOT),psx_mod_read_word(s+FIX_FATAL_P1_X),
+                           psx_mod_read_word(s+FIX_FATAL_P1_Z))>16384u){
+        fixture_fail(st,"personal respawn, stock or exact checkpoint");return;
+    }
+    fprintf(stderr,"BTJ_FIXTURE_PASS stage=16 tick=%u hp=%u/255 lives=%u/%u checkpoint=%u fatal=1 respawns=1\n",
+        tick,fixture_hp1(),psx_mod_read_byte(GP+0x27cu),(unsigned)psx_mod_read_word(s+P2_LIVES),
+        (unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID));
+    psx_mod_write_word(s+FIX_STAGE,17u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+}
+#endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_FATAL_ONLY
+    fixture_fatal_before(tick);(void)cpu;return;
+#endif
 #ifdef BTJ_COOP_TEST_TRAP_ONLY
     fixture_trap_before(tick);(void)cpu;return;
 #endif
@@ -485,6 +618,9 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_FATAL_ONLY
+    fixture_fatal_after(tick);(void)cpu;return;
+#endif
 #ifdef BTJ_COOP_TEST_TRAP_ONLY
     fixture_trap_after(tick);(void)cpu;return;
 #endif

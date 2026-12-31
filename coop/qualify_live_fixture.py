@@ -17,15 +17,17 @@ modes.add_argument("--checkpoint-only",action="store_true")
 modes.add_argument("--combat-only",action="store_true")
 modes.add_argument("--p1-respawn",action="store_true")
 modes.add_argument("--trap-only",action="store_true")
+modes.add_argument("--fatal-only",action="store_true")
 args=ap.parse_args()
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-trap-v16-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-trap-v16-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-trap-v16-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-trap-v16-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-trap-v16-fixture-v5\x00")
+identity=(b"btj-native-coop-fatal-v17-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-fatal-v17-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-fatal-v17-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-fatal-v17-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-fatal-v17-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-fatal-v17-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -100,7 +102,7 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[13] if args.trap_only else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[15,16] if args.fatal_only else [13] if args.trap_only else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
@@ -114,6 +116,13 @@ try:
         if len(traps[0])!=1 or traps[0]!=traps[1] or "region=30 slot=0" not in traps[0][0]:
             raise RuntimeError(f'missing/wrong native trap hit: {[len(c) for c in traps]}')
         log("QUALIFIED one original region30/slot0 trap contact, isolated P2 damage")
+    if args.fatal_only:
+        fatalities=[re.findall(r'BTJ_P2_FATAL_TRAP.*',t) for t in final]
+        respawns=[re.findall(r'BTJ_P2_RESPAWN.*',t) for t in final]
+        if (len(fatalities[0])!=1 or fatalities[0]!=fatalities[1] or "region=19 slot=0" not in fatalities[0][0]
+                or len(respawns[0])!=1 or respawns[0]!=respawns[1]):
+            raise RuntimeError(f'missing/wrong native fatal contact or personal respawn')
+        log("QUALIFIED original fatal region19/slot0 contact and one personal checkpoint respawn")
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
 finally:

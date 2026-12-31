@@ -69,3 +69,11 @@ renderer-neutral raster, controller navigation, draft/apply/cancel, supported
 slot gating and independent personal color profile persistence. No original
 game models or textures modified; material and visible provider integration
 remain open.
+
+## Stage E07
+
+See [E07.md](E07.md) for two-seat menu presence, host proposal/dual readiness,
+shared boundary pause/resume, results autosave and transition gates,
+reconnect invalidation, and public view snapshot replication. The actual
+runtime's online pause is refused by the existing menu API; no game menu or
+animation implementation, real network transport or runtime pause wired.

@@ -211,7 +211,7 @@ int main(int argc,char **argv) {
     assert(registration==40 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-swept-v21"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-shared-moving-v22"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1153,6 +1153,39 @@ int main(int argc,char **argv) {
     mech_end_cb(&cpu,REMOTE_MECH_END);
     cpu.gpr[4]=0x1234u;swept_old_cb(&cpu,SWEEP_OLD_GATE);assert(cpu.gpr[4]==0x1234u);
     puts("BTJ v21 remote swept: original point arguments, native sign/XOR confirmation, isolated private debit, repeated/stale/teleport/nonremote rejection (geometry mocked)");
+    /* Original listed region: preserve P1 when eligible, admit P2
+     * independent contact only when P1 native gates reject. */
+    psx_mod_write_byte(REGION_COUNT,1u);psx_mod_write_byte(REGION_LIST,25u);
+    put(private_storage+P2_HEALTH,255u);put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
+    put(root+0x18u,mx);put(root+0x1cu,my+100u);put(root+0x20u,mz);
+    put(private_storage+P2_COMBAT_ROOT,mx);put(private_storage+P2_COMBAT_ROOT+4u,my+100u);put(private_storage+P2_COMBAT_ROOT+8u,mz);
+    put(private_storage+P2_COMBAT_DRAW,sim_tick);put(private_storage+P2_COMBAT_VALID,1u);
+    put(GP+0x1d0u,0u);put(p1root+0x18u,mx+100u);put(p1root+0x20u,mz);
+    put(tsp+0x2b0u,0u);cpu.gpr[8]=10000u;cpu.gpr[22]=0u;
+    mech_range_cb(&cpu,REMOTE_MECH_RANGE);
+    assert(cpu.gpr[8]==10000u&&psx_mod_read_word(tsp+0x2b0u)==0u&&!local_moving_context(&cpu));
+    /* P1 height/hurt independently reject; local scratch may use P2,
+     * but neither original P1 global condition is altered. */
+    put(tsp+0x2b0u,200u);cpu.gpr[8]=10000u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);
+    assert(local_moving_context(&cpu)&&cpu.gpr[8]==0u&&psx_mod_read_word(tsp+0x2b0u)==100u);
+    put(tsp+0x2b0u,0u);put(GP+0x1d0u,57u);cpu.gpr[8]=10000u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);
+    assert(local_moving_context(&cpu)&&cpu.gpr[8]==0u&&psx_mod_read_word(GP+0x1d0u)==57u);
+    put(GP+0x1d0u,0u);put(tsp+0x2b0u,0u);
+    put(p1root+0x18u,mx+2000u);cpu.gpr[8]=4000001u;
+    mech_range_cb(&cpu,REMOTE_MECH_RANGE);
+    assert(cpu.gpr[8]==4000001u&&!local_moving_context(&cpu));
+    cpu.gpr[8]=4000000u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);
+    assert(cpu.gpr[8]==0u&&psx_mod_read_word(tsp+0x2b0u)==100u&&local_moving_context(&cpu)&&!remote_moving_context(&cpu));
+    const uint32_t local_p1=trap_local_point(mx+2000u,mz),remote_hits=psx_mod_read_word(private_storage+P2_REMOTE_MOVING_HITS);
+    put(tsp+0x280u,mx);put(tsp+0x284u,my);put(tsp+0x288u,mz);put(tsp+0x248u,local_p1);
+    for(unsigned k=0;k<4;++k){put(tsp+offsets[k],mverts[k]);cpu.gpr[regs[k]]=(uint32_t)trap_cross(local_p1,mverts[k],mverts[(k+1u)%4u]);}
+    trap_cb(&cpu,TRAP_POLYGON_GATE);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==239u&&terrain_s16(GP+0x2bcu)==255&&
+           psx_mod_read_word(private_storage+P2_REMOTE_MOVING_HITS)==remote_hits&&cpu.gpr[30]==1u&&cpu.gpr[18]==UINT32_MAX);
+    cpu.gpr[2]=0u;move_tail_cb(&cpu,REMOTE_MOVE_TAIL);assert(cpu.gpr[2]==57u);
+    mech_end_cb(&cpu,REMOTE_MECH_END);assert(!local_moving_context(&cpu)&&!psx_mod_read_word(private_storage+P2_LOCAL_MECH_TAG));
+    cpu.gpr[2]=0u;move_tail_cb(&cpu,REMOTE_MOVE_TAIL);assert(cpu.gpr[2]==0u);
+    puts("BTJ v22 original listed-region type0 P1 gate preservation, exact native distance rejection, private P2 second-polygon damage and tag cleared without appended-region count (geometry mocked)");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

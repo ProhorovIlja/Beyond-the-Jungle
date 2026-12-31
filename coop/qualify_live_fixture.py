@@ -22,20 +22,22 @@ modes.add_argument("--remote-only",action="store_true")
 modes.add_argument("--remote-mechanic",action="store_true")
 modes.add_argument("--remote-moving",action="store_true")
 modes.add_argument("--remote-swept",action="store_true")
+modes.add_argument("--shared-moving",action="store_true")
 args=ap.parse_args()
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-remote-swept-v21-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-remote-swept-v21-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-remote-swept-v21-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-remote-swept-v21-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-remote-swept-v21-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-remote-swept-v21-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-remote-swept-v21-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-remote-swept-v21-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-remote-swept-v21-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-remote-swept-v21-fixture-v5\x00")
+identity=(b"btj-native-coop-shared-moving-v22-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-shared-moving-v22-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-shared-moving-v22-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-shared-moving-v22-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-shared-moving-v22-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-shared-moving-v22-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-shared-moving-v22-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-shared-moving-v22-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-shared-moving-v22-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-shared-moving-v22-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-shared-moving-v22-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -110,7 +112,7 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
@@ -119,12 +121,21 @@ try:
         if not charges[0] or charges[0]!=charges[1]:
             raise RuntimeError(f'missing/mismatched native P2-targeted charges: {[len(c) for c in charges]}')
         log(f'QUALIFIED {len(charges[0])} native P2-targeted charge vectors')
-    if args.trap_only or args.remote_moving or args.remote_swept:
+    if args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving:
         marker="BTJ_P2_SWEPT_DAMAGE" if args.remote_swept else "BTJ_P2_TRAP_DAMAGE"
         traps=[re.findall(marker+r'.*',t) for t in final]
         if len(traps[0])!=1 or traps[0]!=traps[1] or ("region=25 slot=0" if (args.remote_moving or args.remote_swept) else "region=30 slot=0") not in traps[0][0]:
             raise RuntimeError(f'missing/wrong native trap hit: {[len(c) for c in traps]}')
         log("QUALIFIED one original trap contact, isolated P2 damage")
+    if args.shared_moving:
+        for marker in ("BTJ_P2_LOCAL_MECH_DISPATCH","BTJ_P2_LOCAL_TRAP_DAMAGE","BTJ_FIXTURE_SHARED_MOVING_START",
+                       "BTJ_FIXTURE_SHARED_MOVING_POLYGON","BTJ_FIXTURE_REMOTE_MOVING_MOTION"):
+            records=[re.findall(marker+r'.*',t) for t in final]
+            if not records[0] or records[0]!=records[1]:
+                raise RuntimeError(f'missing/mismatched {marker}')
+        if any("BTJ_P2_REMOTE_MECH_DISPATCH" in t and re.search(r'BTJ_P2_REMOTE_MECH_DISPATCH.*region=30 slot=0',t) for t in final):
+            raise RuntimeError("shared-region trap incorrectly appended")
+        log("QUALIFIED original active-region trap, no P1 damage and no appended target")
     if args.fatal_only or args.remote_mechanic:
         fatalities=[re.findall(r'BTJ_P2_FATAL_TRAP.*',t) for t in final]
         respawns=[re.findall(r'BTJ_P2_RESPAWN.*',t) for t in final]

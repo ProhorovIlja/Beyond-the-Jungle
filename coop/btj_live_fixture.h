@@ -290,7 +290,11 @@ static void fixture_combat_after(uint32_t tick) {
 #endif
 #ifdef BTJ_COOP_TEST_TRAP_ONLY
 #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+#ifdef BTJ_COOP_TEST_SHARED_MOVING_ONLY
+#define FIX_TRAP_TARGET (30u*32u)
+#else
 #define FIX_TRAP_TARGET (25u*32u)
+#endif
 #define FIX_MOVE_BASE 0xfc0u
 #define FIX_MOVE_RESTORE_BASE 0xfc4u
 #define FIX_MOVE_PHASE 0xfc8u
@@ -355,8 +359,13 @@ static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],u
        psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_TRAP_HITS)>psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
     #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+#ifdef BTJ_COOP_TEST_SHARED_MOVING_ONLY
+    if(remote_region_active(id/32u)||psx_mod_read_word(s+P2_LOCAL_MECH_TAG)!=id+1u||
+       psx_mod_read_word(s+P2_LOCAL_MECH_TICK)!=tick||horizontal_distance(p1,x,z)<=799999u)return;
+#else
     if(!remote_region_active(id/32u)||psx_mod_read_word(s+P2_REMOTE_ACTIVE)!=2u||
        horizontal_distance(p1,x,z)<=65000000u)return;
+#endif
     const uint32_t root=enemy_target_root(tick);
     if(!root)return;
     if(!psx_mod_read_word(s+FIX_TRAP_SEEN)&&
@@ -375,8 +384,13 @@ static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],u
         psx_mod_write_word(s+FIX_TRAP_P1_HP,fixture_hp1());
         psx_mod_write_word(s+FIX_TRAP_P2_HP,psx_mod_read_word(s+P2_HEALTH));
 #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+#ifdef BTJ_COOP_TEST_SHARED_MOVING_ONLY
+        fprintf(stderr,"BTJ_FIXTURE_SHARED_MOVING_POLYGON tick=%u region=%u slot=%u p1dist=%u local=1 outside=1\n",
+             tick,id/32u,id%32u,horizontal_distance(p1,x,z));
+#else
         fprintf(stderr,"BTJ_FIXTURE_REMOTE_MOVING_POLYGON tick=%u region=%u slot=%u p1dist=%u remote=1 outside=1\n",
              tick,id/32u,id%32u,horizontal_distance(p1,x,z));
+#endif
 #endif
         fprintf(stderr,"BTJ_FIXTURE_TRAP_POLYGON tick=%u region=%u slot=%u center=%d/%d/%d p1hp=%u p2hp=%u\n",
              tick,id/32u,id%32u,(int32_t)cx,(int32_t)cy,(int32_t)cz,fixture_hp1(),
@@ -452,9 +466,16 @@ static void fixture_trap_before(uint32_t tick) {
         const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
         uint64_t visited;unsigned count;
         if(!native_region_mask(&visited,&count)||psx_mod_read_word(s+P2_REMOTE_ACTIVE))return;
+        const uint32_t d1=horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u));
+#ifdef BTJ_COOP_TEST_SHARED_MOVING_ONLY
+        uint32_t p1region;unsigned tx,tz;
+        if(!(visited&(UINT64_C(1)<<(FIX_TRAP_TARGET/32u)))||d1<=799999u||d1>65000000u||
+           !terrain_region(psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u),&p1region,&tx,&tz)||
+           p1region!=FIX_TRAP_TARGET/32u||!remote_projection_ok(pos)||!fixture_place(NULL,pos,0)){
+#else
         if((visited&(UINT64_C(1)<<(FIX_TRAP_TARGET/32u)))||
-           horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))<=65000000u||
-           !remote_projection_ok(pos)||!fixture_place(NULL,pos,0)){
+           d1<=65000000u||!remote_projection_ok(pos)||!fixture_place(NULL,pos,0)){
+#endif
             fixture_fail(13u,"remote moving original placement");return;
         }
         /* Seed once, then let the ordinary pose/draw edge publish its
@@ -474,9 +495,13 @@ static void fixture_trap_before(uint32_t tick) {
         psx_mod_write_word(s+FIX_MOVE_P1_Z,psx_mod_read_word(p1+0x20u));
         psx_mod_write_word(s+FIX_MOVE_P1_LIVES,psx_mod_read_byte(GP+0x27cu));
         psx_mod_write_word(s+FIX_MOVE_P2_LIVES,psx_mod_read_word(s+P2_LIVES));
-        fprintf(stderr,"BTJ_FIXTURE_REMOTE_MOVING_START tick=%u mask=%09llx count=%u p1dist=%u phase=%u\n",
-             tick,(unsigned long long)visited,count,horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u)),
-             psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET));
+        fprintf(stderr,
+#ifdef BTJ_COOP_TEST_SHARED_MOVING_ONLY
+             "BTJ_FIXTURE_SHARED_MOVING_START tick=%u mask=%09llx count=%u p1dist=%u phase=%u\n",
+#else
+             "BTJ_FIXTURE_REMOTE_MOVING_START tick=%u mask=%09llx count=%u p1dist=%u phase=%u\n",
+#endif
+             tick,(unsigned long long)visited,count,d1,psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET));
 #endif
         psx_mod_write_word(s+FIX_STAGE,13u);
         fprintf(stderr,"BTJ_FIXTURE_TRAP_START tick=%u\n",tick);
@@ -518,8 +543,13 @@ static void fixture_trap_after(uint32_t tick) {
     #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
     if(!psx_mod_read_word(s+FIX_MOVE_PHASE_CHANGED)||psx_mod_read_word(s+P2_REMOTE_ACTIVE)||
        psx_mod_read_word(s+P2_REMOTE_ERROR)||
+#ifdef BTJ_COOP_TEST_SHARED_MOVING_ONLY
+       psx_mod_read_word(s+P2_REMOTE_MOVING_HITS)!=psx_mod_read_word(s+FIX_MOVE_BASE)||
+       psx_mod_read_word(s+P2_LOCAL_MECH_TAG)||
+#else
        psx_mod_read_word(s+P2_REMOTE_MOVING_HITS)!=psx_mod_read_word(s+FIX_MOVE_BASE)+1u||
        psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES)==psx_mod_read_word(s+FIX_MOVE_RESTORE_BASE)||
+#endif
        psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_MOVE_P1_LIVES)||
        psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_MOVE_P2_LIVES)||
        horizontal_distance(psx_mod_read_word(ROOT_SLOT),psx_mod_read_word(s+FIX_MOVE_P1_X),psx_mod_read_word(s+FIX_MOVE_P1_Z))>16384u) {

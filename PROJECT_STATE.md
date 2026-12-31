@@ -238,3 +238,7 @@ v21 final swept native PASS: actual region25/0 moving native line and sequential
 Initial v21 second-polygon regression encountered the newly enabled earlier swept contact (correct private debit, not the intended second path). Revised only diagnostic placement to follow actual native obstacle motion while remaining outside before direct placement at its observed polygon; rerun pending.
 
 v21 final second-polygon regression PASS independently: actual contact4739 HP255→239 only P2, P1 HP255, original moving phase, both life counters unchanged; 15 restored passes/skips each auxiliary, 115/115 native sampled digests. Both native moving contact branches verified separately; ordinary build excludes diagnostics. Next same-region P2 contact independence, native traversal and campaign.
+
+## Online co-op v22 — original active-region moving contact
+
+Extends native type0 moving contact to P2 when the target is already in P1's original region but P1 does not qualify by radius/height/hurt. No region duplicate, no P1 global mutation, exact native P1 distance validation and local slot/tick tag. Both native contact paths reuse v21 guards, preserve P1 eligible path. C harness + sanitizers and Python tests pass. Live original region30/0 shared-region fixture running; simultaneous eligible contact and broader campaign remain.

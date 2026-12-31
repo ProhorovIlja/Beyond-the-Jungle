@@ -302,6 +302,8 @@ _Static_assert(P2_TRAP_HITS+4u<=ARENA_BYTES,"trap state bounds");
 #define P2_REMOTE_MECH_RESTORES 0xf78u
 #define P2_REMOTE_MECH_FATAL 0xf7cu
 #define P2_REMOTE_MOVING_HITS 0xfbcu
+#define P2_LOCAL_MECH_TAG 0xe5cu
+#define P2_LOCAL_MECH_TICK 0xeacu
 #define P2_SWEPT_HITS 0xea4u
 #define P2_SWEEP_TICK 0xea8u
 #define P2_PREVIOUS_X 0xfe8u
@@ -1735,37 +1737,74 @@ static void remote_mech_begin(CPUState *cpu,uint32_t address) {
 }
 static void remote_mech_end(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;
-    if(address!=REMOTE_MECH_END||!psx_netplay_active()||!s||!cpu||cpu->gpr[28]!=GP||
-       psx_mod_read_word(s+P2_REMOTE_ACTIVE)!=2u||!remote_mech_identity())return;
-    restore_remote_list(s,2u);
+    if(address!=REMOTE_MECH_END||!psx_netplay_active()||!s||!cpu||cpu->gpr[28]!=GP||!remote_mech_identity())return;
+    psx_mod_write_word(s+P2_LOCAL_MECH_TAG,0u);
+    if(psx_mod_read_word(s+P2_REMOTE_ACTIVE)==2u)restore_remote_list(s,2u);
 }
-static int remote_mech_context(CPUState *cpu,unsigned *r,unsigned *j) {
+/* Original mechanism slot context for either original listed or appended
+ * regions. Only a verified movement slot may override local scratch. */
+static int mechanic_slot_context(CPUState *cpu,unsigned *r,unsigned *j) {
     if(!private_storage||!psx_netplay_active()||!cpu||cpu->gpr[28]!=GP||
-       psx_mod_read_word(private_storage+P2_REMOTE_ACTIVE)!=2u||!ram(cpu->gpr[29],856u)||
-       psx_mod_read_word(cpu->gpr[29]+0x354u)!=0x80021048u||
+       !ram(cpu->gpr[29],856u)||psx_mod_read_word(cpu->gpr[29]+0x354u)!=0x80021048u||
        !identity(0x80042948u,trap_entry_sha)||!identity(0x80021034u,trap_call_sha))return 0;
     const uint32_t sp=cpu->gpr[29];*r=psx_mod_read_word(sp+0x298u);*j=psx_mod_read_word(sp+0x2a0u);
-    return *r<36u&&*j<32u&&*j<psx_mod_read_byte(MECHANIC_COUNT+*r)&&remote_region_active(*r);
+    return *r<36u&&*j<32u&&psx_mod_read_byte(MECHANIC_COUNT+*r)<=32u&&
+           *j<psx_mod_read_byte(MECHANIC_COUNT+*r);
+}
+static int remote_mech_context(CPUState *cpu,unsigned *r,unsigned *j) {
+    return mechanic_slot_context(cpu,r,j)&&psx_mod_read_word(private_storage+P2_REMOTE_ACTIVE)==2u&&remote_region_active(*r);
+}
+static int original_moving_context(CPUState *cpu,unsigned *r,unsigned *j) {
+    uint64_t visited;unsigned count;
+    return mechanic_slot_context(cpu,r,j)&&cpu->gpr[22]==0u&&psx_mod_read_byte(MECHANIC_TYPE+*r*32u+*j)==0u&&
+           !remote_region_active(*r)&&native_region_mask(&visited,&count)&&(visited&(UINT64_C(1)<<*r));
+}
+static int local_moving_context(CPUState *cpu) {
+    unsigned r,j;
+    return original_moving_context(cpu,&r,&j)&&
+       psx_mod_read_word(private_storage+P2_LOCAL_MECH_TAG)==r*32u+j+1u&&
+       psx_mod_read_word(private_storage+P2_LOCAL_MECH_TICK)==psx_netplay_sim_tick();
 }
 static void remote_mech_range(CPUState *cpu,uint32_t address) {
     unsigned r,j;
-    if(address!=REMOTE_MECH_RANGE||!remote_mech_context(cpu,&r,&j)||
+    if(address!=REMOTE_MECH_RANGE||!mechanic_slot_context(cpu,&r,&j)||
        !identity(0x80042a80u,remote_mech_range_sha))return;
-    const uint32_t p2=enemy_target_root(psx_netplay_sim_tick());
-    if(!p2||(cpu->gpr[22]!=0u&&cpu->gpr[22]!=2u)||cpu->gpr[22]!=psx_mod_read_byte(MECHANIC_TYPE+r*32u+j)||!remote_mech_candidate(p2,r,j)) {
-        cpu->gpr[8]=65000001u;return; /* original generic range branch */
+    const uint32_t s=private_storage,p2=enemy_target_root(psx_netplay_sim_tick());
+    psx_mod_write_word(s+P2_LOCAL_MECH_TAG,0u);
+    const int remote=remote_mech_context(cpu,&r,&j);
+    const int candidate=p2&&(cpu->gpr[22]==0u||cpu->gpr[22]==2u)&&
+       cpu->gpr[22]==psx_mod_read_byte(MECHANIC_TYPE+r*32u+j)&&remote_mech_candidate(p2,r,j);
+    if(!candidate) {
+        if(remote)cpu->gpr[8]=65000001u;
+        return;
     }
     const uint32_t pos=MECHANIC_POS+(r*32u+j)*16u,d=horizontal_distance(p2,psx_mod_read_word(pos),psx_mod_read_word(pos+8u));
     const uint32_t p1distance=cpu->gpr[8];
+    if(!remote) {
+        /* Original region stays in its native list. Do not steal P1's
+         * valid contact path; only admit P2 when the native P1 radius,
+         * height or hurt gate would reject P1, and P2 is in range.
+         * Use exact P1 native distance agreement to reject wrapped
+         * or stale native scratch. */
+        const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+        const int32_t p1dy=(int32_t)psx_mod_read_word(cpu->gpr[29]+0x2b0u);
+        if(!original_moving_context(cpu,&r,&j)||!remote_mech_identity()||!regen_census()||
+           !ram(p1,NODE_BYTES)||horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))!=p1distance||
+           d>799999u||(p1distance<=799999u&&p1dy>=-389&&p1dy<=199&&psx_mod_read_word(GP+0x1d0u)!=57u))return;
+    }
     if(cpu->gpr[22]==0u) {
-        /* Native stack height is computed before type0 movement. P2's
-         * separate root already uses world Y, unlike original P1 root. */
         const int64_t dy=(int64_t)(int32_t)psx_mod_read_word(p2+0x1cu)-(int32_t)psx_mod_read_word(pos+4u);
-        if(dy<INT32_MIN||dy>INT32_MAX){cpu->gpr[8]=65000001u;return;}
+        if(dy<INT32_MIN||dy>INT32_MAX){if(remote)cpu->gpr[8]=65000001u;return;}
+        if(!remote&&(dy<-389||dy>199||psx_mod_read_word(s+P2_POSE_STATE)==P2_TRAP_HURT_STATE))return;
         psx_mod_write_word(cpu->gpr[29]+0x2b0u,(uint32_t)dy);
     }
-    cpu->gpr[8]=d; /* original slt then native delay-slot stack store */
-    if(trace())fprintf(stderr,"BTJ_P2_REMOTE_MECH_DISPATCH tick=%u region=%u slot=%u p1dist=%u p2dist=%u\n",
+    cpu->gpr[8]=d;
+    if(!remote) {
+        psx_mod_write_word(s+P2_LOCAL_MECH_TAG,r*32u+j+1u);
+        psx_mod_write_word(s+P2_LOCAL_MECH_TICK,psx_netplay_sim_tick());
+    }
+    if(trace())fprintf(stderr,remote?"BTJ_P2_REMOTE_MECH_DISPATCH tick=%u region=%u slot=%u p1dist=%u p2dist=%u\n":
+        "BTJ_P2_LOCAL_MECH_DISPATCH tick=%u region=%u slot=%u p1dist=%u p2dist=%u\n",
        psx_netplay_sim_tick(),r,j,p1distance,d);
 }
 /* The appended region runs native movement once. Both native contact
@@ -1775,8 +1814,11 @@ static int remote_moving_context(CPUState *cpu) {
     return remote_mech_context(cpu,&r,&j)&&cpu->gpr[22]==0u&&
            psx_mod_read_byte(MECHANIC_TYPE+r*32u+j)==0u;
 }
+static int moving_p2_only_context(CPUState *cpu) {
+    return remote_moving_context(cpu)||local_moving_context(cpu);
+}
 static void remote_moving_guard(CPUState *cpu,uint32_t address) {
-    if(!remote_moving_context(cpu))return;
+    if(!moving_p2_only_context(cpu))return;
     if(address==REMOTE_MOVE_SWEPT_GATE&&identity(0x800434f0u,remote_move_swept_sha)) {
         const uint32_t s=private_storage,prev=psx_mod_read_word(s+P2_PREVIOUS_TICK);
         const uint32_t p2=enemy_target_root(psx_netplay_sim_tick()),draw=psx_mod_read_word(s+P2_COMBAT_DRAW);
@@ -1846,7 +1888,7 @@ static int trap_inside(uint32_t p,const uint32_t vertices[4]) {return trap_insid
  * No global P1 position, native geometry or damage result is seeded. */
 static void remote_swept_gate(CPUState *cpu,uint32_t address) {
     unsigned r,j;
-    if(!remote_moving_context(cpu)||!remote_mech_context(cpu,&r,&j)||
+    if(!moving_p2_only_context(cpu)||!mechanic_slot_context(cpu,&r,&j)||
        !identity(0x80060b2cu,trap_nclip_sha)||!identity(0x800436c0u,swept_old_sha)||
        !identity(0x80043844u,swept_new_sha)||!identity(0x80043880u,swept_branch_sha)||
        !identity(0x800438b0u,swept_last_sha)||!identity(0x800438d8u,swept_debit_sha))return;
@@ -1910,7 +1952,10 @@ static void remote_swept_gate(CPUState *cpu,uint32_t address) {
     const unsigned hp=psx_mod_read_word(s+P2_HEALTH),next=hp>16u?hp-16u:0u;
     psx_mod_write_word(s+P2_HEALTH,next);
     psx_mod_write_word(s+P2_POSE_STATE,P2_TRAP_HURT_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0u);
-    count_target(P2_TRAP_HITS);count_target(P2_REMOTE_MOVING_HITS);count_target(P2_SWEPT_HITS);
+    count_target(P2_TRAP_HITS);count_target(P2_SWEPT_HITS);
+    if(remote_moving_context(cpu))count_target(P2_REMOTE_MOVING_HITS);
+    if(local_moving_context(cpu)&&trace())fprintf(stderr,"BTJ_P2_LOCAL_SWEPT_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d\n",
+       tick,r,j,hp,next,terrain_s16(GP+0x2bcu));
     if(trace())fprintf(stderr,"BTJ_P2_SWEPT_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d signs=%08x/%08x/%08x dy=%d pose=%u clip=%u\n",
        tick,r,j,hp,next,terrain_s16(GP+0x2bcu),old,now,result,(int)dy,P2_TRAP_HURT_STATE,length);
 }
@@ -1950,12 +1995,14 @@ static void trap_polygon_apply(CPUState *cpu,uint32_t address) {
     psx_mod_write_word(s+P2_POSE_FRAME,0u);
     count_target(P2_TRAP_HITS);
     if(remote_moving_context(cpu))count_target(P2_REMOTE_MOVING_HITS);
+    if(local_moving_context(cpu)&&trace())fprintf(stderr,"BTJ_P2_LOCAL_TRAP_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d\n",
+       tick,r,j,hp,next,terrain_s16(GP+0x2bcu));
     if(trace())fprintf(stderr,"BTJ_P2_TRAP_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d dy=%d pose=%u clip=%u\n",
        tick,r,j,hp,next,terrain_s16(GP+0x2bcu),(int)dy,P2_TRAP_HURT_STATE,length);
 }
 static void trap_polygon_gate(CPUState *cpu,uint32_t address) {
     trap_polygon_apply(cpu,address);
-    if(address==TRAP_POLYGON_GATE&&remote_moving_context(cpu)&&identity(0x80043c1cu,trap_polygon_sha)) {
+    if(address==TRAP_POLYGON_GATE&&moving_p2_only_context(cpu)&&identity(0x80043c1cu,trap_polygon_sha)) {
         cpu->gpr[30]=1u;cpu->gpr[18]=UINT32_MAX;
     }
 }
@@ -2435,28 +2482,30 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-remote-swept",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-shared-moving",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-remote",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-fatal",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-trap",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-death",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-enemy",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-remote-swept-v21-fixture-v5",
+        .compatibility_id="btj-native-coop-shared-moving-v22-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-remote-swept-v21",
+        .compatibility_id="btj-native-coop-shared-moving-v22",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

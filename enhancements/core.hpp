@@ -20,7 +20,9 @@ struct Player {
     Phase phase = Phase::playing;
 };
 enum class Outcome { running, reload_required, level_complete };
+class SessionCodec;
 class Session {
+    friend class SessionCodec;
     static constexpr unsigned max_lives = 999;
     std::array<Player, 2> players_{};
     std::set<Id> pickups_;

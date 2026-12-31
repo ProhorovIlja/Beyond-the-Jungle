@@ -252,3 +252,5 @@ v22 remote swept regression PASS: real remote region25/0, private P2 damage at47
 Native original moving line evaluated independently against P2 previous/current draw points when P1 also eligible. Native P1 NCLIP results validated, CPU and original P1 damage path preserved. P2 personal 16HP, mixed prior P1 hurt gate preserves second geometry for P2. C harness/sanitizers/Python tests pass; live actual paired-contact test pending.
 
 First v23 native fixture stopped because its initial P1 teleport itself caused legitimate native swept damage. v23b stages P1 before the next original previous-root capture, then tests the intended short paired crossing. No production change; retest pending.
+
+v23b still had premature original P1 damage during staging; both peers rejected the incomplete test. v23c initial staging is outside native contact radius until the original previous root settles, with early HP/prev diagnostic trace. Retest pending.

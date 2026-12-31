@@ -330,7 +330,10 @@ _Static_assert(FIX_TRAP_OBSERVE_TICK+4u<=ARENA_BYTES,"trap fixture bounds");
 static void fixture_dual_moving_begin(uint32_t tick) {
     const uint32_t s=private_storage,p2=enemy_target_root(tick),p1=psx_mod_read_word(ROOT_SLOT);
     if(psx_mod_read_word(s+FIX_STAGE)!=13u||psx_mod_read_word(s+FIX_FAILED)||!p2||!ram(p1,NODE_BYTES))return;
-    if(fixture_hp1()!=255u||psx_mod_read_word(s+P2_HEALTH)!=255u){fixture_fail(13u,"damage before simultaneous native contact");return;}
+    if(fixture_hp1()!=255u||psx_mod_read_word(s+P2_HEALTH)!=255u){
+        fprintf(stderr,"BTJ_FIXTURE_DUAL_EARLY tick=%u p1hp=%u p2hp=%u prev=%d/%d\n",tick,fixture_hp1(),
+            (unsigned)psx_mod_read_word(s+P2_HEALTH),(int32_t)psx_mod_read_word(0x800b3afcu),(int32_t)psx_mod_read_word(0x800b3b04u));
+        fixture_fail(13u,"damage before simultaneous native contact");return;}
     uint64_t visited;unsigned count;
     if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<(FIX_TRAP_TARGET/32u))))return;
     /* Diagnostic placement of the original actor, AFTER its native
@@ -515,7 +518,9 @@ static void fixture_trap_before(uint32_t tick) {
         /* Initial staging must precede the next native previous-root
          * capture: otherwise first teleport is a real P1 swept path
          * from spawn, not the intended shared short crossing. */
-        const uint32_t sx=psx_mod_read_word(pos)+600u,sz=psx_mod_read_word(pos+8u)+200u;
+        /* Keep initial P1 entirely outside native contact radius until
+         * its original previous-root capture has actually settled. */
+        const uint32_t sx=psx_mod_read_word(pos)+1800u,sz=psx_mod_read_word(pos+8u)+200u;
         psx_mod_write_word(p1+0x18u,sx);psx_mod_write_word(p1+0x20u,sz);
         psx_mod_write_word(p1+0x1cu,psx_mod_read_word(pos+4u)-psx_mod_read_word(0x80073948u));
         fprintf(stderr,"BTJ_FIXTURE_DUAL_INITIAL tick=%u x=%d z=%d\n",tick,(int32_t)sx,(int32_t)sz);

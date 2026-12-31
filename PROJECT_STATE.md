@@ -260,3 +260,5 @@ v23c simultaneous native PASS: actual region30/slot0 original line, P1 original 
 ## Online co-op v24 — independent native traversal
 
 Removed cumulative spawn envelope; each native P2 movement uses native interpolated surface height and original signed surface-normal attribute, per-update and projection guards, conservative step/slope rejection. New observational input-only fixture: actual P2 moves beyond original diagnostic corridor, encounters native surface boundary and reverses while P1 remains at start. Strict harness/sanitizers/Python tests pass; live qualification pending. Full obstacle/slope reactions, camera and campaign remain unqualified.
+
+v24 native input-only PASS: actual P2 moved 4500 units from spawn (old1024 limit), 50 native forward updates and crossed real terrain cells, stopped on actual slope normal -2194 for three held-input updates, reversed 540 units in six updates, P1 stayed at original start, HP255/255/no life loss. 120/120 matching hashes, 3 stages, both peers/driver exit0. Ordinary build excludes diagnostics. Next native slope/fall/ledge and jump traversal beyond surface changes.

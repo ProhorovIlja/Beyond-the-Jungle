@@ -100,3 +100,10 @@ graphics recommendations, with guarded two-phase menu ABI requests. Vulkan is
 not presumed faster or HUD-compatible. Legacy candidate settings are not proof
 of active runtime settings. Actual camera hooks, preferences UI/persistence and
 Windows measurement/visual qualification remain open.
+
+## Stage E11
+
+See [E11.md](E11.md) for a strict application control-intent protocol,
+authenticated-transport adapter contract, reconnect generation and baseline
+gates, cached accept/reject replies and reproducible delivery-fault tests.
+No internet transport, actual runtime pause or in-game co-op wired.

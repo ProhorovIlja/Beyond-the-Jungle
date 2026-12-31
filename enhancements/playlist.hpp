@@ -18,6 +18,7 @@ public:
     explicit Playlist(std::size_t count):order_(count){std::iota(order_.begin(),order_.end(),0);}
     std::optional<std::size_t> current()const {if(order_.empty())return std::nullopt;return order_[position_];}
     bool playing()const{return current().has_value()&&!paused_&&!ended_;}
+    bool ended()const{return ended_;}
     bool play(){if(!current())return false; if(ended_)position_=0;ended_=false;paused_=false;return true;}
     void pause(){paused_=true;}
     void set_repeat(Repeat mode){repeat_=mode;}

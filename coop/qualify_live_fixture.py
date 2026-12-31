@@ -14,13 +14,15 @@ ap.add_argument("--output",type=Path,required=True)
 modes=ap.add_mutually_exclusive_group()
 modes.add_argument("--checkpoint-only",action="store_true")
 modes.add_argument("--combat-only",action="store_true")
+modes.add_argument("--p1-respawn",action="store_true")
 args=ap.parse_args()
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-combat-v13-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-combat-v13-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-combat-v13-fixture-v5\x00")
+identity=(b"btj-native-coop-p1-respawn-v14-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-p1-respawn-v14-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-p1-respawn-v14-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-p1-respawn-v14-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -66,10 +68,10 @@ try:
             if 'BTJ_P2_DRAW tick=' in txt[0]:
                 inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
         if start is not None:
-            if args.combat_only and all('BTJ_FIXTURE_ATTACK_READY' in s for s in txt):
+            if (args.combat_only or args.p1_respawn) and all('BTJ_FIXTURE_ATTACK_READY' in s for s in txt):
                 if attack_held and now>=attack_at+8:
                     inp(1,65535);attack_held=False;log(f'P2 SQUARE_RELEASE {f}/{g}')
-                elif not attack_held and (attack_at is None or now>=attack_at+48) and not any('BTJ_FIXTURE_COMPLETE' in s for s in txt):
+                elif not attack_held and (attack_at is None or now>=attack_at+48) and not any('BTJ_FIXTURE_PASS stage=9 ' in s or 'BTJ_FIXTURE_COMPLETE' in s for s in txt):
                     inp(1,0x7fff);attack_at=now;attack_held=True;log(f'P2 SQUARE_PRESS {f}/{g}')
             if any('BTJ_FIXTURE_FAIL' in s for s in txt):
                 log('FIXTURE_FAILURE '+str([re.findall(r'BTJ_FIXTURE_FAIL.*',s) for s in txt]));done=now;break
@@ -95,7 +97,7 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')

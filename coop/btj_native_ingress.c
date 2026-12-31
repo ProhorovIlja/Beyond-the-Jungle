@@ -52,6 +52,12 @@
 /* Derived SHA256 identities of 32-byte reviewed code ranges. No game code
  * bytes copied. Multiple anchors prevent misinterpreting shared addresses
  * when another overlay replaces the first level. */
+static const char p1_death_branch_sha[]="189e081ee17ace0aed7e49b0535ae21268e5fc8c1b5af7bcb709d6eb47a74134";
+static const char p1_death_debit_sha[]="8b4c6a4e39286f352343f793c83200d8113512ebd7614db78547b55448f6354d";
+static const char p1_death_skip_sha[]="6b5905df0596fc03cbbcb569f80d8aab62e058f0fddfcd64c4131ce0eac30b21";
+static const char p1_draw_projection_sha[]="3451e286038d029174d9d30ea1fc875887b95fa7b58edc29a34a389427b6e8b7";
+static const char p1_reset_fields_sha[]="c2b10fb2e7b24e6dc718421d9aed4993e9e830fe55aa5d9c3204feeee9a3048a";
+static const char p1_reset_pose_sha[]="96cde90cbf463a2ab276bc9e3d77b198249426523e9c4b8ef4fa9e98f404fb66";
 static const char enemy_entry_sha[]="0fa2391ac5280edfc0230573447220730cb3117ea9107f3d5bb0060b51d1511a";
 static const char enemy_dispatch_sha[]="c85d15b53451c4c980e360e7c99572d4447384c26c9f7a4d2669c28426319a63";
 static const char enemy_attack_sha[]="f3b0793f7d328559069c192a3250c742fef2483eb5cd14a78c741a879111edb1";
@@ -190,6 +196,17 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_COMBAT_PENDING 0xe28u
 #define P2_COMBAT_HITS 0xe2cu
 #define P2_COMBAT_KILLS 0xe30u
+#define P1_CP_VALID 0xe60u
+#define P1_CP_X 0xe64u
+#define P1_CP_GROUND 0xe68u
+#define P1_CP_Z 0xe6cu
+#define P1_IDLE_VALID 0xe70u
+#define P1_IDLE_Y 0xe74u
+#define P1_RESPAWNS 0xe78u
+#define P1_RESPAWN_TICK 0xe7cu
+#define P1_DEATH_GATE 0x80022340u
+_Static_assert(P1_RESPAWN_TICK+4u<=ARENA_BYTES,"P1 respawn arena bounds");
+
 #define ENEMY_COUNT 0x80108780u
 #define ENEMY_TYPE 0x8008fac4u
 #define ENEMY_STATE 0x800b28a0u
@@ -584,6 +601,7 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
  * the diagnostic position envelope and conservative terrain step gate
  * remain until the actual world collision path is safely integrated. */
 static void respawn_p2(CPUState *cpu,uint32_t tick);
+static void cache_p1_checkpoint(CPUState *cpu);
 static void online_pose(CPUState *cpu,uint32_t address) {
     if(!private_table||!cpu||cpu->gpr[4]!=P1_TABLE||cpu->gpr[31]!=0x80032e98u||
        !guard(cpu,address,POSE_APPLY,pose_sha,0x80032e80u,pose_update_sha))return;
@@ -602,7 +620,10 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     const uint32_t step=psx_mod_read_word(GP+0x804u);
     /* No change to pose, direction or root when the original game is paused. */
     if(step!=1u)return;
-    if(ready&&psx_mod_read_word(s+P2_PICKUP_INIT)==1u)respawn_p2(cpu,tick);
+    if(ready&&psx_mod_read_word(s+P2_PICKUP_INIT)==1u) {
+        cache_p1_checkpoint(cpu);
+        respawn_p2(cpu,tick);
+    }
     const int dead=psx_mod_read_word(s+P2_PICKUP_INIT)==1u&&!psx_mod_read_word(s+P2_HEALTH);
     const uint32_t mask=dead?0u:psx_mod_read_word(s+P2_NATIVE_HELD);
     const uint32_t oldstate=psx_mod_read_word(s+P2_POSE_STATE);
@@ -886,6 +907,15 @@ static void draw_entry(CPUState *cpu,uint32_t address) {
 #endif
     const uint32_t px=psx_mod_read_word(p2+0x18),py=psx_mod_read_word(p2+0x1c),pz=psx_mod_read_word(p2+0x20);
     const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu);
+    if(psx_mod_read_word(GP+0x1d0u)==0u&&identity(0x80021c10u,p1_draw_projection_sha)) {
+        const int32_t anim=(int32_t)psx_mod_read_word(GP+0x288u);
+        const int32_t ground=(int32_t)psx_mod_read_word(GP+0x290u);
+        if(anim>=-4096&&anim<=4096&&ground>=-32768&&ground<=32767&&
+           psx_mod_read_word(p1+0x1cu)==(uint32_t)anim+(uint32_t)ground-oy) {
+            psx_mod_write_word(s+P1_IDLE_Y,(uint32_t)anim);
+            psx_mod_write_word(s+P1_IDLE_VALID,1u);
+        }
+    }
     /* A real P2 world height is projected independently. If native terrain
      * was never qualified, retain the old render-only diagnostic plane.
      * A failed later sample keeps the last independently validated height;
@@ -1312,6 +1342,102 @@ static int checkpoint_ready(void) {
  * cannot wait indefinitely for P1's camera: advance only type1 timers that
  * the native pass did NOT visit, exactly once at the admitted post-edge.
  * Reuse the native decrement-to-zero rule; never force an available state. */
+/* P1's original checkpoint stores local-root Y, whereas P2 stores
+ * sampled world floor Y. Cache an actual terrain sample by common X/Z,
+ * never interpret NATIVE_CHECKPOINT+4 as a universal floor. */
+static void set_p1_checkpoint_cache(uint32_t x,uint32_t y,uint32_t z) {
+    const uint32_t s=private_storage;
+    uint32_t region;
+    if((int32_t)y<-32768||(int32_t)y>32767||!terrain_tile_safe(x,z,&region))return;
+    psx_mod_write_word(s+P1_CP_X,x);psx_mod_write_word(s+P1_CP_GROUND,y);
+    psx_mod_write_word(s+P1_CP_Z,z);psx_mod_write_word(s+P1_CP_VALID,1u);
+}
+static void cache_p1_checkpoint(CPUState *cpu) {
+    const uint32_t s=private_storage,x=psx_mod_read_word(NATIVE_CHECKPOINT),
+      z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
+    if(!checkpoint_ready())return;
+    if(psx_mod_read_word(s+P1_CP_VALID)==1u&&psx_mod_read_word(s+P1_CP_X)==x&&
+       psx_mod_read_word(s+P1_CP_Z)==z)return;
+    psx_mod_write_word(s+P1_CP_VALID,0u);
+    uint32_t floor;
+    if(native_ground_height(cpu,x,z,&floor))set_p1_checkpoint_cache(x,floor,z);
+}
+static void write_u16(uint32_t address,unsigned value) {
+    psx_mod_write_byte(address,(uint8_t)value);
+    psx_mod_write_byte(address+1u,(uint8_t)(value>>8));
+}
+/* The native death branch is the last safe edge before its single-player
+ * life/continue debit, camera/death sequence and whole-world reset. Restore
+ * P1 only, then let its existing zero-flag branch skip the global path.
+ * No guest re-entry or PC redirection from the instruction callback. */
+static void p1_death_gate(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
+    if(address!=P1_DEATH_GATE||!psx_netplay_active()||!s||!cpu||cpu->gpr[28]!=GP||
+       cpu->gpr[2]!=1u||psx_mod_read_byte(GP+0x280u)!=1u||
+       psx_mod_read_word(GP+0x804u)!=1u||psx_mod_read_word(GP+0x258u)!=UINT32_MAX||
+       psx_mod_read_word(GP+0x194u)||psx_mod_read_word(GP+0x16cu)||
+       psx_mod_read_word(s+P2_READY)!=1u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
+    const unsigned lives=psx_mod_read_byte(GP+0x27cu);
+    if(lives<=1u||lives>99u)return; /* common continue/last-life policy later */
+    if(!checkpoint_ready()||!identity(0x80022338u,p1_death_branch_sha)||
+       !identity(0x8002235cu,p1_death_debit_sha)||!identity(0x800224d8u,p1_death_skip_sha)||
+       !identity(0x80021c10u,p1_draw_projection_sha)||!identity(0x8002290cu,p1_reset_fields_sha)||
+       !identity(0x80022994u,p1_reset_pose_sha))return;
+    const uint32_t root=psx_mod_read_word(ROOT_SLOT),x=psx_mod_read_word(NATIVE_CHECKPOINT),
+                   z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
+    uint32_t region;
+    if(!ram(root,NODE_BYTES)||psx_mod_read_word(P1_TABLE)!=root||
+       psx_mod_read_word(s+P1_CP_VALID)!=1u||psx_mod_read_word(s+P1_CP_X)!=x||
+       psx_mod_read_word(s+P1_CP_Z)!=z||psx_mod_read_word(s+P1_IDLE_VALID)!=1u||
+       !terrain_tile_safe(x,z,&region)) {
+        if(trace())fprintf(stderr,"BTJ_P1_RESPAWN_REJECT tick=%u cache=%u idle=%u\n",
+            (unsigned)tick,(unsigned)psx_mod_read_word(s+P1_CP_VALID),(unsigned)psx_mod_read_word(s+P1_IDLE_VALID));
+        return;
+    }
+    const uint32_t floor=psx_mod_read_word(s+P1_CP_GROUND),anim=psx_mod_read_word(s+P1_IDLE_Y);
+    if((int32_t)floor<-32768||(int32_t)floor>32767||(int32_t)anim<-4096||(int32_t)anim>4096)return;
+    const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu);
+    const uint32_t oldlocal[3]={psx_mod_read_word(root+0x18u)-ox,
+                               psx_mod_read_word(root+0x1cu),psx_mod_read_word(root+0x20u)-oz};
+    const uint32_t newlocal[3]={x-ox,floor+anim-oy,z-oz};
+    /* Enemy pass runs before the next original player draw. Translate
+     * only the existing actual body anchor table from its verified root,
+     * so enemies cannot hit stale coordinates at the dead location. */
+    for(unsigned k=0;k<3;++k)if(psx_mod_read_word(DRAW_OUTPUT+k*4u)!=oldlocal[k]) {
+        if(trace())fprintf(stderr,"BTJ_P1_RESPAWN_REJECT tick=%u stale_p1_anchor=%u\n",(unsigned)tick,k);
+        return;
+    }
+    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k) {
+        const int64_t d=(int64_t)(int32_t)psx_mod_read_word(DRAW_OUTPUT+i*16u+k*4u)-
+                        (int32_t)oldlocal[k];
+        if(d<-4096||d>4096)return;
+    }
+    const unsigned oldhp=(unsigned)(uint16_t)terrain_s16(GP+0x2bcu);
+    const uint32_t old_count=psx_mod_read_word(s+P1_RESPAWNS);
+    if(old_count==UINT32_MAX)return;
+    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k) {
+        const uint32_t a=DRAW_OUTPUT+i*16u+k*4u;
+        psx_mod_write_word(a,psx_mod_read_word(a)+newlocal[k]-oldlocal[k]);
+    }
+    psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,newlocal[1]);
+    psx_mod_write_word(root+0x20u,z);psx_mod_write_word(root+0x40u,0x1000u);
+    psx_mod_write_word(GP+0x290u,floor);psx_mod_write_word(GP+0x298u,region);
+    psx_mod_write_word(GP+0x288u,anim);
+    psx_mod_write_byte(GP+0x27cu,(uint8_t)(lives-1u));
+    psx_mod_write_byte(GP+0x280u,0u);write_u16(GP+0x27eu,0u);
+    write_u16(GP+0x2bcu,255u);write_u16(GP+0x2c4u,255u);
+    write_u16(GP+0x2a8u,0xffffu);write_u16(GP+0x6f8u,0u);
+    psx_mod_write_word(GP+0x2fc,0x6du);
+    static const unsigned reset[]={0x2b4u,0x2b8u,0x2a4u,0x29cu,0x1d0u,0x1ccu,0x84cu,0x824u};
+    for(unsigned j=0;j<sizeof reset/sizeof reset[0];++j)psx_mod_write_word(GP+reset[j],0u);
+    psx_mod_write_byte(GP+0x34cu,0u);
+    psx_mod_write_word(s+P1_RESPAWNS,old_count+1u);psx_mod_write_word(s+P1_RESPAWN_TICK,tick);
+    cpu->gpr[2]=0u; /* native beq uses its ordinary non-death destination */
+    psx_mod_counter_add("btj.ingress.p1_isolated_respawn",1);
+    if(trace())fprintf(stderr,"BTJ_P1_RESPAWN tick=%u hp=%u/255 lives=%u/%u checkpoint=%u xyz=%08x/%08x/%08x p2hp=%u p2lives=%u\n",
+       (unsigned)tick,oldhp,lives,lives-1u,(unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID),x,floor,z,
+       (unsigned)psx_mod_read_word(s+P2_HEALTH),(unsigned)psx_mod_read_word(s+P2_LIVES));
+}
 static void checkpoint_remote_cooldowns(uint32_t tick) {
     if(psx_mod_read_word(GP+0x804u)!=1u||
        !identity(0x80021fc4u,checkpoint_region_loop_sha)||
@@ -1367,6 +1493,7 @@ static void checkpoint_p2(unsigned id,uint32_t root,uint32_t tick) {
     psx_mod_write_word(NATIVE_CHECKPOINT,x);
     psx_mod_write_word(NATIVE_CHECKPOINT+4u,y);
     psx_mod_write_word(NATIVE_CHECKPOINT+8u,z);
+    set_p1_checkpoint_cache(x,y,z);
     psx_mod_write_word(GP+0x5acu,psx_mod_read_word(GP+0x740u));
     psx_mod_write_word(GP+0x6b0u,psx_mod_read_word(GP+0x340u));
     psx_mod_write_word(GP+0x590u,psx_mod_read_word(GP+0x35cu));
@@ -1571,14 +1698,16 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-combat-v13-fixture-enemy",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
+        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-death",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
+        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-combat-v13-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-combat-v13-fixture-v5",
+        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-combat-v13",
+        .compatibility_id="btj-native-coop-p1-respawn-v14",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
@@ -1596,6 +1725,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_instruction(ENEMY_ATTACK_COMPARE,0x0050102au,enemy_attack_compare) ||
         !psx_game_register_netplay_instruction(ENEMY_KILL_STORE,0xa4620000u,enemy_kill_store) ||
         !psx_game_register_netplay_instruction(ENEMY_DAMAGE_GATE,0x8faa0038u,enemy_damage_gate) ||
+        !psx_game_register_netplay_instruction(P1_DEATH_GATE,0x10400065u,p1_death_gate) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");
         abort();

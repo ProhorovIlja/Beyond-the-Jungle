@@ -17,7 +17,7 @@ static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
 static PSXModActivationCallback reset_cb;
 static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb, draw_cb, pickup_begin_cb, pickup_end_cb;
-static PSXModFunctionEntryCallback attack_gate_cb,attack_compare_cb,kill_store_cb,damage_gate_cb;
+static PSXModFunctionEntryCallback attack_gate_cb,attack_compare_cb,kill_store_cb,damage_gate_cb,p1_death_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -44,6 +44,7 @@ int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSX
     else if(address==ENEMY_ATTACK_COMPARE&&expected==0x0050102au)attack_compare_cb=cb;
     else if(address==ENEMY_KILL_STORE&&expected==0xa4620000u)kill_store_cb=cb;
     else if(address==ENEMY_DAMAGE_GATE&&expected==0x8faa0038u)damage_gate_cb=cb;
+    else if(address==P1_DEATH_GATE&&expected==0x10400065u)p1_death_cb=cb;
     else return 0;
     ++registration;return cb!=NULL;
 }
@@ -174,10 +175,10 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
-    assert(registration==13 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && reset_cb && profile);
+    assert(registration==14 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-combat-v13"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-p1-respawn-v14"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -803,6 +804,54 @@ int main(int argc,char **argv) {
     put(private_storage+P2_HEALTH,10u);put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
     damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);assert(psx_mod_read_word(private_storage+P2_HEALTH)==0u&&terrain_s16(GP+0x2bcu)==255);
     puts("BTJ v13 native type2 contact hook: owned identities, separate 24 HP/hurt gate, lethal clamp, native original kill branch selection, no duplicate,P1 precedence (guest execution mocked)");
+    /* The original P1 native death edge must not enter the world reset.
+     * Use the actual placed checkpoint, real terrain guard and a mocked
+     * previous original model table. Verify both private state and native
+     * world data remain unchanged except for the first actor. */
+    const uint32_t p1root=psx_mod_read_word(ROOT_SLOT);
+    const uint32_t cp_x=psx_mod_read_word(NATIVE_CHECKPOINT),cp_z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
+    set_p1_checkpoint_cache(cp_x,0x1000u,cp_z);
+    assert(psx_mod_read_word(private_storage+P1_CP_VALID)==1u);
+    put(private_storage+P1_IDLE_VALID,1u);put(private_storage+P1_IDLE_Y,(uint32_t)-383);
+    put(private_storage+P2_HEALTH,231u);put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
+    put(GP+0x194u,0);put(GP+0x16cu,0);put(GP+0x258u,UINT32_MAX);put(GP+0x804u,1);
+    put(GP+0x2bcu,0);put(GP+0x2c4u,0);psx_mod_write_byte(GP+0x27cu,5u);psx_mod_write_byte(GP+0x280u,1u);
+    const uint32_t oldp1[3]={0x5000u,(uint32_t)-383,0x6000u};
+    for(unsigned k=0;k<3;++k){put(0x80073944u+k*4u,0u);put(p1root+0x18u+k*4u,oldp1[k]);}
+    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k)
+        put(DRAW_OUTPUT+i*16u+k*4u,oldp1[k]+(i?12u*i:0u));
+    const uint32_t saved_p2x=psx_mod_read_word(root+0x18u),saved_p2z=psx_mod_read_word(root+0x20u);
+    const uint32_t saved_p2lives=psx_mod_read_word(private_storage+P2_LIVES);
+    const uint32_t saved_stock=psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE);
+    const uint32_t saved_shared=psx_mod_read_word(private_storage+P2_SHARED_CRYSTAL_UNITS);
+    const uint32_t saved_p1stock=psx_mod_read_word(GP+0x380u);
+    psx_mod_write_byte(enemy_state,0x22u);
+    const uint32_t saved_pickup=psx_mod_read_byte(PICKUP_STATE+one);
+    cpu.gpr[2]=1u;
+    put(DRAW_OUTPUT,oldp1[0]+1u);p1_death_cb(&cpu,P1_DEATH_GATE);
+    assert(cpu.gpr[2]==1u&&psx_mod_read_byte(GP+0x27cu)==5u);
+    put(DRAW_OUTPUT,oldp1[0]);put(GP+0x804u,0);
+    p1_death_cb(&cpu,P1_DEATH_GATE);assert(cpu.gpr[2]==1u);
+    put(GP+0x804u,1);psx_mod_write_byte(GP+0x27cu,1u);
+    p1_death_cb(&cpu,P1_DEATH_GATE);assert(cpu.gpr[2]==1u&&psx_mod_read_byte(GP+0x27cu)==1u);
+    psx_mod_write_byte(GP+0x27cu,5u);
+    p1_death_cb(&cpu,P1_DEATH_GATE);
+    assert(cpu.gpr[2]==0u&&psx_mod_read_word(private_storage+P1_RESPAWNS)==1u);
+    assert(terrain_s16(GP+0x2bcu)==255&&psx_mod_read_byte(GP+0x27cu)==4u&&
+           psx_mod_read_byte(GP+0x280u)==0u&&psx_mod_read_word(p1root+0x18u)==cp_x&&
+           psx_mod_read_word(p1root+0x20u)==cp_z);
+    assert(psx_mod_read_word(DRAW_OUTPUT)==cp_x&&psx_mod_read_word(DRAW_OUTPUT+8u)==cp_z&&
+           psx_mod_read_word(DRAW_OUTPUT+0xb0u)==cp_x+132u);
+    assert(psx_mod_read_word(root+0x18u)==saved_p2x&&psx_mod_read_word(root+0x20u)==saved_p2z&&
+           psx_mod_read_word(private_storage+P2_HEALTH)==231u&&
+           psx_mod_read_word(private_storage+P2_LIVES)==saved_p2lives&&
+           psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==saved_stock&&
+           psx_mod_read_word(private_storage+P2_SHARED_CRYSTAL_UNITS)==saved_shared&&
+           psx_mod_read_word(GP+0x380u)==saved_p1stock&&
+           psx_mod_read_byte(PICKUP_STATE+one)==saved_pickup&&psx_mod_read_byte(enemy_state)==0x22u);
+    p1_death_cb(&cpu,P1_DEATH_GATE);
+    assert(psx_mod_read_byte(GP+0x27cu)==4u&&psx_mod_read_word(private_storage+P1_RESPAWNS)==1u);
+    puts("BTJ v14 P1 isolated native death edge: one life, actual checkpoint, translated anchors, P2 state and common world preserved; stale/paused/last life rejected (mocked guest)");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

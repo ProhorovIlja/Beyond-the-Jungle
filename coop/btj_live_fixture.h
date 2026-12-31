@@ -90,6 +90,21 @@ static int fixture_native_regen_p1(CPUState *cpu,uint32_t pos) {
 #define FIX_KILL_BASELINE 0xe54u
 #define FIX_ENEMY_P1_HEALTH 0xe58u
 #define FIX_ENEMY_TARGET (30u*16u)
+#ifdef BTJ_COOP_TEST_P1_RESPAWN
+#define FIX_P1_CP_PREP 0xe80u
+#define FIX_P1_DEATH_SEED 0xe84u
+#define FIX_P1_P2_X 0xe88u
+#define FIX_P1_P2_Z 0xe8cu
+#define FIX_P1_P2_HP 0xe90u
+#define FIX_P1_P2_LIVES 0xe94u
+#define FIX_P1_STOCK 0xe98u
+#define FIX_P1_ENEMY_STATE 0xe9cu
+#define FIX_P1_LIVES_BASE 0xea0u
+#define FIX_P1_CRYSTAL (30u*32u+2u)
+#define FIX_P1_CHECKPOINT (25u*32u)
+_Static_assert(FIX_P1_LIVES_BASE+4u<=ARENA_BYTES,"P1 fixture arena");
+#endif
+
 _Static_assert(FIX_ENEMY_P1_HEALTH+4u<=ARENA_BYTES,"combat fixture arena");
 static void fixture_combat_observe(CPUState *cpu,uint32_t tick) {
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
@@ -141,7 +156,50 @@ static void fixture_combat_draw(uint32_t tick) {
 }
 static void fixture_combat_before(uint32_t tick) {
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
-    if(psx_mod_read_word(s+FIX_FAILED)||st==10u)return;
+    if(psx_mod_read_word(s+FIX_FAILED))return;
+#ifdef BTJ_COOP_TEST_P1_RESPAWN
+    if(st>=13u)return;
+    if(st==10u) {
+        if(psx_mod_read_word(s+P2_POSE_STATE)!=P2_IDLE_STATE)return;
+        if(!fixture_place(NULL,PICKUP_POS+FIX_P1_CHECKPOINT*16u,
+             psx_mod_read_word(s+FIX_P1_CP_PREP)?0:1000)) {
+            fixture_fail(st,"original checkpoint placement");return;
+        }
+        psx_mod_write_word(s+FIX_P1_CP_PREP,1u);return;
+    }
+    if(st==11u) {
+        if(!fixture_place(NULL,PICKUP_POS+FIX_P1_CRYSTAL*16u,0)){
+            fixture_fail(st,"original crystal placement");return;
+        }
+        return;
+    }
+    if(st==12u) {
+        if(psx_mod_read_word(s+FIX_P1_DEATH_SEED))return;
+        const uint32_t root=psx_mod_read_word(s);
+        if(psx_mod_read_word(s+P1_CP_VALID)!=1u||psx_mod_read_word(s+P1_IDLE_VALID)!=1u||
+           fixture_hp1()!=255u||psx_mod_read_word(s+P2_HEALTH)!=231u||
+           psx_mod_read_byte(ENEMY_STATE+FIX_ENEMY_TARGET*2u)!=0x22u) {
+            fixture_fail(st,"P1 death fixture prerequisite");return;
+        }
+        psx_mod_write_word(s+FIX_P1_P2_X,psx_mod_read_word(root+0x18u));
+        psx_mod_write_word(s+FIX_P1_P2_Z,psx_mod_read_word(root+0x20u));
+        psx_mod_write_word(s+FIX_P1_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_P1_P2_LIVES,psx_mod_read_word(s+P2_LIVES));
+        psx_mod_write_word(s+FIX_P1_STOCK,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
+        psx_mod_write_word(s+FIX_P1_ENEMY_STATE,psx_mod_read_byte(ENEMY_STATE+FIX_ENEMY_TARGET*2u));
+        psx_mod_write_word(s+FIX_P1_LIVES_BASE,psx_mod_read_byte(GP+0x27cu));
+        /* Seed only the personal HP; let original HUD/death control flow
+         * generate its real death flag and enter the production gate. */
+        fixture_seed_hp1(0u);
+        psx_mod_write_word(s+FIX_P1_DEATH_SEED,1u);
+        fprintf(stderr,"BTJ_FIXTURE_P1_DEATH_SEED tick=%u hp=0 p2hp=%u p2lives=%u checkpoint=%u\n",
+            (unsigned)tick,(unsigned)psx_mod_read_word(s+P2_HEALTH),
+            (unsigned)psx_mod_read_word(s+P2_LIVES),(unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID));
+        return;
+    }
+#else
+    if(st==10u)return;
+#endif
     if(!st) {
         const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
         if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
@@ -187,12 +245,47 @@ static void fixture_combat_after(uint32_t tick) {
                (unsigned)tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),kills,
                psx_mod_read_byte(GP+0x7c0u));
             psx_mod_write_word(s+FIX_STAGE,10u);
+#ifndef BTJ_COOP_TEST_P1_RESPAWN
             fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+#endif
         } else if(!psx_mod_read_word(s+FIX_ATTACK_READY)&&psx_mod_read_word(s+P2_POSE_STATE)==P2_IDLE_STATE) {
             psx_mod_write_word(s+FIX_ATTACK_READY,1u);
             fprintf(stderr,"BTJ_FIXTURE_ATTACK_READY tick=%u\n",(unsigned)tick);
         }
     }
+#ifdef BTJ_COOP_TEST_P1_RESPAWN
+    else if(st==10u&&psx_mod_read_word(s+P2_CHECKPOINT_ID)==FIX_P1_CHECKPOINT+1u) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=10 tick=%u checkpoint=%u\n",
+             (unsigned)tick,(unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID));
+        psx_mod_write_word(s+FIX_STAGE,11u);
+    } else if(st==11u&&psx_mod_read_byte(PICKUP_STATE+FIX_P1_CRYSTAL)==2u) {
+        if(psx_mod_read_word(s+P2_CRYSTAL_BALANCE)!=1u||psx_mod_read_word(GP+0x380u)!=1u||
+           psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)!=1u){fixture_fail(st,"common crystal grant");return;}
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=11 tick=%u stock=1/1 shared=1\n",(unsigned)tick);
+        psx_mod_write_word(s+FIX_STAGE,12u);
+    } else if(st==12u&&psx_mod_read_word(s+P1_RESPAWNS)) {
+        const uint32_t p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+        if(psx_mod_read_word(s+P1_RESPAWNS)!=1u||fixture_hp1()!=255u||
+           psx_mod_read_byte(GP+0x27cu)+1u!=psx_mod_read_word(s+FIX_P1_LIVES_BASE)||
+           psx_mod_read_word(p1+0x18u)!=psx_mod_read_word(NATIVE_CHECKPOINT)||
+           psx_mod_read_word(p1+0x20u)!=psx_mod_read_word(NATIVE_CHECKPOINT+8u)||
+           psx_mod_read_word(p2+0x18u)!=psx_mod_read_word(s+FIX_P1_P2_X)||
+           psx_mod_read_word(p2+0x20u)!=psx_mod_read_word(s+FIX_P1_P2_Z)||
+           psx_mod_read_word(s+P2_HEALTH)!=psx_mod_read_word(s+FIX_P1_P2_HP)||
+           psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_P1_P2_LIVES)||
+           psx_mod_read_word(s+P2_CRYSTAL_BALANCE)!=psx_mod_read_word(s+FIX_P1_STOCK)||
+           psx_mod_read_word(GP+0x380u)!=1u||psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)!=1u||
+           psx_mod_read_byte(PICKUP_STATE+FIX_P1_CRYSTAL)!=2u||
+           psx_mod_read_byte(GP+0x7c0u)!=(uint8_t)(psx_mod_read_word(s+FIX_KILL_BASELINE)+1u)||
+           psx_mod_read_byte(ENEMY_STATE+FIX_ENEMY_TARGET*2u)!=psx_mod_read_word(s+FIX_P1_ENEMY_STATE)) {
+            fixture_fail(st,"P1 respawn or shared world preservation");return;
+        }
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=12 tick=%u hp=%u/%u lives=%u/%u respawns=1 killed=1 stock=1/1 checkpoint=%u\n",
+             (unsigned)tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),psx_mod_read_byte(GP+0x27cu),
+             (unsigned)psx_mod_read_word(s+P2_LIVES),(unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID));
+        psx_mod_write_word(s+FIX_STAGE,13u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+    }
+#endif
 }
 #endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {

@@ -916,7 +916,95 @@ static void fixture_remote_after(uint32_t tick) {
     }
 }
 #endif
+#ifdef BTJ_COOP_TEST_TRAVERSAL_ONLY
+#define FIX_ROUTE_X 0xe40u
+#define FIX_ROUTE_Z 0xe44u
+#define FIX_ROUTE_P1_X 0xe48u
+#define FIX_ROUTE_P1_Z 0xe4cu
+#define FIX_ROUTE_TILE 0xe50u
+#define FIX_ROUTE_MOVES 0xe54u
+#define FIX_ROUTE_TILES 0xe58u
+#define FIX_ROUTE_BLOCKS 0xe80u
+#define FIX_ROUTE_BLOCK_X 0xe84u
+#define FIX_ROUTE_BLOCK_Z 0xe88u
+#define FIX_ROUTE_P1_HP 0xe8cu
+#define FIX_ROUTE_P2_HP 0xe90u
+#define FIX_ROUTE_P1_LIVES 0xe94u
+#define FIX_ROUTE_P2_LIVES 0xe98u
+/* Observational only: no position, HP, input or world state writes. */
+static void fixture_traverse_observe(uint32_t tick,uint32_t x0,uint32_t z0,uint32_t x,uint32_t z,
+                                     int ground,int32_t attribute,unsigned reject,uint32_t mask) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    unsigned st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st==23u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||!ground)return;
+    uint32_t region;unsigned tx,tz;
+    if(!terrain_region(x,z,&region,&tx,&tz))return;
+    const uint32_t tile=region*256u+tx*16u+tz;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        psx_mod_write_word(s+FIX_ROUTE_X,x);psx_mod_write_word(s+FIX_ROUTE_Z,z);
+        psx_mod_write_word(s+FIX_ROUTE_P1_X,psx_mod_read_word(p1+0x18u));
+        psx_mod_write_word(s+FIX_ROUTE_P1_Z,psx_mod_read_word(p1+0x20u));
+        psx_mod_write_word(s+FIX_ROUTE_TILE,tile);
+        psx_mod_write_word(s+FIX_ROUTE_P1_HP,fixture_hp1());psx_mod_write_word(s+FIX_ROUTE_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_ROUTE_P1_LIVES,psx_mod_read_byte(GP+0x27cu));psx_mod_write_word(s+FIX_ROUTE_P2_LIVES,psx_mod_read_word(s+P2_LIVES));
+        psx_mod_write_word(s+FIX_STAGE,20u);
+        fprintf(stderr,"BTJ_FIXTURE_TRAVERSE_READY tick=%u x=%d z=%d region=%u tile=%u/%u\n",tick,(int32_t)x,(int32_t)z,region,tx,tz);
+        return;
+    }
+    if(fixture_hp1()!=psx_mod_read_word(s+FIX_ROUTE_P1_HP)||psx_mod_read_word(s+P2_HEALTH)!=psx_mod_read_word(s+FIX_ROUTE_P2_HP)||
+       psx_mod_read_byte(GP+0x27cu)<psx_mod_read_word(s+FIX_ROUTE_P1_LIVES)||psx_mod_read_word(s+P2_LIVES)<psx_mod_read_word(s+FIX_ROUTE_P2_LIVES)||
+       horizontal_distance(p1,psx_mod_read_word(s+FIX_ROUTE_P1_X),psx_mod_read_word(s+FIX_ROUTE_P1_Z))>16384u) {
+        fixture_fail(st,"native P1 position/health or life loss during route");return;
+    }
+    const int moved=x!=x0||z!=z0;
+    if(moved) {
+        if(reject||attribute>=P2_SURFACE_NORMAL_LIMIT){fixture_fail(st,"unqualified surface movement");return;}
+        psx_mod_write_word(s+FIX_ROUTE_MOVES,psx_mod_read_word(s+FIX_ROUTE_MOVES)+1u);
+        if(tile!=psx_mod_read_word(s+FIX_ROUTE_TILE)) {
+            psx_mod_write_word(s+FIX_ROUTE_TILES,psx_mod_read_word(s+FIX_ROUTE_TILES)+1u);
+            psx_mod_write_word(s+FIX_ROUTE_TILE,tile);
+        }
+    }
+    const uint32_t distance=horizontal_distance(p2,psx_mod_read_word(s+FIX_ROUTE_X),psx_mod_read_word(s+FIX_ROUTE_Z));
+    if(st==20u&&distance>=1600u*1600u&&psx_mod_read_word(s+FIX_ROUTE_TILES)&&psx_mod_read_word(s+FIX_ROUTE_MOVES)>12u) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=20 tick=%u distance2=%u moves=%u tilechanges=%u x=%d z=%d attr=%d\n",
+             tick,distance,(unsigned)psx_mod_read_word(s+FIX_ROUTE_MOVES),(unsigned)psx_mod_read_word(s+FIX_ROUTE_TILES),(int32_t)x,(int32_t)z,attribute);
+        psx_mod_write_word(s+FIX_STAGE,21u);return;
+    }
+    if(st==21u) {
+        if(mask&0x1000u) {
+            if(!moved&&(reject==P2_MOVE_REJECT_HEIGHT||reject==P2_MOVE_REJECT_SLOPE)) {
+                const uint32_t n=psx_mod_read_word(s+FIX_ROUTE_BLOCKS)+1u;
+                psx_mod_write_word(s+FIX_ROUTE_BLOCKS,n);
+                if(n>=3u) {
+                    psx_mod_write_word(s+FIX_ROUTE_BLOCK_X,x);psx_mod_write_word(s+FIX_ROUTE_BLOCK_Z,z);
+                    fprintf(stderr,"BTJ_FIXTURE_PASS stage=21 tick=%u blocked=%u reason=%u attr=%d x=%d z=%d hp=%u/%u\n",
+                         tick,n,reject,attribute,(int32_t)x,(int32_t)z,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH));
+                    psx_mod_write_word(s+FIX_STAGE,22u);
+                }
+            } else if(moved)psx_mod_write_word(s+FIX_ROUTE_BLOCKS,0u);
+        }
+        return;
+    }
+    if(st==22u&&(mask&0x4000u)&&moved) {
+        const uint32_t back=horizontal_distance(p2,psx_mod_read_word(s+FIX_ROUTE_BLOCK_X),psx_mod_read_word(s+FIX_ROUTE_BLOCK_Z));
+        const int64_t bx=(int64_t)(int32_t)psx_mod_read_word(s+FIX_ROUTE_BLOCK_X)-(int32_t)psx_mod_read_word(s+FIX_ROUTE_X),
+                      bz=(int64_t)(int32_t)psx_mod_read_word(s+FIX_ROUTE_BLOCK_Z)-(int32_t)psx_mod_read_word(s+FIX_ROUTE_Z);
+        if(back>=500u*500u&&distance<(uint64_t)(bx*bx+bz*bz)) {
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=22 tick=%u reverse2=%u distance2=%u moves=%u hp=%u/%u\n",
+                 tick,back,distance,(unsigned)psx_mod_read_word(s+FIX_ROUTE_MOVES),fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH));
+            psx_mod_write_word(s+FIX_STAGE,23u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+        }
+    }
+}
+#endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_TRAVERSAL_ONLY
+    (void)cpu;(void)tick;return;
+#endif
 #ifdef BTJ_COOP_TEST_REMOTE_ONLY
     fixture_remote_before(tick);(void)cpu;return;
 #endif
@@ -1035,6 +1123,9 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_TRAVERSAL_ONLY
+    (void)cpu;(void)tick;return;
+#endif
 #ifdef BTJ_COOP_TEST_REMOTE_ONLY
     fixture_remote_after(tick);(void)cpu;return;
 #endif

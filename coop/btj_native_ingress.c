@@ -23,6 +23,7 @@
 #define POSE_APPLY 0x80053fb0u
 #define BODY_DRAW 0x80052880u
 #define GROUND_HEIGHT 0x80035720u
+#define GROUND_ATTRIBUTE 0x800354b8u
 #define GROUND_TRIANGLE_TEST 0x80060b2cu
 #define GROUND_FLAGS 0x80089420u
 #define GROUND_VERTICES 0x800f41d4u
@@ -149,6 +150,11 @@ static const char regen_contact_sha[]="9a6736fe65280e98bcf77ae46345e0e5baa1851a9
 static const char regen_use_sha[]="04882b55275bb9a78c1118f213b591a7a0a936cc29ceb0d37449d9a2e5b51b0f";
 static const char regen_debit_sha[]="5a45965f0748cfc1b2b096b266ada19cafffdb95305ac9a4cd1e3f09003841ec";
 static const char pickup_census_sha[]="4dd1780dc8fd31bda3cde54bffcac7d3749a43c7ad727217b993cfb328b8c4d9";
+static const char ground_attr_sha[]="8e088648f256a43a30b8f81748687a1bb33be0e3171b3be626a42419cfd156fc";
+static const char ground_attr_table_sha[]="d4cdbd72898255ae4dd8625bf8acec9fa0e084c64ed320ffa4a4c35b5ec61e57";
+static const char ground_attr_return_sha[]="4d0eca6633f9ea89ba01604c0ec7de429a443cc8bd1b984a033caaf72a01c00d";
+static const char ground_attr_caller_sha[]="aefa401ee5b08da77e6827eb474b65a1186ba9d28d075c38a522c89bd3d962b8";
+static const char ground_attr_gate_sha[]="36fafab203c84753bfa874ed4887ab7a1ffeb80626c5ef562a2cb6cb0df0ecd1";
 static const char ground_height_sha[] = "c1451a9bfca9c1b9f49ba29a5ed7e78792ee549405b2c5feff3b38dd56873326";
 static const char ground_triangle_sha[] = "f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
 static const char ground_caller_sha[] = "9d8a1e43345d4588cced1a7e675e5e52f693764756e1c93ec19f604e2d8c13d0";
@@ -171,7 +177,14 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_NATIVE_SIN 0x8005e588u
 #define P2_NATIVE_COS 0x8005e664u
 #define P2_STEP_GUARD 128 /* bounded surface gate, not full original obstacle solver */
-#define P2_MOTION_LIMIT 0x400u /* bounded to first native crystal pickup corridor */
+#define P2_MOTION_MAX_STEP 0x400u /* corruption guard per native update, not spawn radius */
+#define P2_SURFACE_NORMAL_LIMIT (-3583) /* original signed threshold at 0x800211dc */
+#define P2_MOVE_REJECT_STEP 1u
+#define P2_MOVE_REJECT_PROJECTION 2u
+#define P2_MOVE_REJECT_GROUND 3u
+#define P2_MOVE_REJECT_HEIGHT 4u
+#define P2_MOVE_REJECT_ATTRIBUTE 5u
+#define P2_MOVE_REJECT_SLOPE 6u
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
@@ -647,6 +660,35 @@ static int native_ground_height(CPUState *cpu,uint32_t x,uint32_t z,uint32_t *he
     if(charged||!intact||(int32_t)y<-32768||(int32_t)y>32767)return 0;
     *height=y;return 1;
 }
+/* Query the original terrain triangle attribute (native signed normal Y).
+ * Native main loop compares this value against -3583 before its
+ * steep-surface reactions; preserve original GP and GTE state. */
+static int native_ground_attribute(CPUState *cpu,uint32_t x,uint32_t z,int32_t *attribute) {
+    uint32_t region;
+    if(!cpu||cpu->gpr[28]!=GP||!attribute||!ram(cpu->gpr[29],4u)||cpu->gpr[29]<0x80018058u||
+       !identity(GROUND_ATTRIBUTE,ground_attr_sha)||!identity(0x80035510u,ground_attr_table_sha)||
+       !identity(0x800356a0u,ground_attr_return_sha)||!identity(0x800211c8u,ground_attr_caller_sha)||
+       !identity(0x800211dcu,ground_attr_gate_sha)||!identity(GROUND_TRIANGLE_TEST,ground_triangle_sha)||
+       !terrain_tile_safe(x,z,&region))return 0;
+    const uint32_t diagnostic=psx_mod_read_word(GP+0x154u),native_attr=psx_mod_read_word(GP+0x540u);
+    uint32_t gd[32],gc[32];memcpy(gd,cpu->gte_data,sizeof gd);memcpy(gc,cpu->gte_ctrl,sizeof gc);
+    int charged=0;
+    const uint32_t raw=psx_mod_call_guest_uncharged(cpu,GROUND_ATTRIBUTE,cpu->gpr[31],region,x,z,0,200000u,&charged);
+    const int intact=psx_mod_read_word(GP+0x154u)==diagnostic&&psx_mod_read_word(GP+0x540u)==native_attr;
+    psx_mod_write_word(GP+0x154u,diagnostic);psx_mod_write_word(GP+0x540u,native_attr);
+    memcpy(cpu->gte_data,gd,sizeof gd);memcpy(cpu->gte_ctrl,gc,sizeof gc);
+    if(charged||!intact||(int32_t)raw<INT16_MIN||(int32_t)raw>INT16_MAX)return 0;
+    *attribute=(int32_t)raw;return 1;
+}
+static unsigned traversal_candidate(uint32_t x0,uint32_t z0,uint32_t x,uint32_t z) {
+    const int64_t dx=(int64_t)(int32_t)x-(int32_t)x0,dz=(int64_t)(int32_t)z-(int32_t)z0;
+    if(dx<-(int64_t)P2_MOTION_MAX_STEP||dx>P2_MOTION_MAX_STEP||dz<-(int64_t)P2_MOTION_MAX_STEP||dz>P2_MOTION_MAX_STEP)
+        return P2_MOVE_REJECT_STEP;
+    const int64_t px=(int64_t)(int32_t)x-(int32_t)psx_mod_read_word(0x80073944u),
+                  pz=(int64_t)(int32_t)z-(int32_t)psx_mod_read_word(0x8007394cu);
+    if(px<-30000||px>30000||pz<-30000||pz>30000)return P2_MOVE_REJECT_PROJECTION;
+    return 0u;
+}
 /* Exact reviewed original action and gravity code anchors, separate from
  * the animation asset identity already qualified by the native constructor.
  * This is a bounded action pass, not duplicated world/AI/audio logic. */
@@ -711,12 +753,16 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
     else if(a.state==old&&!action_clip_length(old))a.index=next;
     return a;
 }
-/* Bounded, title-integrated native body/action pass. No whole-player update,
- * enemy hit or shared-world effects. The native body remains independent;
- * the diagnostic position envelope and conservative terrain step gate
- * remain until the actual world collision path is safely integrated. */
+/* Independent native body/action pass. Accumulated distance from spawn
+ * is no longer limited. Each movement still requires native terrain and
+ * the conservative slope/height/projection safety gates. Full original
+ * obstacle solver, slopes and independent camera remain future work. */
 static void respawn_p2(CPUState *cpu,uint32_t tick);
 static void cache_p1_checkpoint(CPUState *cpu);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
+static void fixture_traverse_observe(uint32_t tick,uint32_t x0,uint32_t z0,uint32_t x,uint32_t z,
+                                     int ground,int32_t attribute,unsigned reject,uint32_t mask);
+#endif
 static void online_pose(CPUState *cpu,uint32_t address) {
     if(!private_table||!cpu||cpu->gpr[4]!=P1_TABLE||cpu->gpr[31]!=0x80032e98u||
        !guard(cpu,address,POSE_APPLY,pose_sha,0x80032e80u,pose_update_sha))return;
@@ -783,24 +829,28 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     const uint32_t anim_y=psx_mod_call_guest_uncharged(cpu,POSE_APPLY,cpu->gpr[31],
                             private_table,frame,angle,0,200000u,&charged);
     uint32_t x=psx_mod_read_word(p2+0x18),z=psx_mod_read_word(p2+0x20);
-    const int64_t dx=(int64_t)(int32_t)x-(int32_t)psx_mod_read_word(s+P2_SPAWN_X);
-    const int64_t dz=(int64_t)(int32_t)z-(int32_t)psx_mod_read_word(s+P2_SPAWN_Z);
-    const int limited=dx>(int64_t)P2_MOTION_LIMIT||dx<-(int64_t)P2_MOTION_LIMIT||
-                      dz>(int64_t)P2_MOTION_LIMIT||dz<-(int64_t)P2_MOTION_LIMIT;
-    if(limited){psx_mod_write_word(p2+0x18,x0);psx_mod_write_word(p2+0x20,z0);x=x0;z=z0;}
-    uint32_t floor_y=0;
-    int ground=native_ground_height(cpu,x,z,&floor_y);
-    /* Don't snap through a steep surface change while the native obstacle
-     * contacts are not yet qualified. Native -128 fall threshold supplies
-     * a conservative magnitude; no claim that this is general collision. */
-    const int64_t floor_delta=(int64_t)(int32_t)floor_y-(int32_t)psx_mod_read_word(s+P2_GROUND_Y);
-    const int steep=ground&&ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&
-        (floor_delta>P2_STEP_GUARD||floor_delta<-P2_STEP_GUARD);
-    if((!ground||steep) && (x!=x0||z!=z0)) {
-        /* Invalid/unloaded terrain is not permission to move. */
+    const int proposed=x!=x0||z!=z0;
+    unsigned reject=proposed?traversal_candidate(x0,z0,x,z):0u;
+    uint32_t floor_y=0;int32_t attribute=INT32_MAX;
+    int ground=0;
+    if(!reject) {
+        ground=native_ground_height(cpu,x,z,&floor_y);
+        if(proposed) {
+            if(!ground)reject=P2_MOVE_REJECT_GROUND;
+            else {
+                const int64_t delta=(int64_t)(int32_t)floor_y-(int32_t)psx_mod_read_word(s+P2_GROUND_Y);
+                if(ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&(delta>P2_STEP_GUARD||delta<-P2_STEP_GUARD))
+                    reject=P2_MOVE_REJECT_HEIGHT;
+                else if(!native_ground_attribute(cpu,x,z,&attribute))reject=P2_MOVE_REJECT_ATTRIBUTE;
+                else if(attribute>=P2_SURFACE_NORMAL_LIMIT)reject=P2_MOVE_REJECT_SLOPE;
+            }
+        }
+    }
+    if(reject&&proposed) {
         x=x0;z=z0;psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
         ground=native_ground_height(cpu,x,z,&floor_y);
     }
+    const int limited=reject!=0u;
     const int intact=psx_mod_read_word(ROOT_SLOT)==p1&&body_table_same(p1_table,P1_TABLE)&&
         body_snapshot(P1_TABLE,0,after)&&!memcmp(before,after,sizeof before)&&
         body_snapshot(private_table,1,other);
@@ -838,6 +888,11 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     psx_mod_counter_add("btj.ingress.p2_native_motion_pose",1);
     const int moved=x!=x0||z!=z0;
     if(moved)psx_mod_counter_add("btj.ingress.p2_native_root_motion",1);
+    if(trace()&&proposed)fprintf(stderr,"BTJ_P2_TRAVERSE tick=%u from=%d/%d to=%d/%d floor=%d attr=%d reject=%u native=%04x\n",
+       tick,(int32_t)x0,(int32_t)z0,(int32_t)x,(int32_t)z,(int32_t)floor_y,attribute,reject,mask);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
+    fixture_traverse_observe(tick,x0,z0,x,z,ground,attribute,reject,mask);
+#endif
     if(trace()&&(!ready||state!=oldstate||moved))
         fprintf(stderr,"BTJ_P2_NATIVE_POSE tick=%u state=%u frame=%u native=%04x yaw=%03x x=%08x z=%08x moved=%d limited=%d charged=%d\n",
             (unsigned)tick,(unsigned)state,(unsigned)index,(unsigned)mask,(unsigned)angle,x,z,moved,limited,charged);
@@ -2571,32 +2626,34 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-dual-moving",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-traversal",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-remote",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-fatal",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-trap",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-death",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-enemy",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-dual-moving-v23-fixture-v5",
+        .compatibility_id="btj-native-coop-traversal-v24-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-dual-moving-v23",
+        .compatibility_id="btj-native-coop-traversal-v24",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

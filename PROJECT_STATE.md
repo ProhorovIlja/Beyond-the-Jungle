@@ -256,3 +256,7 @@ First v23 native fixture stopped because its initial P1 teleport itself caused l
 v23b still had premature original P1 damage during staging; both peers rejected the incomplete test. v23c initial staging is outside native contact radius until the original previous root settles, with early HP/prev diagnostic trace. Retest pending.
 
 v23c simultaneous native PASS: actual region30/slot0 original line, P1 original NCLIP and P2 independent adjacent-root crossing at4739. P2 HP255→239 before original P1 branch, original P1 HP255→239 within same update; both lives unchanged. Stage13 passed4740, 115/115 canonical hashes over0..4768, driver/peers exit0. Ordinary build excludes diagnostics. Next major priority is independent native traversal beyond bounded first-level corridor and campaign mechanics.
+
+## Online co-op v24 — independent native traversal
+
+Removed cumulative spawn envelope; each native P2 movement uses native interpolated surface height and original signed surface-normal attribute, per-update and projection guards, conservative step/slope rejection. New observational input-only fixture: actual P2 moves beyond original diagnostic corridor, encounters native surface boundary and reverses while P1 remains at start. Strict harness/sanitizers/Python tests pass; live qualification pending. Full obstacle/slope reactions, camera and campaign remain unqualified.

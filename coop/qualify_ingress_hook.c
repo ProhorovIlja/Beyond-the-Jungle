@@ -7,7 +7,8 @@
 static uint8_t ram_image[0x200000], expansion[4096], dma_arena[GPU_BLOCK*GPU_BLOCKS];
 static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed, motion_calls, dma_allocs, draw_calls;
 static int corrupt_draw;
-static unsigned ground_calls,pause_edges;
+static unsigned ground_calls,pause_edges,attr_calls;
+static uint32_t steep_attr_from=UINT32_MAX;
 static int corrupt_ground;
 static uint32_t steep_from=UINT32_MAX;
 static uint32_t respawn_x,respawn_z,respawn_region;
@@ -141,11 +142,17 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
             assert(ra==0x80032e98u&&a0==respawn_region&&a1==respawn_x&&a2==respawn_z&&a3==0);
             *charged=0;return 0x1000u;
         }
-        assert(ra==0x80032e98u&&a0==28u&&a1>=0x5000u&&a1<0x5400u&&a2==0x6000u&&a3==0);
+        assert(ra==0x80032e98u&&a0==28u&&a1>=0x5000u&&a1<0x5800u&&a2==0x6000u&&a3==0);
         assert(budget==200000u);
         c->gte_data[0]=0x12345678u;c->gte_ctrl[7]=0x2468u;
         if(corrupt_ground)put(GP+0x154u,psx_mod_read_word(GP+0x154u)+1);
         *charged=0;return 0x1000u+(a1-0x5000u)/4u+(a1>=steep_from?256u:0u);
+    }
+    if(fn==GROUND_ATTRIBUTE) {
+        ++attr_calls;
+        assert(ra==0x80032e98u&&a0==28u&&a1>=0x5000u&&a1<0x5800u&&a2==0x6000u&&a3==0);
+        assert(budget==200000u);c->gte_data[0]=0x1234;c->gte_ctrl[7]=0x2468;
+        *charged=0;return a1>=steep_attr_from?(uint32_t)(int32_t)-3000:(uint32_t)(int32_t)-4096;
     }
     if(fn==P2_NATIVE_SIN||fn==P2_NATIVE_COS) {
         assert(ra==0x80032e98u&&a0<=0xfffu&&a1==0&&a2==0&&a3==0);
@@ -213,7 +220,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-dual-moving-v23"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-traversal-v24"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -343,6 +350,7 @@ int main(int argc,char **argv) {
     const uint32_t a=GROUND_VERTICES+28u*GROUND_REGION_STRIDE+(8u*17u+4u)*8u;
     put(a,0);put(a+4,0);put(a+8,1024);put(a+12,0);
     put(a+136,0);put(a+140,1024);put(a+144,1024);put(a+148,1024);
+    put(a+16,2048);put(a+20,0);put(a+152,2048);put(a+156,1024);
     /* Both diagonal orientations, then a degenerate cell. */
     const uint32_t tile=GROUND_FLAGS+28u*256u+4u*16u+8u;
     put(tile,0x80);assert(terrain_tile_safe(0x5000,0x6000,&region));
@@ -381,21 +389,23 @@ int main(int argc,char **argv) {
     pose_cb(&cpu,POSE_APPLY);assert(motion_calls==2&&profile->state_digest()==frozen);
     put(GP+0x804u,1);
     for(unsigned i=0;i<10;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
-    assert(motion_calls==12 && psx_mod_read_word(root+0x18)<=0x5400);
+    assert(motion_calls==12 && psx_mod_read_word(root+0x18)>0x5400&&attr_calls>=11);
     assert(psx_mod_read_word(ROOT_SLOT)==0x800a0000 && psx_mod_read_word(0x800a0018)==0x5000);
     ++sim_tick;pose_cb(&cpu,POSE_APPLY);assert(motion_calls==12);
     /* Native diagnostic increment rejects the query and restores GP/GTE. */
     uint32_t floor;
     corrupt_ground=1;assert(!native_ground_height(&cpu,0x5000u,0x6000u,&floor));
     corrupt_ground=0;assert(psx_mod_read_word(GP+0x154u)==3&&cpu.gte_data[0]==0x99u);
-    /* A rejected terrain sample prevents movement even within the radius. */
+    /* Return to the first synthetic cell for isolated invalid tile testing. */
+    put(root+0x18u,0x5000u);buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    buttons=0xffefu;
     const uint32_t oldx=psx_mod_read_word(root+0x18u);
     put(a+144,0);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
     assert(psx_mod_read_word(root+0x18u)==oldx&&psx_mod_read_word(private_storage+P2_GROUND_SAMPLE_OK)==0&&psx_mod_read_word(private_storage+P2_GROUND_VALID)==1);
     put(a+144,1024);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
     assert(psx_mod_read_word(private_storage+P2_GROUND_VALID)==1);
     puts("BTJ original ground call boundary verified: own X/Z,Y+pose, guards, paused freeze, GP/GTE restore, invalid surface clamps");
-    puts("BTJ original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, spawn bound");
+    puts("BTJ original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, terrain-qualified movement beyond the old spawn bound");
     assert(identity(BODY_DRAW,draw_sha)&&identity(0x80021cf4u,draw_call_sha)&&identity(MESH_DRAW,mesh_sha));
     /* Conservative terrain gate: a valid interpolation that suddenly
      * differs by >128 native units must not teleport P2 up/down a step. */
@@ -403,6 +413,14 @@ int main(int argc,char **argv) {
     steep_from=0x5001u;buttons=0xffefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
     assert(psx_mod_read_word(root+0x18u)==0x5000u&&psx_mod_read_word(private_storage+P2_GROUND_Y)==0x1000u);
     steep_from=UINT32_MAX;
+    steep_attr_from=0x5001u;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(root+0x18u)==0x5000u&&psx_mod_read_word(private_storage+P2_GROUND_Y)==0x1000u);
+    steep_attr_from=UINT32_MAX;
+    int32_t attribute=0;assert(native_ground_attribute(&cpu,0x5000u,0x6000u,&attribute)&&attribute==-4096);
+    assert(cpu.gte_data[0]==0x99u&&cpu.gte_ctrl[7]==0x88u&&psx_mod_read_word(GP+0x154u)==3u);
+    assert(traversal_candidate(0x5000u,0x6000u,0x5600u,0x6000u)==P2_MOVE_REJECT_STEP);
+    assert(traversal_candidate(29990u,0u,30010u,0u)==P2_MOVE_REJECT_PROJECTION);
+    puts("BTJ v24 native per-update movement, slope and projection guards, no cumulative spawn envelope (mocked guest)");
     /* Actual original action identities and synthetic frame descriptors.
      * Stub verifies routing/phase arithmetic; the guest pose is mocked. */
     put(GP+0xdcu,0x40u);put(GP+0xe8u,0x80u);

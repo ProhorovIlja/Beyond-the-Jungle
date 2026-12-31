@@ -5,9 +5,9 @@
 #include "btj_native_ingress.c"
 
 static uint8_t ram_image[0x200000], expansion[4096];
-static unsigned allocation_count, call_count, private_ok;
+static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed;
 static int online=1;
-static PSXModFunctionEntryCallback ctor_cb, update_cb;
+static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -18,6 +18,7 @@ int psx_mod_register_activation_plugin(const char *id, PSXModActivationCallback 
 int psx_game_register_netplay_function_entry(uint32_t address, PSXModFunctionEntryCallback cb) {
     if(address==OBJECT_CTOR) ctor_cb=cb;
     else if(address==ACTOR_UPDATE) update_cb=cb;
+    else if(address==POSE_APPLY) pose_cb=cb;
     else return 0;
     ++registration;return 1;
 }
@@ -44,6 +45,8 @@ void psx_mod_counter_add(const char *name,uint32_t d) {
     else if(!strcmp(name,"btj.ingress.p2_actor_row"))p2_count+=d;
     else if(!strcmp(name,"btj.ingress.p2_actor_pressed"))pressed_count+=d;
     else if(!strcmp(name,"btj.ingress.p2_native_ctor_ok"))private_ok+=d;
+    else if(!strcmp(name,"btj.ingress.p2_pose_isolated"))pose_ok+=d;
+    else if(!strcmp(name,"btj.ingress.p2_pose_changed"))pose_changed+=d;
     else if(strstr(name,"reject")) rejects+=d;
 }
 static void put(uint32_t addr,uint32_t v) {
@@ -60,6 +63,11 @@ uint32_t psx_mod_alloc_guest_memory(uint32_t size,uint32_t alignment){
 uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                           uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3,
                           uint32_t budget,int *charged) {
+    if(fn==POSE_APPLY) {
+        ++pose_calls;assert(ra==0x8001f5ecu && a0==0x9f000010u && a1==0x80119000u && a3==0);
+        const uint32_t node=psx_mod_read_word(a0);
+        put(node+0x10,0x1234);*charged=0;return 0;
+    }
     ++call_count;assert(fn==OBJECT_CTOR && ra==0x8001f1b0u && a3==0 && budget==200000u);
     assert(a0==0x9f000000u && a1==a0+4u && a2==a0+16u);
     assert(psx_mod_read_word(a1)==0x80118000u);
@@ -80,7 +88,7 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=3){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT>\n",argv[0]);return 2;}
-    assert(registration==4 && ctor_cb && update_cb && profile);
+    assert(registration==5 && ctor_cb && update_cb && pose_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
@@ -114,5 +122,20 @@ int main(int argc,char **argv) {
     assert(!memcmp(before,after,32));
     ctor_cb(&cpu,OBJECT_CTOR);assert(call_count==1); /* bounded one-shot */
     puts("BTJ private allocation boundary verified (mocked guest call): original memory restored, separate table, no online mutation");
+    /* Actual frame routine and initialization-call bytes, synthetic frame and
+     * independent tree pointers. A stub stands in for original pose execution. */
+    assert(identity(POSE_APPLY,pose_sha) && identity(0x8001f5d4u,pose_init_sha));
+    for(unsigned i=0;i<BODY_PARTS;i++){put(P1_TABLE+4*i,0x800a0000+i*NODE_BYTES);put(0x800a0000+i*NODE_BYTES,i);}
+    cpu.gpr[4]=P1_TABLE;cpu.gpr[5]=0x80119000;cpu.gpr[6]=0;cpu.gpr[7]=0;cpu.gpr[31]=0x8001f5ec;
+    put(0x80119000,1);put(0x80119004,0x80119008);
+    put(0x80119008,0);put(0x8011900c,0x7fff0000);
+    pose_cb(&cpu,POSE_APPLY);assert(pose_calls==0 && rejects==4);
+    put(0x8011900c,0);online=1;
+    pose_cb(&cpu,POSE_APPLY);assert(pose_calls==0);
+    online=0;psx_sha256_compute(ram_image,sizeof ram_image,before);
+    pose_cb(&cpu,POSE_APPLY);psx_sha256_compute(ram_image,sizeof ram_image,after);
+    assert(pose_calls==1 && pose_ok==1 && pose_changed==1 && !memcmp(before,after,32));
+    pose_cb(&cpu,POSE_APPLY);assert(pose_calls==1);
+    puts("BTJ private pose boundary verified (mocked guest call): independent table, P1 unchanged, invalid index rejected, offline only");
     return 0;
 }

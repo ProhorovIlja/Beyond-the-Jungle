@@ -19,6 +19,10 @@
 #define ROOT_SLOT 0x8007c8c0u
 #define OBJECT_CTOR 0x80053cf8u
 #define ACTOR_UPDATE 0x8002acc0u
+#define POSE_APPLY 0x80053fb0u
+#define P1_TABLE 0x800c6874u
+#define BODY_PARTS 15u
+#define NODE_BYTES 0x4cu
 #define INIT_CALL 0x8001f17cu
 #define UPDATE_CALL 0x80021a98u
 
@@ -28,6 +32,9 @@
 static const char ctor_sha[] = "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef";
 static const char update_sha[] = "bc5a23b12f14cf28369a387fb47f8a9760625b5fa7d14e0b5eb5c99bf2a0f042";
 static const char init_sha[] = "e04a28640a0d6fe42d4ad59cee8ab17fa379bc2553520f1ab36bea982c7f30de";
+static const char pose_sha[] = "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10";
+static const char pose_init_sha[] = "ac061ffc18ddbc0239da0747e7f1e83c5ea47bda9db7d3ad87ef253654ce3264";
+static uint32_t private_table, private_heap, private_end;
 static const char call_sha[] = "592388f71742789ca3bc7648d77b383c6c1d700e33952c7ed7629c6cec5df650";
 static int identity(uint32_t addr, const char *sha) {
     uint8_t bytes[32], digest[32];
@@ -118,6 +125,7 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
         for(unsigned j=0;j<i;++j)
             if(node==psx_mod_read_word(table+4u*j))valid=0;
     }
+    if (valid) { private_table=table; private_heap=heap; private_end=end; }
     psx_mod_counter_add(valid?"btj.ingress.p2_native_ctor_ok":"btj.ingress.p2_native_ctor_reject",1);
     if(trace()) fprintf(stderr,"BTJ_P2_CTOR valid=%u root=%08x nodes=%u bytes=%u charged=%d\n",
                   valid,root,(unsigned)psx_mod_read_word(count),
@@ -148,6 +156,64 @@ static void ctor_entry(CPUState *cpu, uint32_t address) {
                 (unsigned)psx_mod_read_word(count_ref));
     try_private_constructor(cpu,src,sp);
 }
+/* The original animation routine takes an explicit table of object parts.
+ * Its initial Level 01 call has a zero fourth argument (relative pose).
+ * Exercise exactly that one call, with the original immutable frame and
+ * the private table. Not an actor simulation, controller, or render pass.
+ * Refuse all online calls, non-initialization sites and uncertain pointers. */
+static int body_snapshot(uint32_t table, int second, uint8_t *out) {
+    uint32_t nodes[BODY_PARTS];
+    for(unsigned i=0;i<BODY_PARTS;++i) {
+        const uint32_t node=psx_mod_read_word(table+4u*i);
+        if(second ? ((node&3u)||node<private_heap||node>private_end-NODE_BYTES) :
+                    !ram(node,NODE_BYTES)) return 0;
+        if ((psx_mod_read_word(node)&0xffffu)!=i) return 0;
+        for(unsigned j=0;j<i;++j) if(node==nodes[j]) return 0;
+        nodes[i]=node;
+        for(unsigned j=0;j<NODE_BYTES;++j)
+            out[i*NODE_BYTES+j]=psx_mod_read_byte(node+j);
+    }
+    return 1;
+}
+static void pose_entry(CPUState *cpu, uint32_t address) {
+    static int attempted;
+    const char *opt=getenv("BTJ_COOP_ALLOCATE_P2");
+    if (attempted || !private_table || psx_netplay_active() || !opt || strcmp(opt,"1")) return;
+    if(!cpu || cpu->gpr[4]!=P1_TABLE || cpu->gpr[7]!=0u ||
+       cpu->gpr[31]!=0x8001f5ecu ||
+       !guard(cpu,address,POSE_APPLY,pose_sha,0x8001f5d4u,pose_init_sha)) return;
+    const uint32_t frame=cpu->gpr[5];
+    if(!ram(frame,8u)) return;
+    const uint32_t n=psx_mod_read_word(frame), records=psx_mod_read_word(frame+4u);
+    if(!n || n>64u || !ram(records,8u*n)) {
+        psx_mod_counter_add("btj.ingress.p2_pose_frame_reject",1); return;
+    }
+    for(unsigned i=0;i<n;++i) {
+        const uint32_t index=(psx_mod_read_word(records+8u*i+4u)>>16)&0x7fffu;
+        if(index>=BODY_PARTS) {
+            psx_mod_counter_add("btj.ingress.p2_pose_index_reject",1);return;
+        }
+    }
+    uint8_t p1_before[BODY_PARTS*NODE_BYTES],p2_before[BODY_PARTS*NODE_BYTES];
+    uint8_t p1_after[BODY_PARTS*NODE_BYTES],p2_after[BODY_PARTS*NODE_BYTES];
+    if(psx_mod_read_word(P1_TABLE)!=psx_mod_read_word(ROOT_SLOT) ||
+       !body_snapshot(P1_TABLE,0,p1_before)||!body_snapshot(private_table,1,p2_before)) {
+        psx_mod_counter_add("btj.ingress.p2_pose_pointer_reject",1);return;
+    }
+    attempted=1;
+    int charged=0;
+    (void)psx_mod_call_guest_uncharged(cpu,POSE_APPLY,cpu->gpr[31],
+                            private_table,frame,cpu->gpr[6],0,200000u,&charged);
+    const int intact=body_snapshot(P1_TABLE,0,p1_after) &&
+                     body_snapshot(private_table,1,p2_after) &&
+                     !memcmp(p1_before,p1_after,sizeof p1_before);
+    const int changed=intact && memcmp(p2_before,p2_after,sizeof p2_before)!=0;
+    psx_mod_counter_add(intact?"btj.ingress.p2_pose_isolated":"btj.ingress.p2_pose_reject",1);
+    if(changed) psx_mod_counter_add("btj.ingress.p2_pose_changed",1);
+    if(trace()) fprintf(stderr,"BTJ_P2_POSE isolated=%d changed=%d records=%u charged=%d\n",
+                         intact,changed,(unsigned)n,charged);
+}
+
 static void update_entry(CPUState *cpu, uint32_t address) {
     if (!guard(cpu,address,ACTOR_UPDATE,update_sha,UPDATE_CALL,call_sha)) {
         psx_mod_counter_add("btj.ingress.update_guard_reject",1);return;
@@ -190,6 +256,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_game_register_netplay_function_entry(OBJECT_CTOR,ctor_entry) ||
         !psx_game_register_netplay_function_entry(ACTOR_UPDATE,update_entry) ||
+        !psx_game_register_netplay_function_entry(POSE_APPLY,pose_entry) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");
         abort();

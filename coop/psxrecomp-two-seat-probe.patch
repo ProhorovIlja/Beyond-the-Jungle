@@ -54,7 +54,7 @@ index c5558a0..fcf87aa 100644
  # files that exist — never fail POST_BUILD when game_options.toml is absent.
  foreach(_PSX_RUNTIME_CONFIG game.toml game_options.toml)
 diff --git a/game.toml b/game.toml
-index 702c90f..85e419f 100644
+index 702c90f..a639307 100644
 --- a/game.toml
 +++ b/game.toml
 @@ -4,7 +4,7 @@
@@ -71,7 +71,7 @@ index 702c90f..85e419f 100644
  out_dir = "generated"
  strict = true
 +# Original Level 01 constructor and actor update guarded by native title hook.
-+mod_function_entry_funcs = ["0x80053CF8", "0x8002ACC0"]
++mod_function_entry_funcs = ["0x80053CF8", "0x8002ACC0", "0x80053FB0"]
  
  [runtime]
  openbios = false

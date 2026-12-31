@@ -1,0 +1,101 @@
+--- a/runtime/include/mod_plugins.h
++++ b/runtime/include/mod_plugins.h
+@@ -98,6 +98,11 @@
+  * match clears, and run only while netplay is active; offline execution stays
+  * stock. A filter returning nonzero consumes the whole call (PC <- $ra); it
+  * must supply any guest-visible side effects itself. */
++/* Title-owned, online-only instruction callback. Exact instruction match
++ * required; no guest re-entry or PC redirection, same as package hooks.
++ * Register before the title plan starts and list native sites in game.toml. */
++int psx_game_register_netplay_instruction(
++    uint32_t address, uint32_t expected, PSXModFunctionEntryCallback callback);
+ int psx_game_register_netplay_function_entry(
+     uint32_t address, PSXModFunctionEntryCallback callback);
+ int psx_game_register_netplay_function_filter(
+--- a/runtime/src/mod_runtime.cpp
++++ b/runtime/src/mod_runtime.cpp
+@@ -407,6 +407,16 @@
+     return value;
+ }
+ 
++std::vector<ActiveInstructionHook>& game_netplay_instruction_hooks() {
++    static std::vector<ActiveInstructionHook> value;
++    return value;
++}
++
++void update_instruction_hook_count() {
++    g_psx_mod_instruction_hooks = (uint32_t)(active_instruction_hooks().size() +
++        (psx_mod_netplay_is_active() ? game_netplay_instruction_hooks().size() : 0));
++}
++
+ inline uint32_t function_entry_key(uint32_t address) {
+     return address & 0x1FFFFFFFu;
+ }
+@@ -432,7 +442,7 @@
+     active_guest_functions().clear();
+     g_psx_mod_guest_functions = 0;
+     active_instruction_hooks().clear();
+-    g_psx_mod_instruction_hooks = 0;
++    update_instruction_hook_count();
+ }
+ 
+ void build_function_entry_hooks(const RuntimeMods& s) {
+@@ -461,7 +471,7 @@
+             instructions.push_back({hook.address, hook.expected, hook.callback, &plugin, hook.memory_address});
+     std::stable_sort(instructions.begin(), instructions.end(),
+                     [](const auto& a, const auto& b) { return a.key < b.key; });
+-    g_psx_mod_instruction_hooks = (uint32_t)instructions.size();
++    update_instruction_hook_count();
+     for (const auto& plugin : s.plan.plugins)
+         if (auto callback = mod_pcm_callback(plugin.id))
+             pcm_hooks.push_back({callback, &plugin});
+@@ -2153,6 +2163,7 @@
+                      loading ? "resident assets" : "original disc loader");
+     } else mod_runtime_set_session_plan_fp({});
+     psx_mod_netplay_set_active(1);
++    update_instruction_hook_count();
+     std::fprintf(stdout, "psxrecomp: title netplay profile %s (%s)\n",
+                  profile->compatibility_id, profile->plugin_id);
+     return true;
+@@ -4133,12 +4144,40 @@
+     return id && PSXRecompV4::mod_register_instruction_plugin(id, address, expected, callback);
+ }
+ 
++extern "C" int psx_game_register_netplay_instruction(uint32_t address, uint32_t expected,
++    PSXModFunctionEntryCallback callback) {
++    using namespace PSXRecompV4;
++    if (!address || (address & 3u) || !callback) return 0;
++    auto& hooks = game_netplay_instruction_hooks();
++    const auto key = function_entry_key(address);
++    for (const auto& h : hooks)
++        if (h.key == key) return h.expected == expected && h.callback == callback;
++    hooks.push_back({key, expected, callback, nullptr, nullptr});
++    std::sort(hooks.begin(), hooks.end(),
++        [](const auto& a, const auto& b) { return a.key < b.key; });
++    update_instruction_hook_count();
++    return 1;
++}
++
+ extern "C" void psx_mod_instruction(CPUState* cpu, uint32_t address, uint32_t instruction) {
+     using namespace PSXRecompV4;
+     if (!g_psx_mod_instruction_hooks || !cpu || address >= 0xC0000000u) return;
++    const auto key = function_entry_key(address);
++    const auto& title = game_netplay_instruction_hooks();
++    if (!title.empty() && key >= title.front().key && key <= title.back().key &&
++        psx_mod_netplay_is_active() && psx_netplay_active() && !psx_mod_local_view_scope()) {
++        auto it = std::lower_bound(title.begin(), title.end(), key,
++            [](const auto& h, uint32_t k) { return h.key < k; });
++        if (it != title.end() && it->key == key && it->expected == instruction &&
++            psx_mod_read_word(address) == instruction) {
++            const uint32_t pc = cpu->pc;
++            it->callback(cpu, address);
++            if (cpu->pc != pc) std::abort();
++            cpu->gpr[0] = 0;
++        }
++    }
+     if (mod_plan_hooks_parked()) return;
+     const auto& hooks = active_instruction_hooks();
+-    const auto key = function_entry_key(address);
+     auto it = std::lower_bound(hooks.begin(), hooks.end(), key,
+                               [](const auto& h, uint32_t k) { return h.key < k; });
+     for (; it != hooks.end() && it->key == key; ++it) {

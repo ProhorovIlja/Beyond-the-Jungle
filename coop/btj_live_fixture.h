@@ -83,7 +83,122 @@ static int fixture_native_regen_p1(CPUState *cpu,uint32_t pos) {
     for(unsigned k=0;k<3;++k)psx_mod_write_word(root+0x18u+4u*k,coord[k]);
     return !charged;
 }
+#ifdef BTJ_COOP_TEST_COMBAT_ONLY
+#define FIX_ENEMY_SEEN 0xe40u
+#define FIX_ENEMY_WORLD 0xe44u
+#define FIX_ATTACK_READY 0xe50u
+#define FIX_KILL_BASELINE 0xe54u
+#define FIX_ENEMY_P1_HEALTH 0xe58u
+#define FIX_ENEMY_TARGET (30u*16u)
+_Static_assert(FIX_ENEMY_P1_HEALTH+4u<=ARENA_BYTES,"combat fixture arena");
+static void fixture_combat_observe(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if((st!=8u&&st!=9u)||cpu->gpr[19]!=30u||cpu->gpr[20]!=0u||
+       psx_mod_read_byte(ENEMY_TYPE+FIX_ENEMY_TARGET)!=2u)return;
+    const uint32_t center=psx_mod_read_word(ENEMY_CENTER_PTR);
+    if(!ram(center,12u)||psx_mod_read_byte(ENEMY_STATE+FIX_ENEMY_TARGET*2u)>=0x22u)return;
+    for(unsigned k=0;k<3;++k)psx_mod_write_word(s+FIX_ENEMY_WORLD+k*4u,
+        psx_mod_read_word(center+k*4u)+psx_mod_read_word(0x80073944u+k*4u));
+    psx_mod_write_word(s+FIX_ENEMY_SEEN,1u);
+    unsigned id=0;uint32_t ptr=0;
+    const int guard=combat_context(cpu,tick,&id,&ptr);
+    fprintf(stderr,"BTJ_FIXTURE_ENEMY tick=%u stage=%u state=%u guard=%d draw=%u hp=%u action=%u frame=%u center=%d/%d/%d bodydist=%u attackdist=%u hurtlen=%u p1hp=%u\n",
+       (unsigned)tick,st,psx_mod_read_byte(ENEMY_STATE+FIX_ENEMY_TARGET*2u),guard,
+       (unsigned)psx_mod_read_word(s+P2_COMBAT_VALID),(unsigned)psx_mod_read_word(s+P2_HEALTH),
+       (unsigned)psx_mod_read_word(s+P2_POSE_STATE),(unsigned)psx_mod_read_word(s+P2_POSE_FRAME),
+       (int32_t)psx_mod_read_word(s+FIX_ENEMY_WORLD),(int32_t)psx_mod_read_word(s+FIX_ENEMY_WORLD+4u),
+       (int32_t)psx_mod_read_word(s+FIX_ENEMY_WORLD+8u),guard?combat_distance(ptr,0u):UINT32_MAX,
+       guard?combat_distance(ptr,0xb0u):UINT32_MAX,action_clip_length(P2_HURT_STATE),fixture_hp1());
+}
+/* Test-only placement of the real actor root, never enemy HP/state/score or
+ * body output. Native body renderer produces the actual contact anchors. */
+static void fixture_combat_draw(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if((st!=8u&&st!=9u)||!psx_mod_read_word(s+FIX_ENEMY_SEEN)||
+       psx_mod_read_word(s+P2_COMBAT_VALID)!=1u)return;
+    const uint32_t root=psx_mod_read_word(s);
+    if(root<private_heap||root>private_end-NODE_BYTES)return;
+    const int attack=st==9u&&p2_melee_active();
+    const unsigned anchor=attack?0xb0u:0u;
+    /* Use the actual preceding pose's native anchor offset relative to its
+     * root. In stage9 remain outside contact until an actual square input
+     * drives a melee pose. No forced action state or synthetic hitbox. */
+    uint32_t xyz[3];
+    for(unsigned k=0;k<3;++k) {
+        const int64_t local=(int32_t)psx_mod_read_word(s+P2_OUTPUT_OFFSET+anchor+k*4u);
+        const int64_t origin=(int32_t)psx_mod_read_word(s+P2_COMBAT_ORIGIN+k*4u);
+        const int64_t oldroot=(int32_t)psx_mod_read_word(s+P2_COMBAT_ROOT+k*4u);
+        const int64_t offset=local+origin-oldroot;
+        if(offset < -2048 || offset > 2048)return;
+        xyz[k]=(uint32_t)((int64_t)(int32_t)psx_mod_read_word(s+FIX_ENEMY_WORLD+k*4u)-offset);
+    }
+    if(st==9u&&!attack)xyz[0]-=1200u;
+    uint32_t reg;unsigned tx,tz;
+    if(!terrain_region(xyz[0],xyz[2],&reg,&tx,&tz))return;
+    for(unsigned k=0;k<3;++k)psx_mod_write_word(root+0x18u+k*4u,xyz[k]);
+    psx_mod_write_word(s+P2_SPAWN_X,xyz[0]);psx_mod_write_word(s+P2_SPAWN_Z,xyz[2]);
+    (void)tick;
+}
+static void fixture_combat_before(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st==10u)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        if(psx_mod_read_byte(ENEMY_COUNT+30u)<1u||
+           psx_mod_read_byte(ENEMY_TYPE+FIX_ENEMY_TARGET)!=2u) {
+            fixture_fail(8u,"original type2 enemy missing");return;
+        }
+        const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+        if(!ram(p1,NODE_BYTES)){fixture_fail(8u,"P1 position guard");return;}
+        const uint32_t x=psx_mod_read_word(ENEMY_POS+FIX_ENEMY_TARGET*16u),
+                       z=psx_mod_read_word(ENEMY_POS+FIX_ENEMY_TARGET*16u+8u);
+        /* Move P1 within the original region/dispatch range, away from the
+         * enemy's body contact radius. No P1 attack input. */
+        psx_mod_write_word(p1+0x18u,x-3000u);psx_mod_write_word(p1+0x20u,z);
+        psx_mod_write_word(s+FIX_ENEMY_P1_HEALTH,fixture_hp1());
+        psx_mod_write_word(s+FIX_KILL_BASELINE,psx_mod_read_byte(GP+0x7c0u));
+        psx_mod_write_word(s+FIX_STAGE,8u);
+        fprintf(stderr,"BTJ_FIXTURE_ENEMY_START tick=%u original=%d/%d p1=%d/%d\n",
+             (unsigned)tick,(int32_t)x,(int32_t)z,(int32_t)(x-3000u),(int32_t)z);
+    }
+}
+static void fixture_combat_after(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED))return;
+    const unsigned hits=psx_mod_read_word(s+P2_COMBAT_HITS),kills=psx_mod_read_word(s+P2_COMBAT_KILLS);
+    if(st==8u&&hits) {
+        if(hits!=1u||psx_mod_read_word(s+P2_HEALTH)!=231u||
+           fixture_hp1()!=psx_mod_read_word(s+FIX_ENEMY_P1_HEALTH)){
+            fixture_fail(st,"personal enemy damage");return;
+        }
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=8 tick=%u hp=%u/%u hits=%u\n",
+             (unsigned)tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),hits);
+        psx_mod_write_word(s+FIX_STAGE,9u);
+    } else if(st==9u) {
+        if(kills) {
+            if(kills!=1u||hits!=1u||psx_mod_read_byte(ENEMY_STATE+FIX_ENEMY_TARGET*2u)!=0x22u||
+               psx_mod_read_byte(GP+0x7c0u)!=(uint8_t)(psx_mod_read_word(s+FIX_KILL_BASELINE)+1u)||
+               fixture_hp1()!=psx_mod_read_word(s+FIX_ENEMY_P1_HEALTH)){
+                fixture_fail(st,"native shared kill or score");return;
+            }
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=9 tick=%u hp=%u/%u kills=%u scorecounter=%u\n",
+               (unsigned)tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),kills,
+               psx_mod_read_byte(GP+0x7c0u));
+            psx_mod_write_word(s+FIX_STAGE,10u);
+            fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+        } else if(!psx_mod_read_word(s+FIX_ATTACK_READY)&&psx_mod_read_word(s+P2_POSE_STATE)==P2_IDLE_STATE) {
+            psx_mod_write_word(s+FIX_ATTACK_READY,1u);
+            fprintf(stderr,"BTJ_FIXTURE_ATTACK_READY tick=%u\n",(unsigned)tick);
+        }
+    }
+}
+#endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_COMBAT_ONLY
+    fixture_combat_before(tick);(void)cpu;return;
+#endif
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
     if(psx_mod_read_word(s+FIX_FAILED)||st>=8u)return;
     psx_mod_write_word(s+FIX_ARMED,0u);
@@ -190,6 +305,9 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_COMBAT_ONLY
+    fixture_combat_after(tick);(void)cpu;return;
+#endif
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
     if(psx_mod_read_word(s+FIX_FAILED)||st>=8u||!psx_mod_read_word(s+FIX_ARMED))return;
     const unsigned p1l=psx_mod_read_byte(GP+0x27cu),p2l=psx_mod_read_word(s+P2_LIVES);

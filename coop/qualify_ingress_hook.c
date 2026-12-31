@@ -17,6 +17,7 @@ static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
 static PSXModActivationCallback reset_cb;
 static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb, draw_cb, pickup_begin_cb, pickup_end_cb;
+static PSXModFunctionEntryCallback attack_gate_cb,attack_compare_cb,kill_store_cb,damage_gate_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -37,6 +38,14 @@ int psx_game_register_netplay_function_entry(uint32_t address, PSXModFunctionEnt
     else if(address==PICKUP_NATIVE_END)pickup_end_cb=cb;
     else return 0;
     ++registration;return 1;
+}
+int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSXModFunctionEntryCallback cb) {
+    if(address==ENEMY_ATTACK_GATE&&expected==0x14620008u)attack_gate_cb=cb;
+    else if(address==ENEMY_ATTACK_COMPARE&&expected==0x0050102au)attack_compare_cb=cb;
+    else if(address==ENEMY_KILL_STORE&&expected==0xa4620000u)kill_store_cb=cb;
+    else if(address==ENEMY_DAMAGE_GATE&&expected==0x8faa0038u)damage_gate_cb=cb;
+    else return 0;
+    ++registration;return cb!=NULL;
 }
 int psx_mod_register_netplay_profile(const PSXModNetplayProfile *p) {
     profile=p;++registration;return 1;
@@ -164,11 +173,11 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
     assert(feof(f));fclose(f);return n;
 }
 int main(int argc,char **argv) {
-    if(argc!=5&&argc!=6){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN]\n",argv[0]);return 2;}
-    assert(registration==9 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && reset_cb && profile);
+    if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
+    assert(registration==13 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-checkpoint-v12"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-combat-v13"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -677,7 +686,7 @@ int main(int argc,char **argv) {
      * latest checkpoint XZ. Only the dead actor is reset/debited. */
     respawn_x=psx_mod_read_word(NATIVE_CHECKPOINT);respawn_z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
     unsigned rx,rz;assert(terrain_region(respawn_x,respawn_z,&respawn_region,&rx,&rz));
-    if(argc==6) {
+    if(argc>=6) {
         static uint8_t ground[36u*4880u+1u];
         assert(read_file(argv[5],ground,sizeof ground,0)==36u*4880u);
         for(unsigned r=0;r<36u;++r) {
@@ -728,6 +737,72 @@ int main(int argc,char **argv) {
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==2u&&psx_mod_read_word(campaign)==1000);
     puts("BTJ v12 native checkpoint and independent respawn boundary: prior pickup/regen, original checkpoint IDs and cooldown, P1/P2 directions, personal life debit and last-life wait, no P1 stock/HP mutation, pause, mismatch reject");
+    /* Actual type2 contact hooks, using the owned original code identities,
+     * native state/region/slot and explicit mocked renderer anchors. */
+    const unsigned enemy=30u*16u;
+    const uint32_t enemy_state=ENEMY_STATE+2u*enemy,enemy_ptr=0x80150000u;
+    uint32_t enemy_xyz[3]={(uint32_t)-33162,(uint32_t)-896,36658u};
+    if(argc==7) {
+        uint8_t monster[36u*484u+1u];
+        assert(read_file(argv[6],monster,sizeof monster,0)==36u*484u);
+        const uint8_t *b=monster+30u*484u;
+        assert(b[480]==1u&&b[336]==2u);
+        for(unsigned k=0;k<3;++k)enemy_xyz[k]=(uint32_t)b[32u+4u*k]|
+            ((uint32_t)b[33u+4u*k]<<8)|((uint32_t)b[34u+4u*k]<<16)|((uint32_t)b[35u+4u*k]<<24);
+    }
+    put(private_storage+P2_PICKUP_INIT,1u);put(private_storage+P2_HEALTH,255u);
+    put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);put(private_storage+P2_POSE_FRAME,0);
+    put(private_storage+P2_COMBAT_VALID,1u);put(private_storage+P2_COMBAT_DRAW,sim_tick);
+    put(private_storage+P2_COMBAT_POSE,psx_mod_read_word(private_storage+P2_POSE_TICK));
+    psx_mod_write_byte(ENEMY_COUNT+30u,1u);psx_mod_write_byte(ENEMY_TYPE+enemy,2u);
+    psx_mod_write_byte(enemy_state,0u);psx_mod_write_byte(enemy_state+1u,0x88u);
+    put(ENEMY_CENTER_PTR,enemy_ptr);
+    const uint32_t hurtbase=0x8011da00u;
+    put(ANIM_LENGTH_TABLE+P2_HURT_STATE*4u,4u);put(ANIM_FRAME_TABLE+P2_HURT_STATE*4u,hurtbase);
+    for(unsigned k=0;k<4;++k){put(hurtbase+k*8u,1u);put(hurtbase+k*8u+4u,0x80119300u);}
+    for(unsigned k=0;k<3;++k) {
+        put(root+0x18u+k*4u,enemy_xyz[k]);
+        put(private_storage+P2_COMBAT_ROOT+k*4u,enemy_xyz[k]);
+        put(private_storage+P2_COMBAT_ORIGIN+k*4u,0u);put(0x80073944u+k*4u,0u);
+        put(private_storage+P2_OUTPUT_OFFSET+k*4u,enemy_xyz[k]);
+        put(private_storage+P2_OUTPUT_OFFSET+0xb0u+k*4u,enemy_xyz[k]);
+        put(enemy_ptr+k*4u,enemy_xyz[k]);put(ENEMY_POS+enemy*16u+k*4u,enemy_xyz[k]);
+    }
+    put(GP+0x2bcu,255u);put(GP+0x1d0u,0u);put(GP+0x1ccu,0u);
+    cpu.gpr[19]=30u;cpu.gpr[20]=0u;cpu.gpr[21]=enemy_state;
+    put(cpu.gpr[29]+0x8cu,0x8003fdccu);
+    unsigned selected=0;uint32_t center=0;
+    assert(combat_context(&cpu,sim_tick,&selected,&center)&&selected==enemy&&center==enemy_ptr);
+    put(private_storage+P2_OUTPUT_OFFSET,enemy_xyz[0]+300u);
+    damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);assert(psx_mod_read_word(private_storage+P2_HEALTH)==255u);
+    put(private_storage+P2_OUTPUT_OFFSET,enemy_xyz[0]);
+    put(GP+0x804u,0u);damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==255u);
+    put(GP+0x804u,1u);put(private_storage+P2_COMBAT_DRAW,sim_tick-7u);
+    damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);assert(psx_mod_read_word(private_storage+P2_HEALTH)==255u);
+    put(private_storage+P2_COMBAT_DRAW,sim_tick);
+    damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==231u&&terrain_s16(GP+0x2bcu)==255&&
+           psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_HURT_STATE&&psx_mod_read_byte(enemy_state)==0x1du);
+    damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);assert(psx_mod_read_word(private_storage+P2_HEALTH)==231u);
+    /* Actual attack-state comparison branches; test native store callback
+     * only, the real original kill writes happen in the live test. */
+    put(private_storage+P2_POSE_STATE,P2_ATTACK_STAND);put(private_storage+P2_POSE_FRAME,1u);
+    cpu.gpr[3]=0u;attack_gate_cb(&cpu,ENEMY_ATTACK_GATE);assert(cpu.gpr[3]==7u&&psx_mod_read_word(GP+0x1d0u)==0u);
+    cpu.gpr[16]=900000u;attack_compare_cb(&cpu,ENEMY_ATTACK_COMPARE);assert(cpu.gpr[16]==0u);
+    cpu.gpr[3]=enemy_state;cpu.gpr[2]=0x8822u;kill_store_cb(&cpu,ENEMY_KILL_STORE);
+    assert(psx_mod_read_word(private_storage+P2_COMBAT_KILLS)==1u);
+    kill_store_cb(&cpu,ENEMY_KILL_STORE);assert(psx_mod_read_word(private_storage+P2_COMBAT_KILLS)==1u);
+    psx_mod_write_byte(enemy_state,0x22u);damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==231u);
+    /* P1 valid hit retains canonical priority, P2 never debits its HP. */
+    psx_mod_write_byte(enemy_state,0x1du);put(GP+0x1d0u,12u);put(GP+0x1ccu,1u);
+    cpu.gpr[3]=12u;attack_gate_cb(&cpu,ENEMY_ATTACK_GATE);assert(cpu.gpr[3]==12u);
+    cpu.gpr[16]=100u;attack_compare_cb(&cpu,ENEMY_ATTACK_COMPARE);
+    assert(cpu.gpr[16]==100u&&!psx_mod_read_word(private_storage+P2_COMBAT_PENDING));
+    put(private_storage+P2_HEALTH,10u);put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
+    damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);assert(psx_mod_read_word(private_storage+P2_HEALTH)==0u&&terrain_s16(GP+0x2bcu)==255);
+    puts("BTJ v13 native type2 contact hook: owned identities, separate 24 HP/hurt gate, lethal clamp, native original kill branch selection, no duplicate,P1 precedence (guest execution mocked)");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

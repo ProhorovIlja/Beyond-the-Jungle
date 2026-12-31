@@ -5,6 +5,7 @@ write or distribute original inputs. Refuses an existing output directory.
 """
 import argparse,os,time,json,socket,subprocess,re,concurrent.futures
 from pathlib import Path
+from qualify_live_evidence import verify_digest_interval
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument("--kit",type=Path,required=True)
 ap.add_argument("--exe",type=Path,required=True)
@@ -106,11 +107,8 @@ try:
         if not charges[0] or charges[0]!=charges[1]:
             raise RuntimeError(f'missing/mismatched native P2-targeted charges: {[len(c) for c in charges]}')
         log(f'QUALIFIED {len(charges[0])} native P2-targeted charge vectors')
-    hashes=[dict(re.findall(r'rb live dig local sim=(\d+) (.*)',t)) for t in final]
-    common=hashes[0].keys()&hashes[1].keys()
-    if not common or any(hashes[0][k]!=hashes[1][k] for k in common):
-        raise RuntimeError('canonical digest mismatch or missing samples')
-    log(f'QUALIFIED {len(common)} matching common digests; {len(events[0])} matching stages')
+    count,first,last=verify_digest_interval(final,events[0])
+    log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
 finally:
     for p in ps:
         if p.poll() is None:p.terminate()

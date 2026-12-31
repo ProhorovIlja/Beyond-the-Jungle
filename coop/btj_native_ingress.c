@@ -76,6 +76,13 @@ static const char pickup_five_sha[]="e1215e870f5b0bd29126ccb51660310d3fe5fc086ed
 static const char pickup_life_sha[]="a9795221400ec83da115654fed4fb0ed7a8719a56b008ac12aea1401981709e9";
 static const char pickup_life_debit_sha[]="9846149bf5330660ca69e09c55ff9dcbf8c909fea4f61595d4cf4029063a96fc";
 static const char pickup_timer_sha[]="4a8034eeaf546c083955cdb1a7ae89affeae01fd82aef03018b816ae4e89bb3b";
+static const char regen_census_sha[]="ebcb3d8ef54d44d189a50ec7ecd5b317a486e61ba42861c1558cb97825366e50";
+static const char regen_table_sha[]="2015863a9097bd4e9ab5a2ae6582f47305ea2df868fe75889af015435645c829";
+static const char regen_pos_sha[]="b2078051a844301897fdcc35feacd048383b29c4efe24c506bc1ec84cd34f693";
+static const char regen_type_sha[]="c934495b183b6eaa09f3f45e4811bac7ccaff15a41115a7fcec735d0db244f99";
+static const char regen_contact_sha[]="9a6736fe65280e98bcf77ae46345e0e5baa1851a9a291fa47b7d08946bbaa308";
+static const char regen_use_sha[]="04882b55275bb9a78c1118f213b591a7a0a936cc29ceb0d37449d9a2e5b51b0f";
+static const char regen_debit_sha[]="5a45965f0748cfc1b2b096b266ada19cafffdb95305ac9a4cd1e3f09003841ec";
 static const char pickup_census_sha[]="4dd1780dc8fd31bda3cde54bffcac7d3749a43c7ad727217b993cfb328b8c4d9";
 static const char ground_height_sha[] = "c1451a9bfca9c1b9f49ba29a5ed7e78792ee549405b2c5feff3b38dd56873326";
 static const char ground_triangle_sha[] = "f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
@@ -97,7 +104,7 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_NATIVE_SIN 0x8005e588u
 #define P2_NATIVE_COS 0x8005e664u
 #define P2_STEP_GUARD 128 /* bounded surface gate, not full original obstacle solver */
-#define P2_MOTION_LIMIT 0x400u /* bounded to first native health pickup corridor */
+#define P2_MOTION_LIMIT 0x400u /* bounded to first native crystal pickup corridor */
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
@@ -122,10 +129,11 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_VERTICAL_BASE 0x910u
 #define P2_FALL_STEPS 0x914u
 #define P2_PICKUP_INIT 0x918u
-#define P2_HEAL_STOCK 0x91cu
+#define P2_CRYSTAL_BALANCE 0x91cu
+#define P2_CRYSTAL_SPENT 0xdc4u
 #define P2_HEALTH 0x920u
 #define P2_LIVES 0x924u
-#define P2_SHARED_HEAL_UNITS 0x928u
+#define P2_SHARED_CRYSTAL_UNITS 0x928u
 #define P2_SHARED_LIFE_PICKUPS 0x92cu
 #define P2_PICKUP_BEGIN_TICK 0x930u
 #define P2_PICKUP_END_TICK 0x934u
@@ -145,8 +153,12 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define PICKUP_P1 1u
 #define PICKUP_P2 2u
 #define PICKUP_RADIUS2 79999u
+#define MECHANIC_COUNT 0x800d0c20u
+#define MECHANIC_TYPE 0x80088a04u
+#define MECHANIC_POS 0x800d3084u
+#define REGEN_RADIUS2 65535u
 _Static_assert(P2_PICKUP_LEDGER+PICKUP_REGIONS*PICKUP_SLOTS<=P2_CONTINUES,"pickup ledger must not overlap continues");
-_Static_assert(P2_CONTINUES+4u<=ARENA_BYTES,"pickup state must fit private arena");
+_Static_assert(P2_CRYSTAL_SPENT+4u<=ARENA_BYTES,"pickup state must fit private arena");
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
@@ -971,11 +983,11 @@ static int pickup_is_life(unsigned id) {
 static unsigned life_add(unsigned lives,unsigned n) {
     return lives+n>99u?99u:lives+n;
 }
-/* The owner clarified: one world pickup, both independent balances.
- * P1 native contact already committed its original grant. P2 contact
- * must consume the SAME original slot and apply the native grant to P1
- * as well. The original common score formula observes P1 stock once;
- * there is no extra base-score credit and no second collectible copy. */
+/* Lucense crystals are a single world pickup/score event, but both
+ * actors receive their own spendable healing balance. P1 native GP+380
+ * remains original, P2 uses only its private balance at a pillar.
+ * The current original score display still uses P1 remaining stock; final
+ * symmetric results accounting after individual spend remains a gate. */
 static int pickup_grant(unsigned id,unsigned seat,uint32_t tick) {
     const uint32_t s=private_storage, ledger=s+P2_PICKUP_LEDGER+id;
     if(id>=PICKUP_REGIONS*PICKUP_SLOTS||
@@ -988,12 +1000,12 @@ static int pickup_grant(unsigned id,unsigned seat,uint32_t tick) {
     const unsigned native=psx_mod_read_byte(PICKUP_STATE+id);
     if(native!=(seat==PICKUP_P1?2u:0u))return 0;
     const uint32_t p1stock=psx_mod_read_word(GP+0x380u);
-    const uint32_t p2stock=psx_mod_read_word(s+P2_HEAL_STOCK);
-    const uint32_t shared=psx_mod_read_word(s+P2_SHARED_HEAL_UNITS);
+    const uint32_t p2stock=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
+    const uint32_t shared=psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS);
     const uint32_t lifepicks=psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS);
     const unsigned p1lives=psx_mod_read_byte(GP+0x27cu);
     const unsigned p2lives=psx_mod_read_word(s+P2_LIVES);
-    if(p1stock>INT32_MAX-units||p2stock>INT32_MAX-units||
+    if(p1stock>INT32_MAX-(seat==PICKUP_P2?units:0u)||p2stock>INT32_MAX-units||
        shared>INT32_MAX-units||p1lives>99u||p2lives>99u||
        lifepicks>INT32_MAX-life)return 0;
     if(seat==PICKUP_P2) {
@@ -1006,21 +1018,21 @@ static int pickup_grant(unsigned id,unsigned seat,uint32_t tick) {
         if(life)psx_mod_write_byte(GP+0x27cu,(uint8_t)life_add(p1lives,1));
     }
     if(units) {
-        psx_mod_write_word(s+P2_HEAL_STOCK,p2stock+units);
-        psx_mod_write_word(s+P2_SHARED_HEAL_UNITS,shared+units);
+        psx_mod_write_word(s+P2_CRYSTAL_BALANCE,p2stock+units);
+        psx_mod_write_word(s+P2_SHARED_CRYSTAL_UNITS,shared+units);
     }
     if(life) {
         psx_mod_write_word(s+P2_LIVES,life_add(p2lives,1));
         psx_mod_write_word(s+P2_SHARED_LIFE_PICKUPS,lifepicks+1);
     }
     psx_mod_write_byte(ledger,3u);
-    psx_mod_counter_add(units?"btj.ingress.shared_heal_pickup":"btj.ingress.shared_life_pickup",1);
-    if(trace())fprintf(stderr,"BTJ_SHARED_PICKUP tick=%u region=%u slot=%u seat=%u type=%u units=%u flags=3 p1stock=%u p2stock=%u p1lives=%u p2lives=%u sharedheal=%u sharedlife=%u base=%u\n",
+    psx_mod_counter_add(units?"btj.ingress.shared_crystal_pickup":"btj.ingress.shared_life_pickup",1);
+    if(trace())fprintf(stderr,"BTJ_SHARED_PICKUP tick=%u region=%u slot=%u seat=%u type=%u units=%u flags=3 p1crystals=%u p2crystals=%u p1lives=%u p2lives=%u collected=%u sharedlife=%u base=%u\n",
        (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,seat,
        psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu,units,
-       (unsigned)psx_mod_read_word(GP+0x380u),(unsigned)psx_mod_read_word(s+P2_HEAL_STOCK),
+       (unsigned)psx_mod_read_word(GP+0x380u),(unsigned)psx_mod_read_word(s+P2_CRYSTAL_BALANCE),
        (unsigned)psx_mod_read_byte(GP+0x27cu),(unsigned)psx_mod_read_word(s+P2_LIVES),
-       (unsigned)psx_mod_read_word(s+P2_SHARED_HEAL_UNITS),(unsigned)psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS),
+       (unsigned)psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS),(unsigned)psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS),
        (unsigned)psx_mod_read_word(pickup_campaign()));
     return 1;
 }
@@ -1030,6 +1042,57 @@ static int pickup_gate(CPUState *cpu,uint32_t tick) {
       psx_mod_read_word(private_storage+P2_POSE_TICK)!=UINT32_MAX&&
       tick-psx_mod_read_word(private_storage+P2_POSE_TICK)<=3u&&
       psx_mod_read_word(GP+0x804u)==1u&&psx_mod_read_word(GP+0x258u)==UINT32_MAX;
+}
+/* Original Level01 MECHANIC group census, independently identified as
+ * the two actual energy pillars. No inferred infinite-heal button.
+ * Level-specific guard: other overlays may have different regeneration. */
+static int regen_census(void) {
+    uint8_t bytes[PICKUP_REGIONS*(PICKUP_SLOTS+1u)],hash[32];unsigned n=0;
+    static const char hex[]="0123456789abcdef";
+    for(unsigned r=0;r<PICKUP_REGIONS;++r) {
+        const unsigned count=psx_mod_read_byte(MECHANIC_COUNT+r);
+        if(count>PICKUP_SLOTS)return 0;
+        bytes[n++]=(uint8_t)count;
+        for(unsigned j=0;j<count;++j)bytes[n++]=psx_mod_read_byte(MECHANIC_TYPE+r*PICKUP_SLOTS+j);
+    }
+    psx_sha256_compute(bytes,n,hash);
+    for(unsigned i=0;i<32;++i)if(regen_census_sha[2*i]!=hex[hash[i]>>4]||
+                                  regen_census_sha[2*i+1]!=hex[hash[i]&15u])return 0;
+    return 1;
+}
+static void regen_p2(uint32_t tick) {
+    const uint32_t s=private_storage,root=psx_mod_read_word(s);
+    const uint32_t hp=psx_mod_read_word(s+P2_HEALTH),crystals=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
+    const uint32_t spent=psx_mod_read_word(s+P2_CRYSTAL_SPENT);
+    if(!hp||hp>=255u||!crystals||crystals>INT32_MAX||spent==UINT32_MAX||
+       (psx_mod_read_word(GP+0x2e8u)&3u)||psx_mod_read_word(s+P2_GROUND_VALID)!=1u||
+       psx_mod_read_word(s+P2_GROUND_SAMPLE_OK)!=1u||
+       root<private_heap||root>private_end-NODE_BYTES)return;
+    if(!regen_census()||!identity(0x80042988u,regen_table_sha)||
+       !identity(0x80042a04u,regen_pos_sha)||!identity(0x80043174u,regen_type_sha)||
+       !identity(0x80043e24u,regen_contact_sha)||!identity(0x80043e94u,regen_use_sha)||
+       !identity(0x80043ebcu,regen_debit_sha))return;
+    /* The original station uses horizontal squared XZ <= 65535, not
+     * an inventory action or an arbitrary radial health pickup. P2
+     * uses its actual world X/Z; P1's native mechanic loop already ran.
+     * Only one station debit per native step even under overlapping
+     * contacts; the two Level01 stations are far apart. */
+    for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(MECHANIC_COUNT+r);++j) {
+        const unsigned id=r*PICKUP_SLOTS+j;
+        if(psx_mod_read_byte(MECHANIC_TYPE+id)!=1u)continue;
+        const uint32_t pos=MECHANIC_POS+id*16u;
+        const int64_t dx=(int64_t)(int32_t)psx_mod_read_word(root+0x18u)-(int32_t)psx_mod_read_word(pos);
+        const int64_t dz=(int64_t)(int32_t)psx_mod_read_word(root+0x20u)-(int32_t)psx_mod_read_word(pos+8u);
+        if(dx<-255||dx>255||dz<-255||dz>255||dx*dx+dz*dz>REGEN_RADIUS2)continue;
+        const uint32_t healed=hp+8u>255u?255u:hp+8u;
+        psx_mod_write_word(s+P2_CRYSTAL_BALANCE,crystals-1u);
+        psx_mod_write_word(s+P2_HEALTH,healed);
+        psx_mod_write_word(s+P2_CRYSTAL_SPENT,spent+1u);
+        psx_mod_counter_add("btj.ingress.p2_native_regeneration",1);
+        if(trace())fprintf(stderr,"BTJ_P2_REGEN tick=%u region=%u slot=%u hp=%u/%u crystals=%u/%u spent=%u\n",
+            (unsigned)tick,r,j,(unsigned)hp,(unsigned)healed,(unsigned)crystals,(unsigned)(crystals-1u),(unsigned)(spent+1u));
+        return;
+    }
 }
 static void pickup_begin(CPUState *cpu,uint32_t address) {
     const uint32_t tick=psx_netplay_sim_tick();
@@ -1061,9 +1124,13 @@ static void pickup_begin(CPUState *cpu,uint32_t address) {
                 psx_mod_write_byte(s+P2_PICKUP_LEDGER+id,3u);
         }
         psx_mod_write_word(s+P2_PICKUP_INIT,1);
-        if(trace())fprintf(stderr,"BTJ_HEAL_INIT tick=%u p1stock=%u p2stock=0 health=255 lives=%u continues=%u base=%u\n",
+        if(trace())fprintf(stderr,"BTJ_COOP_HEALTH_INIT tick=%u p1crystals=%u p2crystals=0 health=255 lives=%u continues=%u base=%u\n",
            (unsigned)tick,(unsigned)psx_mod_read_word(GP+0x380u),lives,continues,(unsigned)psx_mod_read_word(campaign));
     }
+    /* P1 original mechanic pass precedes this region loop; process P2
+     * once, before bracketing the original pickup grants. Either can heal
+     * independently from their own balance, without touching the other. */
+    regen_p2(tick);
     psx_mod_write_word(s+P2_P1_STOCK_BEFORE,psx_mod_read_word(GP+0x380u));
     psx_mod_write_word(s+P2_P1_LIVES_BEFORE,psx_mod_read_byte(GP+0x27cu));
     psx_mod_write_word(s+P2_PICKUP_BEGIN_TICK,pose_tick);
@@ -1102,8 +1169,8 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
      * Life count saturates at 99, including native pickup at the cap. */
     if(before>INT32_MAX||after>INT32_MAX||(uint64_t)before+delta!=after||
        lives_before>99u||lives_after!=life_add(lives_before,life_delta)||
-       psx_mod_read_word(s+P2_HEAL_STOCK)>INT32_MAX-delta||
-       psx_mod_read_word(s+P2_SHARED_HEAL_UNITS)>INT32_MAX-delta||
+       psx_mod_read_word(s+P2_CRYSTAL_BALANCE)>INT32_MAX-delta||
+       psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)>INT32_MAX-delta||
        psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS)>INT32_MAX-life_delta) {
         psx_mod_write_word(s+P2_PICKUP_INIT,2);
         psx_mod_counter_add("btj.ingress.pickup_transition_reject",1);
@@ -1140,7 +1207,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-shared-pickup-v9",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-lucense-v10",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2

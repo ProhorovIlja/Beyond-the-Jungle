@@ -158,11 +158,11 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
     assert(feof(f));fclose(f);return n;
 }
 int main(int argc,char **argv) {
-    if(argc!=4){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN>\n",argv[0]);return 2;}
+    if(argc!=5){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN>\n",argv[0]);return 2;}
     assert(registration==9 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-shared-pickup-v9"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-lucense-v10"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -471,6 +471,18 @@ int main(int argc,char **argv) {
         }
     }
     assert(pickup_census());
+    uint8_t mechanic[36u*772u+1u];
+    assert(read_file(argv[4],mechanic,sizeof mechanic,0)==36u*772u);
+    for(unsigned r=0;r<PICKUP_REGIONS;++r) {
+        const uint8_t *b=mechanic+r*772u;const unsigned count=b[768];
+        psx_mod_write_byte(MECHANIC_COUNT+r,(uint8_t)count);
+        for(unsigned j=0;j<count;++j) {
+            unsigned id=r*PICKUP_SLOTS+j;
+            psx_mod_write_byte(MECHANIC_TYPE+id,b[64+j]);
+            for(unsigned k=0;k<16;++k)psx_mod_write_byte(MECHANIC_POS+id*16u+k,b[96+j*16u+k]);
+        }
+    }
+    assert(regen_census());
     const unsigned one=30u*32u+2u,five=30u*32u+16u,life=30u*32u+11u,life2=24u*32u+4u;
     assert(pickup_units(one)==1&&pickup_units(five)==5&&pickup_is_life(life)&&pickup_is_life(life2));
     const uint32_t campaign=0x80160000u;
@@ -487,7 +499,7 @@ int main(int argc,char **argv) {
     pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==1u);
     ++sim_tick;
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1u&&psx_mod_read_word(campaign)==1000u);
+    assert(psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==1u&&psx_mod_read_word(campaign)==1000u);
     assert(psx_mod_read_word(GP+0x380u)==1&&psx_mod_read_byte(PICKUP_STATE+one)==2);
     assert(psx_mod_read_byte(PICKUP_TIMER+one*2u)==100&&psx_mod_read_byte(PICKUP_TIMER+one*2u+1u)==0);
     assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+one)==3u);
@@ -500,8 +512,33 @@ int main(int argc,char **argv) {
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
     pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(GP+0x380u)==1&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1);
-    put(private_storage+P2_HEAL_STOCK,0); /* simulated use, not yet native use implementation */
+    assert(psx_mod_read_word(GP+0x380u)==1&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==1);
+    /* Genuine original region14/slot0 energy pillar, under a mocked
+     * damage/contact fixture (NOT a real gameplay traversal). P2 spends
+     * its own earned crystal; P1 keeps both its health and resource. */
+    const unsigned station=14u*32u;
+    assert(psx_mod_read_byte(MECHANIC_TYPE+station)==1);
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(MECHANIC_POS+station*16u+k*4u));
+    put(private_storage+P2_HEALTH,240);
+    put(GP+0x2bcu,100);
+    put(GP+0x2e8u,1); /* off-cadence */
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==240&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==1);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    put(GP+0x2e8u,4);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==248&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==0);
+    assert(psx_mod_read_word(GP+0x380u)==1&&terrain_s16(GP+0x2bcu)==100);
+    assert(psx_mod_read_word(private_storage+P2_CRYSTAL_SPENT)==1);
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN); /* same generation dedup */
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==248);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN); /* empty P2, P1 still has 1 */
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==248&&psx_mod_read_word(GP+0x380u)==1);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     /* P1 collects +5 while P2 also contacts it on the same step. P1 and P2
      * receive the grant once, with unequal former balances preserved. */
     for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+five*16u+k*4u));
@@ -509,9 +546,52 @@ int main(int argc,char **argv) {
     pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
     put(GP+0x380u,6);psx_mod_write_byte(PICKUP_STATE+five,2);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==6&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==5);
+    assert(psx_mod_read_word(private_storage+P2_SHARED_CRYSTAL_UNITS)==6&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==5);
     assert(psx_mod_read_word(campaign)==1000&&psx_mod_read_word(GP+0x380u)==6);
     assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+five)==3u);
+    /* Second genuine pillar, test boundary, cap, duplicate, P1 spend
+     * earlier in the actual game phase without debit from P2's balance. */
+    const unsigned station2=24u*32u;
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(MECHANIC_POS+station2*16u+k*4u));
+    put(root+0x18u,psx_mod_read_word(root+0x18u)+256u);
+    /* Original pillar uses XZ only; keep airborne Y separate from the nearby crystal slot. */
+    put(root+0x1cu,psx_mod_read_word(root+0x1cu)-400u);
+    put(GP+0x2e8u,8);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=14;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==248&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==5);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    put(root+0x18u,psx_mod_read_word(MECHANIC_POS+station2*16u));
+    put(GP+0x380u,5); /* mock P1 original earlier mechanic pass spent one */
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=14;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==255&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==4);
+    assert(psx_mod_read_word(GP+0x380u)==5&&psx_mod_read_word(private_storage+P2_SHARED_CRYSTAL_UNITS)==6);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=14;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==4); /* full HP */
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    /* Wrong resident mechanic census, dead actor and paused native step
+     * must never debit a real personal resource. */
+    put(private_storage+P2_HEALTH,200);
+    psx_mod_write_byte(MECHANIC_TYPE+station2,0);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==200&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==4);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    psx_mod_write_byte(MECHANIC_TYPE+station2,1);
+    put(private_storage+P2_HEALTH,0);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==0&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==4);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    put(private_storage+P2_HEALTH,200);put(GP+0x804u,0);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==200&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==4);
+    put(GP+0x804u,1);put(private_storage+P2_HEALTH,255);
+
     /* Actual type4 grant, P2 contacts while P1 is at cap. Per-seat life
      * increments saturate separately; neither campaign continues changes. */
     psx_mod_write_byte(GP+0x27cu,99);put(private_storage+P2_LIVES,2);
@@ -536,7 +616,7 @@ int main(int argc,char **argv) {
     put(GP+0x804u,1);pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);put(GP+0x380u,psx_mod_read_word(GP+0x380u)+1u);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==2u&&psx_mod_read_word(campaign)==1000);
-    puts("BTJ v9 native shared pickup: both independent healing and life balances, P1/P2/simultaneous, original consumed state and timer, common score once, cap, separate continues, pause, mismatch reject");
+    puts("BTJ v10 native original Lucense pickup and energy-pillar regeneration: personal balances, independent HP, original contact/cadence/cap/debit, common collection once, pause, mismatch reject");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

@@ -45,12 +45,15 @@ def read_slot(path):
         return None
 
 class SaveStore:
-    def __init__(self, path):
+    def __init__(self, path, validate_state=None):
         self.path = Path(path)
+        self.validate_state = validate_state
         self.slots = tuple(self.path / f'checkpoint-{i}.json' for i in range(2))
 
     def _latest(self):
         valid = [(i, s) for i, p in enumerate(self.slots) if (s := read_slot(p)) is not None]
+        if self.validate_state is not None:
+            valid = [(i, s) for i, s in valid if self.validate_state(s['state'])]
         if not valid:
             if any(p.exists() or p.is_symlink() for p in self.slots):
                 raise SaveError('no valid generations; preserve damaged files')
@@ -67,6 +70,8 @@ class SaveStore:
     def commit(self, state, expected_revision):
         if not isinstance(state, dict) or type(expected_revision) is not int:
             raise SaveError('invalid state or revision')
+        if self.validate_state is not None and not self.validate_state(state):
+            raise SaveError('invalid application state')
         current = self._latest()
         rev = current[1]['revision'] if current else 0
         if expected_revision != rev or rev >= MAX_REV:

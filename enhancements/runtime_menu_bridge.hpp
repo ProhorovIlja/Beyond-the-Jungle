@@ -56,6 +56,19 @@ public:
         if(!offline()||!provider_write_confirmed)return Status::refused;
         host_->reload_bindings();return Status::invoked_unconfirmed;
     }
+    // Native game volume is the existing mixed output, not separate stems.
+    std::optional<unsigned> native_volume()const{
+        if(!host_||!host_->session_get)return std::nullopt;
+        int value=0;
+        if(!host_->session_get(PSX_MENU_SESSION_VOLUME,&value)||value<0||value>100)return std::nullopt;
+        return static_cast<unsigned>(value);
+    }
+    Status request_native_volume(unsigned value){
+        if(!host_||!host_->session_get||!host_->session_set||!host_->session_enabled)return Status::unavailable;
+        if(value>100)return Status::invalid;
+        if(!offline()||!native_volume()||!host_->session_enabled(PSX_MENU_SESSION_VOLUME))return Status::refused;
+        return host_->session_set(PSX_MENU_SESSION_VOLUME,static_cast<int>(value))?Status::queued:Status::refused;
+    }
     std::optional<int> slots()const{
         if(!host_||!host_->state_slot_count)return std::nullopt;
         const int n=host_->state_slot_count();return n>0?std::optional<int>(n):std::nullopt;

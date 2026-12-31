@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index c5558a0..fcf87aa 100644
+index c5558a0..c40fe28 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -19,7 +19,11 @@ project(Pitfall_3D_Beyond_the_Jungle LANGUAGES C CXX)
@@ -25,7 +25,7 @@ index c5558a0..fcf87aa 100644
  
  # This project's own mod catalog. The FRAMEWORK stages it -- together with its
  # builtin psx.* packages -- into <exe-dir>/mods/bundled, and refuses to
-@@ -58,19 +65,24 @@ endif()
+@@ -58,19 +65,26 @@ endif()
  
  psxrecomp_add_game_runtime(psx-runtime
      PRELOADED_MODS_DIR "${PSX_PRELOADED_MODS}"
@@ -47,6 +47,8 @@ index c5558a0..fcf87aa 100644
 +# BTJ-only native actor-input bridge. The PSXRecomp reservation patch must
 +# already be present; an unpatched framework must not link this build.
 +target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/btj_native_ingress.c")
++# P2 uses session-owned Expansion-1 storage; retire old arenas on rematch.
++set_property(TARGET psx-runtime PROPERTY PSX_MOD_SESSION_RESOURCES ON)
 +set_property(SOURCE "${PSXRECOMP_ROOT}/runtime/src/psx_netplay.c" APPEND PROPERTY
 +    COMPILE_DEFINITIONS PSX_BTJ_COOP_RESERVE_SECOND_SEAT=1)
 +

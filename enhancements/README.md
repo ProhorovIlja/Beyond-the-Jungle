@@ -77,3 +77,10 @@ shared boundary pause/resume, results autosave and transition gates,
 reconnect invalidation, and public view snapshot replication. The actual
 runtime's online pause is refused by the existing menu API; no game menu or
 animation implementation, real network transport or runtime pause wired.
+
+## Stage E08
+
+See [E08.md](E08.md) for renderer-neutral HUD composition, independent nameplate
+modes, accurate source-tagged FPS/RTT, overlap-safe placement, render-thread
+snapshot publication and personal HUD settings. Synthetic view only; no
+actual original game HUD, gameplay network telemetry or Vulkan hook wired.

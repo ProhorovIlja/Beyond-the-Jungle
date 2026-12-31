@@ -242,3 +242,5 @@ v21 final second-polygon regression PASS independently: actual contact4739 HP255
 ## Online co-op v22 — original active-region moving contact
 
 Extends native type0 moving contact to P2 when the target is already in P1's original region but P1 does not qualify by radius/height/hurt. No region duplicate, no P1 global mutation, exact native P1 distance validation and local slot/tick tag. Both native contact paths reuse v21 guards, preserve P1 eligible path. C harness + sanitizers and Python tests pass. Live original region30/0 shared-region fixture running; simultaneous eligible contact and broader campaign remain.
+
+v22 shared-region native PASS: actual region30/slot0 present in original P1 list, both in physical region30, P1 outside contact radius. Original moving phase updated, native local polygon hit P2 only255→239 at4739, P1 HP255 and both lives unchanged. No appended target; 115/115 native sampled digests, driver/peers exit0. Prior remote swept regression running.

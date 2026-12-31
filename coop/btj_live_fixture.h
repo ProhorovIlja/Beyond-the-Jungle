@@ -306,6 +306,9 @@ static void fixture_combat_after(uint32_t tick) {
 #define FIX_SWEEP_STEP 0xf84u
 #define FIX_SWEEP_NX 0xf88u
 #define FIX_SWEEP_NZ 0xf8cu
+#else
+#define FIX_MOVE_REL_X 0xf80u
+#define FIX_MOVE_REL_Z 0xf84u
 #endif
 _Static_assert(FIX_MOVE_P2_LIVES+4u<=ARENA_BYTES,"moving fixture bounds");
 #else
@@ -381,6 +384,12 @@ static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],u
     }
     psx_mod_write_word(s+FIX_TRAP_CENTER,cx);psx_mod_write_word(s+FIX_TRAP_CENTER+4u,cy);
     psx_mod_write_word(s+FIX_TRAP_CENTER+8u,cz);psx_mod_write_word(s+FIX_TRAP_SEEN,1u);
+#if defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY) && !defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
+    /* Observe the geometry's actual offset relative to its pre-move
+     * position. The mechanism may advance a phase before the next
+     * draw; translate the observed centroid by that native movement. */
+    psx_mod_write_word(s+FIX_MOVE_REL_X,cx-x);psx_mod_write_word(s+FIX_MOVE_REL_Z,cz-z);
+#endif
 }
 static void fixture_trap_draw(uint32_t tick) {
     const uint32_t s=private_storage,root=psx_mod_read_word(s);
@@ -415,6 +424,11 @@ static void fixture_trap_draw(uint32_t tick) {
     if(step&1u){x-=nx;z-=nz;}else{x+=nx;z+=nz;}
     psx_mod_write_word(s+FIX_SWEEP_STEP,step+1u);
     fprintf(stderr,"BTJ_FIXTURE_REMOTE_SWEPT_PLACEMENT tick=%u step=%u x=%d y=%d z=%d\n",tick,step,(int32_t)x,(int32_t)y,(int32_t)z);
+#elif defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
+    const uint32_t pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
+    x=psx_mod_read_word(pos)+psx_mod_read_word(s+FIX_MOVE_REL_X);
+    y=psx_mod_read_word(pos+4u);z=psx_mod_read_word(pos+8u)+psx_mod_read_word(s+FIX_MOVE_REL_Z);
+    if(tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u)x-=1800u;
 #else
     if(tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u)x-=1500u;
 #endif

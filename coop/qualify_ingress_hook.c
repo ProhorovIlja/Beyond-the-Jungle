@@ -22,6 +22,7 @@ static PSXModFunctionEntryCallback region_compare_cb,target_distance_cb,charge_x
 static PSXModFunctionEntryCallback trap_cb;
 static PSXModFunctionEntryCallback fatal_cb[4];
 static PSXModFunctionEntryCallback remote_begin_cb,remote_end_cb;
+static PSXModFunctionEntryCallback mech_begin_cb,mech_end_cb,mech_aux1_cb,mech_aux2_cb,mech_range_cb,mech_tail_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -60,6 +61,12 @@ int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSX
     else if(address==FATAL_GATE_3&&expected==0x1fc0000bu)fatal_cb[3]=cb;
     else if(address==REMOTE_REGION_BEGIN&&expected==0x9384021du)remote_begin_cb=cb;
     else if(address==REMOTE_REGION_END&&expected==0x8f8205dcu)remote_end_cb=cb;
+    else if(address==REMOTE_MECH_BEGIN&&expected==0x9382021du)mech_begin_cb=cb;
+    else if(address==REMOTE_MECH_END&&expected==0x8f8301d0u)mech_end_cb=cb;
+    else if(address==REMOTE_MECH_AUX1&&expected==0x0c010246u)mech_aux1_cb=cb;
+    else if(address==REMOTE_MECH_AUX2&&expected==0x0c01070cu)mech_aux2_cb=cb;
+    else if(address==REMOTE_MECH_RANGE&&expected==0x00a8282au)mech_range_cb=cb;
+    else if(address==REMOTE_MECH_FATAL_TAIL&&expected==0x14400022u)mech_tail_cb=cb;
     else if(address==P1_DEATH_GATE&&expected==0x10400065u)p1_death_cb=cb;
     else return 0;
     ++registration;return cb!=NULL;
@@ -191,10 +198,10 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
-    assert(registration==26 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && reset_cb && profile);
+    assert(registration==32 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-v18"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-mech-v19"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1024,6 +1031,41 @@ int main(int argc,char **argv) {
     for(unsigned k=0;k<36u;++k)assert(psx_mod_read_byte(REGION_LIST+k)==list_before[k]);
     remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);assert(psx_mod_read_byte(REGION_COUNT)==2u);
     puts("BTJ v18 native region union: actual type2 placement, exact native count/list restore, existing/duplicate/paused/projection rejection, remote non-type2 skip and persistent error gate (guest AI mocked)");
+    /* Separate native mechanism pass, real original type2 placement.
+     * P1 deliberately wraps to the same region-local polygon coordinates
+     * despite being one whole region distant; only P2 may die. */
+    put(private_storage+P2_REMOTE_ERROR,0u);put(private_storage+P2_HEALTH,255u);
+    put(private_storage+P2_LIVES,5u);put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
+    put(private_storage+P2_DEATH_HANDLED,0u);put(private_storage+P2_FALL_STEPS,0u);
+    for(unsigned k=0;k<3;++k){const uint32_t coord=psx_mod_read_word(MECHANIC_POS+fid*16u+4u*k);
+        put(root+0x18u+4u*k,coord);put(private_storage+P2_COMBAT_ROOT+4u*k,coord);put(0x80073944u+4u*k,coord-1000u);}
+    put(p1root+0x18u,fx+16384u);put(p1root+0x20u,fz);
+    const uint32_t alias=trap_local_point(fx+16384u,fz);
+    assert(alias==trap_local_point(fx,fz)&&trap_inside_n(alias,poly,5u));
+    mech_begin_cb(&cpu,REMOTE_MECH_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_REMOTE_ACTIVE)==2u&&remote_region_active(19u)&&
+           psx_mod_read_byte(REGION_COUNT)==3u&&psx_mod_read_byte(REGION_LIST+2u)==19u);
+    cpu.gpr[29]=tsp;cpu.gpr[22]=2u;put(tsp+0x354u,0x80021048u);
+    put(tsp+0x298u,19u);put(tsp+0x2a0u,0u);put(tsp+0x310u,MECHANIC_PHASE+fid);
+    cpu.gpr[8]=268435456u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);assert(cpu.gpr[8]==0u);
+    put(tsp+0x2a0u,1u);cpu.gpr[22]=0u;cpu.gpr[8]=0u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);
+    assert(cpu.gpr[8]==65000001u);put(tsp+0x2a0u,0u);cpu.gpr[22]=2u;
+    cpu.gpr[16]=REGION_LIST+2u;cpu.gpr[4]=19u;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==36u);
+    cpu.gpr[4]=19u;mech_aux2_cb(&cpu,REMOTE_MECH_AUX2);assert(cpu.gpr[4]==36u);
+    cpu.gpr[4]=0u;cpu.gpr[16]=REGION_LIST;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==0u);
+    put(tsp+0x250u,alias);
+    for(unsigned k=0;k<5;++k){put(tsp+0x228u+8u*k,poly[k]);cpu.gpr[fregs[k]]=(uint32_t)trap_cross(alias,poly[k],poly[(k+1)%5]);}
+    fatal_cb[0](&cpu,FATAL_GATE_0);
+    assert(!psx_mod_read_word(private_storage+P2_HEALTH)&&psx_mod_read_word(private_storage+P2_REMOTE_MECH_FATAL)==1u&&
+           cpu.gpr[30]==1u&&cpu.gpr[18]==UINT32_MAX&&terrain_s16(GP+0x2bcu)==255&&
+           psx_mod_read_byte(GP+0x27cu)==4u&&!psx_mod_read_byte(GP+0x280u));
+    cpu.gpr[2]=0u;mech_tail_cb(&cpu,REMOTE_MECH_FATAL_TAIL);assert(cpu.gpr[2]==1u);
+    mech_end_cb(&cpu,REMOTE_MECH_END);
+    assert(!psx_mod_read_word(private_storage+P2_REMOTE_ACTIVE)&&psx_mod_read_word(private_storage+P2_REMOTE_MECH_RESTORES)==1u&&
+           psx_mod_read_byte(REGION_COUNT)==2u);
+    for(unsigned k=0;k<36u;++k)assert(psx_mod_read_byte(REGION_LIST+k)==list_before[k]);
+    cpu.gpr[2]=0u;mech_tail_cb(&cpu,REMOTE_MECH_FATAL_TAIL);assert(cpu.gpr[2]==0u);
+    puts("BTJ v19 remote mechanic pass: native type2 range expansion, original aux early-return, wrapped P1 polygon alias suppressed, independent P2 fatal request and exact original list restore (geometry mocked)");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

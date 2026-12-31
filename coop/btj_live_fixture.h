@@ -389,6 +389,9 @@ static void fixture_trap_after(uint32_t tick) {
 #define FIX_FATAL_SHARED_STOCK 0xf14u
 #define FIX_FATAL_P1_X 0xf18u
 #define FIX_FATAL_P1_Z 0xf1cu
+#define FIX_REMOTE_MECH_PLACED 0xf80u
+#define FIX_REMOTE_MECH_BASE 0xf84u
+#define FIX_REMOTE_MECH_RESTORE_BASE 0xf88u
 _Static_assert(FIX_FATAL_P1_Z+4u<=ARENA_BYTES,"fatal fixture arena");
 static void fixture_fatal_observe(uint32_t tick,unsigned id,unsigned orientation,const uint32_t v[5],uint32_t x,uint32_t y,uint32_t z) {
     const uint32_t s=private_storage;
@@ -396,7 +399,12 @@ static void fixture_fatal_observe(uint32_t tick,unsigned id,unsigned orientation
        psx_mod_read_word(s+P2_FATAL_HITS)!=psx_mod_read_word(s+FIX_FATAL_BASE))return;
     if(psx_mod_read_word(s+FIX_FATAL_SEEN)&&orientation!=psx_mod_read_word(s+FIX_FATAL_ORIENTATION))return;
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+#ifdef BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY
+    if(psx_mod_read_word(s+P2_REMOTE_ACTIVE)!=2u||!remote_region_active(id/32u)||
+       horizontal_distance(p1,x,z)<=65000000u)return;
+#else
     if(trap_inside_n(trap_local_point(psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u)),v,5u))return;
+#endif
     int64_t xx=0,zz=0;
     for(unsigned k=0;k<5;++k){xx+=(int16_t)v[k];zz+=(int16_t)(v[k]>>16);}
     const uint32_t cx=(x&~0x3fffu)+(uint32_t)(xx/5+8192),
@@ -411,6 +419,10 @@ static void fixture_fatal_observe(uint32_t tick,unsigned id,unsigned orientation
         psx_mod_write_word(s+FIX_FATAL_P1_STOCK,psx_mod_read_word(GP+0x380u));
         psx_mod_write_word(s+FIX_FATAL_P2_STOCK,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
         psx_mod_write_word(s+FIX_FATAL_SHARED_STOCK,psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS));
+#ifdef BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_MECH_POLYGON tick=%u region=%u slot=%u p1dist=%u remote=1\n",
+             tick,id/32u,id%32u,horizontal_distance(p1,x,z));
+#endif
         fprintf(stderr,"BTJ_FIXTURE_FATAL_POLYGON tick=%u region=%u slot=%u orientation=%u center=%d/%d/%d p1hp=%u p2lives=%u\n",
              tick,id/32u,id%32u,orientation,(int32_t)cx,(int32_t)y,(int32_t)cz,fixture_hp1(),
              (unsigned)psx_mod_read_word(s+P2_LIVES));
@@ -457,6 +469,26 @@ static void fixture_fatal_before(uint32_t tick) {
     if(st!=16u||psx_mod_read_word(s+P2_FATAL_HITS)!=psx_mod_read_word(s+FIX_FATAL_BASE))return;
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_FATAL_TARGET*16u;
     if(!ram(p1,NODE_BYTES)){fixture_fail(st,"P1 root");return;}
+#ifdef BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY
+    /* P1 stays at original start; only P2 is placed near the real pit.
+     * The remote region must be absent from the actual original list. */
+    if(!psx_mod_read_word(s+FIX_REMOTE_MECH_PLACED)) {
+        uint64_t visited;unsigned count;
+        if(!native_region_mask(&visited,&count)||psx_mod_read_word(s+P2_REMOTE_ACTIVE))return;
+        if((visited&(UINT64_C(1)<<19))||
+           horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))<=65000000u||
+           !remote_projection_ok(pos)){
+            fixture_fail(st,"remote original pit not outside P1 active region");return;
+        }
+        if(!fixture_place(NULL,pos,0)){fixture_fail(st,"actual remote pit placement");return;}
+        const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(pos)+1100u;
+        psx_mod_write_word(root+0x18u,x);psx_mod_write_word(s+P2_SPAWN_X,x);
+        psx_mod_write_word(s+FIX_REMOTE_MECH_PLACED,1u);
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_MECH_START tick=%u originalmask=%09llx count=%u p1dist=%u\n",
+            tick,(unsigned long long)visited,count,horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u)));
+    }
+    return;
+#endif
     /* Keep P1 in native broadphase, outside the actual five-point pit. */
     psx_mod_write_word(p1+0x18u,psx_mod_read_word(pos)+1100u);
     psx_mod_write_word(p1+0x20u,psx_mod_read_word(pos+8u));
@@ -469,6 +501,10 @@ static void fixture_fatal_after(uint32_t tick) {
         fprintf(stderr,"BTJ_FIXTURE_PASS stage=15 tick=%u checkpoint=%u\n",tick,FIX_FATAL_CP+1u);
         psx_mod_write_word(s+FIX_FATAL_BASE,psx_mod_read_word(s+P2_FATAL_HITS));
         psx_mod_write_word(s+FIX_FATAL_RESPAWN_BASE,psx_mod_read_word(s+P2_RESPAWNS));
+#ifdef BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY
+        psx_mod_write_word(s+FIX_REMOTE_MECH_BASE,psx_mod_read_word(s+P2_REMOTE_MECH_FATAL));
+        psx_mod_write_word(s+FIX_REMOTE_MECH_RESTORE_BASE,psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES));
+#endif
         psx_mod_write_word(s+FIX_STAGE,16u);return;
     }
     if(st!=16u)return;
@@ -483,6 +519,13 @@ static void fixture_fatal_after(uint32_t tick) {
         fixture_fail(st,"fatal trap did not isolate P2 or preserve checkpoint");return;
     }
     if(psx_mod_read_word(s+P2_RESPAWNS)==psx_mod_read_word(s+FIX_FATAL_RESPAWN_BASE))return;
+#ifdef BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY
+    if(psx_mod_read_word(s+P2_REMOTE_ACTIVE)||psx_mod_read_word(s+P2_REMOTE_ERROR)||
+       psx_mod_read_word(s+P2_REMOTE_MECH_FATAL)!=psx_mod_read_word(s+FIX_REMOTE_MECH_BASE)+1u||
+       psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES)==psx_mod_read_word(s+FIX_REMOTE_MECH_RESTORE_BASE)){
+        fixture_fail(st,"actual remote fatal and original list restore");return;
+    }
+#endif
     const uint32_t root=psx_mod_read_word(s);
     if(psx_mod_read_word(s+P2_RESPAWNS)!=psx_mod_read_word(s+FIX_FATAL_RESPAWN_BASE)+1u||
        psx_mod_read_word(s+P2_HEALTH)!=255u||

@@ -47,3 +47,10 @@ See [E03.md](E03.md) for standalone authority/replica snapshots, revision and ep
 validation, recovery, loopback process tests and remaining integration boundaries.
 The E01 statement about missing serialization is superseded for the generic rule
 model only; actual runtime integration and durable checkpoint recovery remain open.
+
+## Stage E04
+
+See [E04.md](E04.md) for private two-generation campaign metadata, event-driven
+save requests, compatibility guards and C++/Python cross-process disk recovery.
+This persists E03's generic rules only, not actual game progress or native
+savestates; no in-game save trigger or network save synchronization is wired.

@@ -48,10 +48,18 @@ index 4bcea640..0c87e4c3 100644
          std::fflush(stdout);
          netplay_barrier_admit(-1);
 diff --git a/runtime/src/psx_netplay.c b/runtime/src/psx_netplay.c
-index 0440059c..402ca9c7 100644
+index 0440059c..6073deb9 100644
 --- a/runtime/src/psx_netplay.c
 +++ b/runtime/src/psx_netplay.c
-@@ -463,6 +463,10 @@ int psx_netplay_sim_pad(int seat, PsxNetPad *out)
+@@ -15,6 +15,7 @@
+ #include "sio.h"
+ 
+ #include <stdio.h>
++#include <errno.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
+@@ -463,6 +464,10 @@ int psx_netplay_sim_pad(int seat, PsxNetPad *out)
      (void)out;
      return 0;
  }
@@ -62,7 +70,64 @@ index 0440059c..402ca9c7 100644
  void psx_netplay_present_local_view(uint32_t x, uint32_t y,
                                      uint32_t w, uint32_t h)
  {
-@@ -2394,6 +2398,12 @@ void psx_netplay_on_rb_snap_loaded(void)
+@@ -1320,6 +1325,56 @@ static void np_enter_guest_sandbox(void)
+     if (p0) strncpy(g_np.personal_mc0, p0, sizeof(g_np.personal_mc0) - 1);
+     if (p1) strncpy(g_np.personal_mc1, p1, sizeof(g_np.personal_mc1) - 1);
+ 
++#if defined(PSX_BTJ_COOP_RESERVE_SECOND_SEAT)
++    /* Both BTJ peers use an independent campaign namespace. Do not copy
++     * the personal card RAM into it: generic rebind_dir flushes the current
++     * (offline) image to the new path, which is not an acceptable import. */
++    {
++        if (!g_np.personal_save_dir[0] ||
++            snprintf(sandbox,sizeof(sandbox),"%s/btj-coop-v1",g_np.personal_save_dir)
++                >= (int)sizeof(sandbox)) {
++            fprintf(stderr,"BTJ: cannot establish separate co-op save directory\n");
++            abort();
++        }
++        char paths[2][512];
++        MemcardSlotConfig slots[2];
++        memcard_flush_all();
++        for(int i=0;i<2;++i) {
++            int dirty=0;
++            (void)memcard_debug_info(i,NULL,NULL,NULL,&dirty);
++            if(dirty||snprintf(paths[i],sizeof(paths[i]),"%s/card%d.mcd",sandbox,i+1)
++                    >=(int)sizeof(paths[i])||
++               (g_np.personal_mc0[0]&&!strcmp(paths[i],g_np.personal_mc0))||
++               (g_np.personal_mc1[0]&&!strcmp(paths[i],g_np.personal_mc1))) {
++                fprintf(stderr,"BTJ: refusing unsafe co-op memory-card switch\n");
++                abort();
++            }
++            /* A missing online card receives a blank card. A corrupt or
++             * unreadable existing card is never formatted automatically. */
++            FILE *f=fopen(paths[i],"rb");
++            if(f) {
++                fclose(f);
++                MemcardSummary m;
++                if(memcard_summary_path(paths[i],&m)!=0||!m.valid) {
++                    fprintf(stderr,"BTJ: invalid co-op memory card; not overwritten\n");
++                    abort();
++                }
++            } else if(errno!=ENOENT) {
++                fprintf(stderr,"BTJ: cannot read co-op memory card\n");abort();
++            }
++            slots[i].path=paths[i];slots[i].enabled=1;
++        }
++        savestate_configure(sandbox,bios,entry,NULL,0);
++        memcard_init_slots(sandbox,slots);
++        if(!memcard_is_present(0)||!memcard_is_present(1)) {
++            fprintf(stderr,"BTJ: co-op card initialization failed\n");abort();
++        }
++        g_np.guest_sandbox=1;
++        printf("BTJ_COOP_SAVE_NAMESPACE slot=%d separate=1\n",g_np.local_slot);
++        fflush(stdout);
++        return;
++    }
++#endif
+     /* Prefer <memcard_dir>/netplay (absolute, next to the binary) so CWD does
+      * not matter. Relative "saves/netplay" only as a last-resort fallback. */
+     if (g_np.personal_save_dir[0]) {
+@@ -2394,6 +2449,12 @@ void psx_netplay_on_rb_snap_loaded(void)
                      (unsigned)sio_b, (unsigned)merged);
              fflush(stderr);
          }
@@ -75,7 +140,7 @@ index 0440059c..402ca9c7 100644
          if (merged != sio_b)
              sio_set_pad_state_slot(local, merged);
          if (psx_start_consumer_enabled()) {
-@@ -2543,6 +2553,20 @@ static void apply_pad_slot(int slot, const PsxNetPad *pad)
+@@ -2543,6 +2604,20 @@ static void apply_pad_slot(int slot, const PsxNetPad *pad)
          g_sio_pad_prev[slot] = pad->buttons;
          g_sio_pad_have[slot] = 1u;
      }
@@ -96,7 +161,7 @@ index 0440059c..402ca9c7 100644
      const int force_dig = on_tap && !sio_get_multitap_analog();
      sio_set_pad_connected(port, 1);
      sio_set_pad_config_capable(port, force_dig ? 0 : 1);
-@@ -2589,6 +2613,21 @@ static void host_publish(rnet_u32 tick, const RNetInputSample *by_slot, int slot
+@@ -2589,6 +2664,21 @@ static void host_publish(rnet_u32 tick, const RNetInputSample *by_slot, int slot
          decode_pad(&by_slot[i], &pad);
          apply_pad_slot(i, &pad);
          note_sim_pad(i, tick, &pad);
@@ -118,7 +183,7 @@ index 0440059c..402ca9c7 100644
      }
  }
  
-@@ -3499,6 +3538,22 @@ int psx_netplay_sim_pad(int seat, PsxNetPad *out)
+@@ -3499,6 +3589,22 @@ int psx_netplay_sim_pad(int seat, PsxNetPad *out)
          rnet_session_sim_tick(g_np.session), out);
  }
  
@@ -141,3 +206,27 @@ index 0440059c..402ca9c7 100644
  void psx_netplay_present_local_view(uint32_t x, uint32_t y,
                                      uint32_t w, uint32_t h)
  {
+@@ -4556,7 +4662,12 @@ int psx_netplay_start(const PsxNetplayConfig *cfg)
+     g_np.xfer_slot = 0;
+     g_np.mc_sync_done = 0;
+     g_np.mc_sync_sent = 0;
++#if defined(PSX_BTJ_COOP_RESERVE_SECOND_SEAT)
++    /* No personal card upload to a shared BTJ campaign. */
++    g_np.guest_memcard = 0;
++#else
+     g_np.guest_memcard = cfg->guest_memcard ? 1 : 0;
++#endif
+     g_np.mc_guest_done = g_np.guest_memcard ? 0 : 1;
+     g_np.mc_guest_sent = 0;
+     g_np.host_card_sandbox = 0;
+@@ -4625,6 +4736,10 @@ void psx_netplay_bind_guest_saves(void)
+     savestate_get_integrity(&bios, &entry);
+     g_np.bios_checksum = bios;
+     g_np.entry_pc = entry;
++#if defined(PSX_BTJ_COOP_RESERVE_SECOND_SEAT)
++    if(!g_np.guest_sandbox)np_enter_guest_sandbox();
++    return;
++#endif
+     if (g_np.local_slot == 0) {
+         /* Rebind slot 2 before the game can touch it, not at upload time:
+          * the host's real slot-2 card must not be readable by the match

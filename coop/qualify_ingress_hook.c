@@ -14,7 +14,7 @@ static int online=0;
 static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
 static PSXModActivationCallback reset_cb;
-static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb, draw_cb;
+static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb, draw_cb, pickup_begin_cb, pickup_end_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -31,6 +31,8 @@ int psx_game_register_netplay_function_entry(uint32_t address, PSXModFunctionEnt
     else if(address==ACTOR_UPDATE) update_cb=cb;
     else if(address==POSE_APPLY) pose_cb=cb;
     else if(address==BODY_DRAW)draw_cb=cb;
+    else if(address==PICKUP_NATIVE_BEGIN)pickup_begin_cb=cb;
+    else if(address==PICKUP_NATIVE_END)pickup_end_cb=cb;
     else return 0;
     ++registration;return 1;
 }
@@ -73,6 +75,10 @@ static void put(uint32_t addr,uint32_t v) {
 }
 int psx_netplay_active(void){return online;}
 void psx_mod_write_word(uint32_t addr,uint32_t v){put(addr,v);}
+void psx_mod_write_byte(uint32_t addr,uint8_t v){
+    uint32_t shift=(addr&3u)*8u,base=addr&~3u;
+    put(base,(psx_mod_read_word(base)&~(0xffu<<shift))|((uint32_t)v<<shift));
+}
 uint32_t psx_mod_alloc_guest_memory(uint32_t size,uint32_t alignment){
     assert(size==4096 && alignment==16);++allocation_count;return 0x9f000000u;
 }
@@ -152,11 +158,11 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
     assert(feof(f));fclose(f);return n;
 }
 int main(int argc,char **argv) {
-    if(argc!=3){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT>\n",argv[0]);return 2;}
-    assert(registration==7 && ctor_cb && update_cb && pose_cb && draw_cb && reset_cb && profile);
+    if(argc!=4){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN>\n",argv[0]);return 2;}
+    assert(registration==9 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-actions-v7"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-heal-score-v8b"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -324,7 +330,7 @@ int main(int argc,char **argv) {
     pose_cb(&cpu,POSE_APPLY);assert(motion_calls==2&&profile->state_digest()==frozen);
     put(GP+0x804u,1);
     for(unsigned i=0;i<10;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
-    assert(motion_calls==12 && psx_mod_read_word(root+0x18)<=0x5300);
+    assert(motion_calls==12 && psx_mod_read_word(root+0x18)<=0x5400);
     assert(psx_mod_read_word(ROOT_SLOT)==0x800a0000 && psx_mod_read_word(0x800a0018)==0x5000);
     ++sim_tick;pose_cb(&cpu,POSE_APPLY);assert(motion_calls==12);
     /* Native diagnostic increment rejects the query and restores GP/GTE. */
@@ -384,6 +390,7 @@ int main(int argc,char **argv) {
     assert(psx_mod_read_word(private_storage+P2_FALL_STEPS)==2&&psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==floor0-618u);
     for(unsigned j=0;j<5;++j){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
     assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_LAND_STAND&&psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==floor0);
+    assert(psx_mod_read_word(private_storage+P2_POSE_FRAME)==2u); /* P1 reference first rendered frame 1 */
     for(unsigned j=0;j<5;++j){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
     assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_IDLE_STATE);
     assert(psx_mod_read_word(root+0x18u)==static_x);
@@ -447,7 +454,76 @@ int main(int argc,char **argv) {
     ++sim_tick;online=0;draw_cb(&cpu,BODY_DRAW);assert(draw_calls==1);online=1;
     corrupt_draw=1;put(DRAW_OT_BASE+4u,0x00ffffffu);
     draw_cb(&cpu,BODY_DRAW);assert(draw_calls==2&&gpu_used[0]==0&&psx_mod_read_word(DRAW_OT_BASE+4u)==0x00ffffffu);
-    reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     puts("BTJ v5 original draw boundary verified (mocked guest call): private DMA packets, original cursor/GTE restored, OT rollback, phase deduplication");
+    /* Actual owned POWERUP group structure loaded into mocked runtime tables.
+     * No copyrighted data embedded. Exact item IDs and positions are derived
+     * from the local asset, not fabricated. */
+    uint8_t powerup[36u*772u+1u];
+    assert(read_file(argv[3],powerup,sizeof powerup,0)==36u*772u);
+    for(unsigned r=0;r<PICKUP_REGIONS;++r) {
+        const uint8_t *b=powerup+r*772u;const unsigned count=b[768];
+        psx_mod_write_byte(PICKUP_COUNT+r,(uint8_t)count);
+        for(unsigned j=0;j<count;++j) {
+            unsigned id=r*PICKUP_SLOTS+j;
+            psx_mod_write_byte(PICKUP_TYPE+id,b[64+j]);
+            psx_mod_write_byte(PICKUP_STATE+id,0);
+            for(unsigned k=0;k<16;++k)psx_mod_write_byte(PICKUP_POS+id*16u+k,b[96+j*16u+k]);
+        }
+    }
+    assert(pickup_census());
+    const unsigned one=30u*32u+2u,five=30u*32u+16u;
+    assert(pickup_units(one)==1&&pickup_units(five)==5);
+    const uint32_t campaign=0x80160000u;
+    put(GP+0x18u,campaign);put(campaign,1000);put(campaign+0x1a0u,5u<<16);
+    put(GP+0x380u,0);put(GP+0x258u,UINT32_MAX);put(GP+0x804u,1);
+    put(private_storage+P2_GROUND_SAMPLE_OK,1);put(private_storage+P2_GROUND_VALID,1);
+    put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
+    /* P2 contacts a genuine original slot; original P1 state/stock unchanged. */
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+one*16u+k*4u));
+    assert(pickup_contact(root,one));
+    put(root+0x18u,psx_mod_read_word(root+0x18u)+283u);assert(!pickup_contact(root,one));
+    put(root+0x18u,psx_mod_read_word(PICKUP_POS+one*16u));
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==1u);
+    ++sim_tick; /* actual pickup loop can cross a sim frame boundary */
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1u&&psx_mod_read_word(campaign)==1010u);
+    assert(psx_mod_read_word(GP+0x380u)==0&&psx_mod_read_byte(PICKUP_STATE+one)==0);
+    assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+one)==PICKUP_P2);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==255u&&psx_mod_read_word(private_storage+P2_LIVES)==5u);
+    const uint32_t grant_digest=profile->state_digest();pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(profile->state_digest()==grant_digest);
+    /* P1 original grant of that same item: no double score, own stock +1. */
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    put(GP+0x380u,1);psx_mod_write_byte(PICKUP_STATE+one,2);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(campaign)==1000&&psx_mod_read_word(private_storage+P2_SCORE_OFFSET)==0);
+    assert(psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==1&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1);
+    assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+one)==3u);
+    /* Reverse order: original type-3 grant first, then independent P2
+     * contact when P1 native state is already consumed. */
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    put(GP+0x380u,6);psx_mod_write_byte(PICKUP_STATE+five,2);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==6&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1);
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+five*16u+k*4u));
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;
+    pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_HEAL_STOCK)==6&&psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==6);
+    assert(psx_mod_read_word(campaign)==1000&&psx_mod_read_word(GP+0x380u)==6);
+    assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+five)==3u);
+    /* Paused cycle must not admit any new pickup. Unexpected stock mutation
+     * disables the bridge rather than claiming/reconciling guessed points. */
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);put(GP+0x804u,0);
+    cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_PICKUP_BEGIN_TICK)!=sim_tick);
+    put(GP+0x804u,1);pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);put(GP+0x380u,7);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==2u&&psx_mod_read_word(campaign)==1000);
+    puts("BTJ v8 native pickup boundary: owned slot census/3D contact, P2-first and P1-first, separate stock, common native score once, pause, mismatch reject");
+    reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

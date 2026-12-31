@@ -67,6 +67,13 @@ static const char fall_update_sha[]="d4d22f5910a58a897269397da50ec4927ee7cb6da04
 static const char land_update_sha[]="06e08aa25b53d9fa8a061ae19423f7ccbbd3c154ffa9d855ef118ac4e5a56479";
 static const char sine_sha[]="e7aa6e710fb280f83378d192974701bcab10aaa4698056b68c4d3a72fd34bd78";
 static const char cosine_sha[]="eb4afbd76797e46bb4253b688474aed336f5076e732fb6b7123b6a4b009931b4";
+static const char pickup_begin_sha[]="fbbcd32c41d8876ea75c6af97eda5f3f8f9de36b8a38d81f0ebcdefc9861223d";
+static const char pickup_end_sha[]="288c4114029d353a716a5b68c2780ee98f46be147c917d09120c52525100cafc";
+static const char pickup_end_edge_sha[]="5d3d885bd6fa1dbf96874d2298d2e5b08b81dba4d33d84b6c1a81fa79041830b";
+static const char pickup_contact_sha[]="fd69bcb35ff792fe4fbbac83f36d0e1b49f4bb6a557583140eaef1a04ee32109";
+static const char pickup_one_sha[]="6a21ed7b8c61287b23865b22b1200f107d2aeca7a3521e4ab96576b09326461e";
+static const char pickup_five_sha[]="e1215e870f5b0bd29126ccb51660310d3fe5fc086ed8896ee4c2585397d02b57";
+static const char pickup_census_sha[]="4dd1780dc8fd31bda3cde54bffcac7d3749a43c7ad727217b993cfb328b8c4d9";
 static const char ground_height_sha[] = "c1451a9bfca9c1b9f49ba29a5ed7e78792ee549405b2c5feff3b38dd56873326";
 static const char ground_triangle_sha[] = "f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
 static const char ground_caller_sha[] = "9d8a1e43345d4588cced1a7e675e5e52f693764756e1c93ec19f604e2d8c13d0";
@@ -87,7 +94,7 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_NATIVE_SIN 0x8005e588u
 #define P2_NATIVE_COS 0x8005e664u
 #define P2_STEP_GUARD 128 /* bounded surface gate, not full original obstacle solver */
-#define P2_MOTION_LIMIT 0x300u /* diagnostic only until terrain/collision integration */
+#define P2_MOTION_LIMIT 0x400u /* bounded to first native health pickup corridor */
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
@@ -111,16 +118,38 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_GROUND_SAMPLE_OK 0x90cu
 #define P2_VERTICAL_BASE 0x910u
 #define P2_FALL_STEPS 0x914u
+#define P2_PICKUP_INIT 0x918u
+#define P2_HEAL_STOCK 0x91cu
+#define P2_HEALTH 0x920u
+#define P2_LIVES 0x924u
+#define P2_SHARED_HEAL_UNITS 0x928u
+#define P2_SCORE_OFFSET 0x92cu
+#define P2_PICKUP_BEGIN_TICK 0x930u
+#define P2_PICKUP_END_TICK 0x934u
+#define P2_P1_STOCK_BEFORE 0x938u
+#define P2_PICKUP_LEDGER 0x940u
+#define PICKUP_REGIONS 36u
+#define PICKUP_SLOTS 32u
+#define PICKUP_COUNT 0x800c1868u
+#define PICKUP_TYPE 0x80087f98u
+#define PICKUP_POS 0x800cbad0u
+#define PICKUP_STATE 0x800b44d8u
+#define PICKUP_NATIVE_BEGIN 0x80044f14u
+#define PICKUP_NATIVE_END 0x80045c8cu
+#define PICKUP_P1 1u
+#define PICKUP_P2 2u
+#define PICKUP_RADIUS2 79999u
+_Static_assert(P2_PICKUP_LEDGER+PICKUP_REGIONS*PICKUP_SLOTS<=ARENA_BYTES,"pickup ledger must fit private arena");
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
-static unsigned draw_probe_logged,draw_model_reason,draw_model_node;
+static unsigned draw_probe_logged,draw_model_reason,draw_model_node,pickup_end_samples;
 static int ctor_attempted, pose_attempted, ctor_failed;
 static void reset_session(void) {
     private_storage=private_table=private_heap=private_end=0;
     generation=0;ctor_tick=UINT32_MAX;ctor_attempted=pose_attempted=ctor_failed=0;
     gpu_storage=0;draw_tick=UINT32_MAX;memset(gpu_used,0,sizeof gpu_used);
-    draw_probe_logged=draw_model_reason=draw_model_node=0;
+    draw_probe_logged=draw_model_reason=draw_model_node=pickup_end_samples=0;
 }
 static uint32_t digest_word(uint32_t hash,uint32_t word) {
     for(unsigned i=0;i<4;++i){hash^=(uint8_t)(word>>(8u*i));hash*=16777619u;}
@@ -218,6 +247,8 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     for(unsigned i=0;i<ARENA_BYTES;i+=4u) psx_mod_write_word(storage+i,0);
     psx_mod_write_word(storage+P2_TICK,UINT32_MAX);
     psx_mod_write_word(storage+P2_POSE_TICK,UINT32_MAX);
+    psx_mod_write_word(storage+P2_PICKUP_BEGIN_TICK,UINT32_MAX);
+    psx_mod_write_word(storage+P2_PICKUP_END_TICK,UINT32_MAX);
     const uint32_t root_slot=storage, cursor=storage+4u, count=storage+8u;
     const uint32_t table=storage+16u, heap=storage+128u;
     const uint32_t old_base=psx_mod_read_word(GP);
@@ -463,7 +494,7 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
             if(after>floor||fall_steps>=64u) {
                 a.state=old==P2_FALL_STAND?P2_LAND_STAND:
                     ((directional&&dir_angle==heading)?P2_LAND_MOVING:P2_LAND_FORWARD);
-                a.index=0;a.base=floor;a.fall_steps=0;return a;
+                a.index=1;a.base=floor;a.fall_steps=0;return a;
             }
             a.base=(int32_t)after;if(a.index>=n)a.index=n-1;return a;
         }
@@ -887,13 +918,184 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                 object,position_x,position_z,(unsigned)animation,(unsigned)frame);
     }
 }
+/* Exact original Level 01 pickup tables. Counts and low-7-bit types are
+ * immutable per loaded level, and the census hash is derived from the
+ * owner's POWERUP.BIN, not from copied assets. All 36 groups/32 slots are
+ * canonical shared IDs; P2 contact is independent of P1 camera culling. */
+static int pickup_census(void) {
+    uint8_t bytes[PICKUP_REGIONS*(PICKUP_SLOTS+1u)],hash[32];unsigned n=0;
+    static const char hex[]="0123456789abcdef";
+    for(unsigned r=0;r<PICKUP_REGIONS;++r) {
+        const unsigned count=psx_mod_read_byte(PICKUP_COUNT+r);
+        if(count>PICKUP_SLOTS)return 0;
+        bytes[n++]=(uint8_t)count;
+        for(unsigned j=0;j<count;++j)bytes[n++]=psx_mod_read_byte(PICKUP_TYPE+r*PICKUP_SLOTS+j)&0x7fu;
+    }
+    psx_sha256_compute(bytes,n,hash);
+    for(unsigned i=0;i<32;++i)if(pickup_census_sha[2*i]!=hex[hash[i]>>4]||
+                                  pickup_census_sha[2*i+1]!=hex[hash[i]&15u])return 0;
+    return 1;
+}
+static unsigned pickup_units(unsigned id) {
+    const unsigned type=psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu;
+    return type==0?1u:(type==3?5u:0u);
+}
+static int pickup_contact(uint32_t root,unsigned id) {
+    const uint32_t pos=PICKUP_POS+id*16u;
+    const int64_t dx=(int64_t)(int32_t)psx_mod_read_word(root+0x18u)-(int32_t)psx_mod_read_word(pos);
+    const int64_t dy=(int64_t)(int32_t)psx_mod_read_word(root+0x1cu)-(int32_t)psx_mod_read_word(pos+4u);
+    const int64_t dz=(int64_t)(int32_t)psx_mod_read_word(root+0x20u)-(int32_t)psx_mod_read_word(pos+8u);
+    /* Native original uses square of XYZ distance <= 0x1387f. Root Y is
+     * already world-space for P2; the original P1 renderer adds origin Y
+     * after its temporary render-space projection. Bound before squaring. */
+    if(dx<-282||dx>282||dy<-282||dy>282||dz<-282||dz>282)return 0;
+    return dx*dx+dy*dy+dz*dz<=PICKUP_RADIUS2;
+}
+static uint32_t pickup_campaign(void) {
+    const uint32_t p=psx_mod_read_word(GP+0x18u);
+    return ram(p,0x1a4u)?p:0;
+}
+static int pickup_grant(uint32_t campaign,unsigned id,unsigned seat,unsigned units,uint32_t tick) {
+    const uint32_t s=private_storage, ledger=s+P2_PICKUP_LEDGER+id;
+    if(id>=PICKUP_REGIONS*PICKUP_SLOTS||!campaign||
+       (seat!=PICKUP_P1&&seat!=PICKUP_P2)||(units!=1u&&units!=5u))return 0;
+    const unsigned flags=psx_mod_read_byte(ledger);
+    if(flags&seat)return 1;
+    if(flags&~3u)return 0;
+    const uint32_t stock=psx_mod_read_word(s+P2_HEAL_STOCK),shared=psx_mod_read_word(s+P2_SHARED_HEAL_UNITS);
+    const uint32_t offset=psx_mod_read_word(s+P2_SCORE_OFFSET);
+    const uint32_t base=psx_mod_read_word(campaign),points=10u*units;
+    uint32_t base_next=base,offset_next=offset;
+    /* Native display formula includes 10*P1 healing stock. If P2 is first,
+     * credit the common native base score now; when the original P1 later
+     * gets the same real pickup, its stock raises that formula, so cancel
+     * only our earlier adjustment. If P1 is first, original code already
+     * gave the common score. Never debit/credit the same slot twice. */
+    if(seat==PICKUP_P2&&!flags) {
+        if(base>INT32_MAX-points||offset>INT32_MAX-points)return 0;
+        base_next=base+points;offset_next=offset+points;
+    } else if(seat==PICKUP_P1&&(flags&PICKUP_P2)) {
+        if(offset<points||base<points)return 0;
+        base_next=base-points;offset_next=offset-points;
+    }
+    if(shared>INT32_MAX-units||stock>INT32_MAX-units)return 0;
+    if(base_next!=base)psx_mod_write_word(campaign,base_next);
+    psx_mod_write_word(s+P2_SCORE_OFFSET,offset_next);
+    if(!flags)psx_mod_write_word(s+P2_SHARED_HEAL_UNITS,shared+units);
+    if(seat==PICKUP_P2)psx_mod_write_word(s+P2_HEAL_STOCK,stock+units);
+    psx_mod_write_byte(ledger,(uint8_t)(flags|seat));
+    psx_mod_counter_add(seat==PICKUP_P2?"btj.ingress.p2_native_heal_pickup":"btj.ingress.p1_native_heal_pickup",1);
+    if(!flags)psx_mod_counter_add("btj.ingress.shared_heal_pickup",1);
+    if(trace())fprintf(stderr,"BTJ_HEAL_PICKUP tick=%u region=%u slot=%u seat=%u units=%u flags=%u p1stock=%u p2stock=%u shared=%u base=%u offset=%u\n",
+       (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,seat,units,flags|seat,
+       (unsigned)psx_mod_read_word(GP+0x380u),(unsigned)psx_mod_read_word(s+P2_HEAL_STOCK),
+       (unsigned)psx_mod_read_word(s+P2_SHARED_HEAL_UNITS),(unsigned)base_next,(unsigned)offset_next);
+    return 1;
+}
+static int pickup_gate(CPUState *cpu,uint32_t tick) {
+    return psx_netplay_active()&&private_table&&cpu&&cpu->gpr[28]==GP&&
+      psx_mod_read_word(private_storage+P2_READY)==1u&&
+      psx_mod_read_word(private_storage+P2_GROUND_VALID)==1u&&
+      psx_mod_read_word(private_storage+P2_GROUND_SAMPLE_OK)==1u&&
+      psx_mod_read_word(private_storage+P2_POSE_TICK)!=UINT32_MAX&&
+      tick-psx_mod_read_word(private_storage+P2_POSE_TICK)<=3u&&
+      psx_mod_read_word(GP+0x804u)==1u&&psx_mod_read_word(GP+0x258u)==UINT32_MAX;
+}
+static void pickup_begin(CPUState *cpu,uint32_t address) {
+    const uint32_t tick=psx_netplay_sim_tick();
+    if(!pickup_gate(cpu,tick)||address!=PICKUP_NATIVE_BEGIN||cpu->gpr[31]!=0x80021fe8u||
+       cpu->gpr[4]>=PICKUP_REGIONS||!identity(PICKUP_NATIVE_BEGIN,pickup_begin_sha))return;
+    const uint32_t s=private_storage,pose_tick=psx_mod_read_word(s+P2_POSE_TICK);
+    /* One actual native gameplay update can span several admitted ticks.
+     * Bracket the original region loop by the P2 pose generation, never by
+     * equality with a later wall-frame/simulation boundary. */
+    if(psx_mod_read_word(s+P2_PICKUP_BEGIN_TICK)==pose_tick||psx_mod_read_word(s+P2_PICKUP_INIT)>1u)return;
+    const uint32_t campaign=pickup_campaign();
+    if(!campaign||!pickup_census()||!identity(0x80045050u,pickup_contact_sha)||
+       !identity(0x80045920u,pickup_one_sha)||!identity(0x80045a7cu,pickup_five_sha))return;
+    if(!psx_mod_read_word(s+P2_PICKUP_INIT)) {
+        /* Fresh P2 namespace; initialize starting health/lives once, never
+         * mirror P1 damage or spent stock. Record any original consumed
+         * slots already present without retroactively crediting their score. */
+        const unsigned lives=psx_mod_read_byte(campaign+0x1a2u)|
+                             ((unsigned)psx_mod_read_byte(campaign+0x1a3u)<<8);
+        psx_mod_write_word(s+P2_HEALTH,255u);psx_mod_write_word(s+P2_LIVES,lives);
+        for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
+            const unsigned id=r*PICKUP_SLOTS+j;
+            if(pickup_units(id)&&psx_mod_read_byte(PICKUP_STATE+id)==2u)
+                psx_mod_write_byte(s+P2_PICKUP_LEDGER+id,PICKUP_P1);
+        }
+        psx_mod_write_word(s+P2_PICKUP_INIT,1);
+        if(trace())fprintf(stderr,"BTJ_HEAL_INIT tick=%u p1stock=%u p2stock=0 health=255 lives=%u base=%u\n",
+           (unsigned)tick,(unsigned)psx_mod_read_word(GP+0x380u),lives,(unsigned)psx_mod_read_word(campaign));
+    }
+    psx_mod_write_word(s+P2_P1_STOCK_BEFORE,psx_mod_read_word(GP+0x380u));
+    psx_mod_write_word(s+P2_PICKUP_BEGIN_TICK,pose_tick);
+}
+static void pickup_end(CPUState *cpu,uint32_t address) {
+    const uint32_t tick=psx_netplay_sim_tick();
+    if(trace()&&private_storage&&cpu&&pickup_end_samples<5u) {
+        ++pickup_end_samples;
+        fprintf(stderr,"BTJ_HEAL_POST_EDGE tick=%u pose=%u begin=%u ra=%08x arg=%u step=%u mode=%08x gate=%d\n",
+          (unsigned)tick,(unsigned)psx_mod_read_word(private_storage+P2_POSE_TICK),
+          (unsigned)psx_mod_read_word(private_storage+P2_PICKUP_BEGIN_TICK),
+          cpu->gpr[31],(unsigned)cpu->gpr[4],(unsigned)psx_mod_read_word(GP+0x804u),
+          psx_mod_read_word(GP+0x258u),pickup_gate(cpu,tick));
+    }
+    if(!pickup_gate(cpu,tick)||address!=PICKUP_NATIVE_END||cpu->gpr[31]!=0x80022004u||
+       cpu->gpr[4]!=0u||!identity(PICKUP_NATIVE_END,pickup_end_sha)||
+       !identity(0x80021ffcu,pickup_end_edge_sha))return;
+    const uint32_t s=private_storage,campaign=pickup_campaign(),root=psx_mod_read_word(s),
+        pose_tick=psx_mod_read_word(s+P2_POSE_TICK);
+    if(!campaign||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||
+       psx_mod_read_word(s+P2_PICKUP_BEGIN_TICK)!=pose_tick||
+       psx_mod_read_word(s+P2_PICKUP_END_TICK)==pose_tick||
+       root<private_heap||root>private_end-NODE_BYTES||!pickup_census())return;
+    psx_mod_write_word(s+P2_PICKUP_END_TICK,pose_tick);
+    unsigned delta=0;
+    for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
+        const unsigned id=r*PICKUP_SLOTS+j;
+        if(!(psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)&PICKUP_P1)&&psx_mod_read_byte(PICKUP_STATE+id)==2u)
+            delta+=pickup_units(id);
+    }
+    const uint32_t before=psx_mod_read_word(s+P2_P1_STOCK_BEFORE),after=psx_mod_read_word(GP+0x380u);
+    /* Observe a native grant, not just a changed visibility bit. The exact
+     * begin/end brackets contain the original pickup routine(s). */
+    if(before>INT32_MAX||after>INT32_MAX||(uint64_t)before+delta!=after) {
+        psx_mod_write_word(s+P2_PICKUP_INIT,2);
+        psx_mod_counter_add("btj.ingress.heal_stock_transition_reject",1);
+        if(trace())fprintf(stderr,"BTJ_HEAL_REJECT before=%u after=%u expected=%u\n",
+                            (unsigned)before,(unsigned)after,delta);
+        return;
+    }
+    for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
+        const unsigned id=r*PICKUP_SLOTS+j,units=pickup_units(id),native=psx_mod_read_byte(PICKUP_STATE+id);
+        if(!units)continue;
+        if(native==2u&&!pickup_grant(campaign,id,PICKUP_P1,units,tick))goto reject;
+    }
+    const unsigned action=psx_mod_read_word(s+P2_POSE_STATE);
+    if(action==P2_ATTACK_STAND||action==P2_ATTACK_MOVING)return;
+    /* P1's original renderer keeps its own state/visibility unchanged.
+     * P2 may collect a native state-2 item that P1 already claimed. A
+     * second per-seat render/HUD for that situation is still required. */
+    for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
+        const unsigned id=r*PICKUP_SLOTS+j,units=pickup_units(id),native=psx_mod_read_byte(PICKUP_STATE+id);
+        if(!units||(native!=0u&&native!=2u)||(psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)&PICKUP_P2))continue;
+        if(pickup_contact(root,id)&&!pickup_grant(campaign,id,PICKUP_P2,units,tick))goto reject;
+    }
+    return;
+reject:
+    psx_mod_write_word(s+P2_PICKUP_INIT,2);
+    psx_mod_counter_add("btj.ingress.heal_grant_reject",1);
+    if(trace())fprintf(stderr,"BTJ_HEAL_REJECT grant tick=%u\n",(unsigned)tick);
+}
 static void activate(void) { psx_mod_counter_add("btj.ingress.profile_active",1); }
 
 PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-actions-v7",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-heal-score-v8b",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2
@@ -904,6 +1106,8 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_function_entry(ACTOR_UPDATE,update_entry) ||
         !psx_game_register_netplay_function_entry(POSE_APPLY,pose_entry) ||
         !psx_game_register_netplay_function_entry(BODY_DRAW,draw_entry) ||
+        !psx_game_register_netplay_function_entry(PICKUP_NATIVE_BEGIN,pickup_begin) ||
+        !psx_game_register_netplay_function_entry(PICKUP_NATIVE_END,pickup_end) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");
         abort();

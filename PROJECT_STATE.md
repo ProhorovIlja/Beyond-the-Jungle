@@ -228,3 +228,7 @@ First v20 live run did not reach contact: diagnostic placement rewrote the P2 ro
 v20b confirmed real remote original movement: 99 matched dispatches/restorations, 198 auxiliary skips, 123 equal canonical digests over0..5024, original phase112 and moving Z29136. No contact qualified yet. v20c diagnostic placement at native draw edge uses the actual moving object's Y while outside its polygon before the subsequent contact test.
 
 v20c final native PASS: actual remote type0 movement/phase, real second polygon at4730 from outside, isolated P2 damage255→239 at4742 with P1 HP255 and both lives unchanged. P1 original single-region list did not contain target25/0, separation²227583010. 16 restored passes and 16 skips per auxiliary handler, 115/115 sampled canonical state hashes (0..4768), native stage13 passed4743; driver and peers exit0. Production rebuilt with fixture exclusion confirmed. Remaining: original swept collision, broader mechanism and campaign integration.
+
+## Online co-op v21 — native remote swept contact
+
+Added consecutive actual P2 draw-root history and original first type0 moving contact path on remote appended regions. Original NCLIPs and native segment geometry evaluate P2 previous/current points. Native signed decisions verified, personal debit and hurt pose, P1 debit suppressed, old history invalidated on respawn. C harness + sanitizers + Python tests pass. Native two-peer qualification pending. Same-region P2 sweep, traversal/carry, other levels and full campaign not yet qualified.

@@ -301,6 +301,12 @@ static void fixture_combat_after(uint32_t tick) {
 #define FIX_MOVE_PHASE_CHANGED 0xfdcu
 #define FIX_MOVE_P1_LIVES 0xfe0u
 #define FIX_MOVE_P2_LIVES 0xfe4u
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+#define FIX_SWEEP_BASE 0xf80u
+#define FIX_SWEEP_STEP 0xf84u
+#define FIX_SWEEP_NX 0xf88u
+#define FIX_SWEEP_NZ 0xf8cu
+#endif
 _Static_assert(FIX_MOVE_P2_LIVES+4u<=ARENA_BYTES,"moving fixture bounds");
 #else
 #define FIX_TRAP_TARGET (30u*32u)
@@ -312,7 +318,35 @@ _Static_assert(FIX_MOVE_P2_LIVES+4u<=ARENA_BYTES,"moving fixture bounds");
 #define FIX_TRAP_HIT_BASE 0xed8u
 #define FIX_TRAP_OBSERVE_TICK 0xedcu
 _Static_assert(FIX_TRAP_OBSERVE_TICK+4u<=ARENA_BYTES,"trap fixture bounds");
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+static void fixture_sweep_observe(uint32_t tick,unsigned id,uint32_t a,uint32_t b,uint32_t x,uint32_t y,uint32_t z) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=enemy_target_root(tick);
+    if(id!=FIX_TRAP_TARGET||psx_mod_read_word(s+FIX_STAGE)!=13u||!p2||
+       !remote_region_active(id/32u)||horizontal_distance(p1,x,z)<=65000000u||
+       psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_TRAP_HITS)!=psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
+    const int32_t ax=(int16_t)a,az=(int16_t)(a>>16),bx=(int16_t)b,bz=(int16_t)(b>>16);
+    const int32_t dx=bx-ax,dz=bz-az,ad_x=dx<0?-dx:dx,ad_z=dz<0?-dz:dz,scale=ad_x>ad_z?ad_x:ad_z;
+    if(scale<32||scale>2048)return;
+    const uint32_t cx=(x&~0x3fffu)+(uint32_t)((ax+bx)/2+8192),
+        cz=(z&~0x3fffu)+(uint32_t)((az+bz)/2+8192);
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)) {
+        const int64_t side=trap_cross(trap_local_point(psx_mod_read_word(p2+0x18u),psx_mod_read_word(p2+0x20u)),a,b);
+        const int sign=side<0?-1:1;
+        const int32_t nx=sign*(-dz*300/scale),nz=sign*(dx*300/scale);
+        psx_mod_write_word(s+FIX_SWEEP_NX,(uint32_t)nx);psx_mod_write_word(s+FIX_SWEEP_NZ,(uint32_t)nz);
+        psx_mod_write_word(s+FIX_TRAP_OBSERVE_TICK,tick);
+        psx_mod_write_word(s+FIX_TRAP_P1_HP,fixture_hp1());psx_mod_write_word(s+FIX_TRAP_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_SWEPT_LINE tick=%u region=%u slot=%u a=%08x b=%08x mid=%d/%d/%d normal=%d/%d p1dist=%u\n",
+             tick,id/32u,id%32u,a,b,(int32_t)cx,(int32_t)y,(int32_t)cz,nx,nz,horizontal_distance(p1,x,z));
+    }
+    psx_mod_write_word(s+FIX_TRAP_CENTER,cx);psx_mod_write_word(s+FIX_TRAP_CENTER+4u,y);
+    psx_mod_write_word(s+FIX_TRAP_CENTER+8u,cz);psx_mod_write_word(s+FIX_TRAP_SEEN,1u);
+}
+#endif
 static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],uint32_t x,uint32_t z) {
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+    (void)tick;(void)id;(void)v;(void)x;(void)z;return; /* only swept observation arms this fixture */
+#endif
     const uint32_t s=private_storage;
     if(id!=FIX_TRAP_TARGET||psx_mod_read_word(s+FIX_STAGE)!=13u||
        psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_TRAP_HITS)>psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
@@ -358,7 +392,11 @@ static void fixture_trap_draw(uint32_t tick) {
          * inside its native radius and height gates. Do the placement
          * at draw, before the authoritative contact root is captured. */
         const uint32_t pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
-        const uint32_t x=psx_mod_read_word(pos)+600u,z=psx_mod_read_word(pos+8u);
+        const uint32_t x=psx_mod_read_word(pos)+600u,z=psx_mod_read_word(pos+8u)
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+            +200u
+#endif
+            ;
         uint32_t region;unsigned tx,tz;
         if(!terrain_region(x,z,&region,&tx,&tz))return;
         psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,psx_mod_read_word(pos+4u));
@@ -372,7 +410,14 @@ static void fixture_trap_draw(uint32_t tick) {
         z=psx_mod_read_word(s+FIX_TRAP_CENTER+8u);
     /* Outside first, then the actual transformed polygon centroid. The
      * production hook sees the previous native renderer's real actor root. */
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+    const uint32_t step=psx_mod_read_word(s+FIX_SWEEP_STEP),nx=psx_mod_read_word(s+FIX_SWEEP_NX),nz=psx_mod_read_word(s+FIX_SWEEP_NZ);
+    if(step&1u){x-=nx;z-=nz;}else{x+=nx;z+=nz;}
+    psx_mod_write_word(s+FIX_SWEEP_STEP,step+1u);
+    fprintf(stderr,"BTJ_FIXTURE_REMOTE_SWEPT_PLACEMENT tick=%u step=%u x=%d y=%d z=%d\n",tick,step,(int32_t)x,(int32_t)y,(int32_t)z);
+#else
     if(tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u)x-=1500u;
+#endif
     uint32_t region;unsigned tx,tz;
     if(!terrain_region(x,z,&region,&tx,&tz))return;
     psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,y);psx_mod_write_word(root+0x20u,z);
@@ -404,6 +449,9 @@ static void fixture_trap_before(uint32_t tick) {
         const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(pos)+800u;
         psx_mod_write_word(root+0x18u,x);psx_mod_write_word(s+P2_SPAWN_X,x);
         psx_mod_write_word(s+FIX_MOVE_BASE,psx_mod_read_word(s+P2_REMOTE_MOVING_HITS));
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+        psx_mod_write_word(s+FIX_SWEEP_BASE,psx_mod_read_word(s+P2_SWEPT_HITS));
+#endif
         psx_mod_write_word(s+FIX_MOVE_RESTORE_BASE,psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES));
         psx_mod_write_word(s+FIX_MOVE_PHASE,psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET));
         psx_mod_write_word(s+FIX_MOVE_X,psx_mod_read_word(pos));
@@ -443,6 +491,10 @@ static void fixture_trap_after(uint32_t tick) {
     }
 #endif
     if(hits==baseline)return;
+#ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
+    if(psx_mod_read_word(s+P2_SWEPT_HITS)!=psx_mod_read_word(s+FIX_SWEEP_BASE)+1u||
+       psx_mod_read_word(s+FIX_SWEEP_STEP)<2u){fixture_fail(13u,"swept-specific contact not proven");return;}
+#endif
     const uint32_t hp=psx_mod_read_word(s+FIX_TRAP_P2_HP);
     if(!psx_mod_read_word(s+FIX_TRAP_SEEN)||tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u||
        hits!=baseline+1u||hp<=16u||psx_mod_read_word(s+P2_HEALTH)!=hp-16u||

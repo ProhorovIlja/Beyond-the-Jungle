@@ -24,6 +24,7 @@ static PSXModFunctionEntryCallback fatal_cb[4];
 static PSXModFunctionEntryCallback remote_begin_cb,remote_end_cb;
 static PSXModFunctionEntryCallback mech_begin_cb,mech_end_cb,mech_aux1_cb,mech_aux2_cb,mech_range_cb,mech_tail_cb;
 static PSXModFunctionEntryCallback move_sweep_cb,move_pose_cb,move_tail_cb,move_sweep_tail_cb;
+static PSXModFunctionEntryCallback swept_pose_cb,swept_old_cb,swept_new_cb,swept_contact_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -72,6 +73,10 @@ int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSX
     else if(address==REMOTE_MOVE_POSE_GATE&&expected==0x10620514u)move_pose_cb=cb;
     else if(address==REMOTE_MOVE_TAIL&&expected==0x10430043u)move_tail_cb=cb;
     else if(address==REMOTE_MOVE_SWEPT_TAIL&&expected==0x104b0044u)move_sweep_tail_cb=cb;
+    else if(address==SWEEP_POSE_GATE&&expected==0x104b0134u)swept_pose_cb=cb;
+    else if(address==SWEEP_OLD_GATE&&expected==0x0c0182cbu)swept_old_cb=cb;
+    else if(address==SWEEP_NEW_GATE&&expected==0x0c0182cbu)swept_new_cb=cb;
+    else if(address==SWEEP_CONTACT_GATE&&expected==0x04410048u)swept_contact_cb=cb;
     else if(address==P1_DEATH_GATE&&expected==0x10400065u)p1_death_cb=cb;
     else return 0;
     ++registration;return cb!=NULL;
@@ -203,10 +208,10 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
-    assert(registration==36 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && reset_cb && profile);
+    assert(registration==40 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-moving-v20"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-swept-v21"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1113,6 +1118,41 @@ int main(int argc,char **argv) {
     cpu.gpr[3]=57u;move_pose_cb(&cpu,REMOTE_MOVE_POSE_GATE);assert(cpu.gpr[3]==57u);
     cpu.gpr[2]=0u;move_tail_cb(&cpu,REMOTE_MOVE_TAIL);assert(cpu.gpr[2]==0u);
     puts("BTJ v20 remote type0 native scratch height, isolated P2 polygon hit, both P1 damage guards, exact restore and no non-remote mutation (geometry mocked)");
+    /* Remote type0 native previous/current NCLIP argument substitution.
+     * Synthetic geometry here, exact original data and instruction sites. */
+    put(private_storage+P2_HEALTH,255u);put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
+    put(root+0x18u,mx);put(root+0x1cu,my);put(root+0x20u,mz+200u);
+    put(private_storage+P2_COMBAT_ROOT,mx);put(private_storage+P2_COMBAT_ROOT+4u,my);put(private_storage+P2_COMBAT_ROOT+8u,mz+200u);
+    put(private_storage+P2_COMBAT_DRAW,sim_tick);put(private_storage+P2_COMBAT_VALID,1u);
+    put(private_storage+P2_PREVIOUS_X,mx);put(private_storage+P2_PREVIOUS_Z,mz-200u);
+    put(private_storage+P2_PREVIOUS_TICK,sim_tick-3u);
+    mech_begin_cb(&cpu,REMOTE_MECH_BEGIN);assert(remote_region_active(25u));
+    cpu.gpr[22]=0u;put(tsp+0x298u,25u);put(tsp+0x2a0u,0u);
+    put(tsp+0x280u,mx);put(tsp+0x284u,my);put(tsp+0x288u,mz);
+    const uint32_t oldp=trap_local_point(mx,mz-200u),newp=trap_local_point(mx,mz+200u);
+    const uint32_t sa=trap_local_point(mx-100u,mz),sb=trap_local_point(mx+100u,mz);
+    put(tsp+0x228u,sa);put(tsp+0x230u,sb);
+    cpu.gpr[2]=1u;move_sweep_cb(&cpu,REMOTE_MOVE_SWEPT_GATE);assert(cpu.gpr[2]==1u);
+    cpu.gpr[2]=57u;swept_pose_cb(&cpu,SWEEP_POSE_GATE);assert(cpu.gpr[2]==0u);
+    swept_old_cb(&cpu,SWEEP_OLD_GATE);assert(cpu.gpr[4]==oldp);
+    cpu.gpr[30]=(uint32_t)trap_cross(oldp,sa,sb);
+    swept_new_cb(&cpu,SWEEP_NEW_GATE);assert(cpu.gpr[4]==newp&&psx_mod_read_word(tsp+0x240u)==oldp&&psx_mod_read_word(tsp+0x248u)==newp);
+    cpu.gpr[18]=(uint32_t)trap_cross(newp,sa,sb);
+    cpu.gpr[17]=(uint32_t)trap_cross(oldp,newp,sa);
+    cpu.gpr[2]=cpu.gpr[17]^(uint32_t)trap_cross(oldp,newp,sb);
+    assert(cpu.gpr[2]&0x80000000u);
+    swept_contact_cb(&cpu,SWEEP_CONTACT_GATE);
+    assert(cpu.gpr[2]==0u&&psx_mod_read_word(private_storage+P2_HEALTH)==239u&&
+           psx_mod_read_word(private_storage+P2_SWEPT_HITS)==1u&&terrain_s16(GP+0x2bcu)==255);
+    cpu.gpr[2]=UINT32_MAX;swept_contact_cb(&cpu,SWEEP_CONTACT_GATE);
+    assert(cpu.gpr[2]==0u&&psx_mod_read_word(private_storage+P2_HEALTH)==239u);
+    put(private_storage+P2_PREVIOUS_TICK,sim_tick-7u);cpu.gpr[2]=1u;
+    move_sweep_cb(&cpu,REMOTE_MOVE_SWEPT_GATE);assert(cpu.gpr[2]==0u);
+    put(private_storage+P2_PREVIOUS_TICK,sim_tick-3u);put(private_storage+P2_PREVIOUS_X,mx+2000u);cpu.gpr[2]=1u;
+    move_sweep_cb(&cpu,REMOTE_MOVE_SWEPT_GATE);assert(cpu.gpr[2]==0u);
+    mech_end_cb(&cpu,REMOTE_MECH_END);
+    cpu.gpr[4]=0x1234u;swept_old_cb(&cpu,SWEEP_OLD_GATE);assert(cpu.gpr[4]==0x1234u);
+    puts("BTJ v21 remote swept: original point arguments, native sign/XOR confirmation, isolated private debit, repeated/stale/teleport/nonremote rejection (geometry mocked)");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

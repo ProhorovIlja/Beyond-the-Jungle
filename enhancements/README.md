@@ -92,3 +92,11 @@ capability-aware mix, real optional SDL2 device queue/controller, per-user
 audio preferences and existing native mixed-volume callback. Soundtrack assets,
 actual game menu and separate native game stems not integrated. No protected
 music fetched or included.
+
+## Stage E10
+
+See [E10.md](E10.md) for per-view camera comfort filtering and measurement-qualified
+graphics recommendations, with guarded two-phase menu ABI requests. Vulkan is
+not presumed faster or HUD-compatible. Legacy candidate settings are not proof
+of active runtime settings. Actual camera hooks, preferences UI/persistence and
+Windows measurement/visual qualification remain open.

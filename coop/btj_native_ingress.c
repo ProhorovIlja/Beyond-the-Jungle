@@ -73,6 +73,9 @@ static const char pickup_end_edge_sha[]="5d3d885bd6fa1dbf96874d2298d2e5b08b81dba
 static const char pickup_contact_sha[]="fd69bcb35ff792fe4fbbac83f36d0e1b49f4bb6a557583140eaef1a04ee32109";
 static const char pickup_one_sha[]="6a21ed7b8c61287b23865b22b1200f107d2aeca7a3521e4ab96576b09326461e";
 static const char pickup_five_sha[]="e1215e870f5b0bd29126ccb51660310d3fe5fc086ed8896ee4c2585397d02b57";
+static const char pickup_life_sha[]="a9795221400ec83da115654fed4fb0ed7a8719a56b008ac12aea1401981709e9";
+static const char pickup_life_debit_sha[]="9846149bf5330660ca69e09c55ff9dcbf8c909fea4f61595d4cf4029063a96fc";
+static const char pickup_timer_sha[]="4a8034eeaf546c083955cdb1a7ae89affeae01fd82aef03018b816ae4e89bb3b";
 static const char pickup_census_sha[]="4dd1780dc8fd31bda3cde54bffcac7d3749a43c7ad727217b993cfb328b8c4d9";
 static const char ground_height_sha[] = "c1451a9bfca9c1b9f49ba29a5ed7e78792ee549405b2c5feff3b38dd56873326";
 static const char ground_triangle_sha[] = "f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
@@ -123,23 +126,27 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_HEALTH 0x920u
 #define P2_LIVES 0x924u
 #define P2_SHARED_HEAL_UNITS 0x928u
-#define P2_SCORE_OFFSET 0x92cu
+#define P2_SHARED_LIFE_PICKUPS 0x92cu
 #define P2_PICKUP_BEGIN_TICK 0x930u
 #define P2_PICKUP_END_TICK 0x934u
 #define P2_P1_STOCK_BEFORE 0x938u
+#define P2_P1_LIVES_BEFORE 0x93cu
 #define P2_PICKUP_LEDGER 0x940u
+#define P2_CONTINUES 0xdc0u
 #define PICKUP_REGIONS 36u
 #define PICKUP_SLOTS 32u
 #define PICKUP_COUNT 0x800c1868u
 #define PICKUP_TYPE 0x80087f98u
 #define PICKUP_POS 0x800cbad0u
 #define PICKUP_STATE 0x800b44d8u
+#define PICKUP_TIMER 0x800b3bb0u
 #define PICKUP_NATIVE_BEGIN 0x80044f14u
 #define PICKUP_NATIVE_END 0x80045c8cu
 #define PICKUP_P1 1u
 #define PICKUP_P2 2u
 #define PICKUP_RADIUS2 79999u
-_Static_assert(P2_PICKUP_LEDGER+PICKUP_REGIONS*PICKUP_SLOTS<=ARENA_BYTES,"pickup ledger must fit private arena");
+_Static_assert(P2_PICKUP_LEDGER+PICKUP_REGIONS*PICKUP_SLOTS<=P2_CONTINUES,"pickup ledger must not overlap continues");
+_Static_assert(P2_CONTINUES+4u<=ARENA_BYTES,"pickup state must fit private arena");
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
@@ -955,48 +962,71 @@ static uint32_t pickup_campaign(void) {
     const uint32_t p=psx_mod_read_word(GP+0x18u);
     return ram(p,0x1a4u)?p:0;
 }
-static int pickup_grant(uint32_t campaign,unsigned id,unsigned seat,unsigned units,uint32_t tick) {
+/* Type 4 increases the original life byte (GP+27c, cap 99). The
+ * original death path decrements this byte before consuming a separate
+ * campaign continue counter. Never conflate the two. */
+static int pickup_is_life(unsigned id) {
+    return (psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu)==4u;
+}
+static unsigned life_add(unsigned lives,unsigned n) {
+    return lives+n>99u?99u:lives+n;
+}
+/* The owner clarified: one world pickup, both independent balances.
+ * P1 native contact already committed its original grant. P2 contact
+ * must consume the SAME original slot and apply the native grant to P1
+ * as well. The original common score formula observes P1 stock once;
+ * there is no extra base-score credit and no second collectible copy. */
+static int pickup_grant(unsigned id,unsigned seat,uint32_t tick) {
     const uint32_t s=private_storage, ledger=s+P2_PICKUP_LEDGER+id;
-    if(id>=PICKUP_REGIONS*PICKUP_SLOTS||!campaign||
-       (seat!=PICKUP_P1&&seat!=PICKUP_P2)||(units!=1u&&units!=5u))return 0;
+    if(id>=PICKUP_REGIONS*PICKUP_SLOTS||
+       (seat!=PICKUP_P1&&seat!=PICKUP_P2))return 0;
+    const unsigned units=pickup_units(id),life=pickup_is_life(id);
+    if(!units&&!life)return 0;
     const unsigned flags=psx_mod_read_byte(ledger);
-    if(flags&seat)return 1;
-    if(flags&~3u)return 0;
-    const uint32_t stock=psx_mod_read_word(s+P2_HEAL_STOCK),shared=psx_mod_read_word(s+P2_SHARED_HEAL_UNITS);
-    const uint32_t offset=psx_mod_read_word(s+P2_SCORE_OFFSET);
-    const uint32_t base=psx_mod_read_word(campaign),points=10u*units;
-    uint32_t base_next=base,offset_next=offset;
-    /* Native display formula includes 10*P1 healing stock. If P2 is first,
-     * credit the common native base score now; when the original P1 later
-     * gets the same real pickup, its stock raises that formula, so cancel
-     * only our earlier adjustment. If P1 is first, original code already
-     * gave the common score. Never debit/credit the same slot twice. */
-    if(seat==PICKUP_P2&&!flags) {
-        if(base>INT32_MAX-points||offset>INT32_MAX-points)return 0;
-        base_next=base+points;offset_next=offset+points;
-    } else if(seat==PICKUP_P1&&(flags&PICKUP_P2)) {
-        if(offset<points||base<points)return 0;
-        base_next=base-points;offset_next=offset-points;
+    if(flags==3u)return 1;
+    if(flags)return 0;
+    const unsigned native=psx_mod_read_byte(PICKUP_STATE+id);
+    if(native!=(seat==PICKUP_P1?2u:0u))return 0;
+    const uint32_t p1stock=psx_mod_read_word(GP+0x380u);
+    const uint32_t p2stock=psx_mod_read_word(s+P2_HEAL_STOCK);
+    const uint32_t shared=psx_mod_read_word(s+P2_SHARED_HEAL_UNITS);
+    const uint32_t lifepicks=psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS);
+    const unsigned p1lives=psx_mod_read_byte(GP+0x27cu);
+    const unsigned p2lives=psx_mod_read_word(s+P2_LIVES);
+    if(p1stock>INT32_MAX-units||p2stock>INT32_MAX-units||
+       shared>INT32_MAX-units||p1lives>99u||p2lives>99u||
+       lifepicks>INT32_MAX-life)return 0;
+    if(seat==PICKUP_P2) {
+        /* Native type0/3/4 grant tail: consumed state and native timer.
+         * Do not replay the entire P1 region/particle/render routine. */
+        psx_mod_write_byte(PICKUP_STATE+id,2u);
+        psx_mod_write_byte(PICKUP_TIMER+id*2u,100u);
+        psx_mod_write_byte(PICKUP_TIMER+id*2u+1u,0u);
+        if(units)psx_mod_write_word(GP+0x380u,p1stock+units);
+        if(life)psx_mod_write_byte(GP+0x27cu,(uint8_t)life_add(p1lives,1));
     }
-    if(shared>INT32_MAX-units||stock>INT32_MAX-units)return 0;
-    if(base_next!=base)psx_mod_write_word(campaign,base_next);
-    psx_mod_write_word(s+P2_SCORE_OFFSET,offset_next);
-    if(!flags)psx_mod_write_word(s+P2_SHARED_HEAL_UNITS,shared+units);
-    if(seat==PICKUP_P2)psx_mod_write_word(s+P2_HEAL_STOCK,stock+units);
-    psx_mod_write_byte(ledger,(uint8_t)(flags|seat));
-    psx_mod_counter_add(seat==PICKUP_P2?"btj.ingress.p2_native_heal_pickup":"btj.ingress.p1_native_heal_pickup",1);
-    if(!flags)psx_mod_counter_add("btj.ingress.shared_heal_pickup",1);
-    if(trace())fprintf(stderr,"BTJ_HEAL_PICKUP tick=%u region=%u slot=%u seat=%u units=%u flags=%u p1stock=%u p2stock=%u shared=%u base=%u offset=%u\n",
-       (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,seat,units,flags|seat,
+    if(units) {
+        psx_mod_write_word(s+P2_HEAL_STOCK,p2stock+units);
+        psx_mod_write_word(s+P2_SHARED_HEAL_UNITS,shared+units);
+    }
+    if(life) {
+        psx_mod_write_word(s+P2_LIVES,life_add(p2lives,1));
+        psx_mod_write_word(s+P2_SHARED_LIFE_PICKUPS,lifepicks+1);
+    }
+    psx_mod_write_byte(ledger,3u);
+    psx_mod_counter_add(units?"btj.ingress.shared_heal_pickup":"btj.ingress.shared_life_pickup",1);
+    if(trace())fprintf(stderr,"BTJ_SHARED_PICKUP tick=%u region=%u slot=%u seat=%u type=%u units=%u flags=3 p1stock=%u p2stock=%u p1lives=%u p2lives=%u sharedheal=%u sharedlife=%u base=%u\n",
+       (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,seat,
+       psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu,units,
        (unsigned)psx_mod_read_word(GP+0x380u),(unsigned)psx_mod_read_word(s+P2_HEAL_STOCK),
-       (unsigned)psx_mod_read_word(s+P2_SHARED_HEAL_UNITS),(unsigned)base_next,(unsigned)offset_next);
+       (unsigned)psx_mod_read_byte(GP+0x27cu),(unsigned)psx_mod_read_word(s+P2_LIVES),
+       (unsigned)psx_mod_read_word(s+P2_SHARED_HEAL_UNITS),(unsigned)psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS),
+       (unsigned)psx_mod_read_word(pickup_campaign()));
     return 1;
 }
 static int pickup_gate(CPUState *cpu,uint32_t tick) {
     return psx_netplay_active()&&private_table&&cpu&&cpu->gpr[28]==GP&&
       psx_mod_read_word(private_storage+P2_READY)==1u&&
-      psx_mod_read_word(private_storage+P2_GROUND_VALID)==1u&&
-      psx_mod_read_word(private_storage+P2_GROUND_SAMPLE_OK)==1u&&
       psx_mod_read_word(private_storage+P2_POSE_TICK)!=UINT32_MAX&&
       tick-psx_mod_read_word(private_storage+P2_POSE_TICK)<=3u&&
       psx_mod_read_word(GP+0x804u)==1u&&psx_mod_read_word(GP+0x258u)==UINT32_MAX;
@@ -1012,24 +1042,30 @@ static void pickup_begin(CPUState *cpu,uint32_t address) {
     if(psx_mod_read_word(s+P2_PICKUP_BEGIN_TICK)==pose_tick||psx_mod_read_word(s+P2_PICKUP_INIT)>1u)return;
     const uint32_t campaign=pickup_campaign();
     if(!campaign||!pickup_census()||!identity(0x80045050u,pickup_contact_sha)||
-       !identity(0x80045920u,pickup_one_sha)||!identity(0x80045a7cu,pickup_five_sha))return;
+       !identity(0x80045920u,pickup_one_sha)||!identity(0x80045a7cu,pickup_five_sha)||
+       !identity(0x80045bd8u,pickup_life_sha)||!identity(0x80022364u,pickup_life_debit_sha)||
+       !identity(0x80044f78u,pickup_timer_sha))return;
     if(!psx_mod_read_word(s+P2_PICKUP_INIT)) {
         /* Fresh P2 namespace; initialize starting health/lives once, never
          * mirror P1 damage or spent stock. Record any original consumed
          * slots already present without retroactively crediting their score. */
-        const unsigned lives=psx_mod_read_byte(campaign+0x1a2u)|
+        const unsigned lives=psx_mod_read_byte(GP+0x27cu);
+        const unsigned continues=psx_mod_read_byte(campaign+0x1a2u)|
                              ((unsigned)psx_mod_read_byte(campaign+0x1a3u)<<8);
+        if(lives>99u)return;
+        psx_mod_write_word(s+P2_CONTINUES,continues);
         psx_mod_write_word(s+P2_HEALTH,255u);psx_mod_write_word(s+P2_LIVES,lives);
         for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
             const unsigned id=r*PICKUP_SLOTS+j;
-            if(pickup_units(id)&&psx_mod_read_byte(PICKUP_STATE+id)==2u)
-                psx_mod_write_byte(s+P2_PICKUP_LEDGER+id,PICKUP_P1);
+            if((pickup_units(id)||pickup_is_life(id))&&psx_mod_read_byte(PICKUP_STATE+id)==2u)
+                psx_mod_write_byte(s+P2_PICKUP_LEDGER+id,3u);
         }
         psx_mod_write_word(s+P2_PICKUP_INIT,1);
-        if(trace())fprintf(stderr,"BTJ_HEAL_INIT tick=%u p1stock=%u p2stock=0 health=255 lives=%u base=%u\n",
-           (unsigned)tick,(unsigned)psx_mod_read_word(GP+0x380u),lives,(unsigned)psx_mod_read_word(campaign));
+        if(trace())fprintf(stderr,"BTJ_HEAL_INIT tick=%u p1stock=%u p2stock=0 health=255 lives=%u continues=%u base=%u\n",
+           (unsigned)tick,(unsigned)psx_mod_read_word(GP+0x380u),lives,continues,(unsigned)psx_mod_read_word(campaign));
     }
     psx_mod_write_word(s+P2_P1_STOCK_BEFORE,psx_mod_read_word(GP+0x380u));
+    psx_mod_write_word(s+P2_P1_LIVES_BEFORE,psx_mod_read_byte(GP+0x27cu));
     psx_mod_write_word(s+P2_PICKUP_BEGIN_TICK,pose_tick);
 }
 static void pickup_end(CPUState *cpu,uint32_t address) {
@@ -1052,42 +1088,51 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
        psx_mod_read_word(s+P2_PICKUP_END_TICK)==pose_tick||
        root<private_heap||root>private_end-NODE_BYTES||!pickup_census())return;
     psx_mod_write_word(s+P2_PICKUP_END_TICK,pose_tick);
-    unsigned delta=0;
+    unsigned delta=0,life_delta=0;
     for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
         const unsigned id=r*PICKUP_SLOTS+j;
-        if(!(psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)&PICKUP_P1)&&psx_mod_read_byte(PICKUP_STATE+id)==2u)
+        if(!psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)&&psx_mod_read_byte(PICKUP_STATE+id)==2u) {
             delta+=pickup_units(id);
+            life_delta+=pickup_is_life(id);
+        }
     }
     const uint32_t before=psx_mod_read_word(s+P2_P1_STOCK_BEFORE),after=psx_mod_read_word(GP+0x380u);
-    /* Observe a native grant, not just a changed visibility bit. The exact
-     * begin/end brackets contain the original pickup routine(s). */
-    if(before>INT32_MAX||after>INT32_MAX||(uint64_t)before+delta!=after) {
+    const unsigned lives_before=psx_mod_read_word(s+P2_P1_LIVES_BEFORE),lives_after=psx_mod_read_byte(GP+0x27cu);
+    /* Observe original native transitions before granting any P2 balance.
+     * Life count saturates at 99, including native pickup at the cap. */
+    if(before>INT32_MAX||after>INT32_MAX||(uint64_t)before+delta!=after||
+       lives_before>99u||lives_after!=life_add(lives_before,life_delta)||
+       psx_mod_read_word(s+P2_HEAL_STOCK)>INT32_MAX-delta||
+       psx_mod_read_word(s+P2_SHARED_HEAL_UNITS)>INT32_MAX-delta||
+       psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS)>INT32_MAX-life_delta) {
         psx_mod_write_word(s+P2_PICKUP_INIT,2);
-        psx_mod_counter_add("btj.ingress.heal_stock_transition_reject",1);
-        if(trace())fprintf(stderr,"BTJ_HEAL_REJECT before=%u after=%u expected=%u\n",
-                            (unsigned)before,(unsigned)after,delta);
+        psx_mod_counter_add("btj.ingress.pickup_transition_reject",1);
+        if(trace())fprintf(stderr,"BTJ_PICKUP_REJECT stock=%u/%u expected=%u lives=%u/%u expected=%u\n",
+                            (unsigned)before,(unsigned)after,delta,lives_before,lives_after,life_delta);
         return;
     }
     for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
-        const unsigned id=r*PICKUP_SLOTS+j,units=pickup_units(id),native=psx_mod_read_byte(PICKUP_STATE+id);
-        if(!units)continue;
-        if(native==2u&&!pickup_grant(campaign,id,PICKUP_P1,units,tick))goto reject;
+        const unsigned id=r*PICKUP_SLOTS+j;
+        if((pickup_units(id)||pickup_is_life(id))&&psx_mod_read_byte(PICKUP_STATE+id)==2u&&
+           !pickup_grant(id,PICKUP_P1,tick))goto reject;
     }
     const unsigned action=psx_mod_read_word(s+P2_POSE_STATE);
-    if(action==P2_ATTACK_STAND||action==P2_ATTACK_MOVING)return;
-    /* P1's original renderer keeps its own state/visibility unchanged.
-     * P2 may collect a native state-2 item that P1 already claimed. A
-     * second per-seat render/HUD for that situation is still required. */
+    if(action==P2_ATTACK_STAND||action==P2_ATTACK_MOVING||
+       psx_mod_read_word(s+P2_GROUND_VALID)!=1u||psx_mod_read_word(s+P2_GROUND_SAMPLE_OK)!=1u||
+       !psx_mod_read_word(s+P2_HEALTH)||psx_mod_read_word(GP+0x2ccu))return;
+    /* Shared consumed slot disappears for both, and simultaneous contact
+     * resolves once in canonical order (original P1 phase before P2). */
     for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
-        const unsigned id=r*PICKUP_SLOTS+j,units=pickup_units(id),native=psx_mod_read_byte(PICKUP_STATE+id);
-        if(!units||(native!=0u&&native!=2u)||(psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)&PICKUP_P2))continue;
-        if(pickup_contact(root,id)&&!pickup_grant(campaign,id,PICKUP_P2,units,tick))goto reject;
+        const unsigned id=r*PICKUP_SLOTS+j;
+        if((!pickup_units(id)&&!pickup_is_life(id))||
+           psx_mod_read_byte(PICKUP_STATE+id)!=0u||psx_mod_read_byte(s+P2_PICKUP_LEDGER+id))continue;
+        if(pickup_contact(root,id)&&!pickup_grant(id,PICKUP_P2,tick))goto reject;
     }
     return;
 reject:
     psx_mod_write_word(s+P2_PICKUP_INIT,2);
-    psx_mod_counter_add("btj.ingress.heal_grant_reject",1);
-    if(trace())fprintf(stderr,"BTJ_HEAL_REJECT grant tick=%u\n",(unsigned)tick);
+    psx_mod_counter_add("btj.ingress.shared_pickup_grant_reject",1);
+    if(trace())fprintf(stderr,"BTJ_PICKUP_REJECT grant tick=%u\n",(unsigned)tick);
 }
 static void activate(void) { psx_mod_counter_add("btj.ingress.profile_active",1); }
 
@@ -1095,7 +1140,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-heal-score-v8b",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-shared-pickup-v9",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2

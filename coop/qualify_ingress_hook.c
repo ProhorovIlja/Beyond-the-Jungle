@@ -162,7 +162,7 @@ int main(int argc,char **argv) {
     assert(registration==9 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-heal-score-v8b"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-shared-pickup-v9"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -471,59 +471,72 @@ int main(int argc,char **argv) {
         }
     }
     assert(pickup_census());
-    const unsigned one=30u*32u+2u,five=30u*32u+16u;
-    assert(pickup_units(one)==1&&pickup_units(five)==5);
+    const unsigned one=30u*32u+2u,five=30u*32u+16u,life=30u*32u+11u,life2=24u*32u+4u;
+    assert(pickup_units(one)==1&&pickup_units(five)==5&&pickup_is_life(life)&&pickup_is_life(life2));
     const uint32_t campaign=0x80160000u;
-    put(GP+0x18u,campaign);put(campaign,1000);put(campaign+0x1a0u,5u<<16);
-    put(GP+0x380u,0);put(GP+0x258u,UINT32_MAX);put(GP+0x804u,1);
+    put(GP+0x18u,campaign);put(campaign,1000);put(campaign+0x1a0u,3u<<16);
+    put(GP+0x380u,0);psx_mod_write_byte(GP+0x27cu,5);put(GP+0x258u,UINT32_MAX);put(GP+0x804u,1);
     put(private_storage+P2_GROUND_SAMPLE_OK,1);put(private_storage+P2_GROUND_VALID,1);
     put(private_storage+P2_POSE_STATE,P2_IDLE_STATE);
-    /* P2 contacts a genuine original slot; original P1 state/stock unchanged. */
+    /* One actual native pickup, both stocks immediately, no extra base score. */
     for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+one*16u+k*4u));
     assert(pickup_contact(root,one));
     put(root+0x18u,psx_mod_read_word(root+0x18u)+283u);assert(!pickup_contact(root,one));
     put(root+0x18u,psx_mod_read_word(PICKUP_POS+one*16u));
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
     pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==1u);
-    ++sim_tick; /* actual pickup loop can cross a sim frame boundary */
+    ++sim_tick;
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1u&&psx_mod_read_word(campaign)==1010u);
-    assert(psx_mod_read_word(GP+0x380u)==0&&psx_mod_read_byte(PICKUP_STATE+one)==0);
-    assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+one)==PICKUP_P2);
+    assert(psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1u&&psx_mod_read_word(campaign)==1000u);
+    assert(psx_mod_read_word(GP+0x380u)==1&&psx_mod_read_byte(PICKUP_STATE+one)==2);
+    assert(psx_mod_read_byte(PICKUP_TIMER+one*2u)==100&&psx_mod_read_byte(PICKUP_TIMER+one*2u+1u)==0);
+    assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+one)==3u);
     assert(psx_mod_read_word(private_storage+P2_HEALTH)==255u&&psx_mod_read_word(private_storage+P2_LIVES)==5u);
+    assert(psx_mod_read_word(private_storage+P2_CONTINUES)==3u);
     const uint32_t grant_digest=profile->state_digest();pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(profile->state_digest()==grant_digest);
-    /* P1 original grant of that same item: no double score, own stock +1. */
+    /* Both walking onto that same consumed slot in a later step must not
+     * award either again. Spend one P2 unit independently before next item. */
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
     pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
-    put(GP+0x380u,1);psx_mod_write_byte(PICKUP_STATE+one,2);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(campaign)==1000&&psx_mod_read_word(private_storage+P2_SCORE_OFFSET)==0);
-    assert(psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==1&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1);
-    assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+one)==3u);
-    /* Reverse order: original type-3 grant first, then independent P2
-     * contact when P1 native state is already consumed. */
+    assert(psx_mod_read_word(GP+0x380u)==1&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1);
+    put(private_storage+P2_HEAL_STOCK,0); /* simulated use, not yet native use implementation */
+    /* P1 collects +5 while P2 also contacts it on the same step. P1 and P2
+     * receive the grant once, with unequal former balances preserved. */
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+five*16u+k*4u));
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
     pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
     put(GP+0x380u,6);psx_mod_write_byte(PICKUP_STATE+five,2);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==6&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==1);
-    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+five*16u+k*4u));
-    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
-    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;
-    pickup_end_cb(&cpu,PICKUP_NATIVE_END);
-    assert(psx_mod_read_word(private_storage+P2_HEAL_STOCK)==6&&psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==6);
+    assert(psx_mod_read_word(private_storage+P2_SHARED_HEAL_UNITS)==6&&psx_mod_read_word(private_storage+P2_HEAL_STOCK)==5);
     assert(psx_mod_read_word(campaign)==1000&&psx_mod_read_word(GP+0x380u)==6);
     assert(psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+five)==3u);
+    /* Actual type4 grant, P2 contacts while P1 is at cap. Per-seat life
+     * increments saturate separately; neither campaign continues changes. */
+    psx_mod_write_byte(GP+0x27cu,99);put(private_storage+P2_LIVES,2);
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+life*16u+k*4u));
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_byte(PICKUP_STATE+life)==2&&psx_mod_read_byte(GP+0x27cu)==99);
+    assert(psx_mod_read_word(private_storage+P2_LIVES)==3&&psx_mod_read_word(private_storage+P2_SHARED_LIFE_PICKUPS)==1);
+    assert(psx_mod_read_word(private_storage+P2_CONTINUES)==3&&psx_mod_read_word(campaign+0x1a0u)==3u<<16);
+    /* P1 collects a second life while capped, P2 has no valid floor, still +1. */
+    put(private_storage+P2_GROUND_VALID,0);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=24;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);psx_mod_write_byte(PICKUP_STATE+life2,2);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_LIVES)==4&&psx_mod_read_word(private_storage+P2_SHARED_LIFE_PICKUPS)==2);
+    put(private_storage+P2_GROUND_VALID,1);
     /* Paused cycle must not admit any new pickup. Unexpected stock mutation
      * disables the bridge rather than claiming/reconciling guessed points. */
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);put(GP+0x804u,0);
     cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
     assert(psx_mod_read_word(private_storage+P2_PICKUP_BEGIN_TICK)!=sim_tick);
-    put(GP+0x804u,1);pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);put(GP+0x380u,7);
+    put(GP+0x804u,1);pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);put(GP+0x380u,psx_mod_read_word(GP+0x380u)+1u);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==2u&&psx_mod_read_word(campaign)==1000);
-    puts("BTJ v8 native pickup boundary: owned slot census/3D contact, P2-first and P1-first, separate stock, common native score once, pause, mismatch reject");
+    puts("BTJ v9 native shared pickup: both independent healing and life balances, P1/P2/simultaneous, original consumed state and timer, common score once, cap, separate continues, pause, mismatch reject");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index c5558a0..fbb94a2 100644
+index c5558a0..fcf87aa 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -19,7 +19,11 @@ project(Pitfall_3D_Beyond_the_Jungle LANGUAGES C CXX)
@@ -25,7 +25,7 @@ index c5558a0..fbb94a2 100644
  
  # This project's own mod catalog. The FRAMEWORK stages it -- together with its
  # builtin psx.* packages -- into <exe-dir>/mods/bundled, and refuses to
-@@ -58,13 +65,12 @@ endif()
+@@ -58,19 +65,24 @@ endif()
  
  psxrecomp_add_game_runtime(psx-runtime
      PRELOADED_MODS_DIR "${PSX_PRELOADED_MODS}"
@@ -41,8 +41,20 @@ index c5558a0..fbb94a2 100644
      APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/psxrecomp.ico"
      GEN_MARKER "generated/SLUS_002.54_dispatch.c"
      GEN_FULL_GLOB "generated/SLUS_002.54_full_*.c"
+     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
+ )
+ 
++# BTJ-only native actor-input bridge. The PSXRecomp reservation patch must
++# already be present; an unpatched framework must not link this build.
++target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/btj_native_ingress.c")
++set_property(SOURCE "${PSXRECOMP_ROOT}/runtime/src/psx_netplay.c" APPEND PROPERTY
++    COMPILE_DEFINITIONS PSX_BTJ_COOP_RESERVE_SECOND_SEAT=1)
++
+ # Stage runtime configs next to the exe for direct build/ launches. Only copy
+ # files that exist — never fail POST_BUILD when game_options.toml is absent.
+ foreach(_PSX_RUNTIME_CONFIG game.toml game_options.toml)
 diff --git a/game.toml b/game.toml
-index 702c90f..b18ebc6 100644
+index 702c90f..85e419f 100644
 --- a/game.toml
 +++ b/game.toml
 @@ -4,7 +4,7 @@
@@ -54,3 +66,12 @@ index 702c90f..b18ebc6 100644
  exe = "disc/SLUS_002.54"
  disc = "disc/Pitfall 3D - Beyond the Jungle (USA).cue"
  discs = ["disc/Pitfall 3D - Beyond the Jungle (USA).cue"]
+@@ -36,6 +36,8 @@ bios_config = "psxrecomp/bios/SCPH1001.toml"
+ seeds = "seeds/ghidra_funcs.txt"
+ out_dir = "generated"
+ strict = true
++# Original Level 01 constructor and actor update guarded by native title hook.
++mod_function_entry_funcs = ["0x80053CF8", "0x8002ACC0"]
+ 
+ [runtime]
+ openbios = false

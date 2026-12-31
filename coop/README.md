@@ -64,6 +64,13 @@ git clone --branch native-coop-integration --single-branch https://github.com/Pr
 git clone --branch v0.1.2 --recurse-submodules https://github.com/alexbeavs-ps1-ports/pitfall-3d-beyond-the-jungle-recomp.git kit
 Set-Location kit
 if ((git rev-parse HEAD) -ne "83a06efaa803dfcabbfac3c2ff0698998b1504b7") { throw "Unexpected kit revision" }
+$FrameworkPatch = (Resolve-Path ..\project\coop\psxrecomp-reserved-actor-input.patch).Path
+if ((git -C psxrecomp rev-parse HEAD) -ne "2bd04c41b43ff561c164bbf2810fd2eb58c5f570") { throw "Unexpected framework revision" }
+git -C psxrecomp apply --check $FrameworkPatch
+if ($LASTEXITCODE) { throw "Framework patch rejected" }
+git -C psxrecomp apply $FrameworkPatch
+if ($LASTEXITCODE) { throw "Framework patch failed" }
+Copy-Item ..\project\coop\btj_native_ingress.c .\btj_native_ingress.c
 git apply --check ..\project\coop\psxrecomp-two-seat-probe.patch
 if ($LASTEXITCODE) { throw "Patch rejected" }
 git apply ..\project\coop\psxrecomp-two-seat-probe.patch
@@ -137,3 +144,21 @@ diff -u <(grep '^tick=' /tmp/btj-p0.txt) <(grep '^tick=' /tmp/btj-p1.txt)
 ```
 
 The test intentionally uses identity port mapping and warmup neutrality; it does not prove all launcher seat/spectator mappings or original-game buffer consumption in live Stage 1. No cosmetics, audio features, CI, scheduling, public lobby or merge added.
+
+## Native actor ingress v2 (2026-12-31)
+
+This is the next direct integration stage, not playable co-op. The two patches are coupled: apply the pinned framework patch first, copy the title-owned C file into the kit, then apply the title configuration patch as shown above. Both patches reverse-check against the actual modified pinned checkouts; source whitespace checks pass. No retail data or generated game code is included.
+
+### Implemented
+- Real framework netplay publisher now reserves the canonical admitted port-2 row for the title's actor hook. It validates tick and unique port mapping, fails closed for missing/stale/ambiguous rows, and emits neutral digital and analog values to the original port-2 controller path during cooperative sessions. The original port-1 path is unchanged. Offline control is not reserved. The compile definition is title-scoped.
+- Native title-owned compatibility profile `btj-native-coop-ingress-v2` selects delay synchronization only (no rollback or savestates), exactly two seats, and fixed aspect. This is intentionally incompatible with the earlier probe profile. The headless SDL event-pump failure was fixed in the framework patch, allowing real generated game runtime sessions on both peers.
+- Level 01 original constructor call at 0x8001F1A8 invokes 0x80053CF8 for the Harry root at 0x8007C8C0. It receives a body-part table at 0x800C6874 and count pointer at 0x8007C2B4. Actual owned HARRY.PFT is 1132 bytes, with 15 unique IDs and 14 child edges; the reviewed allocation instructions require 1424 bytes plus clear-operation headroom. Hooks at that constructor and the candidate actor update 0x8002ACC0 check multiple SHA256 code anchors and GP before reading original state. The online hook observes only; it does not duplicate the original actor, write P1 state or register an actor in the world.
+- Explicit disposable offline qualification only: `PSX_GAME_FILTER_OFFLINE_PROBE=1 BTJ_COOP_ALLOCATE_P2=1 BTJ_COOP_INPUT_TRACE=1` attempts the original guest constructor through the native call API using a separate 4 KiB Expansion-1 arena, root, cursor, table and count. It restores the original allocator and stack argument after ordinary return, then checks the 15 unique nodes and separate root. The path refuses online use. An abnormal guest longjmp is a failed disposable test, not a save; do not enable this on the working installation. No world registration, collision or rendering is implemented.
+
+### Executed qualification
+- Actual generated Linux Debug native executable linked with the hooks, including the opt-in constructor experiment. Latest private ELF SHA256 (before comment-only edit): 6e59cde63df35d406e01224c3c8801375f867588f4dfc687cea9c6a12973b6a5. This includes the user's private original game material and is not distributed.
+- Before headless fix: two native processes aborted at SDL's main-thread assertion. After fix: actual two-peer loopback LAN session using private disc/BIOS and diagnostic HLE boot reached game entry frame 107 on both. At tick 82 both traces showed `original=bfff legacy=ffff actor=bfff available=1`. Extended run rendered legal/loading screens; both peers stopped cleanly, with 48/48 shared canonical digest samples matching through simulation tick 1792. This was real native runtime synchronization, not gameplay or real WAN.
+- The developer harness `qualify_ingress_hook.c` compiled the actual hook and verified the locally owned overlay and PFT identities, constructor/update guards, canonical P2 row, three rejected guard cases, original RAM unchanged, isolated constructor-call service contract, one-shot behavior and refusal to allocate online. Guest calls are stubbed in that harness: it does not verify that the original guest constructor successfully executed in the actual game. A separate real offline HLE boot with the experiment enabled reached original menu screens by frame 1797 and exited cleanly after frame 1972; no guarded Level 01 constructor/update trace appeared. This did not prove real guest construction or a second independently moving/rendered Harry. No Windows, second-player camera, collision, bosses, level transitions, checkpoints, public lobby or remote Internet match verified.
+
+### Next gate
+Reach Level 01 live in disposable diagnostic execution, obtain the guarded constructor and original actor-update traces, and validate the private original guest constructor against runtime memory and original P1 state. Then isolate per-actor input, movement, animation and collision state before any second update/render pass. Independent cameras and shared world/boss/level state are required before advertising playable multiplayer. Keep solo/co-op saves separate and shared animated menu as possible later work, after in-world co-op is functional. No cosmetics, music changes or automatic runs.

@@ -76,6 +76,9 @@ static const char pickup_five_sha[]="e1215e870f5b0bd29126ccb51660310d3fe5fc086ed
 static const char pickup_life_sha[]="a9795221400ec83da115654fed4fb0ed7a8719a56b008ac12aea1401981709e9";
 static const char pickup_life_debit_sha[]="9846149bf5330660ca69e09c55ff9dcbf8c909fea4f61595d4cf4029063a96fc";
 static const char pickup_timer_sha[]="4a8034eeaf546c083955cdb1a7ae89affeae01fd82aef03018b816ae4e89bb3b";
+static const char checkpoint_region_loop_sha[]="7315b9002beec8f85771b12d09fdde75f2762950b19b96a6678357d930602c94";
+static const char checkpoint_timer_branch_sha[]="4275204ceeef5983e30a2584d0b5640e6dca2e7d9c3e314da355d09d10dc9999";
+static const char checkpoint_timer_store_sha[]="4c0794d8434bcc25cb6c529a0b16e0c10a1fa9384f18dfc78ab064fb6e7f11a2";
 static const char checkpoint_entry_sha[]="932117e0ebcdb90dd25c9c0d294a1689734d2bc5ddf90f77016f966ff783a522";
 static const char checkpoint_commit_sha[]="234f3cb0c7b37cb3b9b6a68783a69f354a291af41b3f500b7cf34cde71f3942d";
 static const char checkpoint_restore_sha[]="fdc027c3e7b3e0e453cc22dd95be48477df4432faed8722816c97718c4a507ee";
@@ -1116,6 +1119,49 @@ static int checkpoint_ready(void) {
            identity(0x800228c0u,checkpoint_restore_sha)&&
            identity(0x8002292cu,checkpoint_health_sha);
 }
+/* The original region render/interaction loop advances state1 timers only
+ * in P1's current region list. In a shared online world, a remote marker
+ * cannot wait indefinitely for P1's camera: advance only type1 timers that
+ * the native pass did NOT visit, exactly once at the admitted post-edge.
+ * Reuse the native decrement-to-zero rule; never force an available state. */
+static void checkpoint_remote_cooldowns(uint32_t tick) {
+    if(psx_mod_read_word(GP+0x804u)!=1u||
+       !identity(0x80021fc4u,checkpoint_region_loop_sha)||
+       !identity(0x80044fdcu,checkpoint_timer_branch_sha)||
+       !identity(0x80045004u,checkpoint_timer_store_sha))return;
+    const unsigned count=psx_mod_read_byte(GP+0x21du);
+    if(!count||count>PICKUP_REGIONS)return;
+    uint64_t visited=0;
+    for(unsigned i=0;i<count;++i) {
+        const unsigned r=psx_mod_read_byte(0x800888d8u+i);
+        if(r>=PICKUP_REGIONS||(visited&(UINT64_C(1)<<r)))return;
+        visited|=UINT64_C(1)<<r;
+    }
+    for(unsigned r=0;r<PICKUP_REGIONS;++r) {
+        if(visited&(UINT64_C(1)<<r))continue;
+        const unsigned n=psx_mod_read_byte(PICKUP_COUNT+r);
+        if(n>PICKUP_SLOTS)return; /* caller already checked the full census */
+        for(unsigned j=0;j<n;++j) {
+            const unsigned id=r*PICKUP_SLOTS+j;
+            if((psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu)!=1u||
+               psx_mod_read_byte(PICKUP_STATE+id)!=1u)continue;
+            const unsigned timer=psx_mod_read_byte(PICKUP_TIMER+2u*id)|
+                ((unsigned)psx_mod_read_byte(PICKUP_TIMER+2u*id+1u)<<8);
+            /* Original entry/reset timer 80; type1 activation timer 128.
+             * Fail closed on malformed or unrelated live state. */
+            if(!timer||timer>128u)continue;
+            const unsigned next=timer-1u;
+            psx_mod_write_byte(PICKUP_TIMER+2u*id,(uint8_t)next);
+            psx_mod_write_byte(PICKUP_TIMER+2u*id+1u,(uint8_t)(next>>8));
+            if(!next) {
+                psx_mod_write_byte(PICKUP_STATE+id,0u);
+                psx_mod_counter_add("btj.ingress.remote_checkpoint_ready",1);
+                if(trace())fprintf(stderr,"BTJ_CHECKPOINT_READY tick=%u region=%u slot=%u remote=1\n",
+                  (unsigned)tick,r,j);
+            }
+        }
+    }
+}
 static void checkpoint_p2(unsigned id,uint32_t root,uint32_t tick) {
     const uint32_t s=private_storage;
     if((psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu)!=1u||
@@ -1254,6 +1300,9 @@ static void pickup_begin(CPUState *cpu,uint32_t address) {
 }
 static void pickup_end(CPUState *cpu,uint32_t address) {
     const uint32_t tick=psx_netplay_sim_tick();
+#ifdef BTJ_COOP_TEST_FIXTURE
+    if(private_storage&&cpu)fixture_checkpoint_probe(cpu,tick,"post-entry");
+#endif
     if(trace()&&private_storage&&cpu&&pickup_end_samples<5u) {
         ++pickup_end_samples;
         fprintf(stderr,"BTJ_HEAL_POST_EDGE tick=%u pose=%u begin=%u ra=%08x arg=%u step=%u mode=%08x gate=%d\n",
@@ -1301,6 +1350,7 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
            !pickup_grant(id,PICKUP_P1,tick))goto reject;
     }
     observe_checkpoint_p1(tick);
+    checkpoint_remote_cooldowns(tick);
     const unsigned action=psx_mod_read_word(s+P2_POSE_STATE);
     if(action==P2_ATTACK_STAND||action==P2_ATTACK_MOVING||
        psx_mod_read_word(s+P2_GROUND_VALID)!=1u||psx_mod_read_word(s+P2_GROUND_SAMPLE_OK)!=1u||
@@ -1330,10 +1380,12 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#ifdef BTJ_COOP_TEST_FIXTURE
-        .compatibility_id="btj-native-coop-checkpoint-v11-fixture-v3",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
+        .compatibility_id="btj-native-coop-checkpoint-v12-fixture-v5-cp",
+#elif defined(BTJ_COOP_TEST_FIXTURE)
+        .compatibility_id="btj-native-coop-checkpoint-v12-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-checkpoint-v11",
+        .compatibility_id="btj-native-coop-checkpoint-v12",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

@@ -33,6 +33,30 @@ static int fixture_place(CPUState *cpu,uint32_t pos,int32_t offset_y) {
     psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);
     (void)cpu;return 1;
 }
+/* Only diagnostic output. This observes the real checkpoint guards, even
+ * when the normal pickup callback returns before fixture_after. */
+static void fixture_checkpoint_probe(CPUState *cpu,uint32_t tick,const char *phase) {
+    const uint32_t s=private_storage;
+    if(psx_mod_read_word(s+FIX_STAGE)!=6u)return;
+    const unsigned selected=psx_mod_read_word(s+FIX_CP_PREP);
+    if(!selected||selected>PICKUP_REGIONS*PICKUP_SLOTS)return;
+    const unsigned id=selected-1u;
+    const uint32_t root=psx_mod_read_word(s),pos=PICKUP_POS+id*16u;
+    if(root<private_heap||root>private_end-NODE_BYTES)return;
+    const unsigned step=psx_mod_read_word(GP+0x804u);
+    fprintf(stderr,"BTJ_FIXTURE_CP phase=%s tick=%u slot=%u/%u type=%u state=%u timer=%u contact=%d guard=%d floor=%u/%u y=%d/%d/%d action=%u hp=%u p1block=%u mode=%08x step=%u gate=%d ra=%08x pose=%u begin=%u end=%u\n",
+       phase,(unsigned)tick,id/32u,id%32u,psx_mod_read_byte(PICKUP_TYPE+id),
+       psx_mod_read_byte(PICKUP_STATE+id),
+       psx_mod_read_byte(PICKUP_TIMER+2u*id)|((unsigned)psx_mod_read_byte(PICKUP_TIMER+2u*id+1u)<<8),
+       pickup_contact(root,id),checkpoint_ready(),
+       (unsigned)psx_mod_read_word(s+P2_GROUND_VALID),(unsigned)psx_mod_read_word(s+P2_GROUND_SAMPLE_OK),
+       (int32_t)psx_mod_read_word(root+0x1cu),(int32_t)psx_mod_read_word(pos+4u),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),
+       (unsigned)psx_mod_read_word(s+P2_POSE_STATE),(unsigned)psx_mod_read_word(s+P2_HEALTH),
+       (unsigned)psx_mod_read_word(GP+0x2ccu),psx_mod_read_word(GP+0x258u),step,
+       pickup_gate(cpu,tick),cpu->gpr[31],
+       (unsigned)psx_mod_read_word(s+P2_POSE_TICK),(unsigned)psx_mod_read_word(s+P2_PICKUP_BEGIN_TICK),
+       (unsigned)psx_mod_read_word(s+P2_PICKUP_END_TICK));
+}
 static unsigned fixture_hp1(void) {return (unsigned)terrain_s16(GP+0x2bcu);}
 static void fixture_seed_hp1(unsigned hp) {
     psx_mod_write_byte(GP+0x2bcu,(uint8_t)hp);
@@ -63,6 +87,15 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
     if(psx_mod_read_word(s+FIX_FAILED)||st>=8u)return;
     psx_mod_write_word(s+FIX_ARMED,0u);
+#ifdef BTJ_COOP_TEST_CHECKPOINT_ONLY
+    if(st==0u) {
+        const unsigned first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        psx_mod_write_word(s+FIX_STAGE,6u);
+        return;
+    }
+#endif
     if(st==0u) {
         const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
         if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
@@ -115,14 +148,38 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
             }
     } else if(st==6u) {
         unsigned prep=psx_mod_read_word(s+FIX_CP_PREP);
+        const unsigned prefer[]={25u*32u,19u*32u,19u*32u+1u,13u*32u+8u};
+        unsigned id=prep?prep-1u:UINT32_MAX;
+        if(!prep) {
+            for(unsigned k=0;k<sizeof prefer/sizeof prefer[0];++k) {
+                unsigned i=prefer[k];
+                if((psx_mod_read_byte(PICKUP_TYPE+i)&0x7fu)==1u&&
+                   psx_mod_read_byte(PICKUP_STATE+i)==0u){id=i;break;}
+            }
+            if(id==UINT32_MAX) {
+                unsigned timers[4];
+                for(unsigned k=0;k<4u;++k)timers[k]=psx_mod_read_byte(PICKUP_TIMER+2u*prefer[k])|
+                    ((unsigned)psx_mod_read_byte(PICKUP_TIMER+2u*prefer[k]+1u)<<8);
+                fprintf(stderr,"BTJ_FIXTURE_CP_UNAVAILABLE %u/%u/%u/%u timer=%u/%u/%u/%u regions=%u\n",
+                    psx_mod_read_byte(PICKUP_STATE+prefer[0]),psx_mod_read_byte(PICKUP_STATE+prefer[1]),
+                    psx_mod_read_byte(PICKUP_STATE+prefer[2]),psx_mod_read_byte(PICKUP_STATE+prefer[3]),
+                    timers[0],timers[1],timers[2],timers[3],psx_mod_read_byte(GP+0x21du));
+                return;
+            }
+        }
         /* First position seed is outside pickup Y-radius. Wait for one
          * ordinary original pose/terrain sample at the destination. */
-        if(!fixture_place(cpu,PICKUP_POS+(25u*32u)*16u,prep?0:1000)){
+        if(!fixture_place(cpu,PICKUP_POS+id*16u,prep?0:1000)){
             fixture_fail(st,"original checkpoint seed");return;
         }
-        if(!prep)psx_mod_write_word(s+FIX_CP_PREP,1u);
+        if(!prep)psx_mod_write_word(s+FIX_CP_PREP,id+1u);
+        fixture_checkpoint_probe(cpu,tick,"pre");
     } else if(st==7u&&!psx_mod_read_word(s+FIX_DEATH_SEEDED)) {
+#ifdef BTJ_COOP_TEST_CHECKPOINT_ONLY
+        const unsigned id=30u*32u+11u;
+#else
         const unsigned id=psx_mod_read_word(s+FIX_BOOT_ID)-1u;
+#endif
         if(!fixture_place(cpu,PICKUP_POS+id*16u,100)){
             fixture_fail(st,"seed damage away from checkpoint");return;
         }
@@ -160,14 +217,20 @@ static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
         if(p1c){fixture_fail(st,"P1 regeneration debit");return;}
     } else if(st==6u) {
         if(psx_mod_read_word(s+P2_CHECKPOINT_ID)==0u)return;
-        if(psx_mod_read_word(s+P2_CHECKPOINT_ID)!=25u*32u+1u||
-           psx_mod_read_byte(PICKUP_STATE+25u*32u)!=1u){
+        const unsigned selected=psx_mod_read_word(s+FIX_CP_PREP);
+        if(!selected||psx_mod_read_word(s+P2_CHECKPOINT_ID)!=selected||
+           psx_mod_read_byte(PICKUP_STATE+selected-1u)!=1u){
             fixture_fail(st,"canonical checkpoint activation");return;
         }
     } else if(st==7u) {
         if(!psx_mod_read_word(s+P2_RESPAWNS))return;
         const uint32_t root=psx_mod_read_word(s);
-        if(hp2!=255u||p2l!=5u||p1l!=6u||psx_mod_read_word(s+P2_RESPAWNS)!=1u||
+#ifdef BTJ_COOP_TEST_CHECKPOINT_ONLY
+        const unsigned initial_lives=5u;
+#else
+        const unsigned initial_lives=6u;
+#endif
+        if(hp2!=255u||p2l!=initial_lives-1u||p1l!=initial_lives||psx_mod_read_word(s+P2_RESPAWNS)!=1u||
            psx_mod_read_word(root+0x18u)!=psx_mod_read_word(NATIVE_CHECKPOINT)||
            psx_mod_read_word(root+0x20u)!=psx_mod_read_word(NATIVE_CHECKPOINT+8u)){
             fixture_fail(st,"independent checkpoint respawn");return;

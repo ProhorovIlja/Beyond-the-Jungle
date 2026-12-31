@@ -11,12 +11,14 @@ ap.add_argument("--exe",type=Path,required=True)
 ap.add_argument("--disc",type=Path,required=True)
 ap.add_argument("--bios",type=Path,required=True)
 ap.add_argument("--output",type=Path,required=True)
+ap.add_argument("--checkpoint-only",action="store_true")
 args=ap.parse_args()
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-if b"btj-native-coop-checkpoint-v11-fixture-v3" not in exe.read_bytes():
+identity=b"btj-native-coop-checkpoint-v12-fixture-v5-cp" if args.checkpoint_only else b"btj-native-coop-checkpoint-v12-fixture-v5\x00"
+if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
 ports=[14580,14581]
@@ -69,7 +71,7 @@ try:
             if all('BTJ_FIXTURE_COMPLETE' in s for s in txt):
                 if done is None:done=now;log(f'FIXTURE_COMPLETE {f}/{g}')
                 if now>=done+36:break
-            if now>start+300:log(f'FIXTURE_TIMEOUT {f}/{g}');break
+            if now>start+(600 if args.checkpoint_only else 900):log(f'FIXTURE_TIMEOUT {f}/{g}');break
         if f>7000:raise RuntimeError('boot frame bound')
         time.sleep(.045)
     else:raise RuntimeError('deadline')
@@ -85,7 +87,7 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[0,1,2,4,5,6,7]
+    expected=[6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')

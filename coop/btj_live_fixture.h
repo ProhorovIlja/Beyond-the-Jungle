@@ -511,6 +511,15 @@ static void fixture_trap_before(uint32_t tick) {
          * the combat snapshot and must not be used. */
         const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(pos)+800u;
         psx_mod_write_word(root+0x18u,x);psx_mod_write_word(s+P2_SPAWN_X,x);
+#ifdef BTJ_COOP_TEST_DUAL_MOVING_ONLY
+        /* Initial staging must precede the next native previous-root
+         * capture: otherwise first teleport is a real P1 swept path
+         * from spawn, not the intended shared short crossing. */
+        const uint32_t sx=psx_mod_read_word(pos)+600u,sz=psx_mod_read_word(pos+8u)+200u;
+        psx_mod_write_word(p1+0x18u,sx);psx_mod_write_word(p1+0x20u,sz);
+        psx_mod_write_word(p1+0x1cu,psx_mod_read_word(pos+4u)-psx_mod_read_word(0x80073948u));
+        fprintf(stderr,"BTJ_FIXTURE_DUAL_INITIAL tick=%u x=%d z=%d\n",tick,(int32_t)sx,(int32_t)sz);
+#endif
         psx_mod_write_word(s+FIX_MOVE_BASE,psx_mod_read_word(s+P2_REMOTE_MOVING_HITS));
 #ifdef BTJ_COOP_TEST_REMOTE_SWEPT_ONLY
         psx_mod_write_word(s+FIX_SWEEP_BASE,psx_mod_read_word(s+P2_SWEPT_HITS));

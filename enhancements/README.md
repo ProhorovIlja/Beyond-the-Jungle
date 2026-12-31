@@ -40,3 +40,10 @@ Example paths and scale are illustrative, not your actual installation or a meas
 ## Stage E02
 
 See [E02.md](E02.md) for the runtime ABI bridge, benchmark analysis and hardware inventory.
+
+## Stage E03
+
+See [E03.md](E03.md) for standalone authority/replica snapshots, revision and epoch
+validation, recovery, loopback process tests and remaining integration boundaries.
+The E01 statement about missing serialization is superseded for the generic rule
+model only; actual runtime integration and durable checkpoint recovery remain open.

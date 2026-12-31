@@ -63,8 +63,8 @@ int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSX
     else if(address==REMOTE_REGION_END&&expected==0x8f8205dcu)remote_end_cb=cb;
     else if(address==REMOTE_MECH_BEGIN&&expected==0x9382021du)mech_begin_cb=cb;
     else if(address==REMOTE_MECH_END&&expected==0x8f8301d0u)mech_end_cb=cb;
-    else if(address==REMOTE_MECH_AUX1&&expected==0x0c010246u)mech_aux1_cb=cb;
-    else if(address==REMOTE_MECH_AUX2&&expected==0x0c01070cu)mech_aux2_cb=cb;
+    else if(address==REMOTE_MECH_AUX1&&expected==0x27bdfd10u)mech_aux1_cb=cb;
+    else if(address==REMOTE_MECH_AUX2&&expected==0x27bdfd38u)mech_aux2_cb=cb;
     else if(address==REMOTE_MECH_RANGE&&expected==0x00a8282au)mech_range_cb=cb;
     else if(address==REMOTE_MECH_FATAL_TAIL&&expected==0x14400022u)mech_tail_cb=cb;
     else if(address==P1_DEATH_GATE&&expected==0x10400065u)p1_death_cb=cb;
@@ -1050,9 +1050,9 @@ int main(int argc,char **argv) {
     cpu.gpr[8]=268435456u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);assert(cpu.gpr[8]==0u);
     put(tsp+0x2a0u,1u);cpu.gpr[22]=0u;cpu.gpr[8]=0u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);
     assert(cpu.gpr[8]==65000001u);put(tsp+0x2a0u,0u);cpu.gpr[22]=2u;
-    cpu.gpr[16]=REGION_LIST+2u;cpu.gpr[4]=19u;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==36u);
-    cpu.gpr[4]=19u;mech_aux2_cb(&cpu,REMOTE_MECH_AUX2);assert(cpu.gpr[4]==36u);
-    cpu.gpr[4]=0u;cpu.gpr[16]=REGION_LIST;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==0u);
+    cpu.gpr[16]=REGION_LIST+2u;cpu.gpr[4]=19u;cpu.gpr[31]=0x80021054u;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==36u);
+    cpu.gpr[4]=19u;cpu.gpr[31]=0x80021060u;mech_aux2_cb(&cpu,REMOTE_MECH_AUX2);assert(cpu.gpr[4]==36u);
+    cpu.gpr[4]=0u;cpu.gpr[16]=REGION_LIST;cpu.gpr[31]=0x80021054u;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==0u);
     put(tsp+0x250u,alias);
     for(unsigned k=0;k<5;++k){put(tsp+0x228u+8u*k,poly[k]);cpu.gpr[fregs[k]]=(uint32_t)trap_cross(alias,poly[k],poly[(k+1)%5]);}
     fatal_cb[0](&cpu,FATAL_GATE_0);

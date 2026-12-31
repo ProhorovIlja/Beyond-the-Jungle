@@ -293,8 +293,8 @@ _Static_assert(P2_TRAP_HITS+4u<=ARENA_BYTES,"trap state bounds");
 #define P2_REMOTE_MECH_FATAL 0xf7cu
 #define REMOTE_MECH_BEGIN 0x80021024u
 #define REMOTE_MECH_END 0x80021074u
-#define REMOTE_MECH_AUX1 0x8002104cu
-#define REMOTE_MECH_AUX2 0x80021058u
+#define REMOTE_MECH_AUX1 0x80040918u
+#define REMOTE_MECH_AUX2 0x80041c30u
 #define REMOTE_MECH_RANGE 0x80042a9cu
 #define REMOTE_MECH_FATAL_TAIL 0x80044b98u
 _Static_assert(P2_REMOTE_SAVED+36u<=P2_REMOTE_PASSES&&P2_REMOTE_MECH_FATAL+4u<=ARENA_BYTES,"remote list bounds");
@@ -1717,12 +1717,15 @@ static void remote_mech_range(CPUState *cpu,uint32_t address) {
 static void remote_mech_aux(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;
     if((address!=REMOTE_MECH_AUX1&&address!=REMOTE_MECH_AUX2)||!psx_netplay_active()||!s||!cpu||
-       cpu->gpr[28]!=GP||psx_mod_read_word(s+P2_REMOTE_ACTIVE)!=2u||!remote_mech_identity())return;
+       cpu->gpr[28]!=GP||psx_mod_read_word(s+P2_REMOTE_ACTIVE)!=2u||!remote_mech_identity()||
+       cpu->gpr[31]!=(address==REMOTE_MECH_AUX1?0x80021054u:0x80021060u))return;
     const unsigned r=cpu->gpr[4];
     if(!remote_region_active(r))return;
     const uint32_t cursor=cpu->gpr[16]; /* original region list pointer s0 */
     if(cursor<REGION_LIST||cursor>=REGION_LIST+36u||psx_mod_read_byte(cursor)!=r)return;
     cpu->gpr[4]=36u; /* native target's proven invalid-region early return */
+    if(trace())fprintf(stderr,"BTJ_P2_REMOTE_MECH_AUX_SKIP tick=%u region=%u handler=%u\n",
+       psx_netplay_sim_tick(),r,address==REMOTE_MECH_AUX1?1u:2u);
 }
 static void remote_mech_fatal_tail(CPUState *cpu,uint32_t address) {
     unsigned r,j;
@@ -2319,8 +2322,8 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_instruction(REMOTE_REGION_END,0x8f8205dcu,remote_region_end) ||
         !psx_game_register_netplay_instruction(REMOTE_MECH_BEGIN,0x9382021du,remote_mech_begin) ||
         !psx_game_register_netplay_instruction(REMOTE_MECH_END,0x8f8301d0u,remote_mech_end) ||
-        !psx_game_register_netplay_instruction(REMOTE_MECH_AUX1,0x0c010246u,remote_mech_aux) ||
-        !psx_game_register_netplay_instruction(REMOTE_MECH_AUX2,0x0c01070cu,remote_mech_aux) ||
+        !psx_game_register_netplay_instruction(REMOTE_MECH_AUX1,0x27bdfd10u,remote_mech_aux) ||
+        !psx_game_register_netplay_instruction(REMOTE_MECH_AUX2,0x27bdfd38u,remote_mech_aux) ||
         !psx_game_register_netplay_instruction(REMOTE_MECH_RANGE,0x00a8282au,remote_mech_range) ||
         !psx_game_register_netplay_instruction(REMOTE_MECH_FATAL_TAIL,0x14400022u,remote_mech_fatal_tail) ||
         !psx_game_register_netplay_instruction(P1_DEATH_GATE,0x10400065u,p1_death_gate) ||

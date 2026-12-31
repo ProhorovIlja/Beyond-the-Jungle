@@ -137,7 +137,7 @@ try:
         log("QUALIFIED remote original enemy contact/kill and native region-list restoration")
     if args.remote_mechanic:
         for marker in ("BTJ_P2_REMOTE_MECH_BEGIN", "BTJ_P2_REMOTE_MECH_DISPATCH",
-                       "BTJ_P2_REMOTE_MECH_RESTORE", "BTJ_FIXTURE_REMOTE_MECH_POLYGON"):
+                       "BTJ_P2_REMOTE_MECH_RESTORE", "BTJ_P2_REMOTE_MECH_AUX_SKIP", "BTJ_FIXTURE_REMOTE_MECH_POLYGON"):
             records=[re.findall(marker+r'.*',t) for t in final]
             if not records[0] or records[0]!=records[1]:
                 raise RuntimeError(f'missing/mismatched {marker}')

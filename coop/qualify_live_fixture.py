@@ -143,7 +143,12 @@ try:
                 raise RuntimeError(f'missing/mismatched {marker}')
         if any("BTJ_P2_REMOTE_REJECT" in t for t in final):
             raise RuntimeError("native region list restoration rejected")
-        log("QUALIFIED remote original fatal mechanic and exact original list restoration")
+        appended=sum(int(x) for x in re.findall(r'BTJ_P2_REMOTE_MECH_BEGIN.*added=(\d+)',final[0]))
+        for handler in (1,2):
+            skipped=len(re.findall(rf'BTJ_P2_REMOTE_MECH_AUX_SKIP.*handler={handler}(?: |$)',final[0],re.M))
+            if not appended or skipped!=appended:
+                raise RuntimeError(f'aux handler {handler}: expected {appended} skips, got {skipped}')
+        log(f"QUALIFIED remote original fatal mechanic, exact list restoration and {appended} skips per auxiliary handler")
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
 finally:

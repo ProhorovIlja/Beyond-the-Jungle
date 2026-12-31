@@ -1051,7 +1051,7 @@ int main(int argc,char **argv) {
     put(tsp+0x2a0u,1u);cpu.gpr[22]=0u;cpu.gpr[8]=0u;mech_range_cb(&cpu,REMOTE_MECH_RANGE);
     assert(cpu.gpr[8]==65000001u);put(tsp+0x2a0u,0u);cpu.gpr[22]=2u;
     cpu.gpr[16]=REGION_LIST+2u;cpu.gpr[4]=19u;cpu.gpr[31]=0x80021054u;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==36u);
-    cpu.gpr[4]=19u;cpu.gpr[31]=0x80021060u;mech_aux2_cb(&cpu,REMOTE_MECH_AUX2);assert(cpu.gpr[4]==36u);
+    cpu.gpr[4]=19u;cpu.gpr[16]=REGION_LIST+3u;cpu.gpr[31]=0x80021060u;mech_aux2_cb(&cpu,REMOTE_MECH_AUX2);assert(cpu.gpr[4]==36u);
     cpu.gpr[4]=0u;cpu.gpr[16]=REGION_LIST;cpu.gpr[31]=0x80021054u;mech_aux1_cb(&cpu,REMOTE_MECH_AUX1);assert(cpu.gpr[4]==0u);
     put(tsp+0x250u,alias);
     for(unsigned k=0;k<5;++k){put(tsp+0x228u+8u*k,poly[k]);cpu.gpr[fregs[k]]=(uint32_t)trap_cross(alias,poly[k],poly[(k+1)%5]);}

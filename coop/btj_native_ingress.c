@@ -1721,7 +1721,9 @@ static void remote_mech_aux(CPUState *cpu,uint32_t address) {
        cpu->gpr[31]!=(address==REMOTE_MECH_AUX1?0x80021054u:0x80021060u))return;
     const unsigned r=cpu->gpr[4];
     if(!remote_region_active(r))return;
-    const uint32_t cursor=cpu->gpr[16]; /* original region list pointer s0 */
+    /* AUX2's original JAL delay slot increments s0 before callee
+     * entry; AUX1's delay slot does not. Recover the exact current entry. */
+    const uint32_t cursor=cpu->gpr[16]-(address==REMOTE_MECH_AUX2?1u:0u);
     if(cursor<REGION_LIST||cursor>=REGION_LIST+36u||psx_mod_read_byte(cursor)!=r)return;
     cpu->gpr[4]=36u; /* native target's proven invalid-region early return */
     if(trace())fprintf(stderr,"BTJ_P2_REMOTE_MECH_AUX_SKIP tick=%u region=%u handler=%u\n",

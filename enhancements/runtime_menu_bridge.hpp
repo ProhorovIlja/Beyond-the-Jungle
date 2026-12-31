@@ -9,7 +9,7 @@ namespace enh {
 // Calls are main-thread only. It does not replace the existing menu provider.
 class RuntimeMenuBridge {
 public:
-    enum class Status { unavailable, invalid, refused, deferred_or_refused, queued, applied_or_queued, restart_required };
+    enum class Status { unavailable, invalid, refused, deferred_or_refused, queued, applied_or_queued, restart_required, invoked_unconfirmed };
     struct VideoResult { Status status; unsigned restart_bits=0; };
     enum class Vsync : int { off=0, on=1, adaptive=-1, vrr=2 };
     enum class Backend : int { software=0, opengl=1, vulkan=2 };
@@ -48,6 +48,13 @@ public:
         if(!offline())return Status::refused;
         char value[4]{};unsigned i=0;if(scale>=10)value[i++]=char('0'+scale/10);value[i++]=char('0'+scale%10);value[i]='x';
         return host_->mod_set("psx.enhancement.internal-resolution","internal-resolution","resolution",value)?Status::applied_or_queued:Status::deferred_or_refused;
+    }
+    // Existing native controls UI owns persistence; invoke only after its
+    // successful write. The void ABI does not acknowledge applied bindings.
+    Status reload_native_bindings(bool provider_write_confirmed){
+        if(!host_||!host_->reload_bindings)return Status::unavailable;
+        if(!offline()||!provider_write_confirmed)return Status::refused;
+        host_->reload_bindings();return Status::invoked_unconfirmed;
     }
     std::optional<int> slots()const{
         if(!host_||!host_->state_slot_count)return std::nullopt;

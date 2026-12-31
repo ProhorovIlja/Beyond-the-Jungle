@@ -1,0 +1,183 @@
+/* Included ONLY in a separately compiled BTJ_COOP_TEST_FIXTURE build.
+ * Deterministic two-peer scenario using original resident objects. Never
+ * distribute that executable as normal co-op; distinct compatibility ID.
+ * Seed actor coordinates and HP, not item grants, score or native states. */
+#define FIX_STAGE 0xde0u
+#define FIX_P1_HP_BASELINE 0xde4u
+#define FIX_FAILED 0xde8u
+#define FIX_CP_PREP 0xdecu
+#define FIX_DEATH_SEEDED 0xdf0u
+#define FIX_BOOT_ID 0xdf4u
+#define FIX_START_TICK 0xdf8u
+#define FIX_ARMED 0xdfcu
+_Static_assert(FIX_ARMED+4u<=ARENA_BYTES,"fixture arena overlap");
+static int fixture_fail(unsigned stage,const char *reason) {
+    psx_mod_write_word(private_storage+FIX_FAILED,1u);
+    fprintf(stderr,"BTJ_FIXTURE_FAIL stage=%u reason=%s\n",stage,reason);
+    return 0;
+}
+static int fixture_place(CPUState *cpu,uint32_t pos,int32_t offset_y) {
+    const uint32_t s=private_storage,root=psx_mod_read_word(s);
+    const uint32_t x=psx_mod_read_word(pos),z=psx_mod_read_word(pos+8u);
+    uint32_t reg;
+    unsigned tx,tz;
+    if(!terrain_region(x,z,&reg,&tx,&tz)||root<private_heap||root>private_end-NODE_BYTES||
+       psx_mod_read_word(s+P2_GROUND_VALID)!=1u||psx_mod_read_word(s+P2_GROUND_SAMPLE_OK)!=1u)return 0;
+    /* Diagnostic position seed only. The next ordinary POSE_APPLY edge
+     * samples original ground; do not make a nested terrain call from
+     * the original pickup/render phase, where the guard rejected v11a. */
+    psx_mod_write_word(root+0x18u,x);
+    psx_mod_write_word(root+0x1cu,psx_mod_read_word(pos+4u)+(uint32_t)offset_y);
+    psx_mod_write_word(root+0x20u,z);
+    psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+    psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);
+    (void)cpu;return 1;
+}
+static unsigned fixture_hp1(void) {return (unsigned)terrain_s16(GP+0x2bcu);}
+static void fixture_seed_hp1(unsigned hp) {
+    psx_mod_write_byte(GP+0x2bcu,(uint8_t)hp);
+    psx_mod_write_byte(GP+0x2bdu,(uint8_t)(hp>>8));
+}
+/* P1's original mechanic is explicitly called on an owned one-station
+ * region at a canonical pickup-loop edge. Its natural world callbacks
+ * are otherwise unchanged. The fixture temporarily places P1 at the
+ * actual station, then restores body position. Native code performs
+ * the actual HP/stock change; the fixture never supplies the grant. */
+static int fixture_native_regen_p1(CPUState *cpu,uint32_t pos) {
+    const uint32_t root=psx_mod_read_word(ROOT_SLOT);
+    if(!ram(root,NODE_BYTES)||psx_mod_read_byte(MECHANIC_COUNT+24u)!=1u||
+       psx_mod_read_byte(MECHANIC_TYPE+24u*32u)!=1u||!regen_census()||
+       !identity(0x80042988u,regen_table_sha)||!identity(0x80043e94u,regen_use_sha))return 0;
+    uint32_t coord[3];for(unsigned k=0;k<3;++k)coord[k]=psx_mod_read_word(root+0x18u+4u*k);
+    psx_mod_write_word(root+0x18u,psx_mod_read_word(pos));
+    psx_mod_write_word(root+0x1cu,psx_mod_read_word(pos+4u)-psx_mod_read_word(0x80073948u));
+    psx_mod_write_word(root+0x20u,psx_mod_read_word(pos+8u));
+    uint32_t data[32],ctrl[32];memcpy(data,cpu->gte_data,sizeof data);memcpy(ctrl,cpu->gte_ctrl,sizeof ctrl);
+    int charged=0;
+    (void)psx_mod_call_guest_uncharged(cpu,0x80042948u,cpu->gpr[31],24u,0,0,0,3000000u,&charged);
+    memcpy(cpu->gte_data,data,sizeof data);memcpy(cpu->gte_ctrl,ctrl,sizeof ctrl);
+    for(unsigned k=0;k<3;++k)psx_mod_write_word(root+0x18u+4u*k,coord[k]);
+    return !charged;
+}
+static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st>=8u)return;
+    psx_mod_write_word(s+FIX_ARMED,0u);
+    if(st==0u) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return; /* allow actual native level initialization */
+        unsigned id=UINT32_MAX;
+        /* Prefer the real early shoe if available; otherwise any actual
+         * resident type4 with state0. Never manufacture availability. */
+        const unsigned prefer[]={30u*32u+11u,24u*32u+4u,14u*32u+2u,13u*32u};
+        for(unsigned j=0;j<sizeof prefer/sizeof prefer[0];++j) {
+            unsigned k=prefer[j];
+            if(pickup_is_life(k)&&psx_mod_read_byte(PICKUP_STATE+k)==0u){id=k;break;}
+        }
+        if(id==UINT32_MAX) {
+            if(tick-first>180u) {
+                fprintf(stderr,"BTJ_FIXTURE_BOOT_STATE %u/%u/%u/%u\n",
+                  psx_mod_read_byte(PICKUP_STATE+prefer[0]),psx_mod_read_byte(PICKUP_STATE+prefer[1]),
+                  psx_mod_read_byte(PICKUP_STATE+prefer[2]),psx_mod_read_byte(PICKUP_STATE+prefer[3]));
+                fixture_fail(st,"no available original boot");
+            }
+            return;
+        }
+        if(!fixture_place(cpu,PICKUP_POS+id*16u,id==prefer[0]?100:0)){
+            fixture_fail(st,"position seed guard");return;
+        }
+        psx_mod_write_word(s+FIX_BOOT_ID,id+1u);
+    } else if(st<3u) {
+        const unsigned id=30u*32u+(st==1u?2u:1u);
+        if(psx_mod_read_byte(PICKUP_STATE+id)!=0u){fixture_fail(st,"original crystal unavailable");return;}
+        if(!fixture_place(cpu,PICKUP_POS+id*16u,0)){fixture_fail(st,"crystal position seed");return;}
+    } else if(st==3u||st==4u) {
+        /* Station already has a nearby crystal; use Y offset to isolate
+         * healing from pickup, as the original station checks XZ only. */
+        if(!fixture_place(cpu,MECHANIC_POS+(24u*32u)*16u,-400)){
+            fixture_fail(st,"original pillar seed");return;
+        }
+        if(st==3u) {
+            psx_mod_write_word(s+P2_HEALTH,239u);fixture_seed_hp1(239u);
+            psx_mod_write_word(s+FIX_P1_HP_BASELINE,239u);
+            psx_mod_write_word(s+FIX_STAGE,4u);
+        }
+    } else if(st==5u) {
+        /* Isolate P2 from the adjacent unconsumed crystal at the pillar. */
+        if(!fixture_place(cpu,PICKUP_POS+(30u*32u+2u)*16u,0)){
+            fixture_fail(st,"P2 away from original pillar");return;
+        }
+        /* P2 has already used its own resource, P1 now uses its own. */
+        if((psx_mod_read_word(GP+0x2e8u)&3u)==0u&&fixture_hp1()<255u)
+            if(!fixture_native_regen_p1(cpu,MECHANIC_POS+(24u*32u)*16u)){
+                fixture_fail(st,"native P1 mechanic call");return;
+            }
+    } else if(st==6u) {
+        unsigned prep=psx_mod_read_word(s+FIX_CP_PREP);
+        /* First position seed is outside pickup Y-radius. Wait for one
+         * ordinary original pose/terrain sample at the destination. */
+        if(!fixture_place(cpu,PICKUP_POS+(25u*32u)*16u,prep?0:1000)){
+            fixture_fail(st,"original checkpoint seed");return;
+        }
+        if(!prep)psx_mod_write_word(s+FIX_CP_PREP,1u);
+    } else if(st==7u&&!psx_mod_read_word(s+FIX_DEATH_SEEDED)) {
+        const unsigned id=psx_mod_read_word(s+FIX_BOOT_ID)-1u;
+        if(!fixture_place(cpu,PICKUP_POS+id*16u,100)){
+            fixture_fail(st,"seed damage away from checkpoint");return;
+        }
+        psx_mod_write_word(s+P2_HEALTH,0u);
+        psx_mod_write_word(s+FIX_DEATH_SEEDED,1u);
+    }
+    psx_mod_write_word(s+FIX_ARMED,1u);
+    (void)tick;
+}
+static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st>=8u||!psx_mod_read_word(s+FIX_ARMED))return;
+    const unsigned p1l=psx_mod_read_byte(GP+0x27cu),p2l=psx_mod_read_word(s+P2_LIVES);
+    const unsigned p1c=psx_mod_read_word(GP+0x380u),p2c=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
+    const unsigned hp1=fixture_hp1(),hp2=psx_mod_read_word(s+P2_HEALTH);
+    if(st==0u) {
+        if(p1l!=6u||p2l!=6u||!psx_mod_read_word(s+FIX_BOOT_ID)||psx_mod_read_byte(PICKUP_STATE+psx_mod_read_word(s+FIX_BOOT_ID)-1u)!=2u){
+            fixture_fail(st,"original boot grant");return;
+        }
+    } else if(st==1u||st==2u) {
+        if(p1c!=st||p2c!=st||psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)!=st){
+            fixture_fail(st,"original crystal grant");return;
+        }
+    } else if(st==4u) {
+        if(p1c!=2u||hp1!=psx_mod_read_word(s+FIX_P1_HP_BASELINE)){
+            fixture_fail(st,"P2 regeneration changed P1");return;
+        }
+        if(hp2<255u)return;
+        if(p2c||psx_mod_read_word(s+P2_CRYSTAL_SPENT)!=2u){
+            fixture_fail(st,"P2 regeneration debit");return;
+        }
+    } else if(st==5u) {
+        if(hp2!=255u||p2c){fixture_fail(st,"P1 regeneration changed P2");return;}
+        if(hp1<255u)return;
+        if(p1c){fixture_fail(st,"P1 regeneration debit");return;}
+    } else if(st==6u) {
+        if(psx_mod_read_word(s+P2_CHECKPOINT_ID)==0u)return;
+        if(psx_mod_read_word(s+P2_CHECKPOINT_ID)!=25u*32u+1u||
+           psx_mod_read_byte(PICKUP_STATE+25u*32u)!=1u){
+            fixture_fail(st,"canonical checkpoint activation");return;
+        }
+    } else if(st==7u) {
+        if(!psx_mod_read_word(s+P2_RESPAWNS))return;
+        const uint32_t root=psx_mod_read_word(s);
+        if(hp2!=255u||p2l!=5u||p1l!=6u||psx_mod_read_word(s+P2_RESPAWNS)!=1u||
+           psx_mod_read_word(root+0x18u)!=psx_mod_read_word(NATIVE_CHECKPOINT)||
+           psx_mod_read_word(root+0x20u)!=psx_mod_read_word(NATIVE_CHECKPOINT+8u)){
+            fixture_fail(st,"independent checkpoint respawn");return;
+        }
+    }
+    fprintf(stderr,"BTJ_FIXTURE_PASS stage=%u tick=%u hp=%u/%u crystals=%u/%u lives=%u/%u collected=%u checkpoint=%u respawns=%u\n",
+         st,(unsigned)tick,hp1,hp2,p1c,p2c,p1l,p2l,
+         (unsigned)psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS),
+         (unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID),(unsigned)psx_mod_read_word(s+P2_RESPAWNS));
+    psx_mod_write_word(s+FIX_STAGE,st+1u);
+    if(st==7u)fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+    (void)cpu;
+}

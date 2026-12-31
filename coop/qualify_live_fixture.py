@@ -1,0 +1,103 @@
+"""One-shot private Level01 native two-peer fixture qualification.
+
+Supply a disposable fixture executable, original local CUE and BIOS. Never
+write or distribute original inputs. Refuses an existing output directory.
+"""
+import argparse,os,time,json,socket,subprocess,re,concurrent.futures
+from pathlib import Path
+ap=argparse.ArgumentParser(description=__doc__)
+ap.add_argument("--kit",type=Path,required=True)
+ap.add_argument("--exe",type=Path,required=True)
+ap.add_argument("--disc",type=Path,required=True)
+ap.add_argument("--bios",type=Path,required=True)
+ap.add_argument("--output",type=Path,required=True)
+args=ap.parse_args()
+kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
+here=args.output.resolve()
+if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
+    ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
+if b"btj-native-coop-checkpoint-v11-fixture-v3" not in exe.read_bytes():
+    ap.error("refusing a non-fixture executable")
+here.mkdir(parents=True,exist_ok=False)
+ports=[14580,14581]
+def q(i,cmd,**args):
+    with socket.create_connection(('127.0.0.1',ports[i]),timeout=4) as s:
+        s.sendall((json.dumps(dict(cmd=cmd,id=1,**args))+'\n').encode())
+        data=b''
+        while len(data)<65536:
+            pkt=s.recv(8192)
+            if not pkt:break
+            data+=pkt
+            try:r=json.loads(data)
+            except ValueError:continue
+            if not r.get('ok'):raise RuntimeError(str(r))
+            return r
+    raise RuntimeError(f'incomplete {cmd}')
+def inp(i,b):return q(i,'set_input',port=1,buttons=hex(b))
+def frame(i):return q(i,'get_registers')['frame']
+def log(msg):print(msg,flush=True)
+ps=[]; logs=[]
+try:
+    for i in [0,1]:
+        d=here/f'data{i}';d.mkdir()
+        mc=d/'solo-cards';mc.mkdir()
+        env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),
+          PSX_NET_DELAY='2',PSX_NET_SESSION_ID='811',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',
+          PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',PSX_NET_DIAG='1',PSX_NET_DIGEST='1')
+        f=open(here/f'peer{i}.log','w');logs.append(f)
+        ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless','--renderer','software','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
+    schedule=[]
+    for f,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:schedule.extend([(f,b),(f+7,65535)])
+    start=None; done=None;ix=0;last_status=-1000;last_pass=-1;deadline=time.monotonic()+900
+    while time.monotonic()<deadline:
+        if any(p.poll() is not None for p in ps):raise RuntimeError('peer terminated '+str([p.poll() for p in ps]))
+        try:f=frame(0);g=frame(1)
+        except (OSError,ValueError,RuntimeError):time.sleep(.12);continue
+        txt=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)];now=min(f,g)
+        if start is None:
+            while ix<len(schedule) and now>=schedule[ix][0]:
+                a,b=schedule[ix];inp(0,b);log(f'BOOT frame {f}/{g} {b:04x} target {a}');ix+=1
+            if f-last_status>=300:log(f'FRAME {f}/{g}');last_status=f
+            if 'BTJ_P2_DRAW tick=' in txt[0]:
+                inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
+        if start is not None:
+            if any('BTJ_FIXTURE_FAIL' in s for s in txt):
+                log('FIXTURE_FAILURE '+str([re.findall(r'BTJ_FIXTURE_FAIL.*',s) for s in txt]));done=now;break
+            entries=[re.findall(r'BTJ_FIXTURE_PASS.*',s) for s in txt]
+            if len(entries[0])>last_pass+1:
+                last_pass=len(entries[0])-1;log(entries[0][-1])
+            if all('BTJ_FIXTURE_COMPLETE' in s for s in txt):
+                if done is None:done=now;log(f'FIXTURE_COMPLETE {f}/{g}')
+                if now>=done+36:break
+            if now>start+300:log(f'FIXTURE_TIMEOUT {f}/{g}');break
+        if f>7000:raise RuntimeError('boot frame bound')
+        time.sleep(.045)
+    else:raise RuntimeError('deadline')
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        futures=[pool.submit(q,i,'quit') for i in (0,1)]
+        for i,a in enumerate(futures):
+            try:log(f'QUIT {i} {a.result()}')
+            except Exception as e:log(f'QUIT_ERROR {i} {e}')
+    for p in ps:
+        try:p.wait(timeout=10)
+        except subprocess.TimeoutExpired:pass
+    log('RESULT '+str([p.poll() for p in ps]))
+    if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
+    final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
+    events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
+    expected=[0,1,2,4,5,6,7]
+    stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
+    if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
+        raise RuntimeError(f'fixture did not complete expected stages: {stages}')
+    hashes=[dict(re.findall(r'rb live dig local sim=(\d+) (.*)',t)) for t in final]
+    common=hashes[0].keys()&hashes[1].keys()
+    if not common or any(hashes[0][k]!=hashes[1][k] for k in common):
+        raise RuntimeError('canonical digest mismatch or missing samples')
+    log(f'QUALIFIED {len(common)} matching common digests; {len(events[0])} matching stages')
+finally:
+    for p in ps:
+        if p.poll() is None:p.terminate()
+    for p in ps:
+        try:p.wait(timeout=5)
+        except subprocess.TimeoutExpired:p.kill();p.wait()
+    for f in logs:f.close()

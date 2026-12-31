@@ -10,6 +10,8 @@ static int corrupt_draw;
 static unsigned ground_calls,pause_edges;
 static int corrupt_ground;
 static uint32_t steep_from=UINT32_MAX;
+static uint32_t respawn_x,respawn_z,respawn_region;
+static int mock_respawn_ground;
 static int online=0;
 static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
@@ -90,6 +92,10 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                           uint32_t budget,int *charged) {
     if(fn==GROUND_HEIGHT) {
         ++ground_calls;
+        if(mock_respawn_ground) {
+            assert(ra==0x80032e98u&&a0==respawn_region&&a1==respawn_x&&a2==respawn_z&&a3==0);
+            *charged=0;return 0x1000u;
+        }
         assert(ra==0x80032e98u&&a0==28u&&a1>=0x5000u&&a1<0x5400u&&a2==0x6000u&&a3==0);
         assert(budget==200000u);
         c->gte_data[0]=0x12345678u;c->gte_ctrl[7]=0x2468u;
@@ -162,7 +168,7 @@ int main(int argc,char **argv) {
     assert(registration==9 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-lucense-v10"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-checkpoint-v11"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -608,6 +614,50 @@ int main(int argc,char **argv) {
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(psx_mod_read_word(private_storage+P2_LIVES)==4&&psx_mod_read_word(private_storage+P2_SHARED_LIFE_PICKUPS)==2);
     put(private_storage+P2_GROUND_VALID,1);
+    /* Real placed type1 checkpoint, native state/cooldown and original
+     * canonical position fields. Verify both collecting directions using
+     * actual original slot IDs, only the P1 transition is mocked. */
+    const unsigned cp2=25u*32u,cp1=19u*32u;
+    assert((psx_mod_read_byte(PICKUP_TYPE+cp2)&0x7f)==1&&(psx_mod_read_byte(PICKUP_TYPE+cp1)&0x7f)==1);
+    for(unsigned k=0;k<3;++k)put(root+0x18u+k*4u,psx_mod_read_word(PICKUP_POS+cp2*16u+k*4u));
+    put(private_storage+P2_GROUND_Y,0x1000u);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=25;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_CHECKPOINT_ID)==cp2+1&&psx_mod_read_byte(PICKUP_STATE+cp2)==1&&psx_mod_read_byte(PICKUP_TIMER+cp2*2u)==128);
+    assert(psx_mod_read_word(NATIVE_CHECKPOINT)==psx_mod_read_word(PICKUP_POS+cp2*16u)&&psx_mod_read_word(NATIVE_CHECKPOINT+8u)==psx_mod_read_word(PICKUP_POS+cp2*16u+8u));
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=19;cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    for(unsigned k=0;k<3;++k)put(NATIVE_CHECKPOINT+k*4u,psx_mod_read_word(PICKUP_POS+cp1*16u+k*4u));
+    psx_mod_write_byte(PICKUP_STATE+cp1,1u);psx_mod_write_byte(PICKUP_TIMER+cp1*2u,128u);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    assert(psx_mod_read_word(private_storage+P2_CHECKPOINT_ID)==cp1+1);
+    /* Native height-call mock with qualified nondegenerate tile at actual
+     * latest checkpoint XZ. Only the dead actor is reset/debited. */
+    respawn_x=psx_mod_read_word(NATIVE_CHECKPOINT);respawn_z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
+    unsigned rx,rz;assert(terrain_region(respawn_x,respawn_z,&respawn_region,&rx,&rz));
+    const uint32_t cell=GROUND_VERTICES+respawn_region*GROUND_REGION_STRIDE+(rz*17u+rx)*8u;
+    put(cell,0);put(cell+4,0);put(cell+8,1024);put(cell+12,0);
+    put(cell+136,0);put(cell+140,1024);put(cell+144,1024);put(cell+148,1024);
+    psx_mod_write_byte(GROUND_FLAGS+respawn_region*256u+rx*16u+rz,0);
+    assert(terrain_tile_safe(respawn_x,respawn_z,&respawn_region));
+    put(private_storage+P2_HEALTH,0u);mock_respawn_ground=1;
+    const unsigned p1l=psx_mod_read_byte(GP+0x27cu),p2stock=psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE);
+    const uint32_t p1stock=psx_mod_read_word(GP+0x380u);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=19;cpu.gpr[31]=0x80021fe8u;
+    cpu.gpr[31]=0x80032e98u;respawn_p2(&cpu,sim_tick);mock_respawn_ground=0;
+    cpu.gpr[31]=0x80021fe8u;pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_HEALTH)==255&&psx_mod_read_word(private_storage+P2_LIVES)==3&&psx_mod_read_word(private_storage+P2_RESPAWNS)==1);
+    assert(psx_mod_read_word(root+0x18u)==respawn_x&&psx_mod_read_word(root+0x20u)==respawn_z);
+    assert(psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==p2stock&&psx_mod_read_word(GP+0x380u)==p1stock&&psx_mod_read_byte(GP+0x27cu)==p1l);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    put(private_storage+P2_LIVES,1);put(private_storage+P2_HEALTH,0);
+    ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=19;cpu.gpr[31]=0x80021fe8u;
+    cpu.gpr[31]=0x80032e98u;respawn_p2(&cpu,sim_tick);cpu.gpr[31]=0x80021fe8u;
+    pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);
+    assert(psx_mod_read_word(private_storage+P2_LIVES)==0&&psx_mod_read_word(private_storage+P2_DEATH_HANDLED)==1&&psx_mod_read_word(private_storage+P2_HEALTH)==0);
+    cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
+    put(private_storage+P2_LIVES,3);put(private_storage+P2_HEALTH,255);put(private_storage+P2_DEATH_HANDLED,0);
     /* Paused cycle must not admit any new pickup. Unexpected stock mutation
      * disables the bridge rather than claiming/reconciling guessed points. */
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);put(GP+0x804u,0);
@@ -616,7 +666,7 @@ int main(int argc,char **argv) {
     put(GP+0x804u,1);pickup_begin_cb(&cpu,PICKUP_NATIVE_BEGIN);put(GP+0x380u,psx_mod_read_word(GP+0x380u)+1u);
     cpu.gpr[4]=0;cpu.gpr[31]=0x80022004u;pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(psx_mod_read_word(private_storage+P2_PICKUP_INIT)==2u&&psx_mod_read_word(campaign)==1000);
-    puts("BTJ v10 native original Lucense pickup and energy-pillar regeneration: personal balances, independent HP, original contact/cadence/cap/debit, common collection once, pause, mismatch reject");
+    puts("BTJ v11 native checkpoint and independent respawn boundary: prior pickup/regen, original checkpoint IDs and cooldown, P1/P2 directions, personal life debit and last-life wait, no P1 stock/HP mutation, pause, mismatch reject");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

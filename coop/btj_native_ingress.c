@@ -76,6 +76,10 @@ static const char pickup_five_sha[]="e1215e870f5b0bd29126ccb51660310d3fe5fc086ed
 static const char pickup_life_sha[]="a9795221400ec83da115654fed4fb0ed7a8719a56b008ac12aea1401981709e9";
 static const char pickup_life_debit_sha[]="9846149bf5330660ca69e09c55ff9dcbf8c909fea4f61595d4cf4029063a96fc";
 static const char pickup_timer_sha[]="4a8034eeaf546c083955cdb1a7ae89affeae01fd82aef03018b816ae4e89bb3b";
+static const char checkpoint_entry_sha[]="932117e0ebcdb90dd25c9c0d294a1689734d2bc5ddf90f77016f966ff783a522";
+static const char checkpoint_commit_sha[]="234f3cb0c7b37cb3b9b6a68783a69f354a291af41b3f500b7cf34cde71f3942d";
+static const char checkpoint_restore_sha[]="fdc027c3e7b3e0e453cc22dd95be48477df4432faed8722816c97718c4a507ee";
+static const char checkpoint_health_sha[]="87aacaed0aba67045c393d653dee240824cd0d34b6cddb84eccdb52c0cd3fd1c";
 static const char regen_census_sha[]="ebcb3d8ef54d44d189a50ec7ecd5b317a486e61ba42861c1558cb97825366e50";
 static const char regen_table_sha[]="2015863a9097bd4e9ab5a2ae6582f47305ea2df868fe75889af015435645c829";
 static const char regen_pos_sha[]="b2078051a844301897fdcc35feacd048383b29c4efe24c506bc1ec84cd34f693";
@@ -131,6 +135,12 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_PICKUP_INIT 0x918u
 #define P2_CRYSTAL_BALANCE 0x91cu
 #define P2_CRYSTAL_SPENT 0xdc4u
+#define P2_CHECKPOINT_ID 0xdc8u
+#define P2_RESPAWNS 0xdccu
+#define P2_DEATH_HANDLED 0xdd0u
+#define P2_CHECKPOINT_BEFORE_X 0xdd4u
+#define P2_CHECKPOINT_BEFORE_Z 0xdd8u
+#define P2_CHECKPOINT_BEFORE_Y 0xddcu
 #define P2_HEALTH 0x920u
 #define P2_LIVES 0x924u
 #define P2_SHARED_CRYSTAL_UNITS 0x928u
@@ -157,8 +167,9 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define MECHANIC_TYPE 0x80088a04u
 #define MECHANIC_POS 0x800d3084u
 #define REGEN_RADIUS2 65535u
+#define NATIVE_CHECKPOINT 0x800888c8u
 _Static_assert(P2_PICKUP_LEDGER+PICKUP_REGIONS*PICKUP_SLOTS<=P2_CONTINUES,"pickup ledger must not overlap continues");
-_Static_assert(P2_CRYSTAL_SPENT+4u<=ARENA_BYTES,"pickup state must fit private arena");
+_Static_assert(P2_CHECKPOINT_BEFORE_Y+4u<=ARENA_BYTES,"pickup state must fit private arena");
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
@@ -534,6 +545,7 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
  * enemy hit or shared-world effects. The native body remains independent;
  * the diagnostic position envelope and conservative terrain step gate
  * remain until the actual world collision path is safely integrated. */
+static void respawn_p2(CPUState *cpu,uint32_t tick);
 static void online_pose(CPUState *cpu,uint32_t address) {
     if(!private_table||!cpu||cpu->gpr[4]!=P1_TABLE||cpu->gpr[31]!=0x80032e98u||
        !guard(cpu,address,POSE_APPLY,pose_sha,0x80032e80u,pose_update_sha))return;
@@ -552,12 +564,14 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     const uint32_t step=psx_mod_read_word(GP+0x804u);
     /* No change to pose, direction or root when the original game is paused. */
     if(step!=1u)return;
-    const uint32_t mask=psx_mod_read_word(s+P2_NATIVE_HELD);
+    if(ready&&psx_mod_read_word(s+P2_PICKUP_INIT)==1u)respawn_p2(cpu,tick);
+    const int dead=psx_mod_read_word(s+P2_PICKUP_INIT)==1u&&!psx_mod_read_word(s+P2_HEALTH);
+    const uint32_t mask=dead?0u:psx_mod_read_word(s+P2_NATIVE_HELD);
     const uint32_t oldstate=psx_mod_read_word(s+P2_POSE_STATE);
     const uint32_t heading=ready?psx_mod_read_word(s+P2_HEADING):psx_mod_read_word(GP+0x284)&0xfffu;
     uint32_t dir_angle=heading;
     const int directional=native_heading(mask,psx_mod_read_word(GP+0x740),&dir_angle);
-    const int actions=ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&native_actions_ready();
+    const int actions=!dead&&ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&native_actions_ready();
     ActionStep act=action_step(oldstate,ready?psx_mod_read_word(s+P2_POSE_FRAME):0,
           heading,dir_angle,directional,psx_mod_read_word(s+P2_NATIVE_PRESSED),actions,
           (int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),
@@ -1094,6 +1108,103 @@ static void regen_p2(uint32_t tick) {
         return;
     }
 }
+/* Original checkpoint state is canonical native memory, used by P1's
+ * real respawn. P2 never runs the original whole-world respawn routine. */
+static int checkpoint_ready(void) {
+    return identity(0x80045640u,checkpoint_entry_sha)&&
+           identity(0x80045780u,checkpoint_commit_sha)&&
+           identity(0x800228c0u,checkpoint_restore_sha)&&
+           identity(0x8002292cu,checkpoint_health_sha);
+}
+static void checkpoint_p2(unsigned id,uint32_t root,uint32_t tick) {
+    const uint32_t s=private_storage;
+    if((psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu)!=1u||
+       psx_mod_read_byte(PICKUP_STATE+id)!=0u||!pickup_contact(root,id)||
+       !checkpoint_ready())return;
+    /* Native type1 functional tail: a cooldown (not permanent item
+     * destruction) and a single canonical respawn XYZ/camera snapshot.
+     * P2 floor is independently sampled world Y; P1's existing shared
+     * camera values are provisional until peer-local cameras exist. */
+    const uint32_t x=psx_mod_read_word(root+0x18u),z=psx_mod_read_word(root+0x20u);
+    const uint32_t y=psx_mod_read_word(s+P2_GROUND_Y);
+    psx_mod_write_byte(PICKUP_STATE+id,1u);
+    psx_mod_write_byte(PICKUP_TIMER+id*2u,128u);
+    psx_mod_write_byte(PICKUP_TIMER+id*2u+1u,0u);
+    psx_mod_write_word(NATIVE_CHECKPOINT,x);
+    psx_mod_write_word(NATIVE_CHECKPOINT+4u,y);
+    psx_mod_write_word(NATIVE_CHECKPOINT+8u,z);
+    psx_mod_write_word(GP+0x5acu,psx_mod_read_word(GP+0x740u));
+    psx_mod_write_word(GP+0x6b0u,psx_mod_read_word(GP+0x340u));
+    psx_mod_write_word(GP+0x590u,psx_mod_read_word(GP+0x35cu));
+    psx_mod_write_word(GP+0x5b0u,psx_mod_read_word(GP+0x744u));
+    psx_mod_write_word(GP+0x858u,psx_mod_read_word(GP+0x150u));
+    psx_mod_write_word(s+P2_CHECKPOINT_ID,id+1u);
+    psx_mod_counter_add("btj.ingress.shared_checkpoint_p2",1);
+    if(trace())fprintf(stderr,"BTJ_CHECKPOINT tick=%u seat=2 region=%u slot=%u xyz=%08x/%08x/%08x\n",
+       (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,x,y,z);
+}
+static void observe_checkpoint_p1(uint32_t tick) {
+    const uint32_t s=private_storage,x=psx_mod_read_word(NATIVE_CHECKPOINT),
+      y=psx_mod_read_word(NATIVE_CHECKPOINT+4u),z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
+    if(x==psx_mod_read_word(s+P2_CHECKPOINT_BEFORE_X)&&
+       y==psx_mod_read_word(s+P2_CHECKPOINT_BEFORE_Y)&&
+       z==psx_mod_read_word(s+P2_CHECKPOINT_BEFORE_Z))return;
+    if(!checkpoint_ready())return;
+    /* P1's actual original grant sets state1, timer128. Identify the
+     * selected world object, not just any changed position scratch. */
+    for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
+        const unsigned id=r*PICKUP_SLOTS+j;
+        if((psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu)!=1u||
+           psx_mod_read_byte(PICKUP_STATE+id)!=1u||
+           psx_mod_read_byte(PICKUP_TIMER+id*2u)!=128u||
+           psx_mod_read_byte(PICKUP_TIMER+id*2u+1u)!=0u)continue;
+        const uint32_t pos=PICKUP_POS+id*16u;
+        const int64_t dx=(int64_t)(int32_t)x-(int32_t)psx_mod_read_word(pos),
+                      dz=(int64_t)(int32_t)z-(int32_t)psx_mod_read_word(pos+8u);
+        if(dx<-282||dx>282||dz<-282||dz>282||dx*dx+dz*dz>PICKUP_RADIUS2)continue;
+        psx_mod_write_word(s+P2_CHECKPOINT_ID,id+1u);
+        psx_mod_counter_add("btj.ingress.shared_checkpoint_p1",1);
+        if(trace())fprintf(stderr,"BTJ_CHECKPOINT tick=%u seat=1 region=%u slot=%u xyz=%08x/%08x/%08x\n",
+             (unsigned)tick,r,j,x,y,z);
+        return;
+    }
+}
+static void respawn_p2(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage,root=psx_mod_read_word(s);
+    if(psx_mod_read_word(s+P2_HEALTH)||psx_mod_read_word(s+P2_DEATH_HANDLED)||
+       root<private_heap||root>private_end-NODE_BYTES||!checkpoint_ready())return;
+    const unsigned lives=psx_mod_read_word(s+P2_LIVES);
+    if(!lives||lives>99u)return;
+    if(lives==1u) {
+        /* Original campaign continue choice needs both-player consensus;
+         * stop at zero, no fake auto-continue or global game over. */
+        psx_mod_write_word(s+P2_LIVES,0);
+        psx_mod_write_word(s+P2_DEATH_HANDLED,1);
+        psx_mod_counter_add("btj.ingress.p2_last_life_wait",1);
+        return;
+    }
+    const uint32_t x=psx_mod_read_word(NATIVE_CHECKPOINT),z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
+    uint32_t y=0;
+    if(!native_ground_height(cpu,x,z,&y))return;
+    const uint32_t count=psx_mod_read_word(s+P2_RESPAWNS);
+    if(count==UINT32_MAX)return;
+    psx_mod_write_word(root+0x18u,x);
+    psx_mod_write_word(root+0x1cu,y+psx_mod_read_word(s+P2_ANIM_Y));
+    psx_mod_write_word(root+0x20u,z);
+    psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+    psx_mod_write_word(s+P2_GROUND_Y,y);psx_mod_write_word(s+P2_VERTICAL_BASE,y);
+    psx_mod_write_word(s+P2_GROUND_VALID,1);psx_mod_write_word(s+P2_GROUND_SAMPLE_OK,1);
+    psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);
+    psx_mod_write_word(s+P2_FALL_STEPS,0);
+    psx_mod_write_word(s+P2_HEALTH,255);psx_mod_write_word(s+P2_LIVES,lives-1u);
+    psx_mod_write_word(s+P2_RESPAWNS,count+1u);
+    psx_mod_counter_add("btj.ingress.p2_checkpoint_respawn",1);
+    if(trace())fprintf(stderr,"BTJ_P2_RESPAWN tick=%u checkpoint=%u lives=%u/%u xyz=%08x/%08x/%08x\n",
+       (unsigned)tick,(unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID),lives,lives-1u,x,y,z);
+}
+#ifdef BTJ_COOP_TEST_FIXTURE
+#include "btj_live_fixture.h"
+#endif
 static void pickup_begin(CPUState *cpu,uint32_t address) {
     const uint32_t tick=psx_netplay_sim_tick();
     if(!pickup_gate(cpu,tick)||address!=PICKUP_NATIVE_BEGIN||cpu->gpr[31]!=0x80021fe8u||
@@ -1130,7 +1241,13 @@ static void pickup_begin(CPUState *cpu,uint32_t address) {
     /* P1 original mechanic pass precedes this region loop; process P2
      * once, before bracketing the original pickup grants. Either can heal
      * independently from their own balance, without touching the other. */
+#ifdef BTJ_COOP_TEST_FIXTURE
+    btj_fixture_before(cpu,tick);
+#endif
     regen_p2(tick);
+    psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_X,psx_mod_read_word(NATIVE_CHECKPOINT));
+    psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_Y,psx_mod_read_word(NATIVE_CHECKPOINT+4u));
+    psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_Z,psx_mod_read_word(NATIVE_CHECKPOINT+8u));
     psx_mod_write_word(s+P2_P1_STOCK_BEFORE,psx_mod_read_word(GP+0x380u));
     psx_mod_write_word(s+P2_P1_LIVES_BEFORE,psx_mod_read_byte(GP+0x27cu));
     psx_mod_write_word(s+P2_PICKUP_BEGIN_TICK,pose_tick);
@@ -1183,6 +1300,7 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
         if((pickup_units(id)||pickup_is_life(id))&&psx_mod_read_byte(PICKUP_STATE+id)==2u&&
            !pickup_grant(id,PICKUP_P1,tick))goto reject;
     }
+    observe_checkpoint_p1(tick);
     const unsigned action=psx_mod_read_word(s+P2_POSE_STATE);
     if(action==P2_ATTACK_STAND||action==P2_ATTACK_MOVING||
        psx_mod_read_word(s+P2_GROUND_VALID)!=1u||psx_mod_read_word(s+P2_GROUND_SAMPLE_OK)!=1u||
@@ -1191,10 +1309,14 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
      * resolves once in canonical order (original P1 phase before P2). */
     for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
         const unsigned id=r*PICKUP_SLOTS+j;
+        if((psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu)==1u)checkpoint_p2(id,root,tick);
         if((!pickup_units(id)&&!pickup_is_life(id))||
            psx_mod_read_byte(PICKUP_STATE+id)!=0u||psx_mod_read_byte(s+P2_PICKUP_LEDGER+id))continue;
         if(pickup_contact(root,id)&&!pickup_grant(id,PICKUP_P2,tick))goto reject;
     }
+#ifdef BTJ_COOP_TEST_FIXTURE
+    btj_fixture_after(cpu,tick);
+#endif
     return;
 reject:
     psx_mod_write_word(s+P2_PICKUP_INIT,2);
@@ -1207,7 +1329,12 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-lucense-v10",
+        .plugin_id=ID,
+#ifdef BTJ_COOP_TEST_FIXTURE
+        .compatibility_id="btj-native-coop-checkpoint-v11-fixture-v3",
+#else
+        .compatibility_id="btj-native-coop-checkpoint-v11",
+#endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2

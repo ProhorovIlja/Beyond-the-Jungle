@@ -4,13 +4,14 @@
 #include <assert.h>
 #include "btj_native_ingress.c"
 
-static uint8_t ram_image[0x200000], expansion[4096];
-static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed, motion_calls;
+static uint8_t ram_image[0x200000], expansion[4096], dma_arena[GPU_BLOCK*GPU_BLOCKS];
+static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed, motion_calls, dma_allocs, draw_calls;
+static int corrupt_draw;
 static int online=0;
 static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
 static PSXModActivationCallback reset_cb;
-static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb;
+static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb, draw_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -26,6 +27,7 @@ int psx_game_register_netplay_function_entry(uint32_t address, PSXModFunctionEnt
     if(address==OBJECT_CTOR) ctor_cb=cb;
     else if(address==ACTOR_UPDATE) update_cb=cb;
     else if(address==POSE_APPLY) pose_cb=cb;
+    else if(address==BODY_DRAW)draw_cb=cb;
     else return 0;
     ++registration;return 1;
 }
@@ -34,6 +36,7 @@ int psx_mod_register_netplay_profile(const PSXModNetplayProfile *p) {
 }
 uint8_t psx_mod_read_byte(uint32_t a) {
     if(a>=0x9f000000u && a<0x9f001000u)return expansion[a-0x9f000000u];
+    if(a>=GPU_BASE_MIN&&a<GPU_BASE_MIN+sizeof dma_arena)return dma_arena[a-GPU_BASE_MIN];
     assert(a>=0x80000000u && a<0x80200000u);
     return ram_image[a-0x80000000u];
 }
@@ -60,6 +63,7 @@ void psx_mod_counter_add(const char *name,uint32_t d) {
 static void put(uint32_t addr,uint32_t v) {
     uint8_t *dest;
     if(addr>=0x9f000000u && addr<=0x9f000ffcu)dest=expansion+addr-0x9f000000u;
+    else if(addr>=GPU_BASE_MIN&&addr<=GPU_BASE_MIN+sizeof dma_arena-4u)dest=dma_arena+addr-GPU_BASE_MIN;
     else {assert(addr>=0x80000000 && addr<=0x801ffffc);dest=ram_image+addr-0x80000000u;}
     for(unsigned i=0;i<4;i++)dest[i]=(uint8_t)(v>>(i*8));
 }
@@ -68,9 +72,27 @@ void psx_mod_write_word(uint32_t addr,uint32_t v){put(addr,v);}
 uint32_t psx_mod_alloc_guest_memory(uint32_t size,uint32_t alignment){
     assert(size==4096 && alignment==16);++allocation_count;return 0x9f000000u;
 }
+uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size,uint32_t alignment){
+    assert(size==sizeof dma_arena&&alignment==16);++dma_allocs;return GPU_BASE_MIN;
+}
 uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                           uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3,
                           uint32_t budget,int *charged) {
+    if(fn==BODY_DRAW) {
+        ++draw_calls;assert(ra==DRAW_CALL+8&&a0==psx_mod_read_word(private_storage)&&a1==DRAW_MATRIX&&a2==DRAW_OT_BASE);
+        assert(a3==0x1000u-(psx_mod_read_word(private_storage+P2_HEADING)&0xfffu)&&budget==2000000u);
+        assert(psx_mod_read_word(c->gpr[29]+16u)==private_storage+P2_OUTPUT_OFFSET);
+        assert(psx_mod_read_word(a0+0x1cu)==psx_mod_read_word(0x800a001cu));
+        const uint32_t base=psx_mod_read_word(GP+0x7dcu);
+        assert(base==GPU_BASE_MIN);
+        const uint32_t old=psx_mod_read_word(a2+4u);
+        put(base,0x09000000u|(corrupt_draw?0x008f0000u:(old&0xffffffu)));
+        for(unsigned j=4;j<40;j+=4)put(base+j,0x12345678u);
+        put(a2+4u,(old&0xff000000u)|(base&0xffffffu));
+        put(GP+0x7dcu,base+40);put(GP+0x48cu,0x1234);
+        put(private_storage+P2_OUTPUT_OFFSET,0x01000000u);
+        c->gte_data[0]=0x12345678u;*charged=0;return 1;
+    }
     if(fn==POSE_APPLY) {
         assert(a0==0x9f000010u && a3==0);
         const uint32_t node=psx_mod_read_word(a0);
@@ -104,10 +126,10 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=3){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT>\n",argv[0]);return 2;}
-    assert(registration==6 && ctor_cb && update_cb && pose_cb && reset_cb && profile);
+    assert(registration==7 && ctor_cb && update_cb && pose_cb && draw_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-motion-v4"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-render-v5b"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -233,6 +255,54 @@ int main(int argc,char **argv) {
     assert(motion_calls==12 && psx_mod_read_word(root+0x18)<=0x5300);
     assert(psx_mod_read_word(ROOT_SLOT)==0x800a0000 && psx_mod_read_word(0x800a0018)==0x5000);
     ++sim_tick;pose_cb(&cpu,POSE_APPLY);assert(motion_calls==12);
-    puts("BTJ v4 original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, spawn bound");
+    puts("BTJ original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, spawn bound");
+    assert(identity(BODY_DRAW,draw_sha)&&identity(0x80021cf4u,draw_call_sha)&&identity(MESH_DRAW,mesh_sha));
+    /* Synthetic resident model pointers and a 15-node tree. The actual
+     * stock mesh renderer is NOT executed by this harness. */
+    const uint32_t model=0x80119400u,list=0x80119500u;
+    put(model+0x10u,list);put(list,0x609u);put(list+24u,0xffffu);
+    for(unsigned i=0;i<BODY_PARTS;i++) {
+        const uint32_t n=psx_mod_read_word(private_table+4*i),o=psx_mod_read_word(P1_TABLE+4*i);
+        const uint32_t kids=private_heap+BODY_PARTS*NODE_BYTES+8*i;
+        put(n+8u,model);put(o+8u,model);put(n+0x38u,kids);
+        put(kids,i+1<BODY_PARTS?psx_mod_read_word(private_table+4*(i+1)):0);put(kids+4u,0);
+    }
+    uint32_t budget=0;assert(draw_body_budget(&budget)&&budget==BODY_PARTS*40u);
+    const uint32_t kids0=psx_mod_read_word(psx_mod_read_word(private_table)+0x38u);
+    const uint32_t child0=psx_mod_read_word(kids0);
+    put(kids0,psx_mod_read_word(private_table));assert(!draw_body_budget(&budget));
+    put(kids0,child0);assert(draw_body_budget(&budget));
+    const uint32_t model0=psx_mod_read_word(psx_mod_read_word(private_table)+8u);
+    put(psx_mod_read_word(private_table)+8u,0x1f801000u);assert(!draw_body_budget(&budget));
+    put(psx_mod_read_word(private_table)+8u,model0);assert(draw_body_budget(&budget));
+    cpu.gpr[4]=psx_mod_read_word(ROOT_SLOT);cpu.gpr[5]=DRAW_MATRIX;cpu.gpr[6]=DRAW_OT_BASE;
+    cpu.gpr[31]=DRAW_CALL+8;put(cpu.gpr[29]+16u,DRAW_OUTPUT);
+    put(cpu.gpr[29]+20u,0);put(cpu.gpr[29]+24u,0);put(cpu.gpr[29]+28u,0);
+    put(GP+0x148,0);put(GP+0x7dc,0x80150000u);put(GP+0x48c,0x42u);
+    put(DRAW_OT_BASE+4u,0x00ffffffu);
+    cpu.gte_data[0]=0x77;
+    put(0x80073944u,0x20u);put(0x8007394cu,0x40u);put(0x800a001cu,0xabcdefu);
+    const uint32_t render_world_x=psx_mod_read_word(root+0x18u),render_world_y=psx_mod_read_word(root+0x1cu),render_world_z=psx_mod_read_word(root+0x20u);
+    draw_cb(&cpu,BODY_DRAW);
+    assert(draw_calls==1&&dma_allocs==1&&gpu_used[0]==40&&psx_mod_read_word(DRAW_OT_BASE+4u)==0x00800000u);
+    assert(psx_mod_read_word(root+0x18u)==render_world_x&&psx_mod_read_word(root+0x1cu)==render_world_y&&psx_mod_read_word(root+0x20u)==render_world_z);
+    assert(psx_mod_read_word(GP+0x7dcu)==0x80150000u&&psx_mod_read_word(GP+0x48c)==0x42u&&
+           psx_mod_read_word(cpu.gpr[29]+16u)==DRAW_OUTPUT&&cpu.gte_data[0]==0x77);
+    const uint32_t digest1=profile->state_digest();assert(digest1);
+    uint32_t old_ot[OT_BYTES/4u]={0};old_ot[1]=0x00ffffffu;
+    unsigned linked=0;assert(validate_gpu_links(DRAW_OT_BASE,old_ot,GPU_BASE_MIN,40,&linked)&&linked==1);
+    put(DRAW_OT_BASE+8u,0x00800000u);old_ot[2]=0x00ffffffu;
+    assert(!validate_gpu_links(DRAW_OT_BASE,old_ot,GPU_BASE_MIN,40,&linked)); /* same packet twice */
+    put(DRAW_OT_BASE+8u,0);
+    old_ot[2]=0;
+    put(GPU_BASE_MIN,0x0affffffu);assert(!validate_gpu_links(DRAW_OT_BASE,old_ot,GPU_BASE_MIN,40,&linked));
+    put(GPU_BASE_MIN,0x09ffffffu);
+    assert(profile->state_digest()==digest1);
+    draw_cb(&cpu,BODY_DRAW);assert(draw_calls==1&&profile->state_digest()==digest1);
+    ++sim_tick;online=0;draw_cb(&cpu,BODY_DRAW);assert(draw_calls==1);online=1;
+    corrupt_draw=1;put(DRAW_OT_BASE+4u,0x00ffffffu);
+    draw_cb(&cpu,BODY_DRAW);assert(draw_calls==2&&gpu_used[0]==0&&psx_mod_read_word(DRAW_OT_BASE+4u)==0x00ffffffu);
+    reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
+    puts("BTJ v5 original draw boundary verified (mocked guest call): private DMA packets, original cursor/GTE restored, OT rollback, phase deduplication");
     return 0;
 }

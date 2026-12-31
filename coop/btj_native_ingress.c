@@ -1,8 +1,8 @@
 /* Native Pitfall Level 01 actor ingress qualification.
  * This is compiled into the experimental kit, not a standalone simulation.
  * The canonical P2 row is reserved in pinned PSXRecomp's netplay publisher.
- * Online: deterministic P2 body, input and bounded original root-motion pose;
- * no world collision/registration or render pass yet. Offline opt-in remains.
+ * Online: deterministic P2 body, bounded original root motion and original
+ * shared-camera draw with private DMA packet storage. No collision yet.
  */
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -20,6 +20,21 @@
 #define OBJECT_CTOR 0x80053cf8u
 #define ACTOR_UPDATE 0x8002acc0u
 #define POSE_APPLY 0x80053fb0u
+#define BODY_DRAW 0x80052880u
+#define MESH_DRAW 0x800516ecu
+#define DRAW_CALL 0x80021d04u
+#define DRAW_MATRIX 0x8008c97cu
+#define DRAW_OUTPUT 0x800d15a4u
+#define DRAW_OT_BASE 0x800a6898u
+#define OT_BYTES 0x4000u
+#define GPU_BLOCK 0x30000u
+#define GPU_BLOCKS 3u
+#define GPU_BASE_MIN 0x80800000u
+#define GPU_BASE_END 0x81000000u
+#define P2_OUTPUT_OFFSET 0x800u
+#define P2_OUTPUT_BYTES 0x100u
+#define MAX_MODEL_FACES 2048u
+#define MAX_BODY_FACES 4096u
 #define P1_TABLE 0x800c6874u
 #define BODY_PARTS 15u
 #define NODE_BYTES 0x4cu
@@ -34,6 +49,9 @@ static const char update_sha[] = "bc5a23b12f14cf28369a387fb47f8a9760625b5fa7d14e
 static const char init_sha[] = "e04a28640a0d6fe42d4ad59cee8ab17fa379bc2553520f1ab36bea982c7f30de";
 static const char pose_sha[] = "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10";
 static const char pose_init_sha[] = "ac061ffc18ddbc0239da0747e7f1e83c5ea47bda9db7d3ad87ef253654ce3264";
+static const char draw_sha[] = "dcb32966ad2f17a479d8262ca359fdedf6694cfeea8d0e4b55210d84db26a8a2";
+static const char draw_call_sha[] = "a535d811c467b8a6cb4d17febaa394dd99610fef6638c2f94a7a45cb029d1250";
+static const char mesh_sha[] = "b53aa2422ef459b89067616516de9eac32eb57d3ce7132710ebf6fd7d6010007";
 static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8a0ffb02f5172af2a55356c3";
 #define ANIM_FRAME_TABLE 0x8010f5bcu
 #define ANIM_LENGTH_TABLE 0x80094cb8u
@@ -58,10 +76,14 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_READY 124u
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
+static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
+static unsigned draw_probe_logged,draw_model_reason,draw_model_node;
 static int ctor_attempted, pose_attempted, ctor_failed;
 static void reset_session(void) {
     private_storage=private_table=private_heap=private_end=0;
     generation=0;ctor_tick=UINT32_MAX;ctor_attempted=pose_attempted=ctor_failed=0;
+    gpu_storage=0;draw_tick=UINT32_MAX;memset(gpu_used,0,sizeof gpu_used);
+    draw_probe_logged=draw_model_reason=draw_model_node=0;
 }
 static uint32_t digest_word(uint32_t hash,uint32_t word) {
     for(unsigned i=0;i<4;++i){hash^=(uint8_t)(word>>(8u*i));hash*=16777619u;}
@@ -76,6 +98,14 @@ static uint32_t actor_digest(void) {
     h=digest_word(h,ctor_tick);h=digest_word(h,(uint32_t)(private_table!=0));
     if(private_storage) for(unsigned i=0;i<ARENA_BYTES;++i) {
         h^=psx_mod_read_byte(private_storage+i);h*=16777619u;
+    }
+    h=digest_word(h,draw_tick);
+    for(unsigned b=0;b<GPU_BLOCKS;++b) {
+        h=digest_word(h,gpu_used[b]);
+        if(gpu_storage && gpu_used[b]<=GPU_BLOCK)
+            for(unsigned i=0;i<gpu_used[b];++i) {
+                h^=psx_mod_read_byte(gpu_storage+b*GPU_BLOCK+i);h*=16777619u;
+            }
     }
     return h;
 }
@@ -136,6 +166,7 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     }
     ctor_attempted=1;ctor_tick=tick;ctor_failed=1;
     private_table=private_heap=private_end=0;pose_attempted=0;
+    draw_tick=UINT32_MAX;memset(gpu_used,0,sizeof gpu_used);
     if(!private_storage) {
         const uint32_t candidate=psx_mod_alloc_guest_memory(ARENA_BYTES,16);
         if(candidate<0x9f000000u || candidate>0x9f100000u-ARENA_BYTES || (candidate&15u)) {
@@ -387,6 +418,184 @@ static void pose_entry(CPUState *cpu, uint32_t address) {
                          intact,changed,(unsigned)n,charged);
 }
 
+/* Original body renderer recursively draws one node per private part.
+ * Each model's 24-byte polygon records end with 0xffff. The reviewed
+ * mesh routine allocates at most one 0x28-byte packet per record.
+ * Verify the P2 models are the actual P1 models, not arbitrary pointers.
+ * The tree check ensures no recursive cycle/invalid node. */
+static int draw_body_budget(uint32_t *max_bytes) {
+    uint32_t nodes[BODY_PARTS], parent_count[BODY_PARTS]={0};
+    uint16_t children[BODY_PARTS]={0};unsigned faces=0;
+    draw_model_reason=0;draw_model_node=0;
+    for(unsigned i=0;i<BODY_PARTS;++i)nodes[i]=psx_mod_read_word(private_table+4u*i);
+    for(unsigned i=0;i<BODY_PARTS;++i) {
+        draw_model_node=i;draw_model_reason=1;
+        const uint32_t n=nodes[i],p1=psx_mod_read_word(P1_TABLE+4u*i);
+        if(n<private_heap||(n&3u)||n>private_end-NODE_BYTES||!ram(p1,NODE_BYTES)||
+           (psx_mod_read_word(n)&0xffffu)!=i||(psx_mod_read_word(p1)&0xffffu)!=i)return 0;
+        draw_model_reason=2;
+        const uint32_t model=psx_mod_read_word(n+8u);
+        if(model!=psx_mod_read_word(p1+8u)||!ram(model,0x14u))return 0;
+        draw_model_reason=3;
+        const uint32_t list=psx_mod_read_word(model+0x10u);
+        if(!ram(list,4u))return 0;
+        unsigned j;
+        for(j=0;j<=MAX_MODEL_FACES;++j) {
+            if(!ram(list+j*24u,4u))return 0;
+            const uint32_t type=psx_mod_read_word(list+j*24u)&0xffffu;
+            if(type==0xffffu)break;
+            /* The reviewed native switch skips unknown types; still count
+             * every record against the worst-case packet budget. */
+            if(!ram(list+j*24u,24u)||++faces>MAX_BODY_FACES)return 0;
+        }
+        if(j>MAX_MODEL_FACES)return 0;
+        draw_model_reason=4;
+        const uint32_t kids=psx_mod_read_word(n+0x38u);
+        if(kids<private_heap||(kids&3u)||kids>private_end-4u)return 0;
+        for(j=0;j<BODY_PARTS;++j) {
+            if(kids+j*4u>private_end-4u)return 0;
+            const uint32_t child=psx_mod_read_word(kids+j*4u);
+            if(!child)break;
+            unsigned k;for(k=0;k<BODY_PARTS;++k)if(nodes[k]==child)break;
+            if(k==BODY_PARTS||k==i||(children[i]&(1u<<k))||++parent_count[k]>1u)return 0;
+            children[i]|=(uint16_t)(1u<<k);
+        }
+        if(j==BODY_PARTS)return 0;
+    }
+    draw_model_reason=5;
+    if(parent_count[0])return 0;
+    for(unsigned i=1;i<BODY_PARTS;++i)if(parent_count[i]!=1u)return 0;
+    uint32_t seen=1u;
+    for(unsigned pass=0;pass<BODY_PARTS;++pass)
+        for(unsigned i=0;i<BODY_PARTS;++i)if(seen&(1u<<i))seen|=children[i];
+    if(seen!=((1u<<BODY_PARTS)-1u))return 0;
+    *max_bytes=faces*0x28u;
+    draw_model_reason=6;
+    if(!faces||*max_bytes>GPU_BLOCK)return 0;
+    draw_model_reason=0;return 1;
+}
+static int inside_gpu(uint32_t addr,uint32_t base,uint32_t used) {
+    return !(addr&3u)&&addr>=base&&used>=4u&&addr<=base+used-4u;
+}
+/* Audit the original ordering-table changes. Every newly linked head must
+ * resolve to a packet in this draw's private DMA block, with a bounded chain
+ * ending at the old native head. Roll back OT modifications on failure. */
+static int validate_gpu_links(uint32_t ot,const uint32_t *old_ot,uint32_t base,
+                              uint32_t used,unsigned *linked) {
+    unsigned char seen[GPU_BLOCK/32u]={0};unsigned count=0;
+    for(unsigned i=0;i<OT_BYTES/4u;++i) {
+        const uint32_t now=psx_mod_read_word(ot+i*4u),old=old_ot[i];
+        if(now==old)continue;
+        if((now&0xff000000u)!=(old&0xff000000u))return 0;
+        uint32_t next=now&0xffffffu;
+        while(next!=(old&0xffffffu)) {
+            const uint32_t a=0x80000000u|next;
+            if(!inside_gpu(a,base,used))return 0;
+            const unsigned off=(a-base)/4u,byte=off/8u,bit=off%8u;
+            if(seen[byte]&(1u<<bit))return 0;
+            seen[byte]|=(unsigned char)(1u<<bit);
+            const uint32_t tag=psx_mod_read_word(a),words=tag>>24;
+            if(words<1u||words>9u||(words+1u)*4u>used-(a-base))return 0;
+            next=tag&0xffffffu;if(++count>MAX_BODY_FACES)return 0;
+        }
+    }
+    *linked=count;return 1;
+}
+static void draw_entry(CPUState *cpu,uint32_t address) {
+    if(!psx_netplay_active()||!private_table||!cpu||cpu->gpr[31]!=DRAW_CALL+8u||
+       !guard(cpu,address,BODY_DRAW,draw_sha,0x80021cf4u,draw_call_sha)||
+       !identity(MESH_DRAW,mesh_sha))return;
+    const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
+    if(psx_mod_read_word(s+P2_READY)!=1u||draw_tick==tick)return;
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    const uint32_t index=psx_mod_read_word(GP+0x148u),sp=cpu->gpr[29],ot=cpu->gpr[6];
+    if(trace()&&!draw_probe_logged) {
+        ++draw_probe_logged;
+        fprintf(stderr,"BTJ_P2_DRAW_EDGE tick=%u p1=%08x p2=%08x a0=%08x matrix=%08x ot=%08x index=%u stack5=%08x\n",
+            (unsigned)tick,p1,p2,cpu->gpr[4],cpu->gpr[5],ot,(unsigned)index,ram(sp,32u)?psx_mod_read_word(sp+16u):0u);
+    }
+    if(cpu->gpr[4]!=p1||!ram(p1,NODE_BYTES)||cpu->gpr[5]!=DRAW_MATRIX||
+       index>=GPU_BLOCKS||ot!=DRAW_OT_BASE+index*OT_BYTES||!ram(ot,OT_BYTES)||
+       !ram(sp,32u)||sp<0x80008000u||psx_mod_read_word(sp+16u)!=DRAW_OUTPUT||
+       psx_mod_read_word(sp+20u)||psx_mod_read_word(sp+24u)||psx_mod_read_word(sp+28u)||
+       private_end+80u>s+P2_OUTPUT_OFFSET||P2_OUTPUT_OFFSET+P2_OUTPUT_BYTES>ARENA_BYTES)return;
+    unsigned budget=0;
+    if(!draw_body_budget(&budget)) {
+        psx_mod_counter_add("btj.ingress.p2_draw_model_reject",1);
+        if(trace()&&draw_probe_logged==1){++draw_probe_logged;fprintf(stderr,"BTJ_P2_DRAW_REJECT model tick=%u reason=%u node=%u\n",(unsigned)tick,draw_model_reason,draw_model_node);}
+        return;
+    }
+    if(!gpu_storage) {
+        const uint32_t a=psx_mod_alloc_gpu_dma_memory(GPU_BLOCK*GPU_BLOCKS,16);
+        if(a<GPU_BASE_MIN||a>GPU_BASE_END-GPU_BLOCK*GPU_BLOCKS||(a&15u)) {
+            psx_mod_counter_add("btj.ingress.p2_draw_arena_reject",1);return;
+        }
+        gpu_storage=a;
+    }
+    const uint32_t block=gpu_storage+index*GPU_BLOCK;
+    uint8_t before[BODY_PARTS*NODE_BYTES],after[BODY_PARTS*NODE_BYTES];
+    uint32_t original_table[BODY_PARTS];
+    if(!body_snapshot(P1_TABLE,0,before))return;
+    for(unsigned i=0;i<BODY_PARTS;++i)original_table[i]=psx_mod_read_word(P1_TABLE+i*4u);
+    uint32_t old_ot[OT_BYTES/4u];
+    for(unsigned i=0;i<OT_BYTES/4u;++i)old_ot[i]=psx_mod_read_word(ot+i*4u);
+    /* Reviewed mesh/body scratch and cursor GP words. P2 writes its own
+     * per-part output array instead of P1's original output table. */
+    static const unsigned offsets[]={0x404u,0x408u,0x48cu,0x4acu,0x548u,0x774u,0x7dcu};
+    uint32_t saved[sizeof offsets/sizeof offsets[0]],gte_data[32],gte_ctrl[32];
+    for(unsigned i=0;i<sizeof offsets/sizeof offsets[0];++i)saved[i]=psx_mod_read_word(GP+offsets[i]);
+    memcpy(gte_data,cpu->gte_data,sizeof gte_data);memcpy(gte_ctrl,cpu->gte_ctrl,sizeof gte_ctrl);
+    /* The original P1 loop applies world-origin offsets to its root
+     * before this draw call. P2's bounded world root is not the render
+     * root. For this visual qualification use the same local ground plane
+     * as the already-positioned P1; do not mutate P2 simulation coordinates.
+     * Full independent terrain height and rebasing are the next gate. */
+    const uint32_t px=psx_mod_read_word(p2+0x18),py=psx_mod_read_word(p2+0x1c),pz=psx_mod_read_word(p2+0x20);
+    const uint32_t ox=psx_mod_read_word(0x80073944u),oz=psx_mod_read_word(0x8007394cu);
+    const uint32_t local_x=px-ox,local_y=psx_mod_read_word(p1+0x1c),local_z=pz-oz;
+    const uint32_t original_flags=psx_mod_read_word(p2+4u),original_scale=psx_mod_read_word(p2+0x40u);
+    psx_mod_write_word(p2+0x18,local_x);psx_mod_write_word(p2+0x1c,local_y);psx_mod_write_word(p2+0x20,local_z);
+    psx_mod_write_word(p2+4u,psx_mod_read_word(p1+4u));
+    psx_mod_write_word(p2+0x40u,psx_mod_read_word(p1+0x40u));
+    if(trace()&&draw_tick==UINT32_MAX)
+        fprintf(stderr,"BTJ_P2_DRAW_PROJECTION p1=%08x/%08x/%08x p2world=%08x/%08x/%08x offset=%08x/%08x p2local=%08x/%08x/%08x flags=%08x/%08x\n",
+            psx_mod_read_word(p1+0x18),local_y,psx_mod_read_word(p1+0x20),px,py,pz,ox,oz,local_x,local_y,local_z,
+            psx_mod_read_word(p1+4u),original_flags);
+    psx_mod_write_word(GP+0x7dcu,block);
+    psx_mod_write_word(sp+16u,s+P2_OUTPUT_OFFSET);
+    int charged=0;
+    const uint32_t yaw=psx_mod_read_word(s+P2_HEADING)&0xfffu;
+    const uint32_t result=psx_mod_call_guest_uncharged(cpu,BODY_DRAW,cpu->gpr[31],
+                                p2,DRAW_MATRIX,ot,0x1000u-yaw,2000000u,&charged);
+    const uint32_t end=psx_mod_read_word(GP+0x7dcu);
+    for(unsigned i=0;i<sizeof offsets/sizeof offsets[0];++i)psx_mod_write_word(GP+offsets[i],saved[i]);
+    psx_mod_write_word(sp+16u,DRAW_OUTPUT);
+    psx_mod_write_word(p2+0x18,px);psx_mod_write_word(p2+0x1c,py);psx_mod_write_word(p2+0x20,pz);
+    psx_mod_write_word(p2+4u,original_flags);psx_mod_write_word(p2+0x40u,original_scale);
+    memcpy(cpu->gte_data,gte_data,sizeof gte_data);memcpy(cpu->gte_ctrl,gte_ctrl,sizeof gte_ctrl);
+    draw_tick=tick;
+    const uint32_t used=end>=block?end-block:UINT32_MAX;
+    unsigned packets=0;
+    const int intact=psx_mod_read_word(ROOT_SLOT)==p1&&body_table_same(original_table,P1_TABLE)&&
+        body_snapshot(P1_TABLE,0,after)&&!memcmp(before,after,sizeof before);
+    const int valid=result&&intact&&used<=budget&&used<=GPU_BLOCK&&!(used&3u)&&validate_gpu_links(ot,old_ot,block,used,&packets);
+    if(!valid) {
+        for(unsigned i=0;i<OT_BYTES/4u;++i)if(psx_mod_read_word(ot+i*4u)!=old_ot[i])
+            psx_mod_write_word(ot+i*4u,old_ot[i]);
+        gpu_used[index]=0;
+        psx_mod_counter_add("btj.ingress.p2_draw_reject",1);
+        if(trace())fprintf(stderr,"BTJ_P2_DRAW_REJECT tick=%u bytes=%u budget=%u result=%u intact=%d charged=%d\n",
+            (unsigned)tick,(unsigned)used,budget,(unsigned)result,intact,charged);
+        return;
+    }
+    gpu_used[index]=used;
+    psx_mod_counter_add("btj.ingress.p2_native_draw",1);
+    if(packets)psx_mod_counter_add("btj.ingress.p2_native_draw_packets",packets);
+    if(trace())fprintf(stderr,"BTJ_P2_DRAW tick=%u buffer=%u packets=%u bytes=%u x=%08x z=%08x local=%08x/%08x/%08x p1=%08x/%08x/%08x charged=%d\n",
+         (unsigned)tick,(unsigned)index,packets,(unsigned)used,px,pz,local_x,local_y,local_z,
+         psx_mod_read_word(p1+0x18),psx_mod_read_word(p1+0x1c),psx_mod_read_word(p1+0x20),charged);
+}
+
 static void update_entry(CPUState *cpu, uint32_t address) {
     if (!guard(cpu,address,ACTOR_UPDATE,update_sha,UPDATE_CALL,call_sha)) {
         psx_mod_counter_add("btj.ingress.update_guard_reject",1);return;
@@ -439,7 +648,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-motion-v4",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-render-v5b",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2
@@ -449,6 +658,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_function_entry(OBJECT_CTOR,ctor_entry) ||
         !psx_game_register_netplay_function_entry(ACTOR_UPDATE,update_entry) ||
         !psx_game_register_netplay_function_entry(POSE_APPLY,pose_entry) ||
+        !psx_game_register_netplay_function_entry(BODY_DRAW,draw_entry) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");
         abort();

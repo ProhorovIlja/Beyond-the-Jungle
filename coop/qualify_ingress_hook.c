@@ -18,6 +18,7 @@ static uint16_t buttons=0xbfff;
 static PSXModActivationCallback reset_cb;
 static PSXModFunctionEntryCallback ctor_cb, update_cb, pose_cb, draw_cb, pickup_begin_cb, pickup_end_cb;
 static PSXModFunctionEntryCallback attack_gate_cb,attack_compare_cb,kill_store_cb,damage_gate_cb,p1_death_cb;
+static PSXModFunctionEntryCallback region_compare_cb,target_distance_cb,charge_x_cb,charge_y_cb,charge_z_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -44,6 +45,11 @@ int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSX
     else if(address==ENEMY_ATTACK_COMPARE&&expected==0x0050102au)attack_compare_cb=cb;
     else if(address==ENEMY_KILL_STORE&&expected==0xa4620000u)kill_store_cb=cb;
     else if(address==ENEMY_DAMAGE_GATE&&expected==0x8faa0038u)damage_gate_cb=cb;
+    else if(address==ENEMY_REGION_COMPARE&&expected==0x0062182au)region_compare_cb=cb;
+    else if(address==ENEMY_TARGET_DISTANCE&&expected==0x8c830018u)target_distance_cb=cb;
+    else if(address==ENEMY_CHARGE_X&&expected==0x8ca30018u)charge_x_cb=cb;
+    else if(address==ENEMY_CHARGE_Y&&expected==0x00641823u)charge_y_cb=cb;
+    else if(address==ENEMY_CHARGE_Z&&expected==0xa4430000u)charge_z_cb=cb;
     else if(address==P1_DEATH_GATE&&expected==0x10400065u)p1_death_cb=cb;
     else return 0;
     ++registration;return cb!=NULL;
@@ -175,10 +181,10 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
-    assert(registration==14 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && reset_cb && profile);
+    assert(registration==19 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-p1-respawn-v14"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-target-v15"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -774,6 +780,43 @@ int main(int argc,char **argv) {
     put(cpu.gpr[29]+0x8cu,0x8003fdccu);
     unsigned selected=0;uint32_t center=0;
     assert(combat_context(&cpu,sim_tick,&selected,&center)&&selected==enemy&&center==enemy_ptr);
+    /* Test the original live type2 broad-phase and native movement target
+     * registers before testing contact. Tie goes to the original P1. */
+    const uint32_t first_root=psx_mod_read_word(ROOT_SLOT),sp=cpu.gpr[29],old_first_x=psx_mod_read_word(first_root+0x18u),old_first_z=psx_mod_read_word(first_root+0x20u);
+    put(private_storage+P2_GROUND_VALID,1u);
+    put(first_root+0x18u,enemy_xyz[0]-8000u);put(first_root+0x20u,enemy_xyz[2]);
+    put(sp+0x20u,0x800213bcu);
+    cpu.gpr[17]=30u;cpu.gpr[16]=0u;cpu.gpr[19]=ENEMY_TYPE+enemy;
+    cpu.gpr[18]=0x800a0cd0u+enemy*4u;cpu.gpr[5]=first_root;cpu.gpr[2]=64000000u;
+    region_compare_cb(&cpu,ENEMY_REGION_COMPARE);
+    assert(cpu.gpr[2]==0u&&psx_mod_read_word(private_storage+P2_ENEMY_DISPATCH)==1u);
+    assert(psx_mod_read_word(first_root+0x18u)==enemy_xyz[0]-8000u);
+    cpu.gpr[2]=64000000u;put(GP+0x804u,0u);
+    region_compare_cb(&cpu,ENEMY_REGION_COMPARE);assert(cpu.gpr[2]==64000000u);
+    put(GP+0x804u,1u);psx_mod_write_byte(ENEMY_TYPE+enemy,1u);
+    region_compare_cb(&cpu,ENEMY_REGION_COMPARE);assert(cpu.gpr[2]==64000000u);
+    psx_mod_write_byte(ENEMY_TYPE+enemy,2u);
+    put(sp+0x20u,enemy_xyz[0]+100u);put(sp+0x28u,enemy_xyz[2]+200u);
+    cpu.gpr[19]=30u;cpu.gpr[20]=0u;cpu.gpr[21]=enemy_state;
+    cpu.gpr[4]=first_root;target_distance_cb(&cpu,ENEMY_TARGET_DISTANCE);
+    assert(cpu.gpr[4]==root&&psx_mod_read_word(private_storage+P2_ENEMY_TARGETS)==1u);
+    cpu.gpr[5]=first_root;charge_x_cb(&cpu,ENEMY_CHARGE_X);assert(cpu.gpr[5]==root);
+    put(0x80073948u,512u);put(0x8008c9f4u,enemy_xyz[1]-512u-80u);
+    cpu.gpr[3]=enemy_xyz[1];charge_y_cb(&cpu,ENEMY_CHARGE_Y);
+    assert(cpu.gpr[3]==enemy_xyz[1]-512u);
+    /* Native halfword stores are intercepted only by this harness. */
+    write_u16(0x800b2d24u+enemy*2u,(uint16_t)-25);
+    write_u16(0x800b31a4u+enemy*2u,20u);
+    cpu.gpr[2]=0x800b3624u+enemy*2u;cpu.gpr[3]=(uint32_t)-50;
+    charge_z_cb(&cpu,ENEMY_CHARGE_Z);
+    assert(psx_mod_read_word(private_storage+P2_ENEMY_CHARGES)==1u);
+    put(first_root+0x18u,enemy_xyz[0]);put(first_root+0x20u,enemy_xyz[2]);
+    cpu.gpr[4]=first_root;target_distance_cb(&cpu,ENEMY_TARGET_DISTANCE);assert(cpu.gpr[4]==first_root);
+    cpu.gpr[5]=first_root;charge_x_cb(&cpu,ENEMY_CHARGE_X);assert(cpu.gpr[5]==first_root);
+    put(first_root+0x18u,enemy_xyz[0]-8000u);put(private_storage+P2_COMBAT_DRAW,sim_tick-7u);
+    cpu.gpr[4]=first_root;target_distance_cb(&cpu,ENEMY_TARGET_DISTANCE);assert(cpu.gpr[4]==first_root);
+    put(private_storage+P2_COMBAT_DRAW,sim_tick);put(0x80073948u,0u);put(first_root+0x18u,old_first_x);put(first_root+0x20u,old_first_z);
+    puts("BTJ v15 type2 dual-player targeting: original distance and charge vector, exact tie/P1 precedence, pause/stale/other-type rejection (native stores mocked)");
     put(private_storage+P2_OUTPUT_OFFSET,enemy_xyz[0]+300u);
     damage_gate_cb(&cpu,ENEMY_DAMAGE_GATE);assert(psx_mod_read_word(private_storage+P2_HEALTH)==255u);
     put(private_storage+P2_OUTPUT_OFFSET,enemy_xyz[0]);

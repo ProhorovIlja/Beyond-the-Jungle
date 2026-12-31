@@ -58,6 +58,12 @@ static const char p1_death_skip_sha[]="6b5905df0596fc03cbbcb569f80d8aab62e058f0f
 static const char p1_draw_projection_sha[]="3451e286038d029174d9d30ea1fc875887b95fa7b58edc29a34a389427b6e8b7";
 static const char p1_reset_fields_sha[]="c2b10fb2e7b24e6dc718421d9aed4993e9e830fe55aa5d9c3204feeee9a3048a";
 static const char p1_reset_pose_sha[]="96cde90cbf463a2ab276bc9e3d77b198249426523e9c4b8ef4fa9e98f404fb66";
+static const char enemy_region_sha[]="a6333bf914a32f90fcf873a1e8a2e978a419b7e845337ce4bd0fb3fb8298468d";
+static const char enemy_region_distance_sha[]="75ee00b61762a7af25e1e1998fda1702e28396d52a9d242f6b0a701a8835c817";
+static const char enemy_target_distance_sha[]="ff843a89a9789649011c2068392dfd9ca476319fef35eaebb78569c7fefa4077";
+static const char enemy_charge_x_sha[]="29a26629ff0b81cc583d712a844a2502bf9d73c519b15e1cc60f87dced0d29fd";
+static const char enemy_charge_y_sha[]="eaf9551f796d9ca740fed800059a567c234cae6ad0fe5d807cbc378d6b4dbf82";
+static const char enemy_charge_z_sha[]="db44b5516503c3ba917f49c63d10350c6ab9e21330ca8c50cd732e78bcceaacf";
 static const char enemy_entry_sha[]="0fa2391ac5280edfc0230573447220730cb3117ea9107f3d5bb0060b51d1511a";
 static const char enemy_dispatch_sha[]="c85d15b53451c4c980e360e7c99572d4447384c26c9f7a4d2669c28426319a63";
 static const char enemy_attack_sha[]="f3b0793f7d328559069c192a3250c742fef2483eb5cd14a78c741a879111edb1";
@@ -216,8 +222,16 @@ _Static_assert(P1_RESPAWN_TICK+4u<=ARENA_BYTES,"P1 respawn arena bounds");
 #define ENEMY_ATTACK_COMPARE 0x8001c974u
 #define ENEMY_KILL_STORE 0x8001c9a8u
 #define ENEMY_DAMAGE_GATE 0x8001cb90u
+#define ENEMY_REGION_COMPARE 0x8003fd6cu
+#define ENEMY_TARGET_DISTANCE 0x8001c57cu
+#define ENEMY_CHARGE_X 0x8001c82cu
+#define ENEMY_CHARGE_Y 0x8001c86cu
+#define ENEMY_CHARGE_Z 0x8001c898u
+#define P2_ENEMY_TARGETS 0xe34u
+#define P2_ENEMY_CHARGES 0xe38u
+#define P2_ENEMY_DISPATCH 0xe3cu
 #define COMBAT_SENTINEL 0x7fffffffu
-_Static_assert(P2_COMBAT_KILLS+4u<=ARENA_BYTES,"combat arena bounds");
+_Static_assert(P2_ENEMY_DISPATCH+4u<=ARENA_BYTES,"combat arena bounds");
 
 _Static_assert(P2_PICKUP_LEDGER+PICKUP_REGIONS*PICKUP_SLOTS<=P2_CONTINUES,"pickup ledger must not overlap continues");
 _Static_assert(P2_CHECKPOINT_BEFORE_Y+4u<=ARENA_BYTES,"pickup state must fit private arena");
@@ -989,6 +1003,121 @@ static void draw_entry(CPUState *cpu,uint32_t address) {
          psx_mod_read_word(p1+0x18),psx_mod_read_word(p1+0x1c),psx_mod_read_word(p1+0x20),charged);
 }
 
+/* Original type2 movement and broad-phase use a horizontal distance to
+ * Harry. Only change the per-call temporary registers, not the native P1
+ * root, camera, inputs, global target, enemy routine or its event count.
+ * This extends on-screen/visited-region targeting, not the region list. */
+static uint32_t enemy_target_root(uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(!psx_netplay_active()||!s||psx_mod_read_word(s+P2_READY)!=1u||
+       psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||!psx_mod_read_word(s+P2_HEALTH)||
+       psx_mod_read_word(s+P2_HEALTH)>255u||psx_mod_read_word(GP+0x804u)!=1u||
+       psx_mod_read_word(GP+0x258u)!=UINT32_MAX||
+       psx_mod_read_word(s+P2_GROUND_VALID)!=1u||
+       psx_mod_read_word(s+P2_COMBAT_VALID)!=1u||
+       tick-psx_mod_read_word(s+P2_COMBAT_DRAW)>6u||
+       psx_mod_read_word(s+P2_COMBAT_POSE)!=psx_mod_read_word(s+P2_POSE_TICK))return 0;
+    const uint32_t root=psx_mod_read_word(s);
+    if(root<private_heap||root>private_end-NODE_BYTES)return 0;
+    for(unsigned k=0;k<3;++k)if(psx_mod_read_word(root+0x18u+k*4u)!=
+        psx_mod_read_word(s+P2_COMBAT_ROOT+k*4u))return 0;
+    return root;
+}
+static uint32_t horizontal_distance(uint32_t root,uint32_t x,uint32_t z) {
+    const int64_t dx=(int64_t)(int32_t)psx_mod_read_word(root+0x18u)-(int32_t)x;
+    const int64_t dz=(int64_t)(int32_t)psx_mod_read_word(root+0x20u)-(int32_t)z;
+    if(dx<-46340||dx>46340||dz<-46340||dz>46340)return UINT32_MAX;
+    const uint64_t d=(uint64_t)(dx*dx)+(uint64_t)(dz*dz);
+    return d<=INT32_MAX?(uint32_t)d:UINT32_MAX;
+}
+static int type2_live(unsigned r,unsigned j) {
+    if(r>=36u||j>=16u||psx_mod_read_byte(ENEMY_COUNT+r)>16u||
+       j>=psx_mod_read_byte(ENEMY_COUNT+r))return 0;
+    const unsigned id=r*16u+j;
+    return psx_mod_read_byte(ENEMY_TYPE+id)==2u&&
+        psx_mod_read_byte(ENEMY_STATE+id*2u)<0x22u&&
+        (psx_mod_read_byte(ENEMY_STATE+id*2u+1u)&0x80u);
+}
+static uint32_t target2_nearer(uint32_t p1,uint32_t p2,uint32_t x,uint32_t z) {
+    if(!ram(p1,NODE_BYTES)||p1!=psx_mod_read_word(ROOT_SLOT))return UINT32_MAX;
+    const uint32_t d1=horizontal_distance(p1,x,z),d2=horizontal_distance(p2,x,z);
+    return d2<d1&&d2<=44999999u?d2:UINT32_MAX;
+}
+static void count_target(unsigned off) {
+    const uint32_t a=private_storage+off,n=psx_mod_read_word(a);
+    if(n!=UINT32_MAX)psx_mod_write_word(a,n+1u);
+}
+static void enemy_region_compare(CPUState *cpu,uint32_t address) {
+    const uint32_t tick=psx_netplay_sim_tick(),p2=enemy_target_root(tick);
+    if(address!=ENEMY_REGION_COMPARE||!p2||!cpu||cpu->gpr[28]!=GP||
+       !ram(cpu->gpr[29],40u)||psx_mod_read_word(cpu->gpr[29]+0x20u)!=0x800213bcu||
+       !identity(0x8003fca4u,enemy_region_sha)||!identity(0x8003fd5cu,enemy_region_distance_sha)||
+       !identity(0x8003fdc4u,enemy_dispatch_sha))return;
+    const unsigned r=cpu->gpr[17],j=cpu->gpr[16];
+    if(!type2_live(r,j))return;
+    const unsigned id=r*16u+j;
+    if(cpu->gpr[19]!=ENEMY_TYPE+id||cpu->gpr[18]!=0x800a0cd0u+id*4u)return;
+    const uint32_t p1=cpu->gpr[5],x=psx_mod_read_word(ENEMY_POS+id*16u),
+       z=psx_mod_read_word(ENEMY_POS+id*16u+8u);
+    if(!ram(p1,NODE_BYTES)||p1!=psx_mod_read_word(ROOT_SLOT)||
+       cpu->gpr[2]!=horizontal_distance(p1,x,z))return;
+    const uint32_t d=target2_nearer(p1,p2,x,z);
+    if(d==UINT32_MAX)return;
+    const uint32_t old=cpu->gpr[2];cpu->gpr[2]=d;
+    count_target(P2_ENEMY_DISPATCH);
+    if(trace()&&old>44999999u)
+        fprintf(stderr,"BTJ_P2_ENEMY_DISPATCH tick=%u region=%u slot=%u p1dist=%u p2dist=%u\n",
+                  tick,r,j,old,d);
+}
+static int enemy_target_context(CPUState *cpu,uint32_t tick,uint32_t *p2) {
+    *p2=enemy_target_root(tick);
+    return *p2&&cpu&&cpu->gpr[28]==GP&&ram(cpu->gpr[29],144u)&&
+       psx_mod_read_word(cpu->gpr[29]+0x8cu)==0x8003fdccu&&
+       type2_live(cpu->gpr[19],cpu->gpr[20])&&
+       identity(0x8001bc08u,enemy_entry_sha)&&identity(0x8003fdc4u,enemy_dispatch_sha)&&
+       identity(0x8001c570u,enemy_target_distance_sha)&&
+       identity(0x8001c814u,enemy_charge_x_sha)&&identity(0x8001c850u,enemy_charge_y_sha)&&
+       identity(0x8001c880u,enemy_charge_z_sha);
+}
+static void enemy_target_distance(CPUState *cpu,uint32_t address) {
+    uint32_t p2;const uint32_t tick=psx_netplay_sim_tick();
+    if(address!=ENEMY_TARGET_DISTANCE||!enemy_target_context(cpu,tick,&p2))return;
+    const uint32_t sp=cpu->gpr[29],p1=cpu->gpr[4],x=psx_mod_read_word(sp+0x20u),
+       z=psx_mod_read_word(sp+0x28u),d=target2_nearer(p1,p2,x,z);
+    if(d==UINT32_MAX)return;
+    cpu->gpr[4]=p2; /* original X and Z reads, then a0 gets overwritten */
+    count_target(P2_ENEMY_TARGETS);
+}
+static void enemy_charge_x(CPUState *cpu,uint32_t address) {
+    uint32_t p2;const uint32_t tick=psx_netplay_sim_tick();
+    if(address!=ENEMY_CHARGE_X||!enemy_target_context(cpu,tick,&p2))return;
+    const uint32_t sp=cpu->gpr[29],p1=cpu->gpr[5],x=psx_mod_read_word(sp+0x20u),
+       z=psx_mod_read_word(sp+0x28u),d=target2_nearer(p1,p2,x,z);
+    if(d==UINT32_MAX||d>1999999u)return;
+    cpu->gpr[5]=p2; /* native X/Z charge vector, Y converted below */
+}
+static void enemy_charge_y(CPUState *cpu,uint32_t address) {
+    uint32_t p2;const uint32_t tick=psx_netplay_sim_tick();
+    if(address!=ENEMY_CHARGE_Y||!enemy_target_context(cpu,tick,&p2)||cpu->gpr[5]!=p2||
+       cpu->gpr[3]!=psx_mod_read_word(p2+0x1cu))return;
+    /* P2's root is world Y, but the original P1 charge reads local Y. */
+    cpu->gpr[3]-=psx_mod_read_word(0x80073948u);
+}
+static void enemy_charge_z(CPUState *cpu,uint32_t address) {
+    uint32_t p2;const uint32_t tick=psx_netplay_sim_tick();
+    if(address!=ENEMY_CHARGE_Z||!enemy_target_context(cpu,tick,&p2)||cpu->gpr[5]!=p2)return;
+    const unsigned id=cpu->gpr[19]*16u+cpu->gpr[20];
+    if(cpu->gpr[2]!=0x800b3624u+id*2u)return;
+    const uint32_t sp=cpu->gpr[29];
+    const int32_t dx=(int32_t)(psx_mod_read_word(p2+0x18u)-psx_mod_read_word(sp+0x20u)),
+       dy=(int32_t)(psx_mod_read_word(p2+0x1cu)-psx_mod_read_word(0x80073948u)-psx_mod_read_word(0x8008c9f4u)),
+       dz=(int32_t)(psx_mod_read_word(p2+0x20u)-psx_mod_read_word(sp+0x28u));
+    if(terrain_s16(0x800b2d24u+id*2u)!=(dx>>2)||
+       terrain_s16(0x800b31a4u+id*2u)!=(dy>>2)||(int32_t)cpu->gpr[3]!=(dz>>2))return;
+    count_target(P2_ENEMY_CHARGES);
+    if(trace())fprintf(stderr,"BTJ_P2_ENEMY_CHARGE tick=%u region=%u slot=%u vector=%d/%d/%d\n",
+         tick,id/16u,id%16u,dx>>2,dy>>2,dz>>2);
+}
 /* Narrow native Level01 type2 enemy contact. The native enemy function
  * executes once, on both peers. Let its existing kill branch update shared
  * state, score, particle and sound effects; do not simulate a second enemy. */
@@ -1699,15 +1828,15 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-death",
+        .compatibility_id="btj-native-coop-target-v15-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-enemy",
+        .compatibility_id="btj-native-coop-target-v15-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-target-v15-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-p1-respawn-v14-fixture-v5",
+        .compatibility_id="btj-native-coop-target-v15-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-p1-respawn-v14",
+        .compatibility_id="btj-native-coop-target-v15",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
@@ -1725,6 +1854,11 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_instruction(ENEMY_ATTACK_COMPARE,0x0050102au,enemy_attack_compare) ||
         !psx_game_register_netplay_instruction(ENEMY_KILL_STORE,0xa4620000u,enemy_kill_store) ||
         !psx_game_register_netplay_instruction(ENEMY_DAMAGE_GATE,0x8faa0038u,enemy_damage_gate) ||
+        !psx_game_register_netplay_instruction(ENEMY_REGION_COMPARE,0x0062182au,enemy_region_compare) ||
+        !psx_game_register_netplay_instruction(ENEMY_TARGET_DISTANCE,0x8c830018u,enemy_target_distance) ||
+        !psx_game_register_netplay_instruction(ENEMY_CHARGE_X,0x8ca30018u,enemy_charge_x) ||
+        !psx_game_register_netplay_instruction(ENEMY_CHARGE_Y,0x00641823u,enemy_charge_y) ||
+        !psx_game_register_netplay_instruction(ENEMY_CHARGE_Z,0xa4430000u,enemy_charge_z) ||
         !psx_game_register_netplay_instruction(P1_DEATH_GATE,0x10400065u,p1_death_gate) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");

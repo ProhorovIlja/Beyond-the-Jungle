@@ -20,9 +20,9 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-p1-respawn-v14-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-p1-respawn-v14-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-p1-respawn-v14-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-p1-respawn-v14-fixture-v5\x00")
+identity=(b"btj-native-coop-target-v15-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-target-v15-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-target-v15-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-target-v15-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -101,6 +101,11 @@ try:
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
+    if args.combat_only or args.p1_respawn:
+        charges=[re.findall(r'BTJ_P2_ENEMY_CHARGE.*',t) for t in final]
+        if not charges[0] or charges[0]!=charges[1]:
+            raise RuntimeError(f'missing/mismatched native P2-targeted charges: {[len(c) for c in charges]}')
+        log(f'QUALIFIED {len(charges[0])} native P2-targeted charge vectors')
     hashes=[dict(re.findall(r'rb live dig local sim=(\d+) (.*)',t)) for t in final]
     common=hashes[0].keys()&hashes[1].keys()
     if not common or any(hashes[0][k]!=hashes[1][k] for k in common):

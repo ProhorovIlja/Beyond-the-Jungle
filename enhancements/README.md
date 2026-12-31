@@ -84,3 +84,11 @@ See [E08.md](E08.md) for renderer-neutral HUD composition, independent nameplate
 modes, accurate source-tagged FPS/RTT, overlap-safe placement, render-thread
 snapshot publication and personal HUD settings. Synthetic view only; no
 actual original game HUD, gameplay network telemetry or Vulkan hook wired.
+
+## Stage E09
+
+See [E09.md](E09.md) for native local PCM WAVE playback, sample-cursor player,
+capability-aware mix, real optional SDL2 device queue/controller, per-user
+audio preferences and existing native mixed-volume callback. Soundtrack assets,
+actual game menu and separate native game stems not integrated. No protected
+music fetched or included.

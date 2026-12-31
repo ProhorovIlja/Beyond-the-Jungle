@@ -2,7 +2,8 @@
  * This is compiled into the experimental kit, not a standalone simulation.
  * The canonical P2 row is reserved in pinned PSXRecomp's netplay publisher.
  * Online: deterministic P2 body, bounded original root motion and original
- * shared-camera draw with private DMA packet storage. No collision yet.
+ * shared-camera draw with independent native terrain-height sampling and private
+ * DMA packet storage. No actor-to-actor or full world collision yet.
  */
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -21,6 +22,13 @@
 #define ACTOR_UPDATE 0x8002acc0u
 #define POSE_APPLY 0x80053fb0u
 #define BODY_DRAW 0x80052880u
+#define GROUND_HEIGHT 0x80035720u
+#define GROUND_TRIANGLE_TEST 0x80060b2cu
+#define GROUND_FLAGS 0x80089420u
+#define GROUND_VERTICES 0x800f41d4u
+#define GROUND_REGION_STRIDE (17u*17u*8u)
+#define NATIVE_START 0x0800u
+#define WIRE_START 0x0008u
 #define MESH_DRAW 0x800516ecu
 #define DRAW_CALL 0x80021d04u
 #define DRAW_MATRIX 0x8008c97cu
@@ -52,6 +60,9 @@ static const char pose_init_sha[] = "ac061ffc18ddbc0239da0747e7f1e83c5ea47bda9db
 static const char draw_sha[] = "dcb32966ad2f17a479d8262ca359fdedf6694cfeea8d0e4b55210d84db26a8a2";
 static const char draw_call_sha[] = "a535d811c467b8a6cb4d17febaa394dd99610fef6638c2f94a7a45cb029d1250";
 static const char mesh_sha[] = "b53aa2422ef459b89067616516de9eac32eb57d3ce7132710ebf6fd7d6010007";
+static const char ground_height_sha[] = "c1451a9bfca9c1b9f49ba29a5ed7e78792ee549405b2c5feff3b38dd56873326";
+static const char ground_triangle_sha[] = "f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
+static const char ground_caller_sha[] = "9d8a1e43345d4588cced1a7e675e5e52f693764756e1c93ec19f604e2d8c13d0";
 static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8a0ffb02f5172af2a55356c3";
 #define ANIM_FRAME_TABLE 0x8010f5bcu
 #define ANIM_LENGTH_TABLE 0x80094cb8u
@@ -74,6 +85,11 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_SPAWN_Z 116u
 #define P2_POSE_TICK 120u
 #define P2_READY 124u
+/* After native body and private renderer output. Never overlap those arenas. */
+#define P2_GROUND_VALID 0x900u
+#define P2_GROUND_Y 0x904u
+#define P2_ANIM_Y 0x908u
+#define P2_GROUND_SAMPLE_OK 0x90cu
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
@@ -306,6 +322,64 @@ static int body_table_same(const uint32_t *saved,uint32_t table) {
     for(unsigned i=0;i<BODY_PARTS;++i)if(saved[i]!=psx_mod_read_word(table+4u*i))return 0;
     return 1;
 }
+/* Original 0x80033508 wrapper calls 0x80035720 and stores its result in
+ * GP+0x290 (world surface Y). This is distinct from 0x800354b8's triangle
+ * attribute result in GP+0x540. Native height interpolates either triangle
+ * of a 17x17 vertex grid. Guard both possible denominators before calling:
+ * degenerate tiles would otherwise execute the original division trap.
+ * This is a conservative safety guard, not a replacement collision solver. */
+static int terrain_region(uint32_t x,uint32_t z,uint32_t *region,unsigned *tx,unsigned *tz) {
+    const int64_t xx=(int64_t)(int32_t)x+49152,zz=(int64_t)(int32_t)z+49152;
+    if(xx<0||xx>=98304||zz<0||zz>=98304)return 0;
+    *region=(uint32_t)(zz/16384)*6u+(uint32_t)(xx/16384);
+    *tx=(x&0x3fffu)>>10;*tz=(z&0x3fffu)>>10;
+    return 1;
+}
+static int32_t terrain_s16(uint32_t a) {
+    const uint32_t u=(uint32_t)psx_mod_read_byte(a)|((uint32_t)psx_mod_read_byte(a+1u)<<8);
+    return u>=0x8000u?(int32_t)u-65536:(int32_t)u;
+}
+static int terrain_triangle_safe(uint32_t a,uint32_t b,uint32_t c) {
+    const int64_t ax=terrain_s16(a),az=terrain_s16(a+4u);
+    const int64_t bx=terrain_s16(b),bz=terrain_s16(b+4u);
+    const int64_t cx=terrain_s16(c),cz=terrain_s16(c+4u);
+    const int64_t area=(bx-ax)*(cz-az)-(cx-ax)*(bz-az);
+    /* Native denominator is a signed sum of three 32-bit products >> 8.
+     * Check both signs conservatively, including the INT_MIN/-1 trap.
+     * Bounds also exclude overflowing intermediate coordinate products. */
+    return area>=512 && area<=INT32_MAX/2 ? 1 :
+           area<=-512 && area>=-INT32_MAX/2;
+}
+static int terrain_tile_safe(uint32_t x,uint32_t z,uint32_t *region) {
+    unsigned tx,tz;
+    if(!terrain_region(x,z,region,&tx,&tz))return 0;
+    const uint32_t a=GROUND_VERTICES+*region*GROUND_REGION_STRIDE+(tz*17u+tx)*8u;
+    const uint32_t b=a+8u,c=a+17u*8u,d=c+8u;
+    if(!ram(a,8u)||!ram(d,8u))return 0;
+    const uint8_t flag=psx_mod_read_byte(GROUND_FLAGS+*region*256u+tx*16u+tz);
+    if(flag&0x80u)return terrain_triangle_safe(a,c,b)&&terrain_triangle_safe(b,c,d);
+    return terrain_triangle_safe(b,a,d)&&terrain_triangle_safe(d,a,c);
+}
+static int native_ground_height(CPUState *cpu,uint32_t x,uint32_t z,uint32_t *height) {
+    uint32_t region;
+    if(!cpu||cpu->gpr[28]!=GP||!height||
+       !ram(cpu->gpr[29],4u)||cpu->gpr[29]<0x80018058u||
+       !identity(GROUND_HEIGHT,ground_height_sha)||
+       !identity(GROUND_TRIANGLE_TEST,ground_triangle_sha)||
+       !identity(0x80033508u,ground_caller_sha)||
+       !terrain_tile_safe(x,z,&region))return 0;
+    const uint32_t diagnostic=psx_mod_read_word(GP+0x154u);
+    uint32_t gte_data[32],gte_ctrl[32];
+    memcpy(gte_data,cpu->gte_data,sizeof gte_data);memcpy(gte_ctrl,cpu->gte_ctrl,sizeof gte_ctrl);
+    int charged=0;
+    const uint32_t y=psx_mod_call_guest_uncharged(cpu,GROUND_HEIGHT,cpu->gpr[31],
+                            region,x,z,0,200000u,&charged);
+    const int intact=psx_mod_read_word(GP+0x154u)==diagnostic;
+    psx_mod_write_word(GP+0x154u,diagnostic);
+    memcpy(cpu->gte_data,gte_data,sizeof gte_data);memcpy(cpu->gte_ctrl,gte_ctrl,sizeof gte_ctrl);
+    if(charged||!intact||(int32_t)y<-32768||(int32_t)y>32767)return 0;
+    *height=y;return 1;
+}
 /* Bounded, title-integrated root-motion qualification on the actual original
  * recurring pose edge. No whole-player update or shared-world effects.
  * State 0 and state 8 are original idle/directional pose sequences. This
@@ -327,6 +401,9 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     }
     for(unsigned i=0;i<BODY_PARTS;++i)p1_table[i]=psx_mod_read_word(P1_TABLE+i*4u);
     const uint32_t ready=psx_mod_read_word(s+P2_READY);
+    const uint32_t step=psx_mod_read_word(GP+0x804u);
+    /* No change to pose, direction or root when the original game is paused. */
+    if(step!=1u)return;
     const uint32_t mask=psx_mod_read_word(s+P2_NATIVE_HELD);
     const uint32_t oldstate=psx_mod_read_word(s+P2_POSE_STATE);
     uint32_t angle=ready?psx_mod_read_word(s+P2_HEADING):psx_mod_read_word(GP+0x284)&0xfffu;
@@ -346,12 +423,10 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         psx_mod_write_word(s+P2_READY,1);
     }
     const uint32_t x0=psx_mod_read_word(p2+0x18),z0=psx_mod_read_word(p2+0x20);
-    const uint32_t step=psx_mod_read_word(GP+0x804u);
-    if(step>1u)return; /* exact original paused/running step only */
     int charged=0;
     /* Same explicit-table original native call, private root motion.
      * The original P1 pose call follows normally when this hook returns. */
-    (void)psx_mod_call_guest_uncharged(cpu,POSE_APPLY,cpu->gpr[31],
+    const uint32_t anim_y=psx_mod_call_guest_uncharged(cpu,POSE_APPLY,cpu->gpr[31],
                             private_table,frame,angle,0,200000u,&charged);
     uint32_t x=psx_mod_read_word(p2+0x18),z=psx_mod_read_word(p2+0x20);
     const int64_t dx=(int64_t)(int32_t)x-(int32_t)psx_mod_read_word(s+P2_SPAWN_X);
@@ -359,6 +434,13 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     const int limited=dx>(int64_t)P2_MOTION_LIMIT||dx<-(int64_t)P2_MOTION_LIMIT||
                       dz>(int64_t)P2_MOTION_LIMIT||dz<-(int64_t)P2_MOTION_LIMIT;
     if(limited){psx_mod_write_word(p2+0x18,x0);psx_mod_write_word(p2+0x20,z0);x=x0;z=z0;}
+    uint32_t floor_y=0;
+    int ground=native_ground_height(cpu,x,z,&floor_y);
+    if(!ground && (x!=x0||z!=z0)) {
+        /* Invalid/unloaded terrain is not permission to move. */
+        x=x0;z=z0;psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
+        ground=native_ground_height(cpu,x,z,&floor_y);
+    }
     const int intact=psx_mod_read_word(ROOT_SLOT)==p1&&body_table_same(p1_table,P1_TABLE)&&
         body_snapshot(P1_TABLE,0,after)&&!memcmp(before,after,sizeof before)&&
         body_snapshot(private_table,1,other);
@@ -367,6 +449,19 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         if(trace())fprintf(stderr,"BTJ_P2_MOTION_REJECT isolation tick=%u\n",(unsigned)tick);
         return;
     }
+    psx_mod_write_word(s+P2_GROUND_SAMPLE_OK,(uint32_t)ground);
+    if(ground) {
+        psx_mod_write_word(s+P2_GROUND_VALID,1u);
+        psx_mod_write_word(s+P2_GROUND_Y,floor_y);
+        psx_mod_write_word(s+P2_ANIM_Y,anim_y);
+        psx_mod_write_word(p2+0x1cu,floor_y+anim_y);
+        psx_mod_counter_add("btj.ingress.p2_native_ground",1);
+    } else {
+        psx_mod_counter_add("btj.ingress.p2_ground_unavailable",1);
+    }
+    if(trace()&&(!ready||x!=x0||z!=z0))
+        fprintf(stderr,"BTJ_P2_GROUND tick=%u valid=%d floor=%08x anim=%08x p1floor=%08x\n",
+                  (unsigned)tick,ground,floor_y,anim_y,psx_mod_read_word(GP+0x290u));
     psx_mod_write_word(s+P2_POSE_STATE,state);
     psx_mod_write_word(s+P2_POSE_FRAME,(index+step)%length);
     psx_mod_write_word(s+P2_HEADING,angle);
@@ -547,12 +642,16 @@ static void draw_entry(CPUState *cpu,uint32_t address) {
     memcpy(gte_data,cpu->gte_data,sizeof gte_data);memcpy(gte_ctrl,cpu->gte_ctrl,sizeof gte_ctrl);
     /* The original P1 loop applies world-origin offsets to its root
      * before this draw call. P2's bounded world root is not the render
-     * root. For this visual qualification use the same local ground plane
-     * as the already-positioned P1; do not mutate P2 simulation coordinates.
-     * Full independent terrain height and rebasing are the next gate. */
+     * root. The P2 ground query supplies its independent height when valid.
+     * Never persist the temporary render-space coordinates. */
     const uint32_t px=psx_mod_read_word(p2+0x18),py=psx_mod_read_word(p2+0x1c),pz=psx_mod_read_word(p2+0x20);
-    const uint32_t ox=psx_mod_read_word(0x80073944u),oz=psx_mod_read_word(0x8007394cu);
-    const uint32_t local_x=px-ox,local_y=psx_mod_read_word(p1+0x1c),local_z=pz-oz;
+    const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu);
+    /* A real P2 world height is projected independently. If native terrain
+     * was never qualified, retain the old render-only diagnostic plane.
+     * A failed later sample keeps the last independently validated height;
+     * invalid terrain never admits further P2 root movement. */
+    const uint32_t local_x=px-ox,local_y=psx_mod_read_word(s+P2_GROUND_VALID)?py-oy:
+                        psx_mod_read_word(p1+0x1c),local_z=pz-oz;
     const uint32_t original_flags=psx_mod_read_word(p2+4u),original_scale=psx_mod_read_word(p2+0x40u);
     psx_mod_write_word(p2+0x18,local_x);psx_mod_write_word(p2+0x1c,local_y);psx_mod_write_word(p2+0x20,local_z);
     psx_mod_write_word(p2+4u,psx_mod_read_word(p1+4u));
@@ -627,6 +726,21 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                 psx_mod_write_word(private_storage+P2_NATIVE_HELD,native_mask(held));
                 psx_mod_write_word(private_storage+P2_NATIVE_PRESSED,native_mask(pressed));
                 psx_mod_write_word(private_storage+P2_TICK,tick);
+                /* The first instruction of the exact native actor update
+                 * reads GP+704 and tests GP+108; GP+258 == -1 takes the
+                 * original shared pause toggle GP+244. Send only P2's
+                 * rising Start edge through that native path, not gameplay
+                 * buttons or legacy editor. Simultaneous Starts are one bit
+                 * and one native toggle, never two. Closed outside play. */
+                if((pressed&WIRE_START)&&cpu->gpr[31]==UPDATE_CALL+8u&&
+                   psx_mod_read_word(GP+0x108u)==NATIVE_START&&
+                   psx_mod_read_word(GP+0x258u)==UINT32_MAX) {
+                    const uint32_t p1_pressed=psx_mod_read_word(GP+0x704u);
+                    psx_mod_write_word(GP+0x704u,p1_pressed|NATIVE_START);
+                    psx_mod_counter_add("btj.ingress.shared_pause_edge",1);
+                    if(trace())fprintf(stderr,"BTJ_SHARED_PAUSE tick=%u p1=%d p2=1 old=%u\n",
+                      (unsigned)tick,(p1_pressed&NATIVE_START)!=0,(unsigned)psx_mod_read_word(GP+0x244u));
+                }
                 if(trace() && (old!=held || last==UINT32_MAX))
                     fprintf(stderr,"BTJ_P2_ACTOR_INPUT tick=%u held=%04x pressed=%04x root=%08x\n",
                             (unsigned)tick,(unsigned)held,(unsigned)pressed,
@@ -648,7 +762,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-render-v5b",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-terrain-pause-v6",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2

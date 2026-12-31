@@ -7,6 +7,8 @@
 static uint8_t ram_image[0x200000], expansion[4096], dma_arena[GPU_BLOCK*GPU_BLOCKS];
 static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed, motion_calls, dma_allocs, draw_calls;
 static int corrupt_draw;
+static unsigned ground_calls,pause_edges;
+static int corrupt_ground;
 static int online=0;
 static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
@@ -58,6 +60,7 @@ void psx_mod_counter_add(const char *name,uint32_t d) {
     else if(!strcmp(name,"btj.ingress.p2_native_ctor_ok"))private_ok+=d;
     else if(!strcmp(name,"btj.ingress.p2_pose_isolated"))pose_ok+=d;
     else if(!strcmp(name,"btj.ingress.p2_pose_changed"))pose_changed+=d;
+    else if(!strcmp(name,"btj.ingress.shared_pause_edge"))pause_edges+=d;
     else if(strstr(name,"reject")) rejects+=d;
 }
 static void put(uint32_t addr,uint32_t v) {
@@ -78,11 +81,21 @@ uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size,uint32_t alignment){
 uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                           uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3,
                           uint32_t budget,int *charged) {
+    if(fn==GROUND_HEIGHT) {
+        ++ground_calls;
+        assert(ra==0x80032e98u&&a0==28u&&a1>=0x5000u&&a1<0x5400u&&a2==0x6000u&&a3==0);
+        assert(budget==200000u);
+        c->gte_data[0]=0x12345678u;c->gte_ctrl[7]=0x2468u;
+        if(corrupt_ground)put(GP+0x154u,psx_mod_read_word(GP+0x154u)+1);
+        *charged=0;return 0x1000u+(a1-0x5000u)/4u;
+    }
     if(fn==BODY_DRAW) {
         ++draw_calls;assert(ra==DRAW_CALL+8&&a0==psx_mod_read_word(private_storage)&&a1==DRAW_MATRIX&&a2==DRAW_OT_BASE);
         assert(a3==0x1000u-(psx_mod_read_word(private_storage+P2_HEADING)&0xfffu)&&budget==2000000u);
         assert(psx_mod_read_word(c->gpr[29]+16u)==private_storage+P2_OUTPUT_OFFSET);
-        assert(psx_mod_read_word(a0+0x1cu)==psx_mod_read_word(0x800a001cu));
+        assert(psx_mod_read_word(a0+0x1cu)==
+          psx_mod_read_word(private_storage+P2_GROUND_Y)+psx_mod_read_word(private_storage+P2_ANIM_Y)-psx_mod_read_word(0x80073948u));
+        assert(psx_mod_read_word(a0+0x1cu)!=psx_mod_read_word(0x800a001cu));
         const uint32_t base=psx_mod_read_word(GP+0x7dcu);
         assert(base==GPU_BASE_MIN);
         const uint32_t old=psx_mod_read_word(a2+4u);
@@ -104,7 +117,7 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
             if(a1>=0x80119200u) {put(node+0x18,psx_mod_read_word(node+0x18)+100u);}
             put(node+0x10,a2);
         }
-        *charged=0;return 0;
+        *charged=0;return ra==0x80032e98u?0xfffffff0u:0;
     }
     ++call_count;assert(fn==OBJECT_CTOR && ra==0x8001f1b0u && a3==0 && budget==200000u);
     assert(a0==0x9f000000u && a1==a0+4u && a2==a0+16u);
@@ -129,7 +142,7 @@ int main(int argc,char **argv) {
     assert(registration==7 && ctor_cb && update_cb && pose_cb && draw_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-render-v5b"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-terrain-pause-v6"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -199,6 +212,27 @@ int main(int argc,char **argv) {
     assert(psx_mod_read_word(private_storage+P2_HELD)==0x2000 && psx_mod_read_word(private_storage+P2_PRESSED)==0x2000);
     ++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
     assert(psx_mod_read_word(private_storage+P2_HELD)==0x2000 && psx_mod_read_word(private_storage+P2_PRESSED)==0);
+    /* Actual native pause consumer's reviewed branch conditions. Mock the
+     * surrounding guest, test the actual bridge only (not the game toggle). */
+    cpu.gpr[31]=UPDATE_CALL+8u;
+    put(GP+0x108u,NATIVE_START);put(GP+0x258u,UINT32_MAX);
+    put(GP+0x704u,0x20u);buttons=0xfff7u;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    assert(psx_mod_read_word(GP+0x704u)==0x820u&&pause_edges==1);
+    put(GP+0x704u,0x20u);update_cb(&cpu,ACTOR_UPDATE);
+    assert(psx_mod_read_word(GP+0x704u)==0x20u&&pause_edges==1);
+    ++sim_tick;update_cb(&cpu,ACTOR_UPDATE);assert(pause_edges==1);
+    buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    put(GP+0x704u,NATIVE_START);buttons=0xfff7u;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    assert(psx_mod_read_word(GP+0x704u)==NATIVE_START&&pause_edges==2);
+    buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    put(GP+0x258u,1u);put(GP+0x704u,0);buttons=0xfff7u;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    assert(psx_mod_read_word(GP+0x704u)==0&&pause_edges==2);
+    put(GP+0x258u,UINT32_MAX);buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    put(GP+0x108u,0x400u);buttons=0xfff7u;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);assert(pause_edges==2);
+    put(GP+0x108u,NATIVE_START);buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);
+    cpu.gpr[31]=0;buttons=0xfff7u;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);assert(pause_edges==2);
+    cpu.gpr[31]=0x8001f1b0u;
+    puts("BTJ native pause-edge bridge verified: P2 press/release, held, same tick, simultaneous Starts, non-gameplay and call-site guards");
     /* Later recognized construction reuses the same arena, clears input and
      * advances generation; no allocation leak on Level 01 reload. */
     ++sim_tick;ctor_cb(&cpu,OBJECT_CTOR);
@@ -231,6 +265,19 @@ int main(int argc,char **argv) {
     }
     put(0x80119300,0);put(0x80119304,0);
     put(GP+0x804,1);put(GP+0x740,0x380);
+    assert(identity(GROUND_HEIGHT,ground_height_sha)&&identity(GROUND_TRIANGLE_TEST,ground_triangle_sha)&&identity(0x80033508u,ground_caller_sha));
+    uint32_t region=0;unsigned tx=0,tz=0;
+    assert(terrain_region(0x5000,0x6000,&region,&tx,&tz)&&region==28&&tx==4&&tz==8);
+    assert(!terrain_region(49152,0,&region,&tx,&tz)&&!terrain_region((uint32_t)-49153,0,&region,&tx,&tz));
+    const uint32_t a=GROUND_VERTICES+28u*GROUND_REGION_STRIDE+(8u*17u+4u)*8u;
+    put(a,0);put(a+4,0);put(a+8,1024);put(a+12,0);
+    put(a+136,0);put(a+140,1024);put(a+144,1024);put(a+148,1024);
+    /* Both diagonal orientations, then a degenerate cell. */
+    const uint32_t tile=GROUND_FLAGS+28u*256u+4u*16u+8u;
+    put(tile,0x80);assert(terrain_tile_safe(0x5000,0x6000,&region));
+    put(tile,0);assert(terrain_tile_safe(0x5000,0x6000,&region));
+    put(a+144,0);put(a+148,1024);assert(!terrain_tile_safe(0x5000,0x6000,&region));
+    put(a+144,1024);assert(terrain_tile_safe(0x5000,0x6000,&region));
     cpu.gpr[4]=P1_TABLE;cpu.gpr[5]=0x80119100;cpu.gpr[31]=0x80032e98;
     // Idles, motion direction up, stale tick, then backwards, and bound.
     buttons=0xffff;update_cb(&cpu,ACTOR_UPDATE);
@@ -239,9 +286,13 @@ int main(int argc,char **argv) {
     pose_cb(&cpu,POSE_APPLY);
     assert(motion_calls==0&&psx_mod_read_word(private_storage+P2_READY)==0&&profile->state_digest()==rejected_digest);
     put(0x80119304,0);
+    cpu.gte_data[0]=0x99u;cpu.gte_ctrl[7]=0x88u;put(GP+0x154u,3u);
     pose_cb(&cpu,POSE_APPLY);assert(motion_calls==1);
     const uint32_t root=psx_mod_read_word(private_storage);
     assert(psx_mod_read_word(root+0x18)==0x5000 && psx_mod_read_word(private_storage+P2_READY)==1);
+    assert(ground_calls==1&&psx_mod_read_word(private_storage+P2_GROUND_VALID)==1&&
+      psx_mod_read_word(private_storage+P2_GROUND_Y)==0x1000u&&psx_mod_read_word(root+0x1cu)==0xff0u);
+    assert(cpu.gte_data[0]==0x99u&&cpu.gte_ctrl[7]==0x88u&&psx_mod_read_word(GP+0x154u)==3u);
     ++sim_tick;buttons=0xffef;update_cb(&cpu,ACTOR_UPDATE);
     psx_sha256_compute(ram_image,sizeof ram_image,before);
     pose_cb(&cpu,POSE_APPLY);
@@ -250,11 +301,29 @@ int main(int argc,char **argv) {
     assert(psx_mod_read_word(root+0x18)==0x5064 && psx_mod_read_word(private_storage+P2_POSE_STATE)==8);
     assert(psx_mod_read_word(private_storage+P2_NATIVE_HELD)==0x1000);
     assert(psx_mod_read_word(private_storage+P2_HEADING)==0xb80);
+    assert(psx_mod_read_word(private_storage+P2_GROUND_Y)==0x1019u&&
+           psx_mod_read_word(root+0x1cu)==0x1009u&&ground_calls==2);
     pose_cb(&cpu,POSE_APPLY);assert(motion_calls==2);
+    /* A paused native step freezes P2 even when P2 holds a movement button. */
+    ++sim_tick;put(GP+0x804u,0);update_cb(&cpu,ACTOR_UPDATE);
+    const uint32_t frozen=profile->state_digest();
+    pose_cb(&cpu,POSE_APPLY);assert(motion_calls==2&&profile->state_digest()==frozen);
+    put(GP+0x804u,1);
     for(unsigned i=0;i<10;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
     assert(motion_calls==12 && psx_mod_read_word(root+0x18)<=0x5300);
     assert(psx_mod_read_word(ROOT_SLOT)==0x800a0000 && psx_mod_read_word(0x800a0018)==0x5000);
     ++sim_tick;pose_cb(&cpu,POSE_APPLY);assert(motion_calls==12);
+    /* Native diagnostic increment rejects the query and restores GP/GTE. */
+    uint32_t floor;
+    corrupt_ground=1;assert(!native_ground_height(&cpu,0x5000u,0x6000u,&floor));
+    corrupt_ground=0;assert(psx_mod_read_word(GP+0x154u)==3&&cpu.gte_data[0]==0x99u);
+    /* A rejected terrain sample prevents movement even within the radius. */
+    const uint32_t oldx=psx_mod_read_word(root+0x18u);
+    put(a+144,0);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(root+0x18u)==oldx&&psx_mod_read_word(private_storage+P2_GROUND_SAMPLE_OK)==0&&psx_mod_read_word(private_storage+P2_GROUND_VALID)==1);
+    put(a+144,1024);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_GROUND_VALID)==1);
+    puts("BTJ original ground call boundary verified: own X/Z,Y+pose, guards, paused freeze, GP/GTE restore, invalid surface clamps");
     puts("BTJ original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, spawn bound");
     assert(identity(BODY_DRAW,draw_sha)&&identity(0x80021cf4u,draw_call_sha)&&identity(MESH_DRAW,mesh_sha));
     /* Synthetic resident model pointers and a 15-node tree. The actual
@@ -281,7 +350,7 @@ int main(int argc,char **argv) {
     put(GP+0x148,0);put(GP+0x7dc,0x80150000u);put(GP+0x48c,0x42u);
     put(DRAW_OT_BASE+4u,0x00ffffffu);
     cpu.gte_data[0]=0x77;
-    put(0x80073944u,0x20u);put(0x8007394cu,0x40u);put(0x800a001cu,0xabcdefu);
+    put(0x80073944u,0x20u);put(0x80073948u,0x100u);put(0x8007394cu,0x40u);put(0x800a001cu,0xabcdefu);
     const uint32_t render_world_x=psx_mod_read_word(root+0x18u),render_world_y=psx_mod_read_word(root+0x1cu),render_world_z=psx_mod_read_word(root+0x20u);
     draw_cb(&cpu,BODY_DRAW);
     assert(draw_calls==1&&dma_allocs==1&&gpu_used[0]==40&&psx_mod_read_word(DRAW_OT_BASE+4u)==0x00800000u);

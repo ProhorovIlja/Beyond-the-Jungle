@@ -61,3 +61,11 @@ See [E05.md](E05.md) for standalone menu action routing, rebinding, physical
 device prompt labels, stick deadzones, D-pad, profile codec and guarded native
 binding-reload callback. The real runtime's existing gameplay mapping remains
 owned by the original provider; SDL event and visible-menu integration pending.
+
+## Stage E06
+
+See [E06.md](E06.md) for the visual hue ring and saturation/brightness field,
+renderer-neutral raster, controller navigation, draft/apply/cancel, supported
+slot gating and independent personal color profile persistence. No original
+game models or textures modified; material and visible provider integration
+remain open.

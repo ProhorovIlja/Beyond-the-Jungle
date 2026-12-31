@@ -350,8 +350,24 @@ static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],u
 }
 static void fixture_trap_draw(uint32_t tick) {
     const uint32_t s=private_storage,root=psx_mod_read_word(s);
-    if(psx_mod_read_word(s+FIX_STAGE)!=13u||!psx_mod_read_word(s+FIX_TRAP_SEEN)||
+    if(psx_mod_read_word(s+FIX_STAGE)!=13u||
        psx_mod_read_word(s+P2_TRAP_HITS)!=psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
+#ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)) {
+        /* Observe the actual moving quad from outside while remaining
+         * inside its native radius and height gates. Do the placement
+         * at draw, before the authoritative contact root is captured. */
+        const uint32_t pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
+        const uint32_t x=psx_mod_read_word(pos)+600u,z=psx_mod_read_word(pos+8u);
+        uint32_t region;unsigned tx,tz;
+        if(!terrain_region(x,z,&region,&tx,&tz))return;
+        psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,psx_mod_read_word(pos+4u));
+        psx_mod_write_word(root+0x20u,z);psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+        return;
+    }
+#else
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN))return;
+#endif
     uint32_t x=psx_mod_read_word(s+FIX_TRAP_CENTER),y=psx_mod_read_word(s+FIX_TRAP_CENTER+4u),
         z=psx_mod_read_word(s+FIX_TRAP_CENTER+8u);
     /* Outside first, then the actual transformed polygon centroid. The

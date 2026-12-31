@@ -222,3 +222,5 @@ v19 final live qualification passed: actual remote type2 pit19/0, absent from P1
 ## Online co-op v20 — remote moving mechanism
 
 Extends the original Level01 remote mechanic pass to real type0 moving obstacles with native movement and second native polygon, P2-only height/pose/damage interaction, strict P1 collision suppression on appended regions. Exact instruction-site registration, separate remote-moving fixture and strict evidence driver. C harness, ASan/UBSan and 9/9 Python tests pass; live qualification pending. Swept P2 collision, mechanism carry, campaign-wide gameplay, saves/ends/menu and WAN/Windows remain unqualified.
+
+First v20 live run did not reach contact: diagnostic placement rewrote the P2 root after its native snapshot. v20b changes only the fixture to one initial placement, with proper native pose/draw synchronization. Retest pending.

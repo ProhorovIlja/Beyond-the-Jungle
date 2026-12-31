@@ -382,6 +382,11 @@ static void fixture_trap_before(uint32_t tick) {
            !remote_projection_ok(pos)||!fixture_place(NULL,pos,0)){
             fixture_fail(13u,"remote moving original placement");return;
         }
+        /* Seed once, then let the ordinary pose/draw edge publish its
+         * exact root. Repeated Y writes at the pickup edge invalidate
+         * the combat snapshot and must not be used. */
+        const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(pos)+800u;
+        psx_mod_write_word(root+0x18u,x);psx_mod_write_word(s+P2_SPAWN_X,x);
         psx_mod_write_word(s+FIX_MOVE_BASE,psx_mod_read_word(s+P2_REMOTE_MOVING_HITS));
         psx_mod_write_word(s+FIX_MOVE_RESTORE_BASE,psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES));
         psx_mod_write_word(s+FIX_MOVE_PHASE,psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET));
@@ -401,13 +406,7 @@ static void fixture_trap_before(uint32_t tick) {
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
     if(!ram(p1,NODE_BYTES)){fixture_fail(13u,"P1 root");return;}
 #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
-    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)) {
-        const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(pos)+800u;
-        psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,psx_mod_read_word(pos+4u));
-        psx_mod_write_word(root+0x20u,psx_mod_read_word(pos+8u));
-        psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,psx_mod_read_word(pos+8u));
-    }
-    return;
+    return; /* never rewrite the root between native draw and contact */
 #endif
     psx_mod_write_word(p1+0x18u,psx_mod_read_word(pos)+800u);
     psx_mod_write_word(p1+0x20u,psx_mod_read_word(pos+8u));

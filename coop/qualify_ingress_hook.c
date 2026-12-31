@@ -21,6 +21,7 @@ static PSXModFunctionEntryCallback attack_gate_cb,attack_compare_cb,kill_store_c
 static PSXModFunctionEntryCallback region_compare_cb,target_distance_cb,charge_x_cb,charge_y_cb,charge_z_cb;
 static PSXModFunctionEntryCallback trap_cb;
 static PSXModFunctionEntryCallback fatal_cb[4];
+static PSXModFunctionEntryCallback remote_begin_cb,remote_end_cb;
 static const PSXModNetplayProfile *profile;
 static unsigned ctor_count, update_count, p2_count, pressed_count, rejects;
 static unsigned registration;
@@ -57,6 +58,8 @@ int psx_game_register_netplay_instruction(uint32_t address,uint32_t expected,PSX
     else if(address==FATAL_GATE_1&&expected==0x1fc0000bu)fatal_cb[1]=cb;
     else if(address==FATAL_GATE_2&&expected==0x1fc0000bu)fatal_cb[2]=cb;
     else if(address==FATAL_GATE_3&&expected==0x1fc0000bu)fatal_cb[3]=cb;
+    else if(address==REMOTE_REGION_BEGIN&&expected==0x9384021du)remote_begin_cb=cb;
+    else if(address==REMOTE_REGION_END&&expected==0x8f8205dcu)remote_end_cb=cb;
     else if(address==P1_DEATH_GATE&&expected==0x10400065u)p1_death_cb=cb;
     else return 0;
     ++registration;return cb!=NULL;
@@ -188,10 +191,10 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
 }
 int main(int argc,char **argv) {
     if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
-    assert(registration==24 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && reset_cb && profile);
+    assert(registration==26 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-fatal-v17"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-v18"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -981,6 +984,46 @@ int main(int argc,char **argv) {
         fatal_cb[k](&cpu,fpcs[k]);assert(psx_mod_read_word(private_storage+P2_FATAL_HITS)==k+1u);
     }
     puts("BTJ v17 fatal type2 polygons: all four native identities, phase/airborne/edge/pause/mismatch gate, one personal death request without P1 or duplicate debit (geometry mocked)");
+    /* Actual type2 placement in a synthetic unvisited native region
+     * list. Check the real guarded list/dispatch/register callbacks,
+     * including dead native slot progress, without executing guest AI. */
+    put(private_storage+P2_HEALTH,255u);put(private_storage+P2_GROUND_VALID,1u);
+    put(private_storage+P2_COMBAT_VALID,1u);put(private_storage+P2_COMBAT_DRAW,sim_tick);
+    put(private_storage+P2_COMBAT_POSE,psx_mod_read_word(private_storage+P2_POSE_TICK));
+    for(unsigned k=0;k<3;++k){put(root+0x18u+4u*k,enemy_xyz[k]);put(private_storage+P2_COMBAT_ROOT+4u*k,enemy_xyz[k]);
+                             put(0x80073944u+4u*k,enemy_xyz[k]-1000u);put(ENEMY_POS+enemy*16u+4u*k,enemy_xyz[k]);}
+    put(p1root+0x18u,enemy_xyz[0]-10000u);put(p1root+0x20u,enemy_xyz[2]);
+    psx_mod_write_byte(ENEMY_COUNT+30u,2u);psx_mod_write_byte(ENEMY_TYPE+enemy,2u);
+    psx_mod_write_byte(ENEMY_TYPE+enemy+1u,0u);
+    psx_mod_write_byte(enemy_state,0x22u); /* native dead slot continues */
+    psx_mod_write_byte(REGION_COUNT,2u);
+    uint8_t list_before[36];for(unsigned k=0;k<36u;++k){list_before[k]=(uint8_t)(k<2u?k:100u+k);psx_mod_write_byte(REGION_LIST+k,list_before[k]);}
+    remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);
+    assert(psx_mod_read_byte(REGION_COUNT)==3u&&psx_mod_read_byte(REGION_LIST+2u)==30u&&remote_region_active(30u));
+    remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);
+    assert(psx_mod_read_byte(REGION_COUNT)==3u&&psx_mod_read_word(private_storage+P2_REMOTE_PASSES)==1u);
+    cpu.gpr[29]=tsp;put(tsp+0x20u,0x800213bcu);cpu.gpr[17]=30u;cpu.gpr[16]=0u;cpu.gpr[19]=ENEMY_TYPE+enemy;
+    cpu.gpr[18]=0x800a0cd0u+enemy*4u;cpu.gpr[5]=p1root;cpu.gpr[2]=100000000u;
+    region_compare_cb(&cpu,ENEMY_REGION_COMPARE);assert(cpu.gpr[2]==0u&&psx_mod_read_word(private_storage+P2_REMOTE_DISPATCH)==1u);
+    cpu.gpr[16]=1u;cpu.gpr[19]=ENEMY_TYPE+enemy+1u;cpu.gpr[18]+=4u;cpu.gpr[2]=0u;
+    region_compare_cb(&cpu,ENEMY_REGION_COMPARE);assert(cpu.gpr[2]==45000000u);
+    remote_end_cb(&cpu,REMOTE_REGION_END);
+    assert(psx_mod_read_byte(REGION_COUNT)==2u&&!remote_region_active(30u)&&psx_mod_read_word(private_storage+P2_REMOTE_RESTORES)==1u);
+    for(unsigned k=0;k<36u;++k)assert(psx_mod_read_byte(REGION_LIST+k)==list_before[k]);
+    psx_mod_write_byte(REGION_LIST+1u,30u);remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);
+    assert(psx_mod_read_byte(REGION_COUNT)==2u&&!remote_region_active(30u));
+    psx_mod_write_byte(REGION_LIST+1u,0u);remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);
+    assert(psx_mod_read_byte(REGION_COUNT)==2u);psx_mod_write_byte(REGION_LIST+1u,1u);
+    put(GP+0x804u,0u);remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);assert(psx_mod_read_byte(REGION_COUNT)==2u);
+    put(GP+0x804u,1u);put(0x80073944u,enemy_xyz[0]+30001u);
+    remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);assert(psx_mod_read_byte(REGION_COUNT)==2u);
+    put(0x80073944u,enemy_xyz[0]-1000u);
+    remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);assert(psx_mod_read_byte(REGION_COUNT)==3u);
+    psx_mod_write_byte(REGION_LIST+2u,29u);remote_end_cb(&cpu,REMOTE_REGION_END);
+    assert(psx_mod_read_word(private_storage+P2_REMOTE_ERROR)==1u&&psx_mod_read_byte(REGION_COUNT)==2u);
+    for(unsigned k=0;k<36u;++k)assert(psx_mod_read_byte(REGION_LIST+k)==list_before[k]);
+    remote_begin_cb(&cpu,REMOTE_REGION_BEGIN);assert(psx_mod_read_byte(REGION_COUNT)==2u);
+    puts("BTJ v18 native region union: actual type2 placement, exact native count/list restore, existing/duplicate/paused/projection rejection, remote non-type2 skip and persistent error gate (guest AI mocked)");
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

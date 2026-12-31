@@ -502,7 +502,141 @@ static void fixture_fatal_after(uint32_t tick) {
     psx_mod_write_word(s+FIX_STAGE,17u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
 }
 #endif
+#ifdef BTJ_COOP_TEST_REMOTE_ONLY
+#define FIX_REMOTE_TARGET 0xf80u
+#define FIX_REMOTE_WORLD 0xf84u
+#define FIX_REMOTE_SEEN 0xf90u
+#define FIX_REMOTE_ATTACK_READY 0xf94u
+#define FIX_REMOTE_P1_HP 0xf98u
+#define FIX_REMOTE_P1_LIVES 0xf9cu
+#define FIX_REMOTE_SCORE 0xfa0u
+#define FIX_REMOTE_P2_HP 0xfa4u
+#define FIX_REMOTE_HIT_BASE 0xfa8u
+#define FIX_REMOTE_KILL_BASE 0xfacu
+#define FIX_REMOTE_DISTANCE 0xfb0u
+#define FIX_REMOTE_RESTORE_BASE 0xfb4u
+#define FIX_REMOTE_P1_MOVED 0xfb8u
+_Static_assert(FIX_REMOTE_P1_MOVED+4u<=ARENA_BYTES,"remote fixture arena");
+static void fixture_remote_observe(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE),target=psx_mod_read_word(s+FIX_REMOTE_TARGET);
+    if((st!=18u&&st!=19u)||!target||!remote_region_active(cpu->gpr[19])||
+       cpu->gpr[19]*16u+cpu->gpr[20]!=target-1u)return;
+    unsigned id;uint32_t center;
+    if(!combat_context(cpu,tick,&id,&center)||id!=target-1u)return;
+    for(unsigned k=0;k<3;++k)psx_mod_write_word(s+FIX_REMOTE_WORLD+k*4u,
+         psx_mod_read_word(center+k*4u)+psx_mod_read_word(0x80073944u+k*4u));
+    if(!psx_mod_read_word(s+FIX_REMOTE_SEEN))
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_OBSERVED tick=%u region=%u slot=%u p1dist=%u\n",
+             tick,id/16u,id%16u,(unsigned)psx_mod_read_word(s+FIX_REMOTE_DISTANCE));
+    psx_mod_write_word(s+FIX_REMOTE_SEEN,1u);
+}
+static void fixture_remote_draw(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE),root=psx_mod_read_word(s);
+    if((st!=18u&&st!=19u)||!psx_mod_read_word(s+FIX_REMOTE_SEEN)||
+       psx_mod_read_word(s+P2_COMBAT_VALID)!=1u||root<private_heap||root>private_end-NODE_BYTES)return;
+    const int attack=st==19u&&p2_melee_active();
+    const unsigned anchor=attack?0xb0u:0u;
+    uint32_t xyz[3];
+    for(unsigned k=0;k<3;++k) {
+        const int64_t local=(int32_t)psx_mod_read_word(s+P2_OUTPUT_OFFSET+anchor+k*4u),
+          origin=(int32_t)psx_mod_read_word(s+P2_COMBAT_ORIGIN+k*4u),
+          oldroot=(int32_t)psx_mod_read_word(s+P2_COMBAT_ROOT+k*4u),offset=local+origin-oldroot;
+        if(offset<-2048||offset>2048)return;
+        xyz[k]=(uint32_t)((int64_t)(int32_t)psx_mod_read_word(s+FIX_REMOTE_WORLD+k*4u)-offset);
+    }
+    if(st==19u&&!attack)xyz[0]-=1200u;
+    uint32_t region;unsigned tx,tz;
+    if(!terrain_region(xyz[0],xyz[2],&region,&tx,&tz))return;
+    for(unsigned k=0;k<3;++k)psx_mod_write_word(root+0x18u+4u*k,xyz[k]);
+    psx_mod_write_word(s+P2_SPAWN_X,xyz[0]);psx_mod_write_word(s+P2_SPAWN_Z,xyz[2]);(void)tick;
+}
+static void fixture_remote_before(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(st||psx_mod_read_word(s+FIX_FAILED))return;
+    const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+    if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+    if(tick-first<24u)return;
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+    uint64_t visited;unsigned count;
+    if(!ram(p1,NODE_BYTES)||!native_region_mask(&visited,&count)||psx_mod_read_word(s+P2_REMOTE_ACTIVE))return;
+    /* Choose a REAL initially alive enemy from an ORIGINAL unvisited
+     * region, outside P1's original broadphase and inside safe projection.
+     * Nearest such candidate reduces needless diagnostic travel. */
+    unsigned id=UINT32_MAX;uint32_t best=UINT32_MAX;
+    for(unsigned r=0;r<36u;++r)if(!(visited&(UINT64_C(1)<<r))) {
+        const unsigned n=psx_mod_read_byte(ENEMY_COUNT+r);
+        if(n>16u)return;
+        for(unsigned j=0;j<n;++j)if(type2_live(r,j)) {
+            const unsigned k=r*16u+j;const uint32_t pos=ENEMY_POS+k*16u;
+            const uint32_t d=horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u));
+            if(d>44999999u&&d<best&&remote_projection_ok(pos)){best=d;id=k;}
+        }
+    }
+    if(id==UINT32_MAX) {
+        if(!psx_mod_read_word(s+FIX_REMOTE_P1_MOVED)) {
+            const uint32_t pos=PICKUP_POS+(25u*32u)*16u;
+            psx_mod_write_word(p1+0x18u,psx_mod_read_word(pos)+1000u);
+            psx_mod_write_word(p1+0x20u,psx_mod_read_word(pos+8u));
+            psx_mod_write_word(s+FIX_REMOTE_P1_MOVED,1u);
+            fprintf(stderr,"BTJ_FIXTURE_REMOTE_REPOSITION_P1 tick=%u\n",tick);
+        }
+        return;
+    }
+    if(!fixture_place(NULL,ENEMY_POS+id*16u,0)){fixture_fail(18u,"actual remote enemy placement");return;}
+    psx_mod_write_word(s+FIX_REMOTE_TARGET,id+1u);psx_mod_write_word(s+FIX_REMOTE_DISTANCE,best);
+    psx_mod_write_word(s+FIX_REMOTE_P1_HP,fixture_hp1());psx_mod_write_word(s+FIX_REMOTE_P1_LIVES,psx_mod_read_byte(GP+0x27cu));
+    psx_mod_write_word(s+FIX_REMOTE_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+    psx_mod_write_word(s+FIX_REMOTE_SCORE,psx_mod_read_byte(GP+0x7c0u));
+    psx_mod_write_word(s+FIX_REMOTE_HIT_BASE,psx_mod_read_word(s+P2_REMOTE_DAMAGE));
+    psx_mod_write_word(s+FIX_REMOTE_KILL_BASE,psx_mod_read_word(s+P2_REMOTE_KILLS));
+    psx_mod_write_word(s+FIX_REMOTE_RESTORE_BASE,psx_mod_read_word(s+P2_REMOTE_RESTORES));
+    psx_mod_write_word(s+FIX_STAGE,18u);
+    fprintf(stderr,"BTJ_FIXTURE_REMOTE_START tick=%u region=%u slot=%u p1dist=%u originalmask=%09llx count=%u\n",
+        tick,id/16u,id%16u,best,(unsigned long long)visited,count);
+}
+static void fixture_remote_after(uint32_t tick) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if((st!=18u&&st!=19u)||psx_mod_read_word(s+FIX_FAILED))return;
+    if(psx_mod_read_word(s+P2_REMOTE_ACTIVE)||psx_mod_read_word(s+P2_REMOTE_ERROR)){
+        fixture_fail(st,"original region list not restored");return;
+    }
+    const unsigned id=psx_mod_read_word(s+FIX_REMOTE_TARGET)-1u;
+    const unsigned hits=psx_mod_read_word(s+P2_REMOTE_DAMAGE)-psx_mod_read_word(s+FIX_REMOTE_HIT_BASE),
+                   kills=psx_mod_read_word(s+P2_REMOTE_KILLS)-psx_mod_read_word(s+FIX_REMOTE_KILL_BASE);
+    if(st==18u&&hits) {
+        if(!psx_mod_read_word(s+FIX_REMOTE_SEEN)||hits!=1u||kills||
+           psx_mod_read_word(s+FIX_REMOTE_P2_HP)<=24u||
+           psx_mod_read_word(s+P2_HEALTH)!=psx_mod_read_word(s+FIX_REMOTE_P2_HP)-24u||
+           fixture_hp1()!=psx_mod_read_word(s+FIX_REMOTE_P1_HP)||
+           psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_REMOTE_P1_LIVES)||
+           psx_mod_read_word(s+P2_REMOTE_RESTORES)==psx_mod_read_word(s+FIX_REMOTE_RESTORE_BASE)){
+            fixture_fail(st,"remote personal damage or region restore");return;
+        }
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=18 tick=%u hp=%u/%u region=%u slot=%u remote=1\n",
+            tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),id/16u,id%16u);
+        psx_mod_write_word(s+FIX_STAGE,19u);
+    } else if(st==19u) {
+        if(kills) {
+            if(kills!=1u||hits!=1u||psx_mod_read_byte(ENEMY_STATE+id*2u)!=0x22u||
+               psx_mod_read_byte(GP+0x7c0u)!=(uint8_t)(psx_mod_read_word(s+FIX_REMOTE_SCORE)+1u)||
+               fixture_hp1()!=psx_mod_read_word(s+FIX_REMOTE_P1_HP)||
+               psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_REMOTE_P1_LIVES)){
+                fixture_fail(st,"remote original shared kill or score");return;
+            }
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=19 tick=%u region=%u slot=%u remote=1 scorecounter=%u\n",
+                tick,id/16u,id%16u,psx_mod_read_byte(GP+0x7c0u));
+            psx_mod_write_word(s+FIX_STAGE,20u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+        } else if(!psx_mod_read_word(s+FIX_REMOTE_ATTACK_READY)&&psx_mod_read_word(s+P2_POSE_STATE)==P2_IDLE_STATE) {
+            psx_mod_write_word(s+FIX_REMOTE_ATTACK_READY,1u);
+            fprintf(stderr,"BTJ_FIXTURE_ATTACK_READY tick=%u\n",tick);
+        }
+    }
+}
+#endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_REMOTE_ONLY
+    fixture_remote_before(tick);(void)cpu;return;
+#endif
 #ifdef BTJ_COOP_TEST_FATAL_ONLY
     fixture_fatal_before(tick);(void)cpu;return;
 #endif
@@ -618,6 +752,9 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_REMOTE_ONLY
+    fixture_remote_after(tick);(void)cpu;return;
+#endif
 #ifdef BTJ_COOP_TEST_FATAL_ONLY
     fixture_fatal_after(tick);(void)cpu;return;
 #endif

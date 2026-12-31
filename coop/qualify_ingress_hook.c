@@ -5,7 +5,7 @@
 #include "btj_native_ingress.c"
 
 static uint8_t ram_image[0x200000], expansion[4096];
-static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed;
+static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed, motion_calls;
 static int online=0;
 static uint32_t sim_tick=10;
 static uint16_t buttons=0xbfff;
@@ -72,9 +72,17 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                           uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3,
                           uint32_t budget,int *charged) {
     if(fn==POSE_APPLY) {
-        ++pose_calls;assert(ra==0x8001f5ecu && a0==0x9f000010u && a1==0x80119000u && a3==0);
+        assert(a0==0x9f000010u && a3==0);
         const uint32_t node=psx_mod_read_word(a0);
-        put(node+0x10,0x1234);*charged=0;return 0;
+        if(ra==0x8001f5ecu) {
+            ++pose_calls;assert(a1==0x80119000u);put(node+0x10,0x1234);
+        } else {
+            ++motion_calls;assert(ra==0x80032e98u);
+            assert(a1==0x80119100u||a1==0x80119108u||a1==0x80119200u||a1==0x80119208u);
+            if(a1>=0x80119200u) {put(node+0x18,psx_mod_read_word(node+0x18)+100u);}
+            put(node+0x10,a2);
+        }
+        *charged=0;return 0;
     }
     ++call_count;assert(fn==OBJECT_CTOR && ra==0x8001f1b0u && a3==0 && budget==200000u);
     assert(a0==0x9f000000u && a1==a0+4u && a2==a0+16u);
@@ -99,7 +107,7 @@ int main(int argc,char **argv) {
     assert(registration==6 && ctor_cb && update_cb && pose_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-actor-v3"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-motion-v4"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -179,6 +187,52 @@ int main(int argc,char **argv) {
     ctor_cb(&cpu,OBJECT_CTOR);
     assert(call_count==4 && allocation_count==3 && profile->state_digest()==first);
     reset_cb();assert(profile->state_digest()==0);
-    puts("BTJ v3 online actor boundary verified (mocked guest call): deterministic creation, tick edges, state digest, arena reuse and reset");
+    puts("BTJ online actor boundary verified (mocked guest call): deterministic creation, tick edges, state digest, arena reuse and reset");
+    assert(native_mask(0x1010u)==0x1010u && native_mask(0x2040u)==0x4020u && native_mask(0x0080u)==0x8000u);
+    uint32_t angle=0;
+    assert(native_heading(0x1000,0x380,&angle)&&angle==0xb80);
+    assert(native_heading(0x8000,0x380,&angle)&&angle==0xf80);
+    assert(native_heading(0x3000,0x380,&angle)&&angle==0x980);
+    assert(!native_heading(0x5000,0x380,&angle));
+    assert(identity(0x80032e80u,pose_update_sha));
+    /* Synthetic original-frame descriptors at runtime addresses; the mock
+     * only proves the call routing and bounding, not native motion. */
+    reset_cb();memset(expansion,0,sizeof expansion);sim_tick=10;online=1;
+    put(ROOT_SLOT,0x800a0000);put(0x800a0018,0x5000);put(0x800a0020,0x6000);
+    cpu.gpr[4]=ROOT_SLOT;cpu.gpr[5]=0x801ffc00;cpu.gpr[6]=P1_TABLE;cpu.gpr[7]=0;cpu.gpr[31]=0x8001f1b0;
+    ctor_cb(&cpu,OBJECT_CTOR);
+    put(ANIM_LENGTH_TABLE,2);put(ANIM_LENGTH_TABLE+8*4,2);
+    put(ANIM_FRAME_TABLE,0x80119100);put(ANIM_FRAME_TABLE+8*4,0x80119200);
+    for(unsigned i=0;i<2;++i){
+        put(0x80119100+8*i,1);put(0x80119104+8*i,0x80119300);
+        put(0x80119200+8*i,1);put(0x80119204+8*i,0x80119300);
+    }
+    put(0x80119300,0);put(0x80119304,0);
+    put(GP+0x804,1);put(GP+0x740,0x380);
+    cpu.gpr[4]=P1_TABLE;cpu.gpr[5]=0x80119100;cpu.gpr[31]=0x80032e98;
+    // Idles, motion direction up, stale tick, then backwards, and bound.
+    buttons=0xffff;update_cb(&cpu,ACTOR_UPDATE);
+    put(0x80119304,0x7fff0000u);
+    const uint32_t rejected_digest=profile->state_digest();
+    pose_cb(&cpu,POSE_APPLY);
+    assert(motion_calls==0&&psx_mod_read_word(private_storage+P2_READY)==0&&profile->state_digest()==rejected_digest);
+    put(0x80119304,0);
+    pose_cb(&cpu,POSE_APPLY);assert(motion_calls==1);
+    const uint32_t root=psx_mod_read_word(private_storage);
+    assert(psx_mod_read_word(root+0x18)==0x5000 && psx_mod_read_word(private_storage+P2_READY)==1);
+    ++sim_tick;buttons=0xffef;update_cb(&cpu,ACTOR_UPDATE);
+    psx_sha256_compute(ram_image,sizeof ram_image,before);
+    pose_cb(&cpu,POSE_APPLY);
+    psx_sha256_compute(ram_image,sizeof ram_image,after);
+    assert(motion_calls==2 && !memcmp(before,after,32));
+    assert(psx_mod_read_word(root+0x18)==0x5064 && psx_mod_read_word(private_storage+P2_POSE_STATE)==8);
+    assert(psx_mod_read_word(private_storage+P2_NATIVE_HELD)==0x1000);
+    assert(psx_mod_read_word(private_storage+P2_HEADING)==0xb80);
+    pose_cb(&cpu,POSE_APPLY);assert(motion_calls==2);
+    for(unsigned i=0;i<10;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(motion_calls==12 && psx_mod_read_word(root+0x18)<=0x5300);
+    assert(psx_mod_read_word(ROOT_SLOT)==0x800a0000 && psx_mod_read_word(0x800a0018)==0x5000);
+    ++sim_tick;pose_cb(&cpu,POSE_APPLY);assert(motion_calls==12);
+    puts("BTJ v4 original root-motion boundary verified (mocked guest call): native mask, heading, independent frame, tick dedup, P1 integrity, spawn bound");
     return 0;
 }

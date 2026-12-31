@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index c5558a0..c40fe28 100644
+index c5558a0..6938f9e 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -19,7 +19,11 @@ project(Pitfall_3D_Beyond_the_Jungle LANGUAGES C CXX)
@@ -7,7 +7,7 @@ index c5558a0..c40fe28 100644
  set(PSX_RECOMP_UI ON CACHE BOOL
      "Shared recomp-ui launcher; recomp-ui submodule is present" FORCE)
 -set(PSX_NETPLAY OFF CACHE BOOL "Accepted offline release" FORCE)
-+# BTJ two-seat transport qualification only. No second actor is implemented.
++# BTJ experimental two-seat native actor integration; not playable co-op yet.
 +# This patch belongs only in a freshly cloned experimental kit.
 +set(PSX_NETPLAY ON CACHE BOOL "BTJ two-seat transport probe" FORCE)
 +set(PSX_GAME_VERSION "0.1.1-btj-coop-probe1" CACHE STRING "Isolated probe build" FORCE)

@@ -1,8 +1,8 @@
 /* Native Pitfall Level 01 actor ingress qualification.
  * This is compiled into the experimental kit, not a standalone simulation.
  * The canonical P2 row is reserved in pinned PSXRecomp's netplay publisher.
- * Online: deterministic isolated second-body construction and input state;
- * no movement, world registration or render pass yet. Offline opt-in remains.
+ * Online: deterministic P2 body, input and bounded original root-motion pose;
+ * no world collision/registration or render pass yet. Offline opt-in remains.
  */
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -34,6 +34,12 @@ static const char update_sha[] = "bc5a23b12f14cf28369a387fb47f8a9760625b5fa7d14e
 static const char init_sha[] = "e04a28640a0d6fe42d4ad59cee8ab17fa379bc2553520f1ab36bea982c7f30de";
 static const char pose_sha[] = "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10";
 static const char pose_init_sha[] = "ac061ffc18ddbc0239da0747e7f1e83c5ea47bda9db7d3ad87ef253654ce3264";
+static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8a0ffb02f5172af2a55356c3";
+#define ANIM_FRAME_TABLE 0x8010f5bcu
+#define ANIM_LENGTH_TABLE 0x80094cb8u
+#define P2_IDLE_STATE 0u
+#define P2_DIRECTION_STATE 8u
+#define P2_MOTION_LIMIT 0x300u /* diagnostic only until terrain/collision integration */
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
@@ -41,6 +47,15 @@ static const char pose_init_sha[] = "ac061ffc18ddbc0239da0747e7f1e83c5ea47bda9db
 #define P2_HELD 80u
 #define P2_PRESSED 84u
 #define P2_TICK 88u
+#define P2_NATIVE_HELD 92u
+#define P2_NATIVE_PRESSED 96u
+#define P2_POSE_STATE 100u
+#define P2_POSE_FRAME 104u
+#define P2_HEADING 108u
+#define P2_SPAWN_X 112u
+#define P2_SPAWN_Z 116u
+#define P2_POSE_TICK 120u
+#define P2_READY 124u
 static uint32_t private_storage, private_table, private_heap, private_end;
 static uint32_t generation, ctor_tick;
 static int ctor_attempted, pose_attempted, ctor_failed;
@@ -134,6 +149,7 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
      * the session's Expansion-1 storage. */
     for(unsigned i=0;i<ARENA_BYTES;i+=4u) psx_mod_write_word(storage+i,0);
     psx_mod_write_word(storage+P2_TICK,UINT32_MAX);
+    psx_mod_write_word(storage+P2_POSE_TICK,UINT32_MAX);
     const uint32_t root_slot=storage, cursor=storage+4u, count=storage+8u;
     const uint32_t table=storage+16u, heap=storage+128u;
     const uint32_t old_base=psx_mod_read_word(GP);
@@ -215,7 +231,125 @@ static int body_snapshot(uint32_t table, int second, uint8_t *out) {
     }
     return 1;
 }
+/* The original BIOS decoder swaps the two active-low button bytes
+ * before forming its positive P1 held/edge fields. P2 keeps both the
+ * canonical wire mask and this exact native mask, never touching P1. */
+static uint32_t native_mask(uint32_t wire_held) {
+    return ((wire_held&0x00ffu)<<8)|((wire_held&0xff00u)>>8);
+}
+static int frame_valid(uint32_t frame,unsigned *count) {
+    if(!ram(frame,8u)) return 0;
+    const uint32_t n=psx_mod_read_word(frame), records=psx_mod_read_word(frame+4u);
+    if(!n || n>64u || !ram(records,8u*n)) return 0;
+    for(unsigned i=0;i<n;++i) {
+        const uint32_t index=(psx_mod_read_word(records+8u*i+4u)>>16)&0x7fffu;
+        if(index>=BODY_PARTS) return 0;
+    }
+    if(count) *count=(unsigned)n;
+    return 1;
+}
+/* Heading offsets are the original directional state transition's eight
+ * camera-relative cases. Opposing directions cancel; no invented speed.
+ * The native animation data supplies root translation. */
+static int native_heading(uint32_t mask,uint32_t camera,uint32_t *angle) {
+    const int up=(mask&0x1000u)!=0, right=(mask&0x2000u)!=0;
+    const int down=(mask&0x4000u)!=0,left=(mask&0x8000u)!=0;
+    const int x=right-left,z=down-up;
+    uint32_t offset;
+    if(!x && !z) return 0;
+    if(z<0) offset=x<0?0xa00u:(x>0?0x600u:0x800u);
+    else if(z>0) offset=x<0?0xe00u:(x>0?0x200u:0u);
+    else offset=x<0?0xc00u:0x400u;
+    *angle=(camera+offset)&0xfffu;
+    return 1;
+}
+static uint32_t frame_for(uint32_t state,uint32_t index,uint32_t *length) {
+    if(state!=P2_IDLE_STATE && state!=P2_DIRECTION_STATE) return 0;
+    const uint32_t n=psx_mod_read_word(ANIM_LENGTH_TABLE+state*4u);
+    const uint32_t base=psx_mod_read_word(ANIM_FRAME_TABLE+state*4u);
+    if(!n||n>512u||!ram(base,8u*n)||index>=n) return 0;
+    if(length)*length=n;
+    return base+index*8u;
+}
+static int body_table_same(const uint32_t *saved,uint32_t table) {
+    for(unsigned i=0;i<BODY_PARTS;++i)if(saved[i]!=psx_mod_read_word(table+4u*i))return 0;
+    return 1;
+}
+/* Bounded, title-integrated root-motion qualification on the actual original
+ * recurring pose edge. No whole-player update or shared-world effects.
+ * State 0 and state 8 are original idle/directional pose sequences. This
+ * exercises their original frame records and native pose routine, not
+ * replacement animation/physics. Ground collision/jump/attack are not
+ * implemented: refuse motion outside the local spawn envelope. */
+static void online_pose(CPUState *cpu,uint32_t address) {
+    if(!private_table||!cpu||cpu->gpr[4]!=P1_TABLE||cpu->gpr[31]!=0x80032e98u||
+       !guard(cpu,address,POSE_APPLY,pose_sha,0x80032e80u,pose_update_sha))return;
+    const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
+    if(psx_mod_read_word(s+P2_TICK)!=tick||psx_mod_read_word(s+P2_POSE_TICK)==tick||
+       psx_mod_read_word(s+P2_READY)>1u)return;
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    uint8_t before[BODY_PARTS*NODE_BYTES],after[BODY_PARTS*NODE_BYTES],other[BODY_PARTS*NODE_BYTES];
+    uint32_t p1_table[BODY_PARTS];
+    if(!ram(p1,NODE_BYTES)||psx_mod_read_word(P1_TABLE)!=p1||
+       !body_snapshot(P1_TABLE,0,before)||!body_snapshot(private_table,1,other)) {
+        psx_mod_counter_add("btj.ingress.p2_motion_pointer_reject",1);return;
+    }
+    for(unsigned i=0;i<BODY_PARTS;++i)p1_table[i]=psx_mod_read_word(P1_TABLE+i*4u);
+    const uint32_t ready=psx_mod_read_word(s+P2_READY);
+    const uint32_t mask=psx_mod_read_word(s+P2_NATIVE_HELD);
+    const uint32_t oldstate=psx_mod_read_word(s+P2_POSE_STATE);
+    uint32_t angle=ready?psx_mod_read_word(s+P2_HEADING):psx_mod_read_word(GP+0x284)&0xfffu;
+    const int directional=native_heading(mask,psx_mod_read_word(GP+0x740),&angle);
+    const uint32_t state=directional?P2_DIRECTION_STATE:P2_IDLE_STATE;
+    uint32_t length=0,index=ready&&state==oldstate?psx_mod_read_word(s+P2_POSE_FRAME):0;
+    uint32_t frame=frame_for(state,index,&length);
+    if(!frame||!frame_valid(frame,NULL)) {
+        psx_mod_counter_add("btj.ingress.p2_motion_frame_reject",1);
+        if(trace() && !ready) fprintf(stderr,"BTJ_P2_MOTION_REJECT state=%u index=%u frame=%08x\n",(unsigned)state,(unsigned)index,frame);
+        return;
+    }
+    if(!ready) {
+        const uint32_t x=psx_mod_read_word(p1+0x18),z=psx_mod_read_word(p1+0x20);
+        psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x1c,psx_mod_read_word(p1+0x1c));
+        psx_mod_write_word(p2+0x20,z);psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+        psx_mod_write_word(s+P2_READY,1);
+    }
+    const uint32_t x0=psx_mod_read_word(p2+0x18),z0=psx_mod_read_word(p2+0x20);
+    const uint32_t step=psx_mod_read_word(GP+0x804u);
+    if(step>1u)return; /* exact original paused/running step only */
+    int charged=0;
+    /* Same explicit-table original native call, private root motion.
+     * The original P1 pose call follows normally when this hook returns. */
+    (void)psx_mod_call_guest_uncharged(cpu,POSE_APPLY,cpu->gpr[31],
+                            private_table,frame,angle,0,200000u,&charged);
+    uint32_t x=psx_mod_read_word(p2+0x18),z=psx_mod_read_word(p2+0x20);
+    const int64_t dx=(int64_t)(int32_t)x-(int32_t)psx_mod_read_word(s+P2_SPAWN_X);
+    const int64_t dz=(int64_t)(int32_t)z-(int32_t)psx_mod_read_word(s+P2_SPAWN_Z);
+    const int limited=dx>(int64_t)P2_MOTION_LIMIT||dx<-(int64_t)P2_MOTION_LIMIT||
+                      dz>(int64_t)P2_MOTION_LIMIT||dz<-(int64_t)P2_MOTION_LIMIT;
+    if(limited){psx_mod_write_word(p2+0x18,x0);psx_mod_write_word(p2+0x20,z0);x=x0;z=z0;}
+    const int intact=psx_mod_read_word(ROOT_SLOT)==p1&&body_table_same(p1_table,P1_TABLE)&&
+        body_snapshot(P1_TABLE,0,after)&&!memcmp(before,after,sizeof before)&&
+        body_snapshot(private_table,1,other);
+    if(!intact) {
+        psx_mod_write_word(s+P2_READY,2);psx_mod_counter_add("btj.ingress.p2_motion_isolation_reject",1);
+        if(trace())fprintf(stderr,"BTJ_P2_MOTION_REJECT isolation tick=%u\n",(unsigned)tick);
+        return;
+    }
+    psx_mod_write_word(s+P2_POSE_STATE,state);
+    psx_mod_write_word(s+P2_POSE_FRAME,(index+step)%length);
+    psx_mod_write_word(s+P2_HEADING,angle);
+    psx_mod_write_word(s+P2_POSE_TICK,tick);
+    psx_mod_counter_add("btj.ingress.p2_native_motion_pose",1);
+    const int moved=x!=x0||z!=z0;
+    if(moved)psx_mod_counter_add("btj.ingress.p2_native_root_motion",1);
+    if(trace()&&(!ready||state!=oldstate||moved))
+        fprintf(stderr,"BTJ_P2_NATIVE_POSE tick=%u state=%u frame=%u native=%04x yaw=%03x x=%08x z=%08x moved=%d limited=%d charged=%d\n",
+            (unsigned)tick,(unsigned)state,(unsigned)index,(unsigned)mask,(unsigned)angle,x,z,moved,limited,charged);
+}
+
 static void pose_entry(CPUState *cpu, uint32_t address) {
+    if(psx_netplay_active()){online_pose(cpu,address);return;}
     const char *opt=getenv("BTJ_COOP_ALLOCATE_P2");
     if (pose_attempted || !private_table || psx_netplay_active() || !opt || strcmp(opt,"1")) return;
     if(!cpu || cpu->gpr[4]!=P1_TABLE || cpu->gpr[7]!=0u ||
@@ -281,6 +415,8 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                 const uint32_t pressed=held&~old;
                 psx_mod_write_word(private_storage+P2_HELD,held);
                 psx_mod_write_word(private_storage+P2_PRESSED,pressed);
+                psx_mod_write_word(private_storage+P2_NATIVE_HELD,native_mask(held));
+                psx_mod_write_word(private_storage+P2_NATIVE_PRESSED,native_mask(pressed));
                 psx_mod_write_word(private_storage+P2_TICK,tick);
                 if(trace() && (old!=held || last==UINT32_MAX))
                     fprintf(stderr,"BTJ_P2_ACTOR_INPUT tick=%u held=%04x pressed=%04x root=%08x\n",
@@ -303,7 +439,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
-        .plugin_id=ID, .compatibility_id="btj-native-coop-actor-v3",
+        .plugin_id=ID, .compatibility_id="btj-native-coop-motion-v4",
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2

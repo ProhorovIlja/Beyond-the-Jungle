@@ -232,3 +232,5 @@ v20c final native PASS: actual remote type0 movement/phase, real second polygon 
 ## Online co-op v21 — native remote swept contact
 
 Added consecutive actual P2 draw-root history and original first type0 moving contact path on remote appended regions. Original NCLIPs and native segment geometry evaluate P2 previous/current points. Native signed decisions verified, personal debit and hurt pose, P1 debit suppressed, old history invalidated on respawn. C harness + sanitizers + Python tests pass. Native two-peer qualification pending. Same-region P2 sweep, traversal/carry, other levels and full campaign not yet qualified.
+
+v21 final swept native PASS: actual region25/0 moving native line and sequential real P2 draw roots crossed at4739, native sign-XOR confirmed private P2 HP255→239, P1 HP255 and both lives unchanged. 15 list restores and skips per auxiliary handler, 115 matched canonical samples0..4768, driver/peers exit0. Prior v20 second polygon native regression running.

@@ -74,6 +74,10 @@ static const char trap_polygon_sha[]="075e1502506f01416d53e994ccefbfd80961829f95
 static const char trap_hit_guard_sha[]="aa6027fcdf2bae6734b40982f22f7c71a6ab6be31b15b493e9e3a572245085b2";
 static const char trap_debit_sha[]="b387810303e69b8e35071b2b711ade1caf59d7397f77a3851bd2b39f7eb5949f";
 static const char trap_nclip_sha[]="f4f9d6b55786ed642c2d770a94c5de2607d6ee2cd30aa6651a9b7e59fa606014";
+static const char remote_move_swept_sha[]="f50c6c42ccc5b11829cb76a6f22401c9bd46e1cc5fcad355d2a9ee43592fd018";
+static const char remote_move_pose_sha[]="f0061d1966a6c2914c947e8496d09fbb8aeb57e617d452afb50b9f17489efbf3";
+static const char remote_move_tail_sha[]="cb3291276dfc3523ea2fe37d0739c5e11b96ce3c5d850274622a46b433526589";
+static const char remote_move_swept_tail_sha[]="26a6242afb56f038268dabdd86d08cc7a9f79fed9206bb8b44cdb363a012c633";
 static const char remote_mech_begin_sha[]="52edd44836b2b41db457da5c8792cb5ec108554c4340c9d6d3c7b41da1fbc41d";
 static const char remote_mech_end_sha[]="129183e77c5a9d67b7186530becad2f9d67b8887d52091faec2bff28ff4f2574";
 static const char remote_aux1_entry_sha[]="43b7ea4995f35aebbacb7de937de47c5ce9a3afea2ac6083970b3c42608efca3";
@@ -291,6 +295,12 @@ _Static_assert(P2_TRAP_HITS+4u<=ARENA_BYTES,"trap state bounds");
 #define P2_REMOTE_MECH_PASSES 0xf74u
 #define P2_REMOTE_MECH_RESTORES 0xf78u
 #define P2_REMOTE_MECH_FATAL 0xf7cu
+#define P2_REMOTE_MOVING_HITS 0xfbcu
+#define REMOTE_MOVE_SWEPT_GATE 0x80043500u
+#define REMOTE_MOVE_POSE_GATE 0x80043a1cu
+#define REMOTE_MOVE_TAIL 0x80043c8cu
+#define REMOTE_MOVE_SWEPT_TAIL 0x800438d0u
+_Static_assert(P2_REMOTE_MOVING_HITS+4u<=ARENA_BYTES,"remote moving bounds");
 #define REMOTE_MECH_BEGIN 0x80021024u
 #define REMOTE_MECH_END 0x80021074u
 #define REMOTE_MECH_AUX1 0x80040918u
@@ -1643,7 +1653,7 @@ static int regen_census(void) {
                                   regen_census_sha[2*i+1]!=hex[hash[i]&15u])return 0;
     return 1;
 }
-/* Scoped augmentation for type2 mechanisms only. The original loop
+/* Scoped augmentation for type0 moving and type2 fatal mechanisms. The original loop
  * calls two additional region handlers; their verified invalid-region
  * guards are used to skip those on appended regions. */
 static int remote_mech_identity(void) {
@@ -1651,6 +1661,8 @@ static int remote_mech_identity(void) {
        identity(REMOTE_MECH_BEGIN,remote_mech_begin_sha)&&identity(0x80021034u,trap_call_sha)&&
        identity(REMOTE_MECH_END,remote_mech_end_sha)&&identity(0x80042948u,trap_entry_sha)&&
        identity(0x80042a80u,remote_mech_range_sha)&&
+       identity(0x800434f0u,remote_move_swept_sha)&&identity(0x80043a10u,remote_move_pose_sha)&&
+       identity(0x80043c80u,remote_move_tail_sha)&&identity(0x800438c0u,remote_move_swept_tail_sha)&&
        identity(0x80040918u,remote_aux1_entry_sha)&&identity(0x80040928u,remote_aux1_guard_sha)&&
        identity(0x80041c30u,remote_aux2_entry_sha)&&identity(0x80041c48u,remote_aux2_guard_sha);
 }
@@ -1658,7 +1670,8 @@ static int remote_mech_candidate(uint32_t root,unsigned r,unsigned j) {
     if(r>=36u||j>=32u||j>=psx_mod_read_byte(MECHANIC_COUNT+r))return 0;
     const unsigned id=r*32u+j;
     const uint32_t pos=MECHANIC_POS+id*16u;
-    return psx_mod_read_byte(MECHANIC_TYPE+id)==2u&&remote_projection_ok(pos)&&
+    const unsigned type=psx_mod_read_byte(MECHANIC_TYPE+id);
+    return (type==0u||type==2u)&&remote_projection_ok(pos)&&
        horizontal_distance(root,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))<=65000000u;
 }
 static void remote_mech_begin(CPUState *cpu,uint32_t address) {
@@ -1705,14 +1718,38 @@ static void remote_mech_range(CPUState *cpu,uint32_t address) {
     if(address!=REMOTE_MECH_RANGE||!remote_mech_context(cpu,&r,&j)||
        !identity(0x80042a80u,remote_mech_range_sha))return;
     const uint32_t p2=enemy_target_root(psx_netplay_sim_tick());
-    if(!p2||cpu->gpr[22]!=2u||!remote_mech_candidate(p2,r,j)) {
+    if(!p2||(cpu->gpr[22]!=0u&&cpu->gpr[22]!=2u)||cpu->gpr[22]!=psx_mod_read_byte(MECHANIC_TYPE+r*32u+j)||!remote_mech_candidate(p2,r,j)) {
         cpu->gpr[8]=65000001u;return; /* original generic range branch */
     }
     const uint32_t pos=MECHANIC_POS+(r*32u+j)*16u,d=horizontal_distance(p2,psx_mod_read_word(pos),psx_mod_read_word(pos+8u));
     const uint32_t p1distance=cpu->gpr[8];
+    if(cpu->gpr[22]==0u) {
+        /* Native stack height is computed before type0 movement. P2's
+         * separate root already uses world Y, unlike original P1 root. */
+        const int64_t dy=(int64_t)(int32_t)psx_mod_read_word(p2+0x1cu)-(int32_t)psx_mod_read_word(pos+4u);
+        if(dy<INT32_MIN||dy>INT32_MAX){cpu->gpr[8]=65000001u;return;}
+        psx_mod_write_word(cpu->gpr[29]+0x2b0u,(uint32_t)dy);
+    }
     cpu->gpr[8]=d; /* original slt then native delay-slot stack store */
     if(trace())fprintf(stderr,"BTJ_P2_REMOTE_MECH_DISPATCH tick=%u region=%u slot=%u p1dist=%u p2dist=%u\n",
        psx_netplay_sim_tick(),r,j,p1distance,d);
+}
+/* The added region is P2-only. Native movement still runs once.
+ * Skip the P1-only swept collision; the native second quad is used
+ * for P2, with P1's original hurt pose no longer blocking generation.
+ * Both damage-tail gates defensively forbid a P1 debit. */
+static int remote_moving_context(CPUState *cpu) {
+    unsigned r,j;
+    return remote_mech_context(cpu,&r,&j)&&cpu->gpr[22]==0u&&
+           psx_mod_read_byte(MECHANIC_TYPE+r*32u+j)==0u;
+}
+static void remote_moving_guard(CPUState *cpu,uint32_t address) {
+    if(!remote_moving_context(cpu))return;
+    if(address==REMOTE_MOVE_SWEPT_GATE&&identity(0x800434f0u,remote_move_swept_sha))cpu->gpr[2]=0u;
+    else if(address==REMOTE_MOVE_POSE_GATE&&identity(0x80043a10u,remote_move_pose_sha))
+        cpu->gpr[3]=psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_TRAP_HURT_STATE?57u:0u;
+    else if(address==REMOTE_MOVE_TAIL&&identity(0x80043c80u,remote_move_tail_sha))cpu->gpr[2]=57u;
+    else if(address==REMOTE_MOVE_SWEPT_TAIL&&identity(0x800438c0u,remote_move_swept_tail_sha))cpu->gpr[2]=57u;
 }
 static void remote_mech_aux(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;
@@ -1762,7 +1799,7 @@ static int trap_inside_n(uint32_t p,const uint32_t *vertices,unsigned count) {
     return area!=0&&!(pos&&neg);
 }
 static int trap_inside(uint32_t p,const uint32_t vertices[4]) {return trap_inside_n(p,vertices,4u);}
-static void trap_polygon_gate(CPUState *cpu,uint32_t address) {
+static void trap_polygon_apply(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick(),p2=enemy_target_root(tick);
     if(address!=TRAP_POLYGON_GATE||!p2||!cpu||cpu->gpr[28]!=GP||
        cpu->gpr[22]!=0u||!ram(cpu->gpr[29],856u)||
@@ -1797,8 +1834,15 @@ static void trap_polygon_gate(CPUState *cpu,uint32_t address) {
     psx_mod_write_word(s+P2_POSE_STATE,P2_TRAP_HURT_STATE);
     psx_mod_write_word(s+P2_POSE_FRAME,0u);
     count_target(P2_TRAP_HITS);
+    if(remote_moving_context(cpu))count_target(P2_REMOTE_MOVING_HITS);
     if(trace())fprintf(stderr,"BTJ_P2_TRAP_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d dy=%d pose=%u clip=%u\n",
        tick,r,j,hp,next,terrain_s16(GP+0x2bcu),(int)dy,P2_TRAP_HURT_STATE,length);
+}
+static void trap_polygon_gate(CPUState *cpu,uint32_t address) {
+    trap_polygon_apply(cpu,address);
+    if(address==TRAP_POLYGON_GATE&&remote_moving_context(cpu)&&identity(0x80043c1cu,trap_polygon_sha)) {
+        cpu->gpr[30]=1u;cpu->gpr[18]=UINT32_MAX;
+    }
 }
 /* Original Level01 type2 fatal mechanism: four five-vertex polygons
  * rotated in quarter-turn steps, native open phase byte zero. Keep the
@@ -2275,24 +2319,26 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-remote-mech",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-remote-moving",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-remote",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-fatal",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-trap",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-death",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-enemy",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-remote-mech-v19-fixture-v5",
+        .compatibility_id="btj-native-coop-remote-moving-v20-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-remote-mech-v19",
+        .compatibility_id="btj-native-coop-remote-moving-v20",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
@@ -2328,6 +2374,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         !psx_game_register_netplay_instruction(REMOTE_MECH_AUX2,0x27bdfd38u,remote_mech_aux) ||
         !psx_game_register_netplay_instruction(REMOTE_MECH_RANGE,0x00a8282au,remote_mech_range) ||
         !psx_game_register_netplay_instruction(REMOTE_MECH_FATAL_TAIL,0x14400022u,remote_mech_fatal_tail) ||
+        !psx_game_register_netplay_instruction(REMOTE_MOVE_SWEPT_GATE,0x10400138u,remote_moving_guard) ||
+        !psx_game_register_netplay_instruction(REMOTE_MOVE_POSE_GATE,0x10620514u,remote_moving_guard) ||
+        !psx_game_register_netplay_instruction(REMOTE_MOVE_TAIL,0x10430043u,remote_moving_guard) ||
+        !psx_game_register_netplay_instruction(REMOTE_MOVE_SWEPT_TAIL,0x104b0044u,remote_moving_guard) ||
         !psx_game_register_netplay_instruction(P1_DEATH_GATE,0x10400065u,p1_death_gate) ||
         !psx_mod_register_netplay_profile(&profile)) {
         fprintf(stderr,"BTJ ingress registration failed\n");

@@ -289,7 +289,22 @@ static void fixture_combat_after(uint32_t tick) {
 }
 #endif
 #ifdef BTJ_COOP_TEST_TRAP_ONLY
+#ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+#define FIX_TRAP_TARGET (25u*32u)
+#define FIX_MOVE_BASE 0xfc0u
+#define FIX_MOVE_RESTORE_BASE 0xfc4u
+#define FIX_MOVE_PHASE 0xfc8u
+#define FIX_MOVE_X 0xfccu
+#define FIX_MOVE_Z 0xfd0u
+#define FIX_MOVE_P1_X 0xfd4u
+#define FIX_MOVE_P1_Z 0xfd8u
+#define FIX_MOVE_PHASE_CHANGED 0xfdcu
+#define FIX_MOVE_P1_LIVES 0xfe0u
+#define FIX_MOVE_P2_LIVES 0xfe4u
+_Static_assert(FIX_MOVE_P2_LIVES+4u<=ARENA_BYTES,"moving fixture bounds");
+#else
 #define FIX_TRAP_TARGET (30u*32u)
+#endif
 #define FIX_TRAP_SEEN 0xec0u
 #define FIX_TRAP_CENTER 0xec4u
 #define FIX_TRAP_P1_HP 0xed0u
@@ -302,7 +317,16 @@ static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],u
     if(id!=FIX_TRAP_TARGET||psx_mod_read_word(s+FIX_STAGE)!=13u||
        psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_TRAP_HITS)>psx_mod_read_word(s+FIX_TRAP_HIT_BASE))return;
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
+    #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+    if(!remote_region_active(id/32u)||psx_mod_read_word(s+P2_REMOTE_ACTIVE)!=2u||
+       horizontal_distance(p1,x,z)<=65000000u)return;
+    const uint32_t root=enemy_target_root(tick);
+    if(!root)return;
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)&&
+       trap_inside(trap_local_point(psx_mod_read_word(root+0x18u),psx_mod_read_word(root+0x20u)),v))return;
+#else
     if(trap_inside(trap_local_point(psx_mod_read_word(p1+0x18u),psx_mod_read_word(p1+0x20u)),v))return;
+#endif
     int64_t xx=0,zz=0;
     for(unsigned k=0;k<4;++k){xx+=(int16_t)v[k];zz+=(int16_t)(v[k]>>16);}
     const uint32_t cx=(x&~0x3fffu)+(uint32_t)(xx/4+8192),
@@ -313,6 +337,10 @@ static void fixture_trap_observe(uint32_t tick,unsigned id,const uint32_t v[4],u
         psx_mod_write_word(s+FIX_TRAP_OBSERVE_TICK,tick);
         psx_mod_write_word(s+FIX_TRAP_P1_HP,fixture_hp1());
         psx_mod_write_word(s+FIX_TRAP_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+#ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_MOVING_POLYGON tick=%u region=%u slot=%u p1dist=%u remote=1 outside=1\n",
+             tick,id/32u,id%32u,horizontal_distance(p1,x,z));
+#endif
         fprintf(stderr,"BTJ_FIXTURE_TRAP_POLYGON tick=%u region=%u slot=%u center=%d/%d/%d p1hp=%u p2hp=%u\n",
              tick,id/32u,id%32u,(int32_t)cx,(int32_t)cy,(int32_t)cz,fixture_hp1(),
              (unsigned)psx_mod_read_word(s+P2_HEALTH));
@@ -341,15 +369,46 @@ static void fixture_trap_before(uint32_t tick) {
         const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
         if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
         if(tick-first<24u)return;
-        if(!psx_mod_read_byte(MECHANIC_COUNT+30u)||psx_mod_read_byte(MECHANIC_TYPE+FIX_TRAP_TARGET)!=0u||!regen_census()){
+        if(!psx_mod_read_byte(MECHANIC_COUNT+FIX_TRAP_TARGET/32u)||psx_mod_read_byte(MECHANIC_TYPE+FIX_TRAP_TARGET)!=0u||!regen_census()){
             fixture_fail(13u,"original type0 mechanic absent");return;
         }
         psx_mod_write_word(s+FIX_TRAP_HIT_BASE,psx_mod_read_word(s+P2_TRAP_HITS));
+#ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+        const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
+        uint64_t visited;unsigned count;
+        if(!native_region_mask(&visited,&count)||psx_mod_read_word(s+P2_REMOTE_ACTIVE))return;
+        if((visited&(UINT64_C(1)<<(FIX_TRAP_TARGET/32u)))||
+           horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))<=65000000u||
+           !remote_projection_ok(pos)||!fixture_place(NULL,pos,0)){
+            fixture_fail(13u,"remote moving original placement");return;
+        }
+        psx_mod_write_word(s+FIX_MOVE_BASE,psx_mod_read_word(s+P2_REMOTE_MOVING_HITS));
+        psx_mod_write_word(s+FIX_MOVE_RESTORE_BASE,psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES));
+        psx_mod_write_word(s+FIX_MOVE_PHASE,psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET));
+        psx_mod_write_word(s+FIX_MOVE_X,psx_mod_read_word(pos));
+        psx_mod_write_word(s+FIX_MOVE_Z,psx_mod_read_word(pos+8u));
+        psx_mod_write_word(s+FIX_MOVE_P1_X,psx_mod_read_word(p1+0x18u));
+        psx_mod_write_word(s+FIX_MOVE_P1_Z,psx_mod_read_word(p1+0x20u));
+        psx_mod_write_word(s+FIX_MOVE_P1_LIVES,psx_mod_read_byte(GP+0x27cu));
+        psx_mod_write_word(s+FIX_MOVE_P2_LIVES,psx_mod_read_word(s+P2_LIVES));
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_MOVING_START tick=%u mask=%09llx count=%u p1dist=%u phase=%u\n",
+             tick,(unsigned long long)visited,count,horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u)),
+             psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET));
+#endif
         psx_mod_write_word(s+FIX_STAGE,13u);
         fprintf(stderr,"BTJ_FIXTURE_TRAP_START tick=%u\n",tick);
     }
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT),pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
     if(!ram(p1,NODE_BYTES)){fixture_fail(13u,"P1 root");return;}
+#ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+    if(!psx_mod_read_word(s+FIX_TRAP_SEEN)) {
+        const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(pos)+800u;
+        psx_mod_write_word(root+0x18u,x);psx_mod_write_word(root+0x1cu,psx_mod_read_word(pos+4u));
+        psx_mod_write_word(root+0x20u,psx_mod_read_word(pos+8u));
+        psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,psx_mod_read_word(pos+8u));
+    }
+    return;
+#endif
     psx_mod_write_word(p1+0x18u,psx_mod_read_word(pos)+800u);
     psx_mod_write_word(p1+0x20u,psx_mod_read_word(pos+8u));
     psx_mod_write_word(p1+0x1cu,psx_mod_read_word(pos+4u)-psx_mod_read_word(0x80073948u));
@@ -358,6 +417,16 @@ static void fixture_trap_after(uint32_t tick) {
     const uint32_t s=private_storage;
     if(psx_mod_read_word(s+FIX_STAGE)!=13u||psx_mod_read_word(s+FIX_FAILED))return;
     const uint32_t hits=psx_mod_read_word(s+P2_TRAP_HITS),baseline=psx_mod_read_word(s+FIX_TRAP_HIT_BASE);
+    #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+    const uint32_t pos=MECHANIC_POS+FIX_TRAP_TARGET*16u;
+    if(psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET)!=psx_mod_read_word(s+FIX_MOVE_PHASE)&&
+       (psx_mod_read_word(pos)!=psx_mod_read_word(s+FIX_MOVE_X)||psx_mod_read_word(pos+8u)!=psx_mod_read_word(s+FIX_MOVE_Z))&&
+       !psx_mod_read_word(s+FIX_MOVE_PHASE_CHANGED)) {
+        psx_mod_write_word(s+FIX_MOVE_PHASE_CHANGED,1u);
+        fprintf(stderr,"BTJ_FIXTURE_REMOTE_MOVING_MOTION tick=%u phase=%u x=%d z=%d\n",tick,
+              psx_mod_read_byte(0x800c0668u+FIX_TRAP_TARGET),(int32_t)psx_mod_read_word(pos),(int32_t)psx_mod_read_word(pos+8u));
+    }
+#endif
     if(hits==baseline)return;
     const uint32_t hp=psx_mod_read_word(s+FIX_TRAP_P2_HP);
     if(!psx_mod_read_word(s+FIX_TRAP_SEEN)||tick-psx_mod_read_word(s+FIX_TRAP_OBSERVE_TICK)<4u||
@@ -365,6 +434,17 @@ static void fixture_trap_after(uint32_t tick) {
        fixture_hp1()!=psx_mod_read_word(s+FIX_TRAP_P1_HP)){
         fixture_fail(13u,"isolated original trap damage or outside-contact rejection");return;
     }
+    #ifdef BTJ_COOP_TEST_REMOTE_MOVING_ONLY
+    if(!psx_mod_read_word(s+FIX_MOVE_PHASE_CHANGED)||psx_mod_read_word(s+P2_REMOTE_ACTIVE)||
+       psx_mod_read_word(s+P2_REMOTE_ERROR)||
+       psx_mod_read_word(s+P2_REMOTE_MOVING_HITS)!=psx_mod_read_word(s+FIX_MOVE_BASE)+1u||
+       psx_mod_read_word(s+P2_REMOTE_MECH_RESTORES)==psx_mod_read_word(s+FIX_MOVE_RESTORE_BASE)||
+       psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_MOVE_P1_LIVES)||
+       psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_MOVE_P2_LIVES)||
+       horizontal_distance(psx_mod_read_word(ROOT_SLOT),psx_mod_read_word(s+FIX_MOVE_P1_X),psx_mod_read_word(s+FIX_MOVE_P1_Z))>16384u) {
+        fixture_fail(13u,"remote movement, isolated lives or exact list restore");return;
+    }
+#endif
     fprintf(stderr,"BTJ_FIXTURE_PASS stage=13 tick=%u hp=%u/%u hits=%u\n",
          tick,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH),hits-baseline);
     const uint32_t root=psx_mod_read_word(s),x=psx_mod_read_word(root+0x18u)-2000u;

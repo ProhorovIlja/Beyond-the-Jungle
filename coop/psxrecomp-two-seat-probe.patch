@@ -1,0 +1,56 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c5558a0..fbb94a2 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -19,7 +19,11 @@ project(Pitfall_3D_Beyond_the_Jungle LANGUAGES C CXX)
+ # alone does not open first-run / Generate & rebuild).
+ set(PSX_RECOMP_UI ON CACHE BOOL
+     "Shared recomp-ui launcher; recomp-ui submodule is present" FORCE)
+-set(PSX_NETPLAY OFF CACHE BOOL "Accepted offline release" FORCE)
++# BTJ two-seat transport qualification only. No second actor is implemented.
++# This patch belongs only in a freshly cloned experimental kit.
++set(PSX_NETPLAY ON CACHE BOOL "BTJ two-seat transport probe" FORCE)
++set(PSX_GAME_VERSION "0.1.1-btj-coop-probe1" CACHE STRING "Isolated probe build" FORCE)
++set(PSX_NET_LOBBY_DEFAULT_URL "ws://127.0.0.1:8765" CACHE STRING "Local research only" FORCE)
+ # First-run setup wizard + Generate & rebuild: the owned-input kit IS this
+ # wizard. Without it the setup exe links no codegen host at all and a player
+ # can never generate the game (the c2 pilot ZIP shipped exactly that).
+@@ -45,6 +49,9 @@ set(PSXRECOMP_BIOS_STEM "SCPH1001" CACHE STRING "Accepted BIOS" FORCE)
+ set(PSXRECOMP_BIOS_PROFILE "${PSXRECOMP_ROOT}/bios/SCPH1001.toml" CACHE FILEPATH "Accepted BIOS" FORCE)
+ 
+ include("${PSXRECOMP_ROOT}/runtime/runtime.cmake")
++if(NOT PSXRECOMP_HAS_RECOMP_NET OR NOT PSXRECOMP_HAS_RBENGINE)
++    message(FATAL_ERROR "BTJ probe requires real recomp-net and rollback engine, not stubs")
++endif()
+ 
+ # This project's own mod catalog. The FRAMEWORK stages it -- together with its
+ # builtin psx.* packages -- into <exe-dir>/mods/bundled, and refuses to
+@@ -58,13 +65,12 @@ endif()
+ 
+ psxrecomp_add_game_runtime(psx-runtime
+     PRELOADED_MODS_DIR "${PSX_PRELOADED_MODS}"
+-    # ENABLE_NETPLAY_IF_PRESENT
+-    # NETPLAY_LOBBY_URL "ws://netplay.retcomm.net:8765"
++    ENABLE_NETPLAY_IF_PRESENT
+     ENABLE_SETUP_WIZARD
+     WINDOW_TITLE "Pitfall 3D - Beyond the Jungle"
+     EXE_NAME "pitfall_3d_beyond_the_jungle"
+     DEFAULT_GAME_CONFIG_PATH "game.toml"
+-    MAX_PLAYERS 1
++    MAX_PLAYERS 2
+     APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/psxrecomp.ico"
+     GEN_MARKER "generated/SLUS_002.54_dispatch.c"
+     GEN_FULL_GLOB "generated/SLUS_002.54_full_*.c"
+diff --git a/game.toml b/game.toml
+index 702c90f..b18ebc6 100644
+--- a/game.toml
++++ b/game.toml
+@@ -4,7 +4,7 @@
+ [game]
+ name = "Pitfall 3D - Beyond the Jungle"
+ id = "SLUS-00254"
+-players = 1
++players = 2
+ exe = "disc/SLUS_002.54"
+ disc = "disc/Pitfall 3D - Beyond the Jungle (USA).cue"
+ discs = ["disc/Pitfall 3D - Beyond the Jungle (USA).cue"]

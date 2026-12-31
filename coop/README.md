@@ -34,7 +34,7 @@ Do not add another generic game state or transport. Use actual runtime transport
 
 `psxrecomp-two-seat-probe.patch` applies to the exact upstream v0.1.2 kit (with its licenses and notices intact), **only in a fresh disposable checkout**. It sets PSX_NETPLAY before runtime.cmake, checks the real library and rollback-engine CMake flags rather than silently accepting stubs, selects two native pad seats in both CMake and game.toml, isolates lobby version, and defaults lobby URL to loopback (no publication to shared server; environment override still exists). Original disc/BIOS compatibility gates and other build options unchanged. It carries no gameplay patch. Do not copy it into the user's existing working build. This is intentionally a transport qualification build only.
 
-`probe_level01_input.py` reads the original Level 01 overlay directly from locally supplied full BIN/ordered fragments, checks disc and overlay hashes against existing inventory, matches three original instruction ranges to live native RAM, and observes same-frame GP and pad inputs over the **existing** debug port. It has no writes/injections, no background polling, no external connection and exports no original code. Refuses wrong code identity or a changing CPU context. One sample is not a runtime proof of independent actors. Use separate neutral, P1-only, P2-only samples with the diagnostic instance paused in gameplay.
+`probe_level01_input.py` reads the original Level 01 overlay directly from locally supplied full BIN/ordered fragments, checks disc and overlay hashes against existing inventory, matches three original instruction ranges to live native RAM, and observes same-frame GP and pad inputs over the **existing** debug port. It has no guest writes/injections, no external connection and exports no original code. Refuses wrong code identity or a changing CPU context. One sample is not proof of independent actors. See the follow-up below for the pinned runtime frame-history API.
 
 ## First actual player blocker
 
@@ -74,10 +74,10 @@ cmake --build build-probe --parallel 4
 if ($LASTEXITCODE) { throw "Build failed" }
 ```
 
-Generate using the disposable setup wizard with a lawful local CUE and BIOS. Keep both new data directories outside the working installation; verify the generated diagnostic build before applying the one-shot read-only probe. Use its actual diagnostic binary with `--debug-port 14370`, `--data-dir` pointing to fresh probe-specific directory and offline mode. Pause in Level 01 via native diagnostic client (`python psxrecomp/tools/debug_client.py --port 14370 pause`); record separate input observations, resume with `continue`. Example once the private disc path is known:
+Generate using the disposable setup wizard with a lawful local CUE and BIOS. Keep both new data directories outside the working installation; verify the generated diagnostic build before applying the one-shot read-only probe. Use its actual diagnostic binary with `--debug-port 14370`, `--data-dir` pointing to fresh probe-specific directory and offline mode. The pinned runtime removed pause/continue/step; do not use those commands. In actual Level 01 gameplay use `--history` for one bounded frame-ring observation (temporarily sets and restores four diagnostic regions, not guest state). Example once the private disc path is known:
 
 ```powershell
-python ..\project\coop\probe_level01_input.py --port 14370 --parts "D:\YourPrivateCopy\Pitfall.bin"
+python ..\project\coop\probe_level01_input.py --history --port 14370 --parts "D:\YourPrivateCopy\Pitfall.bin"
 ```
 
 No raw disc/BIOS or runtime diagnostics with private paths should be committed or shared. Do not launch a public netplay room with this development build.
@@ -85,8 +85,55 @@ No raw disc/BIOS or runtime diagnostics with private paths should be committed o
 ## Executed on the Dot cloud computer (Linux x64)
 
 - Checked out the exact GitHub branch and upstream pins listed above. GCC 14.2.0, CMake 4.5.2, Ninja, Python 3.12. Ran the unmodified E01–E12 CMake suite with the pinned PSX SDK headers: **17/17 CTest tests passed**, Python unittest discovery **75/75 passed**. These are isolated regression checks, not a game boot.
-- Built pinned recomp-net with ICE off; all 130 build steps succeeded. Bounded CTest run: **33/35 passed**, `address_test` failed at live IPv4 size query and `rb_driver_test` exceeded 12 s. A separate actual pair of local UDP processes, upstream `lan_delay_2p`, both exited 0 after 120 admitted ticks; tick lists identical, final_sim=120, both slots supplied 4-byte samples each tick. No original gameplay state in that example.
+- Built pinned recomp-net with ICE off; all 130 build steps succeeded. Bounded CTest run: **33/35 passed**, `address_test` failed at live IPv4 size query and `rb_driver_test` exceeded 12 s. A separate actual pair of local UDP processes, upstream `lan_delay_2p`, both exited 0 after 120 admitted ticks; tick lists identical, final_sim=120, both slots supplied 4-byte samples after the two initial neutral startup ticks. No original gameplay state in that example.
 - Built same recomp-net with ICE on using the framework's vendored libjuice v1.7.2. Local ICE tests: `host_ice_test`, `ice_rtt_test`, `lobby_ice_launch_test` exited 0; `ice_hub_test` exceeded a 25 s bound after selecting loopback candidates. No WAN/NAT traversal or TURN qualification.
 - Applied, reversed, checked and reapplied the title configuration patch to the exact upstream commit; `git diff --check` passed. Actual title CMake configure first stopped at SDL X11/Wayland dependencies. Retried for console-only SDL; CMake selected real recomp-net, retcomm-rbengine, lobby client and `PSX_MAX_PLAYERS=2` but stopped at missing OpenGL development headers/library in recomp-ui. **No generated build, final link, retail game boot or Windows execution.** Existing setup host must not be used as evidence of retail gameplay.
 - Input probe Python compilation/help executed, synthetic readback checks passed (byte order and mismatched code anchor rejection). No retail live probe data collected: no private original image or generated native build was available in the attached environment; the connected project original-game/asset folder listings returned no usable image. No assumption that the user's local copies are lost. To progress actor hooks, must obtain access to the authorized local native diagnostic build and original inputs in an isolated workspace.
 - No second actor, game camera, collision, death, checkpoint or Internet two-PC session is claimed. No schedules, CI workflows, public lobbies, merges or changes to the working branch/installation.
+
+## Follow-up — original input acquired, native executable linked, main-level port maps (2026-12-31)
+
+The user clarified that original inputs are in the root of their private project Drive folder, not the empty subfolder. Retrieved all three ordered fragments, CUE and SCPH1001 BIOS from that authorized folder. Combined disc SHA256 matched inventory; BIOS matched the kit requirement. Private read-only raw-disc extraction and SHA comparison verified **21/21** executable payloads, including all 11 main levels, boss and shell/movie programs. All originals, generated sources, binaries and captures remain local/private.
+
+### Actual native generation and build
+
+- Resolved the previous Linux CMake OpenGL blocker by downloading the Debian trixie libgl-dev/libglx-dev (1.7.0-3+b1) headers from the [official Debian pool](https://deb.debian.org/debian/pool/main/libg/libglvnd/) and extracting into a private sysroot. No system install. Also extracted companion libegl-dev, libopengl-dev, libglvnd-dev. Used installed libGL.so.1 and libGLX.so.0 for linkage and console-only SDL. Configured successfully with native real recomp-net/retcomm-rbengine and PSX_MAX_PLAYERS=2. Release setup-host build completed.
+- The exact kit's `psxrecomp_cli.py generate` actually ran with verified local CUE and SCPH1001, no hash bypass or toolchain download. Output: 403 discovered/generated functions, 402 dispatch entries, eight C shards, 293,161 lines. Generated BIOS backend was already present and used; this stage did not regenerate it. No generated retail code or BIOS is committed.
+- Configured a separate Debug build with `-DPSXRECOMP_FORCE_SETUP_HOST=OFF -DPSXRECOMP_REQUIRE_GAME_C=ON -DRNET_ENABLE_ICE=OFF -DSDL_UNIX_CONSOLE_BUILD=ON`, explicit GL include/library paths, `-O0 -g0` for C/C++ and local dependency source cache. **Actual native Linux executable linked**, 40 MiB ELF x86-64, no unresolved shared-library dependencies observed, --help executed. Artifact hash `41525fed32956b2191bf799dc969298f6352cfee8fb6baed65d1219307a9ceb3`. Generated code and retail BIOS not shared.
+- Headless software renderer, original config BIOS LLE, two bounded runs saw frames 183/561 and the BIOS exit log indicated no game entry. Diagnostic-only alternate `PSX_BIOS_HLE=1` (still supplied real SCPH1001 and verified disc, not a permanent config change) reached original game entry at frame 107, with PC 0x800819E4 at frame 128. Later GPU capture displayed original copyright/legal text. This is real generated native boot execution plus original disc screen, **not Level 01 gameplay**; no claim of completion, performance, 2-PC online, Windows or a second actor. User separately reports successful solo first-level play on Windows in the existing upstream build. Leave their build/config intact.
+
+### Exact original two-controller path, not a guessed actor
+
+The actual Level 01 original program registers two 34-byte pad buffers (0x8010DDE8 and 0x8010DE0C) at setup address 0x8001E8BC. It reaches the BIOS B0 function 0x12 (InitPAD) via wrapper 0x8005853C and StartPAD (B0 0x13) via 0x8005854C. The decoder at 0x8004E9E4 stores both masks in GP+0x7E0. The complete input path after call 0x800204E8 stores separate held and rising-edge values:
+- P1 held GP+0x620, pressed GP+0x704.
+- P2 held GP+0x624 (sign-extended high 16 bits), pressed GP+0x708.
+- Important: P2 already has **legacy consumers**, so do not simply expose its input as a second actor. Static instruction census of Level 01 shows 179 GP-relative reads of P2 held and 49 of P2 pressed; one cluster at 0x800366AC onwards references vertex editing/debug formatting and changes terrain-related values. Another P2 edge at 0x8002CAE8 changes GP+0x2E0. This needs explicit isolation on the cooperative path; no evidence that those original consumers are a second playable character.
+
+The same masked decoder shape occurs exactly once in each of 11 main-level executables, not in the searched boss/shell/Pit2600 executables. Verified dual buffer setup and full post-edge store sequence for each original level; offsets differ (Level 10 held fields are nonadjacent), so reusing Level 01 offsets globally is unsafe. `native-input-map.json` stores only reviewed derived addresses, GP offsets and payload SHA-256, with no executable bytes. Re-run the exact mapping checks directly against the authorized disc:
+
+```powershell
+python .\coop\probe_level01_input.py --verify-map --parts "D:\YourPrivateCopy\Pitfall.bin"
+```
+
+Actual run with three original fragments verified **11/11** mappings. The existing diagnostic input script now takes `--level 1..11`, reports both independently held/pressed values, validates the selected retail overlay and checks its code anchors. Optional `--history` uses four existing snapshot regions of the native diagnostic frame ring and restores prior capture settings; mock verified correct same-frame read and restoration. Real gameplay capture is not yet verified (no first-level headless entry). No background poll or guest write.
+
+The Level 01 actor-update candidate begins at 0x8002ACC0 (direct JAL at 0x80021A98), returns at 0x80032EE4; the 57-state native animation dispatch is inside it, not a standalone callable function. Static census of the interval: 8,331 words, 74 unique GP-relative memory offsets (1,401 reads, 665 writes), 136 JAL sites to 14 distinct targets. It includes a pause branch and other shared state. **Never rerun the whole function for P2 without partitioning these effects.** GP+0x7F4 is read as a pointer candidate; no direct GP-relative write found in that executable, so its allocator/ownership remains unknown. Next step is identify actor allocation, pointer/position fields, native collision/render passes, and isolate legacy P2 editor consumers. No guessed actor cloning or game behavior changed.
+
+### Real two-seat network-to-SIO test
+
+`qualify_native_pads.c` is a development qualification fixture, not a network or gameplay module. Uses real pinned recomp-net, actual `psx_pad_apply.c`, production SIO source, and the exact upstream port-poll test helpers (not a mock implementation of console ports). It drives two local UDP processes, varies independent P1/P2 digital button patterns, validates each received packet's tick and active-low mask, then polls actual console controller-bus responses. Both peers exited 0 after 120 ticks with **712 checks per peer, zero failures, 59/60 independent button changes**; the per-tick lists were identical. Repeated with simulated 20 ms receive delay, ±8 ms jitter, 2% packet loss per process and different seeds; both again passed 712 checks, 120 ticks, identical mask sequences. Each peer's simulator reported 144/157 dropped packets; no queue overflow. These numbers characterize this fixture and not performance of the original game. No second-actor gameplay or real WAN claim.
+
+From Linux with paths to pinned framework and previously built recomp-net:
+```sh
+gcc -std=gnu11 -O2 -DPSX_MAX_PLAYERS=2 \
+  -I "$PSX/runtime/include" -I "$PSX/runtime/tests" -I "$PSX/lib/recomp-net/include" \
+  coop/qualify_native_pads.c "$PSX/runtime/src/sio.c" "$PSX/runtime/src/psx_pad_apply.c" \
+  "$PSX/runtime/tests/merge_link_stubs.c" "$NET_BUILD/librecomp_net.a" -pthread -lm -o /tmp/btj-qualify-pads
+timeout 15s /tmp/btj-qualify-pads 0 127.0.0.1:28777 "" > /tmp/btj-p0.txt & host=$!
+sleep .2
+timeout 15s /tmp/btj-qualify-pads 1 127.0.0.1:0 127.0.0.1:28777 > /tmp/btj-p1.txt & guest=$!
+wait "$host"; wait "$guest"
+diff -u <(grep '^tick=' /tmp/btj-p0.txt) <(grep '^tick=' /tmp/btj-p1.txt)
+```
+
+The test intentionally uses identity port mapping and warmup neutrality; it does not prove all launcher seat/spectator mappings or original-game buffer consumption in live Stage 1. No cosmetics, audio features, CI, scheduling, public lobby or merge added.

@@ -58,3 +58,21 @@ def verify_digest_interval(logs, events):
         if a[t] != b[t]:
             raise ValueError(f"canonical digest mismatch at tick {t}")
     return len(aa), start, stop
+
+
+def verify_local_view_stats(stats, expected):
+    """Qualify completed transactions, not the instantaneous GPU status.
+
+    BUSY (6) also means an ordinary canonical DMA/exception is active;
+    it does not imply a failed local view once the fixed cap is complete.
+    Exact attempt, success and restore counts are the actual completion gate.
+    """
+    if len(stats) != 2 or expected <= 0:
+        raise ValueError("exactly two peer stats and a positive fixed cap required")
+    checks = ("verify_mismatch", "vram_leaks", "watchdog", "aborted", "nesting_repairs")
+    fields = ("local_attempts", "local_views", "verify_checks")
+    if any(stats[0][k] != 0 for k in fields) or any(stats[1][k] != expected for k in fields):
+        raise ValueError("local view runtime completion counts failed")
+    if any(peer[k] != 0 for peer in stats for k in checks):
+        raise ValueError("local view runtime integrity failed")
+    return expected

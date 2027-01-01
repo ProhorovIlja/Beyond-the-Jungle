@@ -6,7 +6,7 @@ python -m unittest discover -s coop -p test_coop_audit_evidence.py
 import struct
 import unittest
 from audit_original_monsters import LAYOUTS, REGIONS, placements
-from qualify_live_evidence import DIGEST_FIELDS, verify_digest_interval
+from qualify_live_evidence import DIGEST_FIELDS, verify_digest_interval, verify_local_view_stats
 
 
 def one_slot(kind, region, raw, xyz):
@@ -87,6 +87,17 @@ class EvidenceTests(unittest.TestCase):
         b = log((0, 1), (32, 2), (64, 3))
         with self.assertRaisesRegex(ValueError, "bracket"):
             verify_digest_interval([self.A, b], self.EVENTS)
+
+    def test_completed_local_views_can_have_canonical_gpu_busy_status(self):
+        zero={k:0 for k in ("verify_mismatch","vram_leaks","watchdog","aborted","nesting_repairs","local_attempts","local_views","verify_checks")}
+        p0=dict(zero,local_status=0);p1=dict(zero,local_status=6,local_attempts=48,local_views=48,verify_checks=48)
+        self.assertEqual(verify_local_view_stats([p0,p1],48),48)
+        p1["local_views"]=47
+        with self.assertRaisesRegex(ValueError,"completion counts"):
+            verify_local_view_stats([p0,p1],48)
+        p1["local_views"]=48;p1["verify_mismatch"]=1
+        with self.assertRaisesRegex(ValueError,"integrity"):
+            verify_local_view_stats([p0,p1],48)
 
     def test_truncated_sample_and_invalid_stage(self):
         with self.assertRaisesRegex(ValueError, "truncated"):

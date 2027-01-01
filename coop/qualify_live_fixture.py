@@ -6,7 +6,7 @@ write or distribute original inputs. Refuses an existing output directory.
 import argparse,os,time,json,socket,subprocess,re,concurrent.futures
 from collections import Counter
 from pathlib import Path
-from qualify_live_evidence import verify_digest_interval
+from qualify_live_evidence import verify_digest_interval, verify_local_view_stats
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument("--kit",type=Path,required=True)
 ap.add_argument("--exe",type=Path,required=True)
@@ -173,10 +173,8 @@ try:
             if result is None:raise RuntimeError("local-view stats unavailable on peer "+str(i))
             stats.append(result)
         (here/'render-pass-stats.json').write_text(json.dumps(stats,indent=2))
-        checks=("verify_mismatch","vram_leaks","watchdog","aborted","nesting_repairs")
         log(f"GL VIEW STATS peer0={stats[0]['local_views']} peer1={stats[1]['local_views']} verified={stats[1]['verify_checks']} mismatches={stats[1]['verify_mismatch']} leaks={stats[1]['vram_leaks']}")
-        if stats[0]['local_views'] or stats[1]['local_views']!=48 or stats[1]['local_attempts']!=48 or stats[1]['verify_checks']!=48 or stats[1]['local_status']==6 or any(stats[1][k] for k in checks):
-            raise RuntimeError("local view runtime stats failed")
+        verify_local_view_stats(stats,48)
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         futures=[pool.submit(q,i,'quit') for i in (0,1)]
         for i,a in enumerate(futures):

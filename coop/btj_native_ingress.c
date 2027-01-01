@@ -3212,6 +3212,49 @@ static inline int pickup_view_leaf_budget(uint32_t node,uint32_t *bytes) {
     return ram(kids,4u)&&!psx_mod_read_word(kids)&&ram(model,0x14u)&&
       terrain_s16(model)!=14&&static_view_mesh_budget(model,bytes);
 }
+/* Native Level01 PLATFORM.BIN resident fields. The original code changes
+ * the runtime positions/rotations as it updates the platform/obstacle;
+ * rendering must use those live fields, never a second update call. */
+#define PLATFORM_VIEW_COUNT 0x800d84e0u
+#define PLATFORM_VIEW_TYPE 0x800c0ae8u
+#define PLATFORM_VIEW_POS 0x800ef9d4u
+#define PLATFORM_VIEW_ROT 0x800c1a8cu
+#define PLATFORM_VIEW_FLAGS 0x80111e90u
+#define PLATFORM_VIEW_ROOT 0x800d7884u
+typedef struct {uint32_t x,y,z;uint16_t rotation[3],flags;unsigned type;} PlatformViewSlot;
+static inline int platform_view_slot(unsigned r,unsigned j,PlatformViewSlot *out) {
+    if(!out||r>=36u||j>=32u)return 0;
+    const unsigned n=psx_mod_read_byte(PLATFORM_VIEW_COUNT+r);
+    if(n>32u||j>=n)return 0;
+    const unsigned id=r*32u+j;
+    const uint32_t pos=PLATFORM_VIEW_POS+id*16u,rot=PLATFORM_VIEW_ROT+id*8u;
+    PlatformViewSlot v={psx_mod_read_word(pos),psx_mod_read_word(pos+4u),psx_mod_read_word(pos+8u),
+      {(uint16_t)terrain_s16(rot),(uint16_t)terrain_s16(rot+2u),(uint16_t)terrain_s16(rot+4u)},
+      (uint16_t)terrain_s16(PLATFORM_VIEW_FLAGS+2u*id),psx_mod_read_byte(PLATFORM_VIEW_TYPE+id)};
+    *out=v;return 1;
+}
+static inline int platform_view_census(uint32_t *hash) {
+    if(!hash)return 0;
+    uint32_t h=2166136261u;
+    for(unsigned r=0;r<36u;++r) {
+        const unsigned n=psx_mod_read_byte(PLATFORM_VIEW_COUNT+r);
+        const unsigned expected=r==18u?9u:(r==24u||r==25u)?4u:0u;
+        if(n!=expected)return 0;
+        h=digest_word(h,n);
+        for(unsigned j=0;j<n;++j) {
+            PlatformViewSlot v;
+            if(!platform_view_slot(r,j,&v)||v.type!=0u)return 0;
+            h=digest_word(h,v.type);h=digest_word(h,v.flags);
+            h=digest_word(h,v.x);h=digest_word(h,v.y);h=digest_word(h,v.z);
+            for(unsigned k=0;k<3;++k)h=digest_word(h,v.rotation[k]);
+        }
+    }
+    *hash=h;return 1;
+}
+static inline int platform_view_distance(uint32_t x,uint32_t z,uint32_t px,uint32_t pz) {
+    const int64_t dx=(int64_t)(int32_t)x-(int32_t)px,dz=(int64_t)(int32_t)z-(int32_t)pz;
+    return dx>=-6708&&dx<=6708&&dz>=-6708&&dz<=6708&&dx*dx+dz*dz<=45000000;
+}
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
 #include "gpu.h"
 /* Fixture-only rendering experiment. The ordinary executable never
@@ -3416,6 +3459,77 @@ static int view_pickup_draw(CPUState *cpu,uint32_t ot,uint32_t px,uint32_t pz,
     fprintf(stderr,"BTJ_LOCAL_PICKUP candidates=%u visible=%u drawn=%u bytes=%u hidden=%u unsupported=%u target=%u/%u/%u\n",candidates,visible,*drawn,psx_mod_read_word(GP+0x7dcu)-first,hidden,unsupported,target,target<PICKUP_REGIONS*PICKUP_SLOTS?psx_mod_read_byte(PICKUP_STATE+target):255u,target_drawn);
     return 1;
 }
+/* Reproduce only the native platform draw tail. The original routine
+ * 0x80041C30 mixes movement, sound and collision; none of those are
+ * invoked here. Use the actual Level01 type0 model and canonical live
+ * position/rotation/scale, with an independent camera projection. */
+static int platform_view_identity(void) {
+    return identity(0x800252b4u,"98582b76f030dce689c26234fbd86f31e0f873d57d72912506f0691ecffb7ed7")&&
+      identity(0x80025360u,"d4cc79b5910d8a3e9d1273e03d637d6c767859540586722c7ea04a1a9113c30f")&&
+      identity(0x800253e4u,"46491961d6432bf6356b04528f513e286249adb5347584126568c32c4f18a190")&&
+      identity(0x80025504u,"317f847b52fd6e304d60e18cb3b3b9e9659d234c7aeaa26e69af2eeb284212e4")&&
+      identity(0x80041c30u,"1b7fb88d8eb4f46437db585a28d8c3d960b5dbd0478028218fbab5d28c71dd2e")&&
+      identity(0x80041c74u,"9bbab1e66a1dc931a2f6fc9a62ae89c0158ca82b3a5ccf4ad8089633eff97db3")&&
+      identity(0x80041d00u,"bd868bc5234e212f47ef197a4c1e7042d0403ccf72760d4fa6f114fe42d9b65f")&&
+      identity(0x80041d5cu,"62dcd41caa0dc4e5794359a8be3a963ba4144097ffa661b2380194bfd2c4b9a4")&&
+      identity(0x80042190u,"1aeb0b028fada73511b28771cc9c3fd70c86d1d097e7d1c16c310d2480940169")&&
+      identity(0x800421c4u,"0a836d4c0cb0e55b4bf81d9df623ee00b7a491a12eb43e5a123dd3df8b9a00b9")&&
+      identity(0x80042214u,"265ed3272f13797332911ab063e16a8af2e56ed116cec8ac5a26b4b4246781a5")&&
+      identity(0x8004225cu,"7b481c6fab3907c95f7250b70ba96eb039304d1aa1aa115abe1015492a541be9")&&
+      identity(0x80042294u,"b0fa0e028ae944f820528d72d5e011226d810549f82af58c5b2ec6e1108c83f2")&&
+      identity(0x800422ecu,"c69869474de6db5ea70d6583c2910eef5e0ef11b79939dce54aa6f4b31487d92")&&
+      identity(0x80042314u,"e015f26ae49307462f3db5eaad464e59cb0c0f577d0aec4e43275cef48e78501")&&
+      identity(0x80042330u,"0062e61b7561d75692907117a5aa13111c03ecb6d97704d9a204b213eb6e6ff8")&&
+      identity(BODY_DRAW,draw_sha)&&identity(MESH_DRAW,mesh_sha);
+}
+static int view_platform_draw(CPUState *cpu,uint32_t ot,uint32_t px,uint32_t pz,
+                              uint32_t ox,uint32_t oy,uint32_t oz,uint32_t end,unsigned *drawn) {
+    const uint32_t sp=cpu->gpr[29],stack=0x800755d4u,first=psx_mod_read_word(GP+0x7dcu);
+    unsigned candidates=0,visible=0;uint32_t before=0,after_table=0;*drawn=0;
+    if(!platform_view_identity()||!platform_view_census(&before)||!ram(sp,56u)||!ram(sp-0x6000u,0x6000u)||end<first||end-first<0x20000u)return 0;
+    const uint32_t depth=psx_mod_read_word(stack),light=psx_mod_read_word(GP+0x188u);
+    if(depth>0x240u||(depth&31u)||light>31u)return 0;
+    view_call(cpu,0x8005fc7cu,DRAW_MATRIX,0,0,0);view_call(cpu,0x8005fd0cu,DRAW_MATRIX,0,0,0);
+    for(unsigned r=0;r<36u;++r) {
+        if(psx_mod_read_byte(0x80094c04u+r)!=1u)continue;
+        const unsigned n=psx_mod_read_byte(PLATFORM_VIEW_COUNT+r);
+        for(unsigned j=0;j<n;++j) {
+            PlatformViewSlot v;
+            if(!platform_view_slot(r,j,&v)||v.type!=0u)return 0;
+            if(!platform_view_distance(v.x,v.z,px,pz))continue;
+            ++candidates;
+            const int64_t lx=(int64_t)(int32_t)v.x-(int32_t)ox,ly=(int64_t)(int32_t)v.y-(int32_t)oy,lz=(int64_t)(int32_t)v.z-(int32_t)oz;
+            if(lx<INT16_MIN||lx>INT16_MAX||ly<INT16_MIN||ly>INT16_MAX||lz<INT16_MIN||lz>INT16_MAX)continue;
+            psx_mod_write_half(sp+32u,(uint16_t)lx);psx_mod_write_half(sp+34u,(uint16_t)ly);psx_mod_write_half(sp+36u,(uint16_t)lz);psx_mod_write_half(sp+38u,0u);
+            view_call(cpu,0x800608d0u,sp+32u,sp+40u,sp+44u,sp+48u);
+            const int sx=terrain_s16(sp+40u);if(sx< -80||sx>400)continue;
+            ++visible;const uint32_t root=PLATFORM_VIEW_ROOT,cur=psx_mod_read_word(GP+0x7dcu);
+            EnemyViewPose pose={0};
+            if(!enemy_view_tree(root,&pose)||!(v.flags&0x7fffu)||cur>end||end-cur<0x20000u||pose.budget>end-cur-0x20000u) {
+                fprintf(stderr,"BTJ_LOCAL_PLATFORM_REJECT region=%u slot=%u root=%08x reason=%u node=%u budget=%u\n",r,j,root,pose.reject,pose.bad_node,pose.budget);return 0;
+            }
+            view_call(cpu,0x800548fcu,v.flags&0x8000u?4u:light,0,0,0);
+            for(unsigned k=0;k<3;++k)psx_mod_write_half(root+16u+k*2u,v.rotation[k]);
+            psx_mod_write_word(root+24u,(uint32_t)lx);psx_mod_write_word(root+28u,(uint32_t)ly);psx_mod_write_word(root+32u,(uint32_t)lz);
+            psx_mod_write_word(root+64u,v.flags&0x7fffu);
+            for(unsigned k=0;k<4u;++k)psx_mod_write_word(sp+16u+k*4u,0u);
+            view_call(cpu,BODY_DRAW,root,DRAW_MATRIX,ot,psx_mod_read_word(GP+0x1f8u));
+            const uint32_t after=psx_mod_read_word(GP+0x7dcu),newdepth=psx_mod_read_word(stack);
+            if(after<cur||after-cur>pose.budget||(after&3u)||newdepth<depth||newdepth>0x280u||((newdepth-depth)&31u))return 0;
+            for(uint32_t d=newdepth;d>depth;d-=32u)view_call(cpu,0x800605ccu,0,0,0,0);
+            if(psx_mod_read_word(stack)!=depth)return 0;
+            if(after>cur){++*drawn;
+                fprintf(stderr,"BTJ_LOCAL_PLATFORM_ITEM tick=%u id=%u type=%u nodes=%u bytes=%u pos=%d/%d/%d rot=%u/%u/%u scale=%u\n",
+                  psx_netplay_sim_tick(),r*32u+j,v.type,pose.count,after-cur,(int32_t)v.x,(int32_t)v.y,(int32_t)v.z,v.rotation[0],v.rotation[1],v.rotation[2],v.flags&0x7fffu);}
+            view_call(cpu,0x8005fc7cu,DRAW_MATRIX,0,0,0);view_call(cpu,0x8005fd0cu,DRAW_MATRIX,0,0,0);
+        }
+    }
+    view_call(cpu,0x800548fcu,light,0,0,0);
+    if(!platform_view_census(&after_table)||before!=after_table)return 0;
+    fprintf(stderr,"BTJ_LOCAL_PLATFORM tick=%u candidates=%u visible=%u drawn=%u bytes=%u table=%08x/%08x\n",
+      psx_netplay_sim_tick(),candidates,visible,*drawn,psx_mod_read_word(GP+0x7dcu)-first,before,after_table);
+    return 1;
+}
 /* Reflect the actual native enemy draw pose once, with a different
  * camera. Never call the enemy AI, animation update, collision/attack
  * path, or original output/collision anchor destination a second time. */
@@ -3609,16 +3723,21 @@ static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
     cursor=psx_mod_read_word(GP+0x7dcu);
     const unsigned all_world=view_ot_packets(ot,p1start,cursor);
     if(all_world<all_meshes||(pickup_drawn&&all_world==all_meshes))return 0;
+    unsigned platform_drawn=0;
+    if(!view_platform_draw(cpu,ot,px,pz,ox,oy,oz,end,&platform_drawn))return 0;
+    cursor=psx_mod_read_word(GP+0x7dcu);
+    const unsigned all_platforms=view_ot_packets(ot,p1start,cursor);
+    if(all_platforms<all_world||(platform_drawn&&all_platforms==all_world))return 0;
     unsigned enemy_drawn=0;
     if(!view_enemy_draw(cpu,ot,px,pz,ox,oy,oz,end,&enemy_drawn))return 0;
     cursor=psx_mod_read_word(GP+0x7dcu);
     const unsigned all_actors=view_ot_packets(ot,p1start,cursor);
-    if(all_actors<all_world||(enemy_drawn&&all_actors==all_world))return 0;
+    if(all_actors<all_platforms||(enemy_drawn&&all_actors==all_platforms))return 0;
     view_call(cpu,0x8005a39cu,VIEW_TERRAIN_OT+OT_BYTES-4u,0,0,0);
     view_call(cpu,0x8005a39cu,ot+OT_BYTES-4u,0,0,0);
     const unsigned hud=view_hud_draw(cpu,s,ot,cursor,end);
     if(!hud)fprintf(stderr,"BTJ_LOCAL_VIEW_HUD_REJECT\n");
-    fprintf(stderr,"BTJ_LOCAL_VIEW_DRAW terrain=%u bodies=%u p2bytes=%u origin=%d/%d/%d hud=%u static=%u/%u pickup=%u/%u enemy=%u/%u\n",terrain,bodies,p2bytes,(int32_t)ox,(int32_t)oy,(int32_t)oz,hud,static_drawn,all_meshes-bodies,pickup_drawn,all_world-all_meshes,enemy_drawn,all_actors-all_world);
+    fprintf(stderr,"BTJ_LOCAL_VIEW_DRAW terrain=%u bodies=%u p2bytes=%u origin=%d/%d/%d hud=%u static=%u/%u pickup=%u/%u enemy=%u/%u\n",terrain,bodies,p2bytes,(int32_t)ox,(int32_t)oy,(int32_t)oz,hud,static_drawn,all_meshes-bodies,pickup_drawn,all_world-all_meshes,enemy_drawn,all_actors-all_platforms);
     return 1;
 }
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
@@ -3663,43 +3782,43 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-view",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-region",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-air",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-death",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-animated-view-v34b-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-view-v35-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-animated-view-v34b",
+        .compatibility_id="btj-native-coop-platform-view-v35",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

@@ -39,22 +39,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-animated-view-v34b-fixture-animated\x00" if args.animated else b"btj-native-coop-animated-view-v34b-fixture-view\x00" if args.view else
-          b"btj-native-coop-animated-view-v34b-fixture-region\x00" if args.region else
-          b"btj-native-coop-animated-view-v34b-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-animated-view-v34b-fixture-air\x00" if args.air else
-          b"btj-native-coop-animated-view-v34b-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-animated-view-v34b-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-animated-view-v34b-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-animated-view-v34b-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-animated-view-v34b-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-animated-view-v34b-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-animated-view-v34b-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-animated-view-v34b-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-animated-view-v34b-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-animated-view-v34b-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-animated-view-v34b-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-animated-view-v34b-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-animated-view-v34b-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-view-v35-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-view-v35-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-view-v35-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-view-v35-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-view-v35-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-view-v35-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-view-v35-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-view-v35-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-view-v35-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-view-v35-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-view-v35-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-view-v35-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-view-v35-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-view-v35-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-view-v35-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-view-v35-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-view-v35-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-view-v35-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -308,6 +308,17 @@ try:
             if len(rows)<3 or len({p for _,_,p in rows})<3 or any(n<2 for _,n,_ in rows):raise RuntimeError(f"original animated type{kind} pose not qualified: {rows}")
             if any(not any(int(t)==tick and int(i)==target and int(z)>0 and 0<=int(t)-int(c)<=3 for t,i,c,n,z in items) for tick,_,_ in rows):raise RuntimeError("missing original animated model packet evidence")
             log(f"QUALIFIED animated type{kind} native enemy ID{target} {len(rows)} draws and {len({p for _,_,p in rows})} distinct native poses")
+        # The actual placed Level01 platform/obstacle table has 4 slots in
+        # region25. Require one real model to produce packets repeatedly;
+        # world-table hash must remain exact during every local render.
+        plat_summaries=re.findall(r"BTJ_LOCAL_PLATFORM tick=(\d+) candidates=(\d+) visible=(\d+) drawn=(\d+) bytes=(\d+) table=([0-9a-f]+)/([0-9a-f]+)",final[1])
+        if len(plat_summaries)!=len(commits) or any(a!=b for *_,a,b in plat_summaries) or "BTJ_LOCAL_PLATFORM " in final[0]:
+            raise RuntimeError("native platform table isolation not qualified")
+        plat_items=re.findall(r"BTJ_LOCAL_PLATFORM_ITEM tick=(\d+) id=(\d+) type=(\d+) nodes=(\d+) bytes=(\d+) pos=([-\d/]+) rot=(\d+/\d+/\d+) scale=(\d+)",final[1])
+        qualified=[(target,[(int(t),pos,rot) for t,i,k,n,z,pos,rot,sc in plat_items if int(i)==target and k=="0" and int(n)>0 and int(z)>0 and int(sc)>0]) for target in range(25*32,25*32+4)]
+        qualified=[(i,rows) for i,rows in qualified if len(set(t for t,_,_ in rows))>=3]
+        if not qualified:raise RuntimeError("no original platform model produced repeated visible packets")
+        for i,rows in qualified:log(f"QUALIFIED original platform ID{i} {len(rows)} native draws; {len({(pos,rot) for _,pos,rot in rows})} distinct resident transforms")
         log(f"QUALIFIED {len(commits)} original independent animated world views")
     elif args.view:
         commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])

@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-animated-view-v34b"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-platform-view-v35"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1416,6 +1416,26 @@ int main(int argc,char **argv) {
         assert(((wrap0&0xffffu)<<16)+(uint32_t)(int32_t)(int16_t)wrap0lo==0x800bd79cu);
         assert(((wrap1&0xffffu)<<16)+(uint32_t)(int32_t)(int16_t)wrap1lo==0x800bd7d4u);
         puts("BTJ v34 exact original animated wrapper actor addresses (signed low halves)");
+        const uint32_t plui=psx_mod_read_word(0x80042300u-4u),plo=psx_mod_read_word(0x80042300u);
+        assert((plui>>26)==15u&&(plo>>26)==9u&&(((plui&0xffffu)<<16)+(uint32_t)(int32_t)(int16_t)plo)==PLATFORM_VIEW_ROOT);
+        for(unsigned r=0;r<36u;++r) {
+            const unsigned n=r==18u?9u:(r==24u||r==25u)?4u:0u;
+            psx_mod_write_byte(PLATFORM_VIEW_COUNT+r,n);
+            for(unsigned j=0;j<n;++j){const unsigned id=r*32u+j;psx_mod_write_byte(PLATFORM_VIEW_TYPE+id,0);write_u16(PLATFORM_VIEW_FLAGS+2u*id,0x9000u);}
+        }
+        const unsigned plat=25u*32u;const uint32_t ppos2=PLATFORM_VIEW_POS+plat*16u;
+        put(ppos2,(uint32_t)-32192);put(ppos2+4u,0);put(ppos2+8u,23040);
+        write_u16(PLATFORM_VIEW_ROT+plat*8u+2u,3072);
+        PlatformViewSlot pv;uint32_t ph1=0,ph2=0;
+        assert(platform_view_slot(25u,0u,&pv)&&pv.x==(uint32_t)-32192&&pv.z==23040u&&pv.rotation[1]==3072u&&pv.flags==0x9000u);
+        assert(platform_view_census(&ph1));put(ppos2+8u,23041);assert(platform_view_census(&ph2)&&ph1!=ph2);
+        assert(platform_view_distance((uint32_t)-32192,23040,(uint32_t)-32120,18579));
+        assert(!platform_view_distance(0,0,6709,0)&&!platform_view_slot(25u,4u,&pv));
+        psx_mod_write_byte(PLATFORM_VIEW_TYPE+plat,1);assert(!platform_view_census(&ph2));
+        psx_mod_write_byte(PLATFORM_VIEW_TYPE+plat,0);psx_mod_write_byte(PLATFORM_VIEW_COUNT+25u,33);assert(!platform_view_census(&ph2));
+        psx_mod_write_byte(PLATFORM_VIEW_COUNT+25u,4);
+        puts("BTJ v35 native platform root, live slot fields, radius, exact census/identity and mutation digest");
+
         EnemyViewPose es={0};
         put(kids,0);put(fake_model+8u,0x80011000u);
         assert(enemy_wrapped_position((uint32_t)-32120,16779,(uint32_t)-31920,16579,(uint32_t)-32120,16779));

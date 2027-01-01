@@ -15,6 +15,7 @@ from qualify_live_evidence import digest_rows, verify_digest_interval, verify_lo
 STAGE = re.compile(r"BTJ_FIXTURE_PASS stage=(\d+) tick=(\d+)(?: |$)", re.M)
 SUPPORT = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) (.+)")
 REMOTE = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) (.+)")
+WRAP = re.compile(r"BTJ_P2_PLATFORM_NATIVE_WRAP tick=(\d+) (.+)")
 
 
 def sha(path):
@@ -56,6 +57,8 @@ def receipt(logs, driver, stats, exit_code):
         bounds=(stages[0][0][1],stages[0][-1][1])
         r["support_through_final_stage"]=common_events(logs,SUPPORT,bounds)
         r["remote_through_final_stage"]=common_events(logs,REMOTE,bounds)
+        if any(WRAP.search(t) for t in logs):
+            r["native_wrap_through_final_stage"]=common_events(logs,WRAP,bounds)
     if stats:
         count=stats[1]["local_views"]
         r["local_views"]={"count":count,"attempts":stats[1]["local_attempts"],"restores":stats[1]["verify_checks"],"mismatches":stats[1]["verify_mismatch"],"leaks":stats[1]["vram_leaks"],"verified":False}

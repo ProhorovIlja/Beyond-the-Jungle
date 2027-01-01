@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -16,6 +16,12 @@ class ReceiptTest(unittest.TestCase):
         self.assertTrue(receipt([log(),log()],'RESULT [0, 0]',None,0)['full_pass'])
         self.assertFalse(receipt([log(),log()],'',None,0)['full_pass'])
         self.assertFalse(receipt([log(fail=True),log()],'RESULT [0, 0]',None,0)['full_pass'])
+    def test_wrap_event_matches_exact_peer_and_bounds(self):
+        a='BTJ_P2_PLATFORM_NATIVE_WRAP tick=9 id=771 mode=2 exact=1 large=1\n'
+        b=a+'BTJ_P2_PLATFORM_NATIVE_WRAP tick=13 id=771 mode=2 exact=1 large=1\n'
+        self.assertEqual(common_events([a,b],WRAP,(3,10))['common'],1)
+        self.assertTrue(common_events([a,b],WRAP,(3,10))['match'])
+        self.assertFalse(common_events([a,a.replace('large=1','large=0')],WRAP,(3,10))['match'])
     def test_tail_only_overlap(self):
         a='BTJ_P2_PLATFORM_SUPPORT tick=3 x\nBTJ_P2_PLATFORM_SUPPORT tick=6 y\n'
         b='BTJ_P2_PLATFORM_SUPPORT tick=3 x\n'

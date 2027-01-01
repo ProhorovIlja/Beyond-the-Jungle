@@ -230,6 +230,8 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_PLATFORM_REMOTE_COUNT 0x1134u
 #define P2_PLATFORM_FIX_SPAWN_X 0x1138u
 #define P2_PLATFORM_FIX_SPAWN_Z 0x113cu
+#define P2_PLATFORM_FIX_TRACK_COUNT 0x1140u
+#define P2_PLATFORM_FIX_WRAP_COUNT 0x1144u
 
 #define P2_PLATFORM_SCRATCH 0x1160u
 #define P2_PLATFORM_SCRATCH_BYTES 0x80u
@@ -3319,6 +3321,18 @@ static inline int platform_contact_y(int32_t floor,int32_t base,uint32_t state,u
 static inline unsigned platform_phase_value(unsigned mode,unsigned base,uint32_t clock) {
     return (base+clock)&((mode==4u||mode==5u)?127u:63u);
 }
+/* Only an exact adjacent 63 -> 0 sample may exceed the ordinary motion
+ * limit. Verify the previous canonical XYZ against the same immutable
+ * placed base and the original phase63 sample on every axis. */
+static inline int platform_wrap_transition(unsigned mode,unsigned oldphase,unsigned phase,
+                                          const int32_t base[3],const int32_t old[3],const int32_t prev[3],const int32_t next[3]) {
+    if((mode!=2u&&mode!=3u)||oldphase!=63u||phase!=0u)return 0;
+    for(unsigned k=0;k<3u;++k) {
+        const int64_t a=(int64_t)base[k]+prev[k],b=(int64_t)base[k]+next[k];
+        if(prev[k]<-4096||prev[k]>4096||next[k]<-4096||next[k]>4096||a!=old[k]||b<INT32_MIN||b>INT32_MAX)return 0;
+    }
+    return 1;
+}
 static inline int platform_index(unsigned r,unsigned j) {
     if(r==18u&&j<9u)return (int)j;
     if(r==24u&&j<4u)return (int)(9u+j);
@@ -3432,23 +3446,37 @@ static void platform_remote_update(CPUState *cpu,uint32_t tick,uint32_t p1,uint3
         int32_t delta[3];
         if(!platform_track_sample(cpu,r,j,phase,delta))continue;
         const uint32_t base=0x800c68ecu+id*16u,pos=PLATFORM_VIEW_POS+id*16u;
-        uint32_t xyz[3];int valid=1;
+        const unsigned oldphase=psx_mod_read_byte(0x800a2c50u+id);
+        uint32_t xyz[3];int valid=1,large=0;
+        int32_t placed[3],old[3],prev[3];
         for(unsigned k=0;k<3;++k) {
-            const int64_t value=(int64_t)(int32_t)psx_mod_read_word(base+4u*k)+delta[k];
-            const int64_t change=value-(int32_t)psx_mod_read_word(pos+4u*k);
-            if(value<INT32_MIN||value>INT32_MAX||delta[k]< -4096||delta[k]>4096||change< -1024||change>1024)valid=0;
+            placed[k]=(int32_t)psx_mod_read_word(base+4u*k);
+            old[k]=(int32_t)psx_mod_read_word(pos+4u*k);
+            const int64_t value=(int64_t)placed[k]+delta[k],change=value-old[k];
+            if(value<INT32_MIN||value>INT32_MAX||delta[k]< -4096||delta[k]>4096)valid=0;
+            if(change< -1024||change>1024)large=1;
             xyz[k]=(uint32_t)value;
         }
+        /* A phase reset is an original world-position change, NOT a
+         * guaranteed standing carry. Contact below still tests the actual
+         * new polygon, so a distant reset cannot drag a player across it. */
+        const int wrap=valid&&oldphase==63u&&phase==0u&&platform_track_sample(cpu,r,j,oldphase,prev)&&
+            platform_wrap_transition(mode,oldphase,phase,placed,old,prev,delta);
+        if(large&&!wrap)valid=0;
         uint32_t rr;unsigned tx,tz;
         if(!valid||!terrain_region(xyz[0],xyz[2],&rr,&tx,&tz)||rr!=r||
            horizontal_distance(p1,xyz[0],xyz[2])<=45000000u||horizontal_distance(p2,xyz[0],xyz[2])>45000000u)continue;
-        const unsigned oldphase=psx_mod_read_byte(0x800a2c50u+id);
         if(oldphase==phase&&xyz[0]==v.x&&xyz[1]==v.y&&xyz[2]==v.z)continue;
         /* Same original writes, once per canonical tick. No P1 root,
          * actor state, native audio or unrelated slot writes. */
         psx_mod_write_byte(0x800a2c50u+id,(uint8_t)phase);
         for(unsigned k=0;k<3;++k)psx_mod_write_word(pos+4u*k,xyz[k]);
         count_target(P2_PLATFORM_REMOTE_COUNT);
+        if(psx_mod_read_word(s+FIX_STAGE)==46u&&psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET)==id+1u) {
+            count_target(P2_PLATFORM_FIX_TRACK_COUNT);
+            if(wrap)count_target(P2_PLATFORM_FIX_WRAP_COUNT);
+        }
+        if(wrap&&trace())fprintf(stderr,"BTJ_P2_PLATFORM_NATIVE_WRAP tick=%u id=%u mode=%u exact=1 large=%d\n",tick,id,mode,large);
         if(trace())fprintf(stderr,"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=%u id=%u mode=%u phase=%u/%u old=%d/%d/%d new=%d/%d/%d p1dist=%u p2dist=%u\n",
           tick,id,mode,oldphase,phase,(int32_t)v.x,(int32_t)v.y,(int32_t)v.z,(int32_t)xyz[0],(int32_t)xyz[1],(int32_t)xyz[2],
           horizontal_distance(p1,xyz[0],xyz[2]),horizontal_distance(p2,xyz[0],xyz[2]));
@@ -3595,6 +3623,7 @@ static int platform_support_test_place(CPUState *cpu,uint32_t tick) {
         psx_mod_write_word(GP+0x290u,sy);psx_mod_write_word(GP+0x298u,sr);
         fprintf(stderr,"BTJ_FIXTURE_PLATFORM_REMOTE_P1 tick=%u x=%d z=%d floor=%d region=%u\n",tick,(int32_t)sx,(int32_t)sz,(int32_t)sy,sr);
         psx_mod_write_word(s+P2_PLATFORM_REMOTE_COUNT,0u);
+        psx_mod_write_word(s+P2_PLATFORM_FIX_TRACK_COUNT,0u);psx_mod_write_word(s+P2_PLATFORM_FIX_WRAP_COUNT,0u);
         psx_mod_write_word(p2+24u,x);psx_mod_write_word(p2+32u,z);psx_mod_write_word(p2+28u,v.y+psx_mod_read_word(s+P2_ANIM_Y));
         psx_mod_write_word(s+P2_GROUND_Y,v.y);psx_mod_write_word(s+P2_VERTICAL_BASE,v.y);
         psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);
@@ -4140,45 +4169,45 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-view",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-region",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-air",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-death",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-cycle-v38-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-remote-v37a",
+        .compatibility_id="btj-native-coop-platform-cycle-v38",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

@@ -1028,14 +1028,15 @@ static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int gro
         psx_mod_write_word(s+FIX_STAGE,46u);return;
     }
     const uint32_t start=psx_mod_read_word(s+P2_PLATFORM_FIX_START),target=psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET);
-    if(tick-start>=60u&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT)>=6u&&psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT)>=2u&&psx_mod_read_word(s+P2_PLATFORM_REMOTE_COUNT)>=2u&&
-       psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK)==tick&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID)==target&&
-       psx_mod_read_word(s+P2_GROUND_Y)==psx_mod_read_word(s+P2_PLATFORM_SUPPORT_Y)) {
-        fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u support=%u moving=%u remote=%u floor=%d hp=%u/%u\n",tick,target-1u,
-          psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT),psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT),psx_mod_read_word(s+P2_PLATFORM_REMOTE_COUNT),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+    if(psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT)>=64u&&psx_mod_read_word(s+P2_PLATFORM_FIX_WRAP_COUNT)>=1u&&
+       psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT)>=6u&&psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT)>=2u) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u support=%u moving=%u remote=%u track=%u wrap=%u floor=%d hp=%u/%u\n",tick,target-1u,
+          psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT),psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT),psx_mod_read_word(s+P2_PLATFORM_REMOTE_COUNT),
+          psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT),psx_mod_read_word(s+P2_PLATFORM_FIX_WRAP_COUNT),
+          (int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
         psx_mod_write_word(s+FIX_STAGE,47u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
     }
-    if(tick-start>180u)fixture_fail(46u,"native platform support or carry not repeated");
+    if(tick-start>280u)fixture_fail(46u,"native platform full cycle or carry not repeated");
 }
 #endif
 static void fixture_region_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,

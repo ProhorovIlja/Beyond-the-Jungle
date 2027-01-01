@@ -1,6 +1,6 @@
 import struct
 import unittest
-from audit_original_objects import audit, REGIONS, REGION_BYTES
+from audit_original_objects import audit, campaign, REGIONS, REGION_BYTES
 
 
 class OriginalObjectAuditTests(unittest.TestCase):
@@ -17,6 +17,24 @@ class OriginalObjectAuditTests(unittest.TestCase):
         self.assertEqual(result["nearby"][0]["region"], 30)
         self.assertEqual(result["nearby"][0]["slot"], 0)
         self.assertEqual(len(result["active_census_sha256"]), 64)
+
+    def test_campaign_exact_eleven_levels_and_local_types(self):
+        class Disc:
+            def __init__(self):
+                self.reads = []
+            def read(self, path):
+                self.reads.append(path)
+                data = bytearray(REGIONS * REGION_BYTES)
+                data[864] = 1
+                data[64] = len(self.reads) + 32
+                return data
+        d = Disc()
+        x = campaign(d)
+        self.assertEqual(len(d.reads), 11)
+        self.assertEqual(d.reads[0], "PITFALL/LEVEL_01/GENERAL/3DOBJ.BIN")
+        self.assertEqual(d.reads[-1], "PITFALL/LEVEL_11/GENERAL/3DOBJ.BIN")
+        self.assertEqual(x["total"], 11)
+        self.assertEqual(x["levels"][-1]["max_type"], 43)
 
     def test_invalid_length_and_count(self):
         with self.assertRaises(ValueError):

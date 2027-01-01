@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-view-sequence-v29"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-static-view-v30"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1371,6 +1371,17 @@ int main(int argc,char **argv) {
         assert(terrain_s16(GP+0x2bcu)==255&&psx_mod_read_byte(GP+0x27cu)==5u&&psx_mod_read_word(GP+0x380u)==12u);
         put(private_storage+P2_HEALTH,256u);assert(!private_hud_values(private_storage,&hud));
         puts("BTJ v29 personal HUD value isolation and invalid-state guard (mocked private state)");
+        assert(!static_view_type(0u)&&static_view_type(2u)&&static_view_type(12u)&&!static_view_type(19u)&&static_view_type(24u)&&!static_view_type(25u));
+        assert(static_view_distance(0,0,8000,0)&&!static_view_distance(0,0,8100,0));
+        assert(!static_view_distance(0,0,6000,6000)&&!static_view_distance(0x80000000u,0,0x7fffffffu,0));
+        uint32_t mesh_budget=0;
+        const uint32_t fake_model=0x80010000u,fake_list=fake_model+0x20u;
+        put(fake_model,3u<<16);put(fake_model+4u,1u);put(fake_model+0x10u,fake_list);
+        put(fake_list,0x0304u);put(fake_list+24u,0xffffu);
+        assert(static_view_mesh_budget(fake_model,&mesh_budget)&&mesh_budget==40u);
+        put(fake_model+0x10u,0x80200000u);assert(!static_view_mesh_budget(fake_model,&mesh_budget));
+        puts("BTJ v30 original draw-only dispatch, native planar radius and bounded mesh-budget guard");
+
 
 
     }

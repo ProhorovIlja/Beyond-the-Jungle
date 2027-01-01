@@ -36,22 +36,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-view-sequence-v29-fixture-view\x00" if args.view else
-          b"btj-native-coop-view-sequence-v29-fixture-region\x00" if args.region else
-          b"btj-native-coop-view-sequence-v29-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-view-sequence-v29-fixture-air\x00" if args.air else
-          b"btj-native-coop-view-sequence-v29-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-view-sequence-v29-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-view-sequence-v29-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-view-sequence-v29-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-view-sequence-v29-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-view-sequence-v29-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-view-sequence-v29-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-view-sequence-v29-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-view-sequence-v29-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-view-sequence-v29-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-view-sequence-v29-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-view-sequence-v29-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-view-sequence-v29-fixture-v5\x00")
+identity=(b"btj-native-coop-static-view-v30-fixture-view\x00" if args.view else
+          b"btj-native-coop-static-view-v30-fixture-region\x00" if args.region else
+          b"btj-native-coop-static-view-v30-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-static-view-v30-fixture-air\x00" if args.air else
+          b"btj-native-coop-static-view-v30-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-static-view-v30-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-static-view-v30-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-static-view-v30-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-static-view-v30-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-static-view-v30-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-static-view-v30-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-static-view-v30-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-static-view-v30-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-static-view-v30-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-static-view-v30-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-static-view-v30-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-static-view-v30-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -295,6 +295,12 @@ try:
         if len(huds)!=len(commits) or any(int(h)<=0 for *_,h in draws):
             raise RuntimeError("personal native HUD replay not qualified on every local frame")
         log(f"QUALIFIED {len(huds)} original personal HUD packet chains")
+        props=re.findall(r"BTJ_LOCAL_STATIC candidates=(\d+) visible=(\d+) drawn=(\d+) bytes=(\d+) special=(\d+)",final[1])
+        meshes=re.findall(r"BTJ_LOCAL_VIEW_DRAW .* static=(\d+)/(\d+)",final[1])
+        if len(props)!=len(commits) or len(meshes)!=len(commits) or any(int(a)<int(b) or int(b)<int(c) for a,b,c,_,_ in props) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_) in zip(meshes,props)) or sum(int(c)>0 for _,_,c,_,_ in props)<12:
+            raise RuntimeError("original static draw-only models not qualified")
+        log(f"QUALIFIED static native object meshes on {sum(int(c)>0 for _,_,c,_,_ in props)} views, {sum(int(c) for _,_,c,_,_ in props)} original model instances drawn")
+
 
 finally:
     for p in ps:

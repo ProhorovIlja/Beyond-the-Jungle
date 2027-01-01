@@ -1,0 +1,167 @@
+{
+  "continuous_support": {
+    "drop_counts": [
+      0,
+      0
+    ],
+    "exact_same_ticks": true,
+    "support_counts": [
+      64,
+      64
+    ],
+    "update_counts": [
+      64,
+      64
+    ]
+  },
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "local_views": {
+    "attempts": 63,
+    "count": 63,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 63,
+    "verified": true
+  },
+  "mode5_effect_reference": {
+    "comparison_phases": 64,
+    "consumer_counts": [
+      2,
+      2
+    ],
+    "consumer_lifecycle_match": true,
+    "consumer_matches": 0,
+    "consumer_remaining": -1,
+    "effect_counts": [
+      2,
+      2
+    ],
+    "event_fields_match": true,
+    "matched_phases": 64,
+    "native_duration": 0,
+    "one_remote_append": true,
+    "reference_counts": [
+      64,
+      64
+    ],
+    "reference_event_pass": true,
+    "reference_match": true,
+    "remote_counts": [
+      64,
+      64
+    ],
+    "remote_match": true,
+    "single_event_per_path": true
+  },
+  "native_wrap_through_final_stage": {
+    "common": 2,
+    "counts": [
+      2,
+      2
+    ],
+    "first": 5078,
+    "last": 5078,
+    "match": true
+  },
+  "remote_platform": {
+    "common": 152,
+    "counts": [
+      152,
+      152
+    ],
+    "first": 5009,
+    "last": 5234,
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 128,
+    "counts": [
+      128,
+      128
+    ],
+    "first": 5009,
+    "last": 5198,
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 129,
+    "first": 0,
+    "last": 5216,
+    "match": true
+  },
+  "sha256": {
+    "driver": "ea93cd89e2e10b072142ca6c4eb02e2764aeaa0a3dc51979b33cd8080584074e",
+    "fixture": "73c567b05dc9900847695854ecf57c37d9dac35b1862d6faa267a8973c40c9de",
+    "peers": [
+      "b24c51ba1b71885fd7a0fa565d0a67a27c514ab6c5b38b27f4751dac366e2ef5",
+      "5d032942da85fe99d920b62d4744dcd009372045f915e3debf4dafd560bb09c8"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5006
+      ],
+      [
+        47,
+        5198
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5006
+      ],
+      [
+        47,
+        5198
+      ]
+    ]
+  ],
+  "support": {
+    "common": 76,
+    "counts": [
+      76,
+      76
+    ],
+    "first": 5009,
+    "last": 5234,
+    "match": true,
+    "nonzero_carry": 73
+  },
+  "support_through_final_stage": {
+    "common": 64,
+    "counts": [
+      64,
+      64
+    ],
+    "first": 5009,
+    "last": 5198,
+    "match": true,
+    "nonzero_carry": 61
+  },
+  "track_cycle": {
+    "counts": [
+      64,
+      64
+    ],
+    "full_cycle": true,
+    "match": true,
+    "period": 64,
+    "phase_xyz_continuous": true,
+    "target": 770,
+    "wraps": 1
+  }
+}

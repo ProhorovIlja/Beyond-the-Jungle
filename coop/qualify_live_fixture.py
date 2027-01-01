@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 from qualify_live_evidence import verify_digest_interval, verify_local_view_stats
 from qualify_live_receipt import compare_native_reference, FALL
+from fixture_link import FixtureLink, PROFILES, verify_link_result
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument("--kit",type=Path,required=True)
 ap.add_argument("--exe",type=Path,required=True)
@@ -45,6 +46,8 @@ modes.add_argument("--platform-mode5",action="store_true",help="compare actual n
 modes.add_argument("--platform-mode3",action="store_true",help="compare actual native P1/P2 mode3 reference and remote cycles")
 modes.add_argument("--platform-fall",action="store_true",help="compare actual native P1 and P2 platform support-loss fall")
 ap.add_argument("--animated",action="store_true",help="test actual type0/1 native wrapped animated models")
+ap.add_argument("--link-profile",choices=tuple(PROFILES),help="opt-in loopback WAN impairment, enabled after gameplay starts")
+ap.add_argument("--link-seed",type=int,default=1,help="reproducible per-direction jitter seed")
 args=ap.parse_args()
 if args.native_world:args.native_batch=True
 if args.platform_depart or args.platform_walk:args.platform_jump=True
@@ -98,14 +101,21 @@ native_profile=("world" if args.native_world else "batch" if args.native_batch e
                 "pickup" if args.native_pickup else "persistent" if args.native_persistent else
                 "context" if args.native_context else None)
 if native_profile:log(f"NATIVE_PROFILE {native_profile}")
-ps=[]; logs=[]
+ps=[]; logs=[]; link=None
 try:
+    if args.link_profile:
+        log(f"NET_FAULT_PROFILE {args.link_profile}")
+        link=FixtureLink([29120,29121],args.link_profile,args.link_seed)
+        link.start()
     for i in [0,1]:
         d=here/f'data{i}';d.mkdir()
         mc=d/'solo-cards';mc.mkdir()
         env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),
           PSX_NET_DELAY='2',PSX_NET_SESSION_ID='811',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',
           PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',PSX_NET_DIAG='1',PSX_NET_DIGEST='1')
+        if link:
+            address,port=link.endpoint(i)
+            env["PSX_NET_PEER"]=f"{address}:{port}"
         if args.opengl:
             env.setdefault('PSX_INTERNAL_RESOLUTION','native')
             env.setdefault('SDL_VIDEODRIVER','offscreen')
@@ -131,6 +141,7 @@ try:
             if f-last_status>=300:log(f'FRAME {f}/{g}');last_status=f
             if 'BTJ_P2_DRAW tick=' in txt[0]:
                 inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
+                if link:link.activate()
                 if args.platform_jump:
                     try:
                         category=[int.from_bytes(bytes.fromhex(q(i,"read_ram",addr="0x800727d0",len=4)["hex"]),"little") for i in (0,1)]
@@ -271,6 +282,11 @@ try:
         except subprocess.TimeoutExpired:pass
     log('RESULT '+str([p.poll() for p in ps]))
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
+    if link:
+        link.close()
+        link_result=link.result()
+        if not verify_link_result(link_result,args.link_profile):
+            raise RuntimeError("WAN fixture link did not exercise both directions or failed")
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
     expected=[63] if args.native_world else [62] if (args.native_batch or args.native_pickup) else [61] if args.native_persistent else [60] if args.native_context else [45,46,47] if args.platform_mode3 or args.platform_mode5 or args.platform_jump else [45,46] if args.platform_support else [40,41,42,43] if args.animated else [30,31,32,33] if args.view else [30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
@@ -625,3 +641,6 @@ finally:
         try:p.wait(timeout=5)
         except subprocess.TimeoutExpired:p.kill();p.wait()
     for f in logs:f.close()
+    if link:
+        link.close()
+        log("NET_FAULT_RESULT "+json.dumps(link.result(),sort_keys=True,separators=(",",":")))

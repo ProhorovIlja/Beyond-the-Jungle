@@ -1,0 +1,88 @@
+{
+  "driver_clean_peer_exit": false,
+  "driver_exit": 1,
+  "fixture_complete": true,
+  "full_pass": false,
+  "local_views": {
+    "attempts": 20,
+    "count": 19,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 20,
+    "verified": false
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 119,
+    "first": 0,
+    "last": 4896,
+    "match": true
+  },
+  "sha256": {
+    "driver": "fe8be759144acc61455d25452a225af445d1c638fcc71f56f2e7e46691dc15aa",
+    "fixture": "ba710ca1cf25ebd2316966e629a8917258c266baa1d6eecd2c52c3e299f92f33",
+    "peers": [
+      "8048b4cb7acc81630ac27cccdc378482147265ff4f328bf0a8191cecd113e4ac",
+      "aef0478d5b788aa02084df95aa476d415c04014807eb7845e77fb5fea8a2df9b"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        4874
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        4874
+      ]
+    ]
+  ],
+  "support": {
+    "common": 32,
+    "counts": [
+      32,
+      32
+    ],
+    "first": 4817,
+    "last": 4910,
+    "match": true,
+    "nonzero_carry": 14
+  },
+  "support_through_final_stage": {
+    "common": 20,
+    "counts": [
+      20,
+      20
+    ],
+    "first": 4817,
+    "last": 4874,
+    "match": true,
+    "nonzero_carry": 14
+  }
+}

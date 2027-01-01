@@ -41,22 +41,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-remote-v37-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-remote-v37-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-remote-v37-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-remote-v37-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-remote-v37-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-remote-v37-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-remote-v37-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-remote-v37-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-remote-v37-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-remote-v37-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-remote-v37-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-remote-v37-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-remote-v37-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-remote-v37-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-remote-v37-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-remote-v37-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-remote-v37-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-remote-v37-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-remote-v37-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-remote-v37a-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-remote-v37a-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-remote-v37a-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-remote-v37a-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-remote-v37a-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-remote-v37a-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-remote-v37a-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-remote-v37a-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-remote-v37a-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-remote-v37a-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-remote-v37a-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-remote-v37a-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-remote-v37a-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-remote-v37a-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-remote-v37a-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-remote-v37a-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-remote-v37a-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-remote-v37a-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-remote-v37a-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -313,6 +313,10 @@ try:
         log(f"QUALIFIED {len(remote[0])} matching native remote-only platform updates")
 
         if args.view:
+            commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
+            tables=re.findall(r"BTJ_LOCAL_PLATFORM tick=(\d+) candidates=(\d+) visible=(\d+) drawn=(\d+) bytes=(\d+) table=([0-9a-f]+)/([0-9a-f]+)",final[1])
+            if len(commits)!=expected_views or len(tables)!=expected_views or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or any(a!=b for *_,a,b in tables) or "BTJ_LOCAL_VIEW_RESULT" in final[0]:
+                raise RuntimeError("native platform local camera restore/slot invariants failed")
             target=int(re.search(r"id=(\d+)",events[0][-1]).group(1))
             plat=re.findall(r"BTJ_LOCAL_PLATFORM_ITEM tick=(\d+) id=(\d+) type=(\d+) nodes=(\d+) bytes=(\d+) pos=([-\d/]+) rot=(\d+/\d+/\d+) scale=(\d+)",final[1])
             selected=[v for v in plat if int(v[1])==target and int(v[4])>0]

@@ -24,14 +24,17 @@ def sha(path):
     return h.hexdigest()
 
 
-def common_events(logs, pattern):
-    a,b=[[(int(t),v) for t,v in pattern.findall(log)] for log in logs]
+def common_events(logs, pattern, bounds=None):
+    a,b=[[(int(t),v) for t,v in pattern.findall(log) if bounds is None or bounds[0]<=int(t)<=bounds[1]] for log in logs]
     if not a or not b:
         return {"counts":[len(a),len(b)],"common":0,"match":not a and not b}
     first=max(a[0][0],b[0][0]);last=min(a[-1][0],b[-1][0])
     x,y=[[v for v in group if first<=v[0]<=last] for group in (a,b)]
-    return {"counts":[len(a),len(b)],"common":len(x),"match":bool(x) and x==y,
+    result={"counts":[len(a),len(b)],"common":len(x),"match":bool(x) and x==y,
             "first":first,"last":last}
+    if pattern is SUPPORT and result["match"]:
+        result["nonzero_carry"]=sum(bool(re.search(r"delta=(?!0/0(?: |$))[-\d/]+",v)) for _,v in x)
+    return result
 
 
 def receipt(logs, driver, stats, exit_code):
@@ -49,14 +52,18 @@ def receipt(logs, driver, stats, exit_code):
         r["sampled_canonical"]={"count":n,"first":a,"last":b,"match":True}
     except ValueError:
         r["sampled_canonical"]={"match":False,"stage_bracketed":False}
+    if stages[0] and stages[0]==stages[1]:
+        bounds=(stages[0][0][1],stages[0][-1][1])
+        r["support_through_final_stage"]=common_events(logs,SUPPORT,bounds)
+        r["remote_through_final_stage"]=common_events(logs,REMOTE,bounds)
     if stats:
         count=stats[1]["local_views"]
-        r["local_views"]={"count":count,"verified":False}
+        r["local_views"]={"count":count,"attempts":stats[1]["local_attempts"],"restores":stats[1]["verify_checks"],"mismatches":stats[1]["verify_mismatch"],"leaks":stats[1]["vram_leaks"],"verified":False}
         try:
             verify_local_view_stats(stats,count)
             r["local_views"]["verified"]=True
         except ValueError:pass
-    if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"]):
+    if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"] or (stats and not r["local_views"]["verified"])):
         r["full_pass"]=False
     return r
 

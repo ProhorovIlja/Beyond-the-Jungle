@@ -3600,6 +3600,10 @@ static int platform_support_test_place(CPUState *cpu,uint32_t tick) {
         psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);
         psx_mod_write_word(s+P2_PLATFORM_FIX_TARGET,r*32u+j+1u);psx_mod_write_word(s+P2_PLATFORM_FIX_START,tick);
         psx_mod_write_word(s+P2_PLATFORM_SUPPORT_COUNT,0);psx_mod_write_word(s+P2_PLATFORM_MOVE_COUNT,0);
+        /* Diagnostic teleport is not ordinary gameplay movement. Invalidate
+         * its previous camera snapshot exactly like the other placement
+         * fixtures; do not render old-origin data before native recenter. */
+        psx_mod_write_word(s+P2_VIEW_VALID,0u);
         psx_mod_write_word(s+P2_COMBAT_VALID,0);psx_mod_write_word(s+P2_PREVIOUS_TICK,0);
         fprintf(stderr,"BTJ_FIXTURE_PLATFORM_PLACE tick=%u id=%u x=%d z=%d y=%d poly=%08x/%08x/%08x/%08x\n",
           tick,r*32u+j,(int32_t)x,(int32_t)z,(int32_t)v.y,poly[0],poly[1],poly[2],poly[3]);return 1;
@@ -4136,45 +4140,45 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-view",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-region",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-air",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-death",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-remote-v37-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-remote-v37a-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-remote-v37",
+        .compatibility_id="btj-native-coop-platform-remote-v37a",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

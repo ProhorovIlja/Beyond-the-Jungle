@@ -10,6 +10,7 @@ from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 
 PROFILE=b"btj-native-coop-integrated-v50d\x00"
 PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00")
+SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v50d-snapshot-probe-v3\x00"
 FORBIDDEN=(b"BTJ_NATIVE_BATCH_PLACE",b"BTJ_NATIVE_CP_PLACE",b"BTJ_NATIVE_CP_RESPAWN_SEED",b"BTJ_FIXTURE_COMPLETE")
 INTEGRATED=re.compile(r"BTJ_NATIVE_INTEGRATED_STEP tick=(\d+) step=(\d+) p1input=([0-9a-f]+) p2input=([0-9a-f]+) p1=(-?\d+)/(-?\d+) x=(-?\d+) z=(-?\d+) hp=(\d+) lives=(\d+) camera=(\d+)")
 VIEWS=re.compile(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+)")
@@ -30,6 +31,26 @@ WORLD_ACTIONS=[(480,1,0xffef,"P2_FORWARD"),(510,1,0xbfef,"P2_FORWARD_JUMP"),
                (765,1,0xffff,"P2_NEUTRAL"),(810,1,0xbfef,"P2_FORWARD_JUMP"),
                (819,1,0xffef,"P2_FORWARD"),(915,1,0xffff,"P2_NEUTRAL"),
                (945,1,0x7fff,"P2_ATTACK_WORLD"),(954,1,0xffff,"P2_NEUTRAL")]
+def executable_profile_valid(data,snapshot_probe=False):
+    wanted,other=(SNAPSHOT_PROFILE,PROFILE) if snapshot_probe else (PROFILE,SNAPSHOT_PROFILE)
+    return (wanted in data or (not snapshot_probe and any(v in data for v in PREVIOUS_PROFILES))) and other not in data and not any(v in data for v in FORBIDDEN) and (not snapshot_probe or not any(v in data for v in PREVIOUS_PROFILES))
+
+def verify_snapshot_probe(logs):
+    reservation=re.compile(r"BTJ_SNAPSHOT_RESERVATION actor=([0-9a-f]{8}) gpu=([0-9a-f]{8}) actor_bytes=(\d+) gpu_bytes=(\d+)")
+    check=re.compile(r"BTJ_SNAPSHOT_VIEW_CHECK tick=(\d+) ok=1")
+    rows=[reservation.findall(t) for t in logs]
+    if len(rows[0])!=1 or rows[0]!=rows[1]:return False
+    actor,gpu,abytes,gbytes=rows[0][0]
+    a,g=int(actor,16),int(gpu,16)
+    if (int(abytes)!=0x1800 or int(gbytes)!=0x90000 or a&15 or g&15 or
+        not 0x9f000000<=a<=0x9f100000-int(abytes) or
+        not 0x80800000<=g<=0x81000000-int(gbytes)):return False
+    if any("BTJ_LOCAL_VIEW_SNAPSHOT_UNREADY" in t or
+           "reason=local view host escape" in t for t in logs):return False
+    checks=[check.findall(t) for t in logs]
+    accepted=[v[0] for v in VIEWS.findall(logs[1]) if v[1]=="1" and v[2]==v[3]]
+    return not checks[0] and len(accepted)>=10 and len(set(accepted))==len(accepted) and checks[1]==accepted
+
 def driver_route_complete(driver,actions=ACTIONS):
     lines=driver.splitlines()
     starts=[i for i,l in enumerate(lines) if re.fullmatch(r"INTEGRATED GAMEPLAY \d+",l)]
@@ -49,7 +70,7 @@ def driver_route_complete(driver,actions=ACTIONS):
         previous[seat]=frame
     return not any(l.startswith(("INTEGRATED_REJECT","QUIT_ERROR")) for l in lines)
 
-def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,link_result=None,actions=ACTIONS):
+def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,link_result=None,actions=ACTIONS,snapshot_probe=False):
     raw=[NATIVE_PERSIST_PATTERN.findall(t) for t in logs];r=raw[0]
     same=bool(r and r==raw[1]);isolated=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in r))
     continuous=bool(len(r)>=24 and all(int(v[1])==i+1 and (i==0 or int(v[0])>int(r[i-1][0])) for i,v in enumerate(r)))
@@ -110,6 +131,7 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
     brackets=bool(canonical and r and witnesses and lo<=int(r[0][0]) and hi>=max(witnesses))
     route=driver_route_complete(driver,actions)
     link_ok=(link_result is None if link_profile is None else verify_link_result(link_result,link_profile))
+    probe_ok=not snapshot_probe or verify_snapshot_probe(logs)
     effects=[re.findall(r"BTJ_NATIVE_(?:PERSONAL|STATION|FATAL)_EFFECT [^\n]+",t) for t in logs]
     action_states=sorted({int(v[2]) for v in r})
     death_witnesses=[int(x) for x in re.findall(r"BTJ_NATIVE_DEATH_WITNESS tick=(\d+)",logs[0])]
@@ -124,6 +146,7 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
     return {"actual_native_action_states":action_states,"native_death_witnesses":death_witnesses,
         "unresolved_native_death_state_ticks":unresolved,"native_death_recovered":death_recovered,"native_effect_rows":len(effects[0]),"native_effect_rows_match":effects[0]==effects[1],
         "native_effect_witnesses":effects[0],
+        "snapshot_probe":snapshot_probe,"snapshot_probe_evidence":probe_ok if snapshot_probe else None,
         "actual_native_steps":len(r),"all_native_rows_match":same,"isolated_native_actor":isolated,"continuous_native_step_order":continuous,
         "p2_native_motion":motion,"unexplained_large_native_displacements":jumps,"native_position_continuity":continuity,"p1_native_motion":p1movement,"simultaneous_independent_input":dual,"original_inputs":original_controls,
         "all_integrated_rows_match":integrated_match,"integrated_native_crosslink":integrated_crosslink,"native_pickup_count":len(p[0]),"distinct_native_pickups_match":pickups,
@@ -133,18 +156,19 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
         "driver_complete_route":route,"canonical_brackets_witnesses":brackets,"link_profile":link_profile,"link_result":link_result,"link_evidence":link_ok,
         "full_gate":bool(same and isolated and continuous and motion and continuity and p1movement and dual and all(original_controls.values()) and
                          pickups and view_integrity and runtime_views and pauseok and canonical and brackets and
-                         integrated_match and integrated_crosslink and route and link_ok and effects[0]==effects[1] and death_recovered and not errors)}
+                         integrated_match and integrated_crosslink and route and link_ok and effects[0]==effects[1] and probe_ok and death_recovered and not errors)}
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     for v in ("kit","exe","disc","bios","output"):ap.add_argument("--"+v,type=Path,required=True)
     ap.add_argument("--link-profile",choices=PROFILES)
     ap.add_argument("--link-seed",type=int,default=1)
     ap.add_argument("--exercise-world",action="store_true",help="extend normal controller route; effect witnesses reported separately")
+    ap.add_argument("--snapshot-probe",action="store_true",help="require separately built v50d snapshot-probe-v3 and host view evidence; does not enable saves")
     opt=ap.parse_args();kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ("kit","exe","disc","bios","output")]
     if not (kit.is_dir() and (kit/"game.toml").is_file() and all(v.is_file() for v in (exe,disc,bios))):
         ap.error("kit, executable, disc and BIOS must exist")
     data=exe.read_bytes()
-    if not (PROFILE in data or any(v in data for v in PREVIOUS_PROFILES)) or any(v in data for v in FORBIDDEN):ap.error("refusing fixture or non-integrated executable")
+    if not executable_profile_valid(data,opt.snapshot_probe):ap.error("refusing fixture or non-integrated executable")
     here.mkdir(parents=True,exist_ok=False)
     ports=[14580,14581];net_ports=[29120,29121];ps=[];files=[];link=None;link_result=None
     def q(i,cmd,**args):
@@ -240,7 +264,7 @@ def main():
         if link:
             link.close();link_result=link.result()
             log("NET_FAULT_RESULT "+json.dumps(link_result,sort_keys=True))
-        report=summarize(logs,"\n".join(driver_lines),stats,view_counts_before,opt.link_profile,link_result,actions)
+        report=summarize(logs,"\n".join(driver_lines),stats,view_counts_before,opt.link_profile,link_result,actions,opt.snapshot_probe)
         report["view_counts_before_stats"]=view_counts_before
         report["executable_sha256"]=hashlib.sha256(data).hexdigest()
         (here/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True))

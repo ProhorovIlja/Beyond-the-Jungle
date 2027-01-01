@@ -1,0 +1,95 @@
+{
+  "actual_native_action_states": [
+    0,
+    1,
+    8,
+    9,
+    12,
+    16,
+    17,
+    37,
+    39,
+    47,
+    49,
+    50
+  ],
+  "actual_native_steps": 325,
+  "all_integrated_rows_match": true,
+  "all_native_rows_match": true,
+  "canonical_brackets_witnesses": true,
+  "canonical_match": true,
+  "canonical_range": [
+    0,
+    5696
+  ],
+  "canonical_samples": 144,
+  "clean_terminal_tail": false,
+  "continuous_native_step_order": true,
+  "distinct_native_pickups_match": true,
+  "driver_clean_peer_exit": true,
+  "driver_complete_route": true,
+  "executable_sha256": "b5af02a1aa19aad80dc2d1d20b61bccbec3186da5cbca0b92d9b926835dd4d1b",
+  "full_gate": false,
+  "in_session_load_not_attempted": "Driver initially compared host additional post-save tick5726 against frozen guest tick5723. Both actual native save files identical; the original strict failure is retained.",
+  "integrated_native_crosslink": true,
+  "integrated_reject": false,
+  "isolated_native_actor": true,
+  "link_evidence": true,
+  "link_profile": null,
+  "link_result": null,
+  "log_sha256": {
+    "driver.log": "5ee760571c654a11925889b993ff4da3aa79c35223eaeb43fc58c127382e1628",
+    "peer0.log": "523ab891b31871ed58a923c6bdb643f2a528c41661b34b404d681f95238f40ac",
+    "peer1.log": "95c425da05d3f34a41e32d93409a7322215499b284dba02a74efa6f6e388e7ba",
+    "render-pass-stats.json": "37188b47e919302206d64204dc10f8a837c78cd66139e98e7d439266945a6a1c"
+  },
+  "native_death_recovered": true,
+  "native_death_witnesses": [
+    5453
+  ],
+  "native_effect_rows": 0,
+  "native_effect_rows_match": true,
+  "native_effect_witnesses": [],
+  "native_pickup_count": 3,
+  "native_position_continuity": true,
+  "native_respawn_integrity": true,
+  "native_rows_overlap_count": 325,
+  "native_rows_overlap_match": true,
+  "native_shared_pause": true,
+  "native_terminal_tail": 0,
+  "original_inputs": {
+    "attack": true,
+    "crouch": true,
+    "direction": true,
+    "jump": true
+  },
+  "p1_local_views": 0,
+  "p1_native_motion": true,
+  "p2_native_motion": true,
+  "p2_verified_views": 326,
+  "p2_view_attempts": 326,
+  "recovery": {
+    "error": "native actor state differed at save target",
+    "ok": false
+  },
+  "route_only_gate": true,
+  "runtime_view_integrity": true,
+  "save_bytes": 1844157,
+  "save_identical_bytes": true,
+  "save_sha256": "9f5ade7aa6a7ef7ba86a1f65b0829088366cb058af7d6857f9984146cc16ffb6",
+  "save_target_tick": 5726,
+  "scope": "Actual extended nonfixture original two-peer gameplay including independent death/respawn, 326 separate views, identical stock save files (actual original driver failed before in-session load).",
+  "simultaneous_independent_input": true,
+  "snapshot_probe": true,
+  "snapshot_probe_evidence": true,
+  "unexplained_large_native_displacements": [],
+  "unresolved_native_death_state_ticks": [],
+  "verified_original_respawn_ticks": [
+    5456
+  ],
+  "view_counts_before_stats": [
+    0,
+    326
+  ],
+  "view_integrity": true
+}

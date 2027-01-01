@@ -1,0 +1,168 @@
+{
+  "expected_actor": [
+    -41140,
+    35581,
+    255
+  ],
+  "identical_saved_bytes": true,
+  "load_completion": [
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 9,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    },
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 9,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    }
+  ],
+  "log_sha256": {
+    "peer0.log": "dc5b0b3065efac8436d24de2b0568ab2afaa6709dff7405308ef3f1516ed6546",
+    "peer1.log": "f08c3e941fdb31a9292bc7608cda7de86d57a2e3c89860e85e05c34086f2bb39"
+  },
+  "moved_actor": [
+    -40960,
+    35581,
+    255
+  ],
+  "moved_step": 351,
+  "native_integrated_rows": [
+    [
+      "2",
+      "327",
+      "0000",
+      "0000",
+      "-44833",
+      "35203",
+      "-41140",
+      "35581",
+      "255",
+      "4",
+      "1"
+    ],
+    [
+      "26",
+      "335",
+      "0000",
+      "0000",
+      "-44833",
+      "35203",
+      "-41140",
+      "35581",
+      "255",
+      "4",
+      "1"
+    ],
+    [
+      "50",
+      "343",
+      "0000",
+      "0000",
+      "-44833",
+      "35203",
+      "-41140",
+      "35581",
+      "255",
+      "4",
+      "1"
+    ],
+    [
+      "68",
+      "349",
+      "0000",
+      "1000",
+      "-44833",
+      "35203",
+      "-41140",
+      "35581",
+      "255",
+      "4",
+      "1"
+    ],
+    [
+      "74",
+      "351",
+      "0000",
+      "1000",
+      "-44833",
+      "35203",
+      "-40960",
+      "35581",
+      "255",
+      "4",
+      "1"
+    ]
+  ],
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 2,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 3
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 2,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 3
+    }
+  ],
+  "ok": true,
+  "postload_actor_input_observed": true,
+  "postload_canonical_samples": [
+    0,
+    32,
+    64
+  ],
+  "postload_lives": 4,
+  "postload_native_overlap": 25,
+  "postload_separate_views": 24,
+  "restored_actor": [
+    -41140,
+    35581,
+    255
+  ],
+  "restored_step": 327,
+  "save_bytes": 1844157,
+  "save_sha256": "9f5ade7aa6a7ef7ba86a1f65b0829088366cb058af7d6857f9984146cc16ffb6",
+  "save_target_tick": 5726,
+  "saved_step": 326,
+  "scope": "Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport."
+}

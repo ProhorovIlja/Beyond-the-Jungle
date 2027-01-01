@@ -5261,6 +5261,7 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #include "btj_native_render_binding.h"
+#include "btj_native_world_binding.h"
 #endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
@@ -5344,7 +5345,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-        .compatibility_id="btj-native-coop-integrated-v58-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v59-campaign-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
@@ -5448,7 +5449,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
        !psx_game_register_netplay_instruction(0x800457a0u,0x8c620018u,native_checkpoint_copy))abort();
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-    for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip))abort();
+    for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();
 #endif
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_mod_register_session_reset_plugin(ID,reset_session) ||

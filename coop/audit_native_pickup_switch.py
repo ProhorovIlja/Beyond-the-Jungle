@@ -16,7 +16,10 @@ def find_switches(image,low,high):
     for i in range(max(0,(low-base)//4),min((high-base)//4,len(w)-9)):
         a,b,n,lui,add,lw,nop,jr,delay=w[i:i+9]
         count=imm(a)
-        if op(a)!=11 or not 1<=count<=64 or op(b)!=4 or {rs(b),rt(b)}!={rt(a),0} or n!=0:continue
+        if op(a)!=11 or not 1<=count<=64 or op(b)!=4 or {rs(b),rt(b)}!={rt(a),0}:continue
+        # Original overlays can calculate the scaled switch index in the
+        # branch delay slot (instead of a preceding SLL with a NOP delay).
+        if n!=0 and not(op(n)==0 and n&63==0 and ((n>>6)&31)==2 and rt(n)==rs(a) and rd(n) in (rs(add),rt(add))):continue
         if op(lui)!=15 or op(add)!=0 or add&63!=33 or rd(add)!=rt(lui) or rt(lui) not in (rs(add),rt(add)):continue
         if op(lw)!=35 or rs(lw)!=rt(lui) or nop!=0 or op(jr)!=0 or jr&63!=8 or rs(jr)!=rt(lw) or delay!=0:continue
         table=((imm(lui)<<16)+signed(imm(lw)))&0xffffffff

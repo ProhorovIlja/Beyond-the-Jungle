@@ -1,0 +1,1280 @@
+{
+  "overlays": {
+    "level01": {
+      "active_types": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "dispatch_pc": "800454d8",
+      "routes": [
+        {
+          "checkpoint_commit": [
+            "80045780"
+          ],
+          "handler": "80045640",
+          "handler_sha256": "932117e0ebcdb90dd25c9c0d294a1689734d2bc5ddf90f77016f966ff783a522",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800457e8",
+          "handler_sha256": "3d00b4e4c4601e21e428fd4c4341e442a0af938788d7fbe546c8467b5cfc5994",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 896,
+              "pc": "80045920",
+              "semantic": "personal_native_stock",
+              "sha256": "6a21ed7b8c61287b23865b22b1200f107d2aeca7a3521e4ab96576b09326461e",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045944",
+          "handler_sha256": "be902bae17449a2df545d7c1ae0da64d260bcc89678a6e4b3f2968b49565f083",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 896,
+              "pc": "80045a7c",
+              "semantic": "personal_native_stock",
+              "sha256": "e1215e870f5b0bd29126ccb51660310d3fe5fc086ed8896ee4c2585397d02b57",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045aa0",
+          "handler_sha256": "f8f3a9909923b1b732a0901a0470290642187e0049bf769ca49e310fcb3c4487",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 636,
+              "pc": "80045bd8",
+              "semantic": "native_life",
+              "sha256": "a9795221400ec83da115654fed4fb0ed7a8719a56b008ac12aea1401981709e9",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            4
+          ]
+        }
+      ],
+      "table": "80019cf8"
+    },
+    "level02": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "dispatch_pc": "80043424",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80043448",
+          "handler_sha256": "8d8ace1e9defcee6a59d4005ab9f38d44d28ffb9936f68a2b838e7136ea4c328",
+          "native_grants": [],
+          "types": [
+            11
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043534",
+          "handler_sha256": "6745df23c12f9cb0cef68868b62fa7adad94553c7f733fbf34532ade1e7b93a5",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800436dc",
+          "handler_sha256": "192217ad595c03d4f6b9b760fe09f8890b0c0e6abbd5afab42cdc3817703d766",
+          "native_grants": [],
+          "types": [
+            8
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043884",
+          "handler_sha256": "00b766625b35f6f5a86b3d25972138055ad00acd3b09f3164c8eb8c3e555672d",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 896,
+              "pc": "800439c0",
+              "semantic": "other_native_field",
+              "sha256": "06a25285a1469cde67486c85e5f51eecbb2febffdb735d95a0b111c4845cb4f2",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800439dc",
+          "handler_sha256": "a595e82afe639138c87889bbaf671d3df269322d79e22a3d9c25d4c531dd37af",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 892,
+              "pc": "80043b14",
+              "semantic": "personal_native_stock",
+              "sha256": "f87673201d15b27646c0b316c2d655a0963a633ee2c94e45fb0bd645c2c3ae68",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            9
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043b38",
+          "handler_sha256": "d719f75cd4e6a3c918f92658b69b2f0ee9989da45a8ac20350e699acb90b1991",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 640,
+              "pc": "80043c74",
+              "semantic": "native_life",
+              "sha256": "93727389c885a45a5afacde0d3d7c34e36430e9618a5fc420a81874dae05c266",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            10
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80043de4"
+          ],
+          "handler": "80043cac",
+          "handler_sha256": "6d52592f5a9096b95db2b02f6f33755de49dae1586f8e46054a75ff3d8934c88",
+          "native_grants": [],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043e54",
+          "handler_sha256": "d76acb9491be9f0bc1fb1a386ce0edd66001c986b9f69e5fd3dbb9fa64db291a",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 892,
+              "pc": "80043f8c",
+              "semantic": "personal_native_stock",
+              "sha256": "92d5bd07553f506f6392a4fb6336d383b04db8cd12e3c38caf2e9c1481dc1f4e",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043fb0",
+          "handler_sha256": "4658563c194240620c5f17dc6d401813cb418661f3ff8b089982a71d9d9cd9fb",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80044260",
+          "handler_sha256": "d4ec6845c317eda3cb2025e68834a86cb67a788980ea200a3f616c6e0a60dd48",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8004459c",
+          "handler_sha256": "22bf46c30a8967a47339a98adbfc65b33834b75d4f94d4c4452859c0245b1f85",
+          "native_grants": [],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800448ac",
+          "handler_sha256": "d08c5230d21518832bb2d970c40e522518fb05e2cb01e8b312d15f3164db4375",
+          "native_grants": [],
+          "types": [
+            6
+          ]
+        }
+      ],
+      "table": "80018ff0"
+    },
+    "level03": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dispatch_pc": "80047a7c",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80047aa0",
+          "handler_sha256": "bc38d93a12a497e580061d1bebfc9136e6bee1dd64f3e73841252ba1072be472",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80047d50"
+          ],
+          "handler": "80047c1c",
+          "handler_sha256": "21e813db60c5fd5c19ea0172be53791ea7fe0491edb09bdc28f0d0ce841dba0f",
+          "native_grants": [],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047dbc",
+          "handler_sha256": "d7d235b2c3b3f0f94765520fc0dbcfd3151dcfc5e44b5a82d75bf2a5aef2e128",
+          "native_grants": [],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047f58",
+          "handler_sha256": "1565855d7bbaafd6950838713e99e3c7768323a9785a4f16f276cf2d979e3b25",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80048034",
+          "handler_sha256": "295bbe35ba98b62c4593a93e4594dd0daae12ab4211a5e44b156394346a5999b",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80048188",
+          "handler_sha256": "cad99fe9bb65c2243ded76035a34c8bf4050e3d5226c486b763e6f1bd508e73d",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 936,
+              "pc": "800482b8",
+              "semantic": "personal_native_stock",
+              "sha256": "f7a4f0aaab68af2c9dea7c7508071e7eaf55e5f709f14261f621e902cd3d4c08",
+              "source_kind": "stock"
+            },
+            {
+              "amount": 5,
+              "field_offset": 940,
+              "pc": "800482b8",
+              "semantic": "other_native_field",
+              "sha256": "f7a4f0aaab68af2c9dea7c7508071e7eaf55e5f709f14261f621e902cd3d4c08",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800482e8",
+          "handler_sha256": "cc9226e25ae4680aa372f4f4605b97a5e1bacda3bb40b9f0941e890814e8f91f",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 672,
+              "pc": "80048418",
+              "semantic": "native_life",
+              "sha256": "8ed4642864592cd3afbf5260cf4270cc421d1484d68a36aac92083e0116088c4",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80048450",
+          "handler_sha256": "e8c16ea1dda7377fca7cc2e6e66081fdeac8cb9d6283b51558ef0cee0c67d2c9",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 924,
+              "pc": "80048580",
+              "semantic": "other_native_field",
+              "sha256": "a632e14890b83cae012eea12dae7751417fe691bb73d86ef04567d3e9862bc33",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            4
+          ]
+        }
+      ],
+      "table": "800194a8"
+    },
+    "level04": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dispatch_pc": "80047d54",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80047d78",
+          "handler_sha256": "0428e12c10e216f3e745b5d14ca3e58b3f4596e979d0da775e8e156847842d0b",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047f18",
+          "handler_sha256": "1781670167da1cef18208abdde5e8ca93fdeaed035c6e3d2c525f2c7c5cc8fbb",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "800481ec"
+          ],
+          "handler": "800480b8",
+          "handler_sha256": "899d19982a9a12d8e098e005cb190193d563dee4a0f62ad66827b83a438356a4",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80048258",
+          "handler_sha256": "7527936e3e24685ca6c1182a57bad2db3152234a7c385a5044673e7c7190dc92",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80048344",
+          "handler_sha256": "ef4011189999bc7801cc1d397af3e6d3904f90a0911c8bea53022f801e21783a",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 888,
+              "pc": "8004847c",
+              "semantic": "personal_native_stock",
+              "sha256": "c32cefc601ffbd5a16e9b6d0f528783355c69e29e0741ae948bf1138f0080767",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800484a0",
+          "handler_sha256": "73e2c41933edfba3a96900b938d42e1c3b9777ed3adef16bed72fe18c01a4340",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 888,
+              "pc": "800485d8",
+              "semantic": "personal_native_stock",
+              "sha256": "65865aae0e1d5873b9721ea3b75096bddc0f0f153afefa971c64b708c0af9e0b",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800485fc",
+          "handler_sha256": "e81ffca8b13a6b503de063f1ddfa831aa564200078890f2bd5f91317c45a6707",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 636,
+              "pc": "80048734",
+              "semantic": "native_life",
+              "sha256": "3e67692d1116dc64ee8ba1b52f887164bef95d76da06369e7a59fc38b36a034b",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8004876c",
+          "handler_sha256": "751d20142076b0b07fb6180256091ffdaf27fc02c4beccd50f76ec42f13fc494",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 892,
+              "pc": "800488a8",
+              "semantic": "other_native_field",
+              "sha256": "d60c2b67122d8f97978c729be2cf58a2416e0050e5efbfa371c22a0fc05ad5e7",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            2
+          ]
+        }
+      ],
+      "table": "800194d0"
+    },
+    "level05": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dispatch_pc": "80052c6c",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80052c90",
+          "handler_sha256": "23f72251779f0afaaaa9e5976ff3c47a29de16efa0db6cd82632a65590c65d6f",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80052e40",
+          "handler_sha256": "4b91b4dc6d47e8018d7a586928ad5874bd4a0cb97a7c419831cc4f430b240d80",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80052fec",
+          "handler_sha256": "9eb8d4b0ee67292ff3fcdf6c2bf5ed87f68fb29112d4a9dd8f745833fbc9aa5c",
+          "native_grants": [],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80053148",
+          "handler_sha256": "8cd472c0915803190a9c378ff601163d55545de794be29b2f6719c2ad02da623",
+          "native_grants": [],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800532c0",
+          "handler_sha256": "ea7229ed6487206249dc48cd3fe6633d49fb318f781d46186964160727f810ee",
+          "native_grants": [],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "8005356c"
+          ],
+          "handler": "80053420",
+          "handler_sha256": "df8430cb8f0af4a4f69c5836abb60e0a4a9fef5c158ebef4d1352b3a60e0190a",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800535d0",
+          "handler_sha256": "43f04f85742c026640ad9d40237f72c6e7708bf1c16f001045b75cf75bdbd713",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800536c0",
+          "handler_sha256": "e18c2891a80cca28c4cc5c3810bb26a9099f5bc5aaae3f151c19095c814571a7",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 868,
+              "pc": "800537fc",
+              "semantic": "personal_native_stock",
+              "sha256": "ae59682d35d1557d85571f4ca33c0c6c2d363d1ae29094c38161aeee7c7f80ac",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        }
+      ],
+      "table": "80019e3c"
+    },
+    "level06": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dispatch_pc": "80047640",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80047664",
+          "handler_sha256": "8fa4f58b329958f6391775a91e6589399b2c3cb7a574dc5bbffa62eab4a1f811",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800477f0",
+          "handler_sha256": "0cc839121e32590c518dd04bd7a76c4b6e877012b66e29ce504749d2024ec1e0",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047980",
+          "handler_sha256": "de4b1355c804d87097ff630d5573fee650eaa15c0cf5e33bbc81e0da5d9929df",
+          "native_grants": [],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047ad8",
+          "handler_sha256": "843809172a75fd1f4592f54e58f3e60de123133c820547f61f3d83fe1a8276e3",
+          "native_grants": [],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047c2c",
+          "handler_sha256": "fcc459e2a8b520af0c9ef0be73d9d8bad484cb4fffdf9ad6cc79501e600e1210",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 652,
+              "pc": "80047d64",
+              "semantic": "native_life",
+              "sha256": "e26155008fbbbf160da51aa5c67300bd47f6e5634b6159e84858e89f70ea3304",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80047ed0"
+          ],
+          "handler": "80047d9c",
+          "handler_sha256": "aab32a6ece81faeb1db17fbf8599ef9bf9e0aa6a0c435174372a8a510a28f5d0",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80047f3c",
+          "handler_sha256": "9ee142ca3dee3a68aecd22559b93ba9e047e1c9ac79630394a1375d4070bc5a7",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80048028",
+          "handler_sha256": "eaed1d8f54eaf4dd5d0600310c63b235207e325f77f96206c7439688e229e825",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 900,
+              "pc": "80048160",
+              "semantic": "personal_native_stock",
+              "sha256": "66f1108260a80dcb29251a2ceb8c002082871771312ed5969dfd3401f9a99d35",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        }
+      ],
+      "table": "8001946c"
+    },
+    "level07": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dispatch_pc": "800492c4",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "800492e8",
+          "handler_sha256": "b2fb9d98b2ddf2eff2d2321b1b6f99d8a122b2312bd204ef2646c14380005738",
+          "native_grants": [],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80049474",
+          "handler_sha256": "2086ff43ad55beb2fbd03a95025749e3d4cdd679facd14360a3c0f0137f0010e",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80049604",
+          "handler_sha256": "41933105e11b94a97dc7e0ea2f58500f4190f555cd7da11021fbf14eeaa6f21c",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80049758",
+          "handler_sha256": "38ad92982353e74cbbfce2e40cdd2e2035532d8c8249324b4d895b0bb81a8a60",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 656,
+              "pc": "80049890",
+              "semantic": "native_life",
+              "sha256": "ae9ed469e987187145ebd0bed7f7d6194256208139cbbed41168092f9ef403a9",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800498c8",
+          "handler_sha256": "1abd0f4b6eebdd71955eff86883faa482c664769dac5f76fb5d4a10fb0634d62",
+          "native_grants": [],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80049b54"
+          ],
+          "handler": "80049a20",
+          "handler_sha256": "6aa16e60964aae2017efd8400c3664164af61ae78511f5fcdc84b3332c572fd6",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80049bc0",
+          "handler_sha256": "1c853a60491d5103f2ce6521105fdf06177810ebacfdccbe981a2ae95dbd8f6c",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80049cac",
+          "handler_sha256": "bdf27806878fb67856618715a5a783e7aadfcdb8870916007ff955e61c1ee679",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 904,
+              "pc": "80049de4",
+              "semantic": "personal_native_stock",
+              "sha256": "00dee123fd1f3a1d15313f55b3afdf541ecaf5bf1f9258b05d4a88d504d75262",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        }
+      ],
+      "table": "80019490"
+    },
+    "level08": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "dispatch_pc": "800453b0",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "800453d4",
+          "handler_sha256": "f2f418e715760fb503c6c54b0965b6c7f96f8d3d7629fda13f0396ad5c1ba45f",
+          "native_grants": [],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045578",
+          "handler_sha256": "ae05dffbd519488b07bc2d8db768af73140053116688e740602b5e63d338f457",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 924,
+              "pc": "800456b0",
+              "semantic": "other_native_field",
+              "sha256": "cbc781c2a014132a3048afd545740edce48cd7c80b348ed2d832eddb6acf4de0",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80045808"
+          ],
+          "handler": "800456d4",
+          "handler_sha256": "43a666759ba27950f79097bbba18bc73d2aaf94d27c073cde18f1bdc9c2c9d3e",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045874",
+          "handler_sha256": "e8acd4115a526eab90160cc17fab1142b2e77a520d66b14b73641ef83a5c1ce1",
+          "native_grants": [],
+          "types": [
+            8
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045960",
+          "handler_sha256": "50962fa3105b15658945dc256451cadf473b25f0877d25ff67c2cc0f9bce7e95",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 920,
+              "pc": "800459c0",
+              "semantic": "personal_native_stock",
+              "sha256": "965b2b5de70ee82b7337d6055340203482380a7f453f4843f39ee3ad5763788a",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800459f8",
+          "handler_sha256": "49ebe072da54f307ecfc308581b3fe5d6b248426b7607825eb41a880351e2a22",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 920,
+              "pc": "80045a58",
+              "semantic": "personal_native_stock",
+              "sha256": "87a219ea0296fe7faa5aa51b9690141193a2e3541bebc2e2c9bb4e786dce78c6",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045a90",
+          "handler_sha256": "402109ac3dc7317d8d596a5a4e027a0c4db5f1ca7da13f8520346c96bed5b4f0",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 664,
+              "pc": "80045af0",
+              "semantic": "native_life",
+              "sha256": "a2323e5b159475ae837b2539b2e5f7d5ac3344004fa1227d3576d095dbb7fce7",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80045c04",
+          "handler_sha256": "df6aa76610f5f3143109647d8b0815bc34d2daad251e457c209a3e21dbe113b8",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        }
+      ],
+      "table": "800194f0"
+    },
+    "level09": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dispatch_pc": "80043124",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80043148",
+          "handler_sha256": "b13f35ce354ba234a1310ff0d150eb0ae78fa43fd1101f4a5faf152c2f54c634",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043218",
+          "handler_sha256": "96ae94e0032e025c4489c999038b6e6c301624b50f5d473151e1b2b5d641541d",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 908,
+              "pc": "80043354",
+              "semantic": "personal_native_stock",
+              "sha256": "657483d95fd336e7331ceb10ee161493d2aec50bd182c820c2a79f6d0788c6b6",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043378",
+          "handler_sha256": "5d1ac41177dec8df981c1866d1cade1df1567283fdc1db06b7949e3163def453",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 664,
+              "pc": "800434b4",
+              "semantic": "native_life",
+              "sha256": "4e90789e157d15be6190352c5dae5724e5f67047a31319bed5befbc399d51d5e",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800434f0",
+          "handler_sha256": "4b0cd469388d866a48c00086f254d9d0003938c5ffde691e728980af5b8ad7e5",
+          "native_grants": [],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80043784"
+          ],
+          "handler": "80043650",
+          "handler_sha256": "c5bf4247be9b7a11da0213a3c32f64e67a31da6aefb09aef06f0b53d8892cd63",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800437f0",
+          "handler_sha256": "a29b23ae3dc683b4209058c66080bdc804e560dfaac1d9b730eb2ae7cbe07073",
+          "native_grants": [],
+          "types": [
+            7
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800438cc",
+          "handler_sha256": "485918691b5d8bd54b49afcfa85c9829849a38e26dde40eba22fe1d227ddd9e5",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 908,
+              "pc": "8004392c",
+              "semantic": "personal_native_stock",
+              "sha256": "354b26ecba472dfc0727683b4ea0561cd6aa116451bd5967fd822fb62d8f384d",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80043964",
+          "handler_sha256": "c2072c0bd7875d89a6d69f6c2ef9d7ba752afbc86e46b073eb0ec1c656557b4f",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        }
+      ],
+      "table": "80019320"
+    },
+    "level10": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "dispatch_pc": "80040528",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "80040644",
+          "handler_sha256": "8217f49472690d985452d84750cb3c82dd6cc87586d2299c2e43b910bc1325a1",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8004070c",
+          "handler_sha256": "07976203a91ecfbf37be05f0bf3e9a08f177a34420aeb560b9be0df4ba53e78d",
+          "native_grants": [],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "800407ec",
+          "handler_sha256": "e301dac7bd622c26bde06cf39e7ce31079f4c0a84c720a3612feed728e2c801d",
+          "native_grants": [],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80040928",
+          "handler_sha256": "a15c43cb3f9974a77fea288cedafd08aa8aad2520494c9758e07d60ef201ff3f",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 644,
+              "pc": "80040a48",
+              "semantic": "native_life",
+              "sha256": "252f4ad6987f17419e32126051729cdc7736ed12f16d6be3c7b18c2d19bd9f40",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80040a80",
+          "handler_sha256": "6ccbe9cb47201231246664ea4d900c8c2b42a3d1342dae39befd7e9c0f26ac1d",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 896,
+              "pc": "80040ad8",
+              "semantic": "other_native_field",
+              "sha256": "0cd676b4132afd782c985e77be4d0531679af33092ec4ff374507bb4fbb6f0ee",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            2
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "80040d04"
+          ],
+          "handler": "80040bd4",
+          "handler_sha256": "a8f3affcb98b06a0c3d225b97a9d0717eaf16e553b69365f5db6c91b4f2a37af",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "80040d6c",
+          "handler_sha256": "56df12f4c26fdde1b11d690e104ba090058283c4ec43f08e7337e480f22a5be0",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 900,
+              "pc": "80040ea0",
+              "semantic": "personal_native_stock",
+              "sha256": "3c1d01d2215afb68d6c9c84379e87e298d0232de1c3f4f77f5d6bc9718e0c3a4",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        }
+      ],
+      "table": "800191a0"
+    },
+    "level11": {
+      "active_types": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "dispatch_pc": "8003e488",
+      "routes": [
+        {
+          "checkpoint_commit": [],
+          "handler": "8003e4ac",
+          "handler_sha256": "03b43d283ed1cf2e1028f41eca3e22d7d8342f2e1bed05309b39e701227dfe9e",
+          "native_grants": [],
+          "types": [
+            3
+          ]
+        },
+        {
+          "checkpoint_commit": [
+            "8003e76c"
+          ],
+          "handler": "8003e63c",
+          "handler_sha256": "3e3f658e20defa6e9f42e1810734e60488579324ac060d6bfee0c932814d33f2",
+          "native_grants": [],
+          "types": [
+            1
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8003e7d8",
+          "handler_sha256": "b4297cb2d34ca5d53a56988ac5faf3173d5bb273befa7960f31ac3bd1e3bb2ce",
+          "native_grants": [],
+          "types": [
+            6
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8003e8c0",
+          "handler_sha256": "70adffab98f899544b86499b0f5a4682284795f63bec35e5829f886174c4dcb8",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 912,
+              "pc": "8003e9e8",
+              "semantic": "personal_native_stock",
+              "sha256": "dda530e314525a20baea296e6a8a1e51cef3294888eea83c8cb309825e1a9a00",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            0
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8003ea0c",
+          "handler_sha256": "19140d5d380d13a0d86d56dbd9f1d567e29b252581f7830c095adc2097d52241",
+          "native_grants": [
+            {
+              "amount": 5,
+              "field_offset": 912,
+              "pc": "8003eb34",
+              "semantic": "personal_native_stock",
+              "sha256": "edddf10f37b48820021fa483d1bd41b2ee87115e4883f74eca34bb54a9445d48",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            4
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8003eb58",
+          "handler_sha256": "560fcf365596efbdbc384a148e3152901e186b87524deba6dd2a8921676b9fe7",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 660,
+              "pc": "8003ec80",
+              "semantic": "native_life",
+              "sha256": "7ce2f593c4f0f8e592f42f0eea4c386f147ed9165d0329e99836cf23e4a9ab9f",
+              "source_kind": "life"
+            }
+          ],
+          "types": [
+            5
+          ]
+        },
+        {
+          "checkpoint_commit": [],
+          "handler": "8003ecb8",
+          "handler_sha256": "2cb421a0519ec35115cba37ada2329d241d803fba9ddd0d56cdb9d67f59ec739",
+          "native_grants": [
+            {
+              "amount": 1,
+              "field_offset": 916,
+              "pc": "8003ed0c",
+              "semantic": "other_native_field",
+              "sha256": "144e31faedb4ac1bafc2135e068dcb4ec490362f806e4551158ad33ba0eb8fbd",
+              "source_kind": "stock"
+            }
+          ],
+          "types": [
+            2
+          ]
+        }
+      ],
+      "table": "80019268"
+    }
+  },
+  "scope": "Exact original active item type jump tables and native grant/checkpoint candidates. Source audit only; neither P2 effects nor full game interactions qualified."
+}

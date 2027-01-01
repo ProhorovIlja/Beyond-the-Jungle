@@ -42,11 +42,11 @@ def related_grants(w):
         if not any(any(op(v)==41 and rt(v)==rt(span[j]) and imm(v)==0 for v in span[j+1:j+5]) for j in timers):continue
         for j,v in enumerate(span):
             kind=op(v)
-            if kind not in (35,36) or rs(v)!=28:continue
-            reg=rt(v);off=imm(v);store=43 if kind==35 else 40
+            if kind not in (35,36,33,37) or rs(v)!=28:continue
+            reg=rt(v);off=imm(v);store=43 if kind==35 else 40 if kind==36 else 41
             for k,t in enumerate(span[j+1:j+8],j+1):
                 if op(t)!=9 or rs(t)!=reg or imm(t) not in (1,5):continue
-                if kind==36 and imm(t)!=1:continue
+                if kind!=35 and imm(t)!=1:continue
                 if any(op(u)==store and rs(u)==28 and rt(u)==rt(t) and imm(u)==off for u in span[k+1:k+5]):
                     out.append((i,"stock" if kind==35 else "life",imm(t),signed(off)));break
     return sorted(set(out))

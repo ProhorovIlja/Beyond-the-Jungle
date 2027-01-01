@@ -2,6 +2,7 @@
  * Private original EXE/PFT files are supplied; no extracted bytes emitted. */
 #define BTJ_COOP_NATIVE_INTEGRATED 1
 #include "btj_native_ingress.c"
+#include "btj_native_world_binding.h"
 #include "psx_cycles.h"
 #include "psx_memory.h"
 #include "psx_bios_backend.h"
@@ -131,7 +132,17 @@ int main(int argc,char **argv) {
         uint64_t camcy=0;NativeCameraState camout={0};int camok=native_camera_original(&cpu,r,&camout,&camcy);
         printf("ORIGINAL_CAMERA level=%u success=%d yaw=%u pitch=%u distance=%u origin=%d/%d/%d cycles=%llu\n",r->level,camok,camout.yaw,camout.pitch,camout.distance,(int32_t)camout.ox,(int32_t)camout.oy,(int32_t)camout.oz,(unsigned long long)camcy);
         camok=camok&&camout.yaw==3002u&&camout.pitch==201u&&camout.distance==8037u;
-        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
+        /* Use actual relocated RAM tables and native instruction identity.
+         * Controlled region cases verify one append, no duplicate, malformed
+         * list refusal. No simulated full-world gameplay claim. */
+        const NativeWorldBinding *ww=&native_world_bindings[i];unsigned chosen=0,prior=0;
+        int regionok=identity(ww->gate,ww->gate_sha)&&identity(ww->pickup_contact,ww->pickup_sha)&&psx_mod_read_word(ww->gate)==ww->gate_word&&psx_mod_read_word(ww->pickup_contact)==ww->pickup_word;
+        psx_mod_write_byte(ww->gp+ww->region_count,3u);psx_mod_write_byte(ww->region_list,0u);psx_mod_write_byte(ww->region_list+1u,1u);psx_mod_write_byte(ww->region_list+2u,7u);psx_mod_write_byte(ww->visibility+35u,0u);
+        regionok=regionok&&native_world_region_union(ww,40000u,40000u,&chosen,&prior)==1&&chosen==35u&&prior==3u&&psx_mod_read_byte(ww->gp+ww->region_count)==4u&&psx_mod_read_byte(ww->region_list+3u)==35u&&psx_mod_read_byte(ww->visibility+35u)==1u;
+        regionok=regionok&&native_world_region_union(ww,40000u,40000u,&chosen,&prior)==0&&prior==4u&&psx_mod_read_byte(ww->region_list)==0u&&psx_mod_read_byte(ww->region_list+1u)==1u&&psx_mod_read_byte(ww->region_list+2u)==7u;
+        psx_mod_write_byte(ww->region_list+2u,1u);regionok=regionok&&native_world_region_union(ww,40000u,40000u,&chosen,&prior)==-1&&psx_mod_read_byte(ww->gp+ww->region_count)==4u;
+        printf("ORIGINAL_SHARED_REGION level=%u identity_and_union=%d\n",r->level,regionok);
+        if(regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
 
 
     }

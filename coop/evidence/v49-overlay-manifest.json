@@ -428,6 +428,21 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 641,
+            "native_accesses": {
+              "store1": 1
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {}
@@ -441,6 +456,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 644,
+            "native_accesses": {
+              "load1": 14,
+              "store1": 13
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -492,6 +523,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 684,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -507,11 +554,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 688,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 690,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -527,6 +602,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 694,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -741,6 +832,22 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 673,
+            "native_accesses": {
+              "load1": 1,
+              "store1": 2
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {
@@ -756,6 +863,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 676,
+            "native_accesses": {
+              "load1": 21,
+              "store1": 18
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -807,6 +930,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 716,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -822,11 +961,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 720,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 722,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -842,6 +1009,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 726,
+            "native_accesses": {
+              "load2": 13,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -1053,6 +1236,21 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 637,
+            "native_accesses": {
+              "store1": 1
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {}
@@ -1066,6 +1264,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 640,
+            "native_accesses": {
+              "load1": 26,
+              "store1": 12
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -1117,6 +1331,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 680,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -1132,11 +1362,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 684,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 686,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -1152,6 +1410,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 690,
+            "native_accesses": {
+              "load2": 10,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -1375,6 +1649,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 632,
+            "native_accesses": {
+              "load1": 13,
+              "store1": 12
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -1426,6 +1716,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 672,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -1441,11 +1747,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 676,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 678,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -1461,6 +1795,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 682,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -1668,6 +2018,21 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 653,
+            "native_accesses": {
+              "store1": 1
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {}
@@ -1681,6 +2046,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 656,
+            "native_accesses": {
+              "load1": 13,
+              "store1": 13
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -1732,6 +2113,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 696,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -1747,11 +2144,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 700,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 702,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -1767,6 +2192,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 706,
+            "native_accesses": {
+              "load2": 3,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -1982,6 +2423,21 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 657,
+            "native_accesses": {
+              "store1": 1
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {}
@@ -1995,6 +2451,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 660,
+            "native_accesses": {
+              "load1": 15,
+              "store1": 13
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -2046,6 +2518,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 700,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -2061,11 +2549,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 704,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 706,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -2081,6 +2597,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 710,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -2286,6 +2818,21 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 665,
+            "native_accesses": {
+              "store1": 1
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {}
@@ -2299,6 +2846,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 668,
+            "native_accesses": {
+              "load1": 15,
+              "store1": 12
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -2350,6 +2913,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 708,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -2365,11 +2944,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 712,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 714,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -2385,6 +2992,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 718,
+            "native_accesses": {
+              "load2": 8,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -2658,6 +3281,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 704,
+            "native_accesses": {
+              "load2": 2,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -2673,11 +3312,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 708,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 710,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -2693,6 +3360,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 714,
+            "native_accesses": {
+              "load2": 6,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -2909,6 +3592,22 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 645,
+            "native_accesses": {
+              "load1": 1,
+              "store1": 2
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {
@@ -2924,6 +3623,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 648,
+            "native_accesses": {
+              "load1": 15,
+              "store1": 13
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -2975,6 +3690,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 688,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -2990,11 +3721,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 692,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 694,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -3010,6 +3769,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 698,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {
@@ -3221,6 +3996,21 @@
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              636,
+              638
+            ],
+            "gp_offset": 661,
+            "native_accesses": {
+              "store1": 1
+            },
+            "reference_accesses": {
+              "load1": 1,
+              "store1": 1
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 637,
           "status": "unresolved",
           "votes": {}
@@ -3234,6 +4024,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              638,
+              644
+            ],
+            "gp_offset": 664,
+            "native_accesses": {
+              "load1": 14,
+              "store1": 12
+            },
+            "reference_accesses": {
+              "load1": 13,
+              "store1": 14
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 640,
           "status": "unresolved",
           "votes": {}
@@ -3285,6 +4091,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              676,
+              682
+            ],
+            "gp_offset": 704,
+            "native_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 680,
           "status": "unresolved",
           "votes": {
@@ -3300,11 +4122,39 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 708,
+            "native_accesses": {
+              "store2": 3
+            },
+            "reference_accesses": {
+              "store2": 3
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 684,
           "status": "unresolved",
           "votes": {}
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              682,
+              688
+            ],
+            "gp_offset": 710,
+            "native_accesses": {
+              "store2": 2
+            },
+            "reference_accesses": {
+              "store2": 2
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 686,
           "status": "unresolved",
           "votes": {
@@ -3320,6 +4170,22 @@
           }
         },
         {
+          "layout_candidate": {
+            "anchors": [
+              688,
+              692
+            ],
+            "gp_offset": 714,
+            "native_accesses": {
+              "load2": 2,
+              "store2": 6
+            },
+            "reference_accesses": {
+              "load2": 1,
+              "store2": 6
+            },
+            "status": "bracketed_layout_only"
+          },
           "level01_gp_offset": 690,
           "status": "unresolved",
           "votes": {

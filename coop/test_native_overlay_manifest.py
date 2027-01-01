@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from native_overlay_manifest import constructors, normalized_instruction
+from native_overlay_manifest import constructors, normalized_instruction, layout_candidates
 
 def encode(o,s,t,v):
     return o<<26|s<<21|t<<16|(v&65535)
@@ -19,6 +19,19 @@ class NativeOverlayManifestTests(unittest.TestCase):
     def test_address_normalization_preserves_state_constant(self):
         self.assertEqual(normalized_instruction(encode(35,28,2,0x520)),normalized_instruction(encode(35,28,2,0x540)))
         self.assertNotEqual(normalized_instruction(encode(9,0,2,49)),normalized_instruction(encode(9,0,2,51)))
+    def test_layout_is_corroboration_not_semantic_proof(self):
+        rows=[{"level01_gp_offset":0x100,"candidate":0x108},
+              {"level01_gp_offset":0x102,"status":"unresolved"},
+              {"level01_gp_offset":0x104,"candidate":0x10c}]
+        ref=(0,None,[encode(37,28,2,0x102), encode(41,28,2,0x102)])
+        target=(0,None,[encode(37,28,2,0x10a)])
+        layout_candidates(rows,ref,target)
+        self.assertNotIn("candidate",rows[1])
+        self.assertEqual(rows[1]["layout_candidate"]["gp_offset"],0x10a)
+        target=(0,None,[encode(35,28,2,0x10a)])
+        del rows[1]["layout_candidate"]
+        layout_candidates(rows,ref,target)
+        self.assertNotIn("layout_candidate",rows[1])
     def test_manifest_has_all_native_overlays(self):
         rows=json.loads((Path(__file__).parent/'evidence/v49-overlay-manifest.json').read_text())['overlays']
         self.assertEqual(set(rows),{f'level{i:02}' for i in range(1,12)})

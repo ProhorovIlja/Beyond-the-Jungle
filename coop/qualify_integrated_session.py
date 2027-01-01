@@ -17,6 +17,12 @@ def summarize(logs,driver,stats=None):
     same=bool(r and r==raw[1]);isolated=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" for v in r))
     continuous=bool(r and all(int(v[1])==i+1 and (i==0 or int(v[0])>int(r[i-1][0])) for i,v in enumerate(r)))
     motion=bool(r and any(int(v[8]) or int(v[9]) for v in r))
+    # A same-frame native state change must not silently borrow P1 coordinates.
+    # Large movement is only admissible with an actual original respawn event.
+    respawn_ticks={int(t) for t in re.findall(r"BTJ_NATIVE_CP_RESPAWN tick=(\d+)",logs[0])}
+    jumps=[{"tick":int(v[0]),"state":int(v[2]),"dx":int(v[8]),"dz":int(v[9])}
+           for v in r if max(abs(int(v[8])),abs(int(v[9])))>4096 and int(v[0]) not in respawn_ticks]
+    continuity=not jumps
     rows=[INTEGRATED.findall(t) for t in logs];i=rows[0]
     p1movement=len({v[4:6] for v in i})>1
     dual=any(int(v[2],16)&0xf0ff and int(v[3],16)&0xf0ff and int(v[2],16)!=int(v[3],16) for v in i)
@@ -34,12 +40,12 @@ def summarize(logs,driver,stats=None):
     pause=[re.findall(r"BTJ_SHARED_PAUSE tick=(\d+) p1=(\d+) p2=1 old=(\d+)",t) for t in logs]
     pauseok=bool(pause[0]==pause[1] and len(pause[0])>=2 and {v[2] for v in pause[0]}=={"0","1"})
     return {"actual_native_steps":len(r),"all_native_rows_match":same,"isolated_native_actor":isolated,"continuous_native_step_order":continuous,
-        "p2_native_motion":motion,"p1_native_motion":p1movement,"simultaneous_independent_input":dual,"original_inputs":original_controls,
+        "p2_native_motion":motion,"unexplained_large_native_displacements":jumps,"native_position_continuity":continuity,"p1_native_motion":p1movement,"simultaneous_independent_input":dual,"original_inputs":original_controls,
         "all_integrated_rows_match":bool(i and i==rows[1]),"native_pickup_count":len(p[0]),"distinct_native_pickups_match":pickups,
         "p2_view_attempts":len(views[1]),"p2_verified_views":len(goodviews),"view_integrity":view_integrity,"p1_local_views":len(views[0]),
         "native_shared_pause":pauseok,"canonical_samples":len(aa),"canonical_range":[lo,hi],"canonical_match":canonical,
         "integrated_reject":errors,"driver_clean_peer_exit":"RESULT [0, 0]" in driver,
-        "full_gate":bool(same and isolated and continuous and motion and p1movement and dual and all(original_controls.values()) and
+        "full_gate":bool(same and isolated and continuous and motion and continuity and p1movement and dual and all(original_controls.values()) and
                          pickups and view_integrity and pauseok and canonical and not errors and "RESULT [0, 0]" in driver)}
 def main():
     ap=argparse.ArgumentParser(description=__doc__)

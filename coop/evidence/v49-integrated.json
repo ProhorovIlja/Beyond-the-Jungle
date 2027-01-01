@@ -1,0 +1,62 @@
+{
+  "actual_hud_frames": 143,
+  "actual_native_steps": 147,
+  "all_integrated_rows_match": true,
+  "all_native_rows_match": true,
+  "canonical_match": true,
+  "canonical_range": [
+    0,
+    5184
+  ],
+  "canonical_samples": 128,
+  "continuous_native_step_order": true,
+  "distinct_native_pickups_match": true,
+  "driver_clean_peer_exit": true,
+  "driver_exit": 1,
+  "full_gate": false,
+  "hud_reject_frames": 2,
+  "integrated_reject": false,
+  "isolated_native_actor": true,
+  "log_sha256": {
+    "net-integrated-v49-driver.log": "4497c339e18ac16fd87dd7dbe85a600ce6bc64af2ddeebfa5f8a08a50ee9c899",
+    "peer0.log": "9717d8fa358b3956fc1c73b99c1829b917532afb2925ad5ab66d8fb77b7af636",
+    "peer1.log": "537f56abc4895cf47df70d616f7d700dcf8372771f4e4dd0e9f09031071c9e37"
+  },
+  "native_pickup_count": 3,
+  "native_position_continuity": false,
+  "native_shared_pause": true,
+  "original_binary_sha256": "7c7107dcb2ca2cc5bf391ff7a5b712c6878c385bd29419e1a2e0f25cea70aec2",
+  "original_inputs": {
+    "attack": true,
+    "crouch": true,
+    "direction": true,
+    "jump": true
+  },
+  "p1_local_views": 0,
+  "p1_native_motion": true,
+  "p2_native_motion": true,
+  "p2_verified_views": 145,
+  "p2_view_attempts": 148,
+  "scope": "Nonfixture continuous Level01 integrated profile; real controller inputs, natural pickups, shared pause; incomplete position history and view failures.",
+  "simultaneous_independent_input": true,
+  "true_native_action_states": [
+    0,
+    1,
+    8,
+    16,
+    17,
+    37,
+    47,
+    49,
+    50
+  ],
+  "unexplained_large_native_displacements": [
+    {
+      "dx": -4699,
+      "dz": -378,
+      "state": 47,
+      "tick": 4958
+    }
+  ],
+  "view_integrity": false
+}

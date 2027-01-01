@@ -142,6 +142,35 @@ def semantic_context_fields(image,a,p,c):
             if len(normals)==1:d[0x540]=normals[0]
     return d
 
+def gp_access_profile(image,off):
+    counts=Counter()
+    for q in image[2]:
+        code=op(q)
+        if rs(q)==28 and code in LOAD|STORE and signed(imm(q))==off:
+            counts[("load" if code in LOAD else "store")+str((LOAD|STORE)[code])]+=1
+    return dict(counts)
+
+def layout_candidates(rows,ref,image):
+    # The original singleton structs often move together. Do not equate
+    # matching relative offsets with a proven semantic field: corroborate
+    # with native access width and bracketing independent mappings.
+    for i,row in enumerate(rows):
+        if "candidate" in row:continue
+        f=row["level01_gp_offset"]
+        before=next((x for x in reversed(rows[:i]) if "candidate" in x),None)
+        after=next((x for x in rows[i+1:] if "candidate" in x),None)
+        if not before or not after:continue
+        lo,hi=before["level01_gp_offset"],after["level01_gp_offset"]
+        if not lo<f<hi or hi-lo>24:continue
+        delta=before["candidate"]-lo
+        if after["candidate"]-hi!=delta:continue
+        src=gp_access_profile(ref,f);dst=gp_access_profile(image,f+delta)
+        if not src or not dst or not set(src).intersection(dst):continue
+        if any(x.get("candidate")==f+delta for x in rows):continue
+        row["layout_candidate"]={"gp_offset":f+delta,"anchors":[lo,hi],"reference_accesses":src,"native_accesses":dst,
+                                 "status":"bracketed_layout_only"}
+    return rows
+
 def map_context_fields(ref,image,ref_actor,a,p,c):
     ref_entry,ref_end=(int(ref_actor[k],16) for k in ("entry","exclusive_end"))
     entry,end=(int(a[k],16) for k in ("entry","exclusive_end"))
@@ -161,7 +190,7 @@ def map_context_fields(ref,image,ref_actor,a,p,c):
         if len(best)==1 and best[0][1]>=2:
             out.append({"level01_gp_offset":f,"candidate":best[0][0],"status":"unique_shape","votes":dict(v)})
         else:out.append({"level01_gp_offset":f,"status":"unresolved","votes":dict(v)})
-    return out
+    return layout_candidates(out,ref,image)
 
 def analyze(raw,template,name,ref=None,ref_actor=None):
     image=exe_words_bytes(raw,name);p=pipeline(image);a=actor(image);c=cp(image)

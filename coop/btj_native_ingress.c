@@ -326,6 +326,8 @@ _Static_assert(P2_EFFECT_FIX_REMOTE_CONSUMED+4u<=ARENA_BYTES,"effect private bou
 #define P2_PLATFORM_SCRATCH 0x1160u
 #define P2_PLATFORM_SCRATCH_BYTES 0x80u
 _Static_assert(P2_PLATFORM_SNAPSHOT+17u*8u<=P2_PLATFORM_SUPPORT_COUNT&&P2_PLATFORM_SCRATCH+P2_PLATFORM_SCRATCH_BYTES<=ARENA_BYTES,"platform private arena bounds");
+#elif defined(BTJ_COOP_TEST_NATIVE_PICKUP_ONLY)
+#define ARENA_BYTES 0x1700u
 #elif defined(BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY)
 #define ARENA_BYTES 0x1200u
 #else
@@ -3568,11 +3570,14 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
         if((pickup_units(id)||pickup_is_life(id))&&psx_mod_read_byte(PICKUP_STATE+id)==2u&&
            !pickup_grant(id,
 #ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
-               psx_mod_read_word(s+NP_GRANTED)==id+1u?PICKUP_P2_NATIVE:PICKUP_P1,
+               psx_mod_read_byte(s+NP_WITNESSED+id)?PICKUP_P2_NATIVE:PICKUP_P1,
 #else
                PICKUP_P1,
 #endif
                tick))goto reject;
+#ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
+        if(psx_mod_read_byte(s+NP_WITNESSED+id)==1u&&!native_pickup_commit(id,tick))goto reject;
+#endif
     }
     observe_checkpoint_p1(tick);
 #ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
@@ -5141,7 +5146,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)
-        .compatibility_id="btj-native-coop-context-v47a-fixture-batch",
+        .compatibility_id="btj-native-coop-context-v47b-fixture-batch",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PICKUP_ONLY)
         .compatibility_id="btj-native-coop-context-v47-fixture-pickup",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY)

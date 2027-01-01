@@ -318,14 +318,27 @@ def native_pickup_reference(logs,driver):
     witnesses=re.compile(r"BTJ_NATIVE_PICKUP_WITNESS tick=(\d+) id=(\d+) pc=([0-9a-f]+) state=(\d+) timer=(\d+) p1=(\d+) p2=(\d+) shared=(\d+)")
     commits=re.compile(r"BTJ_NATIVE_PICKUP_COMMIT tick=(\d+) id=(\d+) state=(\d+) timer=(\d+) ledger=(\d+) p1=(\d+) p2=(\d+) shared=(\d+) count=(\d+)")
     c=[contacts.findall(t) for t in logs];w=[witnesses.findall(t) for t in logs];k=[commits.findall(t) for t in logs]
-    peer=bool(c[0] and c[0]==c[1] and len(w[0])==len(w[1])==len(k[0])==len(k[1])==1 and w[0]==w[1] and k[0]==k[1])
-    row=w[0][0] if w[0] else None;end=k[0][0] if k[0] else None
-    valid=bool(peer and row[1]==end[1] and row[2]=="80045920" and row[3]=="0" and end[2:5]==("2","100","3") and end[8]=="1" and
-       all(int(end[i])==int(row[i])+1 for i in (5,6,7)) and
-       any(v[0]==row[0] and v[1]==row[1] and int(v[2])>79999>=int(v[3]) for v in c[0]))
+    peer=bool(c[0] and c[0]==c[1] and w[0] and w[0]==w[1] and k[0] and k[0]==k[1] and len(w[0])==len(k[0]))
+    witness_by_id={v[1]:v for v in w[0]};commit_by_id={v[1]:v for v in k[0]}
+    unique=bool(peer and len(witness_by_id)==len(w[0])==len(commit_by_id)==len(k[0]) and witness_by_id.keys()==commit_by_id.keys())
+    categories={"80045920":1,"80045a7c":5}
+    contacts_ok=bool(unique and all(any(v[0]==row[0] and v[1]==row[1] and int(v[2])>79999>=int(v[3]) for v in c[0]) for row in w[0]))
+    states=bool(unique and all(row[3]=="0" and row[2] in categories and commit_by_id[row[1]][2:5]==("2","100","3") for row in w[0]))
+    balances=bool(unique and states)
+    if balances:
+        first=w[0][0];p2=int(first[6]);shared=int(first[7]);p1=int(first[5])
+        for number,end in enumerate(k[0],1):
+            row=witness_by_id[end[1]];units=categories[row[2]]
+            p2+=units;shared+=units;p1+=units
+            if int(end[8])!=number or int(end[6])!=p2 or int(end[7])!=shared or int(end[5])<p1:
+                balances=False;break
+        balances=balances and int(k[0][-1][5])==p1
+    valid=bool(peer and unique and contacts_ok and states and balances)
     inputs=driver.count("CONTEXT P2 UP_CROSS_PRESS")==1 and driver.count("CONTEXT P2 UP_CROSS_RELEASE")==1
     return {"peer_match":peer,"contact_count":len(c[0]),"original_grant_count":len(w[0]),"commit_count":len(k[0]),
-            "item_id":int(row[1]) if row else None,"original_site":row[2] if row else None,"event_pass":valid,"actual_input":inputs,"pickup_pass":bool(valid and inputs)}
+            "distinct_slots":sorted(map(int,witness_by_id)),"unique_slot_grants":unique,"original_sites":sorted({v[2] for v in w[0]}),
+            "contact_selection":contacts_ok,"native_consumed_state":states,"balance_totals":balances,
+            "event_pass":valid,"actual_input":inputs,"pickup_pass":bool(valid and inputs)}
 
 
 def receipt(logs, driver, stats, exit_code):

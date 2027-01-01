@@ -16,6 +16,9 @@
 #define NP_AFTER_TICK 0x10e4u
 #define NP_PROBE_TICK 0x10e8u
 #define NP_TEST_PLACED 0x10ecu
+#define NP_COMMIT_COUNT 0x10f0u
+#define NP_WITNESSED 0x1200u
+_Static_assert(NP_WITNESSED+PICKUP_REGIONS*PICKUP_SLOTS<=ARENA_BYTES,"native per-slot witness ledger bounds");
 #define NP_TEST_ID (30u*32u+2u)
 _Static_assert(NP_PROXY+NODE_BYTES<=NP_BEFORE_STOCK&&NP_AFTER_TICK+4u<=CONTEXT_BANK,"native pickup probe arena");
 #define NP_CONTACT 0x80045060u
@@ -93,11 +96,12 @@ static void native_pickup_witness(CPUState *cpu,uint32_t address) {
     const char *sha=address==0x80045920u?pickup_one_sha:address==0x80045a7cu?pickup_five_sha:
         address==0x80045bd8u?pickup_life_sha:NULL;
     if(!sha||!identity(address,sha))return;
-    if(psx_mod_read_word(s+NP_GRANTED)) {
-        psx_mod_write_word(s+NP_GRANTS,psx_mod_read_word(s+NP_GRANTS)+1u);return;
+    if(psx_mod_read_byte(s+NP_WITNESSED+id)) {
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=duplicate native grant witness id=%u\n",id);return;
     }
-    psx_mod_write_word(s+NP_GRANTED,id+1u);
-    psx_mod_write_word(s+NP_GRANTS,1u);
+    if(!psx_mod_read_word(s+NP_GRANTED))psx_mod_write_word(s+NP_GRANTED,id+1u);
+    psx_mod_write_byte(s+NP_WITNESSED+id,1u);
+    psx_mod_write_word(s+NP_GRANTS,psx_mod_read_word(s+NP_GRANTS)+1u);
     psx_mod_write_word(s+NP_BEFORE_STOCK,psx_mod_read_word(GP+0x380u));
     psx_mod_write_word(s+NP_BEFORE_P2,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
     psx_mod_write_word(s+NP_BEFORE_SHARED,psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS));
@@ -123,36 +127,45 @@ static void native_batch_place(uint32_t tick) {
     fprintf(stderr,"BTJ_NATIVE_BATCH_PLACE tick=%u after_step=24 id=%u xyz=%d/%d/%d state=0\n",tick,id,(int32_t)x,(int32_t)y,(int32_t)z);
 }
 #endif
+static int native_pickup_commit(unsigned id,uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(id>=PICKUP_REGIONS*PICKUP_SLOTS||psx_mod_read_byte(s+NP_WITNESSED+id)!=1u||
+       psx_mod_read_byte(PICKUP_STATE+id)!=2u||psx_mod_read_half(PICKUP_TIMER+2u*id)!=100u||
+       psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)!=3u||(!pickup_units(id)&&!pickup_is_life(id)))return 0;
+    psx_mod_write_byte(s+NP_WITNESSED+id,2u);
+    const uint32_t count=psx_mod_read_word(s+NP_COMMIT_COUNT)+1u;
+    psx_mod_write_word(s+NP_COMMIT_COUNT,count);psx_mod_write_word(s+NP_AFTER_TICK,tick);
+    fprintf(stderr,"BTJ_NATIVE_PICKUP_COMMIT tick=%u id=%u state=2 timer=100 ledger=3 p1=%u p2=%u shared=%u count=%u p1lives=%u p2lives=%u sharedlife=%u\n",
+       tick,id,psx_mod_read_word(GP+0x380u),psx_mod_read_word(s+P2_CRYSTAL_BALANCE),psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS),count,
+       psx_mod_read_byte(GP+0x27cu),psx_mod_read_word(s+P2_LIVES),psx_mod_read_word(s+P2_SHARED_LIFE_PICKUPS));
+    return 1;
+}
 static void native_pickup_after(uint32_t tick) {
-    const uint32_t s=private_storage,selected=psx_mod_read_word(s+NP_GRANTED);
-    if(!selected||!psx_mod_read_word(s+NP_GRANTS)||psx_mod_read_word(s+NP_COMPLETE)) {
-#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
-        if(!selected&&psx_mod_read_word(s+CONTEXT_STEPS)==CONTEXT_LIMIT) {
-            fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=original pickup never granted in batch\n");
-            psx_mod_write_word(s+NP_COMPLETE,2u);
-        }
-#endif
-        return;
-    }
-    const unsigned id=selected-1u,units=pickup_units(id);
-    const uint32_t p1=psx_mod_read_word(GP+0x380u),p2=psx_mod_read_word(s+P2_CRYSTAL_BALANCE),
-       shared=psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS);
-    const unsigned state=psx_mod_read_byte(PICKUP_STATE+id),ledger=psx_mod_read_byte(s+P2_PICKUP_LEDGER+id),timer=psx_mod_read_half(PICKUP_TIMER+2u*id);
-    const int valid=units==1u&&state==2u&&ledger==3u&&psx_mod_read_word(s+NP_GRANTS)==1u&&
-       p1==psx_mod_read_word(s+NP_BEFORE_STOCK)+units&&p2==psx_mod_read_word(s+NP_BEFORE_P2)+units&&
-       shared==psx_mod_read_word(s+NP_BEFORE_SHARED)+units;
-    if(!valid) {
+    const uint32_t s=private_storage,n=psx_mod_read_word(s+NP_GRANTS),committed=psx_mod_read_word(s+NP_COMMIT_COUNT);
+    if(psx_mod_read_word(s+NP_COMPLETE))return;
+    if(n!=committed) {
         psx_mod_write_word(s+NP_COMPLETE,2u);
-        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native grant or replication mismatch\n");return;
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native per-slot witness/commit mismatch %u/%u\n",n,committed);return;
     }
-    if(!psx_mod_read_word(s+NP_AFTER_TICK)) {
-        if(timer!=100u){fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native timer mismatch\n");psx_mod_write_word(s+NP_COMPLETE,2u);return;}
-        psx_mod_write_word(s+NP_AFTER_TICK,tick);
-        fprintf(stderr,"BTJ_NATIVE_PICKUP_COMMIT tick=%u id=%u state=%u timer=%u ledger=%u p1=%u p2=%u shared=%u count=%u\n",
-          tick,id,state,timer,ledger,p1,p2,shared,psx_mod_read_word(s+NP_GRANTS));
+    if(psx_mod_read_word(s+CONTEXT_STEPS)!=CONTEXT_LIMIT)return;
+    if(!n) {
+        psx_mod_write_word(s+NP_COMPLETE,2u);
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=original pickup never granted in batch\n");return;
     }
-    if(psx_mod_read_word(s+CONTEXT_STEPS)==CONTEXT_LIMIT&&tick-psx_mod_read_word(s+NP_AFTER_TICK)>=9u) {
-        psx_mod_write_word(s+NP_COMPLETE,1u);
-        fprintf(stderr,"BTJ_FIXTURE_PASS stage=62 tick=%u native_grants=1 id=%u state=2 ledger=3\nBTJ_FIXTURE_COMPLETE\n",tick,id);
+    if(tick-psx_mod_read_word(s+NP_AFTER_TICK)<9u)return;
+    unsigned counted=0;
+    for(unsigned id=0;id<PICKUP_REGIONS*PICKUP_SLOTS;++id) {
+        const unsigned f=psx_mod_read_byte(s+NP_WITNESSED+id);
+        if(!f)continue;
+        if(f!=2u||psx_mod_read_byte(PICKUP_STATE+id)!=2u||psx_mod_read_byte(s+P2_PICKUP_LEDGER+id)!=3u) {
+            fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native per-slot world persistence id=%u\n",id);
+            psx_mod_write_word(s+NP_COMPLETE,2u);return;
+        }
+        ++counted;
     }
+    if(counted!=n) {
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native distinct slot count\n");psx_mod_write_word(s+NP_COMPLETE,2u);return;
+    }
+    psx_mod_write_word(s+NP_COMPLETE,1u);
+    fprintf(stderr,"BTJ_FIXTURE_PASS stage=62 tick=%u native_grants=%u distinct_slots=%u state=2 ledger=3\nBTJ_FIXTURE_COMPLETE\n",tick,n,counted);
 }

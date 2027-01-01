@@ -1,0 +1,112 @@
+{
+  "confirmed_partial": {
+    "crouch_state_16_frames": 11,
+    "first_consumed_state": 2,
+    "first_item_id": 962,
+    "first_original_pickup_commit_match": true,
+    "first_original_pickup_witness_match": true,
+    "first_p1_stock": 1,
+    "first_p2_stock": 1,
+    "first_shared_units": 1,
+    "first_timer": 100,
+    "matching_native_steps": 46,
+    "native_rows_match": true,
+    "roll_state_50_frames": 3,
+    "states": [
+      0,
+      1,
+      16,
+      17,
+      37,
+      49,
+      50
+    ]
+  },
+  "driver_clean_peer_exit": true,
+  "driver_exit": 1,
+  "fixture_complete": false,
+  "full_pass": false,
+  "native_batch": {
+    "actual_batch_schedule": false,
+    "batch_geometry_pass": false,
+    "batch_pass": false,
+    "consecutive": false,
+    "isolation": true,
+    "native_input_delivery": {
+      "ATTACK": false,
+      "CROUCH": true,
+      "CROUCH_ATTACK": false,
+      "CYCLE": false,
+      "HEALTH": false,
+      "ROLL": true,
+      "USE": false
+    },
+    "native_input_states": {
+      "ATTACK": [],
+      "CROUCH": [
+        16
+      ],
+      "CROUCH_ATTACK": [],
+      "CYCLE": [],
+      "HEALTH": [],
+      "ROLL": [
+        50
+      ],
+      "USE": []
+    },
+    "peer_match": false,
+    "placement_match": true,
+    "position_continuity": true,
+    "steps": 46
+  },
+  "native_pickup": {
+    "actual_input": true,
+    "commit_count": 1,
+    "contact_count": 1,
+    "event_pass": false,
+    "item_id": 962,
+    "original_grant_count": 1,
+    "original_site": "80045920",
+    "peer_match": false,
+    "pickup_pass": false
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "retained_unspecified_interval": {
+    "count": 118,
+    "first": 0,
+    "last": 4864,
+    "match": true,
+    "stage_bracketed": false
+  },
+  "sampled_canonical": {
+    "match": false,
+    "stage_bracketed": false
+  },
+  "sha256": {
+    "driver": "7516b9ee9508858ddc764fd05e4a772b61dc38bc79066a5b90dc727889b6fbed",
+    "fixture": "19577dac8c941d6c59ea81dcf3f7d1d10bf3d4ca59673d030f151215d5043622",
+    "peers": [
+      "26b1abf57cc0b5c2ebb23b4b1356c8d3f978f67f07f603857654c67ad190ff79",
+      "8422b4ff759e23f3addc75ab6ff8f23f1e238626833789b9f5d8e1a46873bbeb"
+    ]
+  },
+  "stages": [
+    [],
+    []
+  ],
+  "support": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  }
+}

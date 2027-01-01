@@ -1,0 +1,483 @@
+{
+  "overlays": {
+    "bakuu": {
+      "global_pointer_candidates": [
+        {
+          "gp": "8005c728",
+          "init_pc": "8001afa8"
+        }
+      ],
+      "status": "unresolved"
+    },
+    "gladiator": {
+      "global_pointer_candidates": [
+        {
+          "gp": "8005a268",
+          "init_pc": "8001a804"
+        }
+      ],
+      "status": "unresolved"
+    },
+    "krill": {
+      "global_pointer_candidates": [
+        {
+          "gp": "800678f0",
+          "init_pc": "8001c6ac"
+        }
+      ],
+      "status": "unresolved"
+    },
+    "level01": {
+      "actor_call_sites": [
+        "80021a98"
+      ],
+      "actor_controller": "8002acc0",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "800334f0"
+          ],
+          "end": "800354b8",
+          "entry": "800335a0",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "800211a0"
+              ],
+              "entry": "800334a4",
+              "native_collision_call": "800334f0",
+              "root_gp_offset": 2036,
+              "root_slot_candidate": "8007c8c0"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "8007c0cc",
+          "init_pc": "8005633c"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80032e90",
+        "fixed_body_table_candidates": [
+          "800c6874"
+        ],
+        "function_candidate": "80053fb0"
+      },
+      "status": "candidate"
+    },
+    "level02": {
+      "actor_call_sites": [
+        "80022c38"
+      ],
+      "actor_controller": "8002b734",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "800343b4"
+          ],
+          "end": "8003620c",
+          "entry": "80034464",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "800223d4"
+              ],
+              "entry": "80034368",
+              "native_collision_call": "800343b4",
+              "root_gp_offset": 2008,
+              "root_slot_candidate": "8007d760"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "8007cf88",
+          "init_pc": "80057d98"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80033ea4",
+        "fixed_body_table_candidates": [
+          "800c1974"
+        ],
+        "function_candidate": "80055a0c"
+      },
+      "status": "candidate"
+    },
+    "level03": {
+      "actor_call_sites": [
+        "8002560c"
+      ],
+      "actor_controller": "8002f1bc",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "80037c8c"
+          ],
+          "end": "80039c60",
+          "entry": "80037d3c",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "80024d60"
+              ],
+              "entry": "80037c40",
+              "native_collision_call": "80037c8c",
+              "root_gp_offset": 2068,
+              "root_slot_candidate": "80082aa4"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "80082290",
+          "init_pc": "8005b910"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80037524",
+        "fixed_body_table_candidates": [
+          "800c8f38"
+        ],
+        "function_candidate": "80059584"
+      },
+      "status": "candidate"
+    },
+    "level04": {
+      "actor_call_sites": [
+        "800267bc"
+      ],
+      "actor_controller": "8002ee60",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "8003790c"
+          ],
+          "end": "8003974c",
+          "entry": "800379bc",
+          "stack_bytes": 3720,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "80025e64"
+              ],
+              "entry": "800378c0",
+              "native_collision_call": "8003790c",
+              "root_gp_offset": 2032,
+              "root_slot_candidate": "80081398"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "80080ba8",
+          "init_pc": "8005bba0"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "800371c0",
+        "fixed_body_table_candidates": [
+          "800df47c"
+        ],
+        "function_candidate": "80059814"
+      },
+      "status": "candidate"
+    },
+    "level05": {
+      "actor_call_sites": [
+        "80025280"
+      ],
+      "actor_controller": "8002e440",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "80037484"
+          ],
+          "end": "800392e4",
+          "entry": "80037534",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "800249a4"
+              ],
+              "entry": "80037438",
+              "native_collision_call": "80037484",
+              "root_gp_offset": 1960,
+              "root_slot_candidate": "8008c218"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "8008ba70",
+          "init_pc": "80064ff0"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80036d24",
+        "fixed_body_table_candidates": [
+          "800d1280"
+        ],
+        "function_candidate": "80062c64"
+      },
+      "status": "candidate"
+    },
+    "level06": {
+      "actor_call_sites": [
+        "80026200"
+      ],
+      "actor_controller": "8002ea94",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "80037ce8"
+          ],
+          "end": "80039b9c",
+          "entry": "80037d98",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "8002592c"
+              ],
+              "entry": "80037c9c",
+              "native_collision_call": "80037ce8",
+              "root_gp_offset": 2004,
+              "root_slot_candidate": "80081a68"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "80081294",
+          "init_pc": "8005a424"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80037688",
+        "fixed_body_table_candidates": [
+          "800c8014"
+        ],
+        "function_candidate": "80058098"
+      },
+      "status": "candidate"
+    },
+    "level07": {
+      "actor_call_sites": [
+        "80025ed4"
+      ],
+      "actor_controller": "8002e840",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "8003744c"
+          ],
+          "end": "80039464",
+          "entry": "800374fc",
+          "stack_bytes": 1392,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "800255c0"
+              ],
+              "entry": "80037400",
+              "native_collision_call": "8003744c",
+              "root_gp_offset": 2008,
+              "root_slot_candidate": "80083e68"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "80083690",
+          "init_pc": "8005e1cc"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80036e88",
+        "fixed_body_table_candidates": [
+          "800c6698"
+        ],
+        "function_candidate": "8005be40"
+      },
+      "status": "candidate"
+    },
+    "level08": {
+      "actor_call_sites": [
+        "80024cb0"
+      ],
+      "actor_controller": "8002d5ec",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "80036d54"
+          ],
+          "end": "80038bc4",
+          "entry": "80036e04",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "800243dc"
+              ],
+              "entry": "80036d08",
+              "native_collision_call": "80036d54",
+              "root_gp_offset": 2048,
+              "root_slot_candidate": "8007e1b0"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "8007d9b0",
+          "init_pc": "800586bc"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "800367b0",
+        "fixed_body_table_candidates": [
+          "800c27f4"
+        ],
+        "function_candidate": "80056330"
+      },
+      "status": "candidate"
+    },
+    "level09": {
+      "actor_call_sites": [
+        "80021998"
+      ],
+      "actor_controller": "8002a214",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "80033470"
+          ],
+          "end": "80035300",
+          "entry": "80033520",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "8002111c"
+              ],
+              "entry": "80033424",
+              "native_collision_call": "80033470",
+              "root_gp_offset": 2008,
+              "root_slot_candidate": "8007e298"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "8007dac0",
+          "init_pc": "800575ec"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80032e10",
+        "fixed_body_table_candidates": [
+          "800c6088"
+        ],
+        "function_candidate": "80055260"
+      },
+      "status": "candidate"
+    },
+    "level10": {
+      "actor_call_sites": [
+        "80024470"
+      ],
+      "actor_controller": "8002c70c",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "800355b8"
+          ],
+          "end": "800373e4",
+          "entry": "80035668",
+          "stack_bytes": 3712,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "80023bfc"
+              ],
+              "entry": "8003556c",
+              "native_collision_call": "800355b8",
+              "root_gp_offset": 2076,
+              "root_slot_candidate": "80079e04"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "800795e8",
+          "init_pc": "80053044"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80034e58",
+        "fixed_body_table_candidates": [
+          "800ca8a0"
+        ],
+        "function_candidate": "80050cb8"
+      },
+      "status": "candidate"
+    },
+    "level11": {
+      "actor_call_sites": [
+        "800217b8"
+      ],
+      "actor_controller": "80029de0",
+      "collision_candidates": [
+        {
+          "direct_calls": [
+            "80032f88"
+          ],
+          "end": "80034df8",
+          "entry": "80033038",
+          "stack_bytes": 3720,
+          "wrappers": [
+            {
+              "caller_sites": [
+                "80020e28"
+              ],
+              "entry": "80032f3c",
+              "native_collision_call": "80032f88",
+              "root_gp_offset": 2028,
+              "root_slot_candidate": "80077fa8"
+            }
+          ]
+        }
+      ],
+      "global_pointer_candidates": [
+        {
+          "gp": "800777bc",
+          "init_pc": "80051f2c"
+        }
+      ],
+      "pose_edge": {
+        "call_site": "80032828",
+        "fixed_body_table_candidates": [
+          "800be3d0"
+        ],
+        "function_candidate": "8004fba0"
+      },
+      "status": "candidate"
+    }
+  },
+  "scope": "Static candidates; actual native caller/projection ownership still requires live verification."
+}

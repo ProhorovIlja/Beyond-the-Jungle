@@ -1,0 +1,81 @@
+{
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "native_context_probe": {
+    "actual_input": true,
+    "blocked_device_reads": 0,
+    "blocked_device_writes": 0,
+    "charged": false,
+    "direct_gp_changed_words": 6,
+    "dryrun_pass": true,
+    "native_actor_state": 1,
+    "original_body_writes": 0,
+    "other_main_changed_words": 31,
+    "peer_match": true,
+    "private_body_words": 29,
+    "probe_pass": true,
+    "restored": true
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 114,
+    "first": 0,
+    "last": 4736,
+    "match": true
+  },
+  "sha256": {
+    "driver": "a3e30244c3d593c8451257b6b931c02f0914a7b8e0239d918c476a6003c5dca1",
+    "fixture": "18899f3223fe2856a654bd6fd2e4c1bd1c6b8467e399a64e13489280e057fd59",
+    "peers": [
+      "5d1833144501edb28a062142a8b16c55826719225bfcdac6f550ab5d5c7326c3",
+      "9b7ea082b4e1fe05ac3f179a97efdbb6a3d6002cbcf547e6f3389c4b7b1a1a44"
+    ]
+  },
+  "stages": [
+    [
+      [
+        60,
+        4724
+      ]
+    ],
+    [
+      [
+        60,
+        4724
+      ]
+    ]
+  ],
+  "support": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "support_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  }
+}

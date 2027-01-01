@@ -12,7 +12,7 @@ from audit_overlay_anchors import CAMPAIGN,exe_words_bytes
 from audit_actor_pipeline import audit_image as pipeline
 from audit_actor_projection import audit_image as actor,LOAD,STORE
 from audit_forward_air import find_forward_takeoff,find_forward_landing
-from audit_native_pickup_dispatch import related_grants
+from audit_native_pickup_dispatch import related_grants,const
 from audit_native_checkpoint_contract import audit as cp
 from audit_platform_fall_paths import op,rs,rt,rd,imm,signed
 
@@ -108,6 +108,19 @@ def semantic_context_fields(image,a,p,c):
     stock5={off for _,kind,n,off in grants if kind=="stock" and n==5}
     common=stock1&stock5
     if len(common)==1:d[0x380]=common.pop()
+    elif len(stock1|stock5)==1:d[0x380]=next(iter(stock1|stock5))
+    # Original initial/reset health pair is written from one actual 255
+    # value. Require the nearby actor layout and matching reload widths;
+    # some compiler variants put these stores beyond the short XYZ span.
+    if 0x2bc not in d and 0x2b8 in d:
+        first=d[0x2b8]+4
+        pairs=set()
+        for j,q in enumerate(w):
+            if not const(q,255):continue
+            fields=[signed(imm(v)) for v in w[j+1:j+13] if op(v)==41 and rs(v)==28 and rt(v)==rt(q)]
+            if first in fields:
+                pairs.update((first,x) for x in fields if 4<=x-first<=12)
+        if len(pairs)==1:d[0x2bc],d[0x2c4]=next(iter(pairs))
     # The original pose tail publishes native animation Y, last
     # state/frame and last heading, recover those fields from its dataflow.
     pose=p.get("pose_edge")
@@ -127,6 +140,22 @@ def semantic_context_fields(image,a,p,c):
     wrappers=[r for v in p["collision_candidates"] for r in v["wrappers"]]
     if len(wrappers)==1:
         r=wrappers[0];lo=(int(r["entry"],16)-base)//4;hi=(int(r["native_collision_call"],16)-base)//4
+        if 0<=hi<len(w) and op(w[hi])==3 and 0x290 in d:
+            target=((base+4*hi+4)&0xf0000000)|((w[hi]&0x3ffffff)<<2)
+            start=(target-base)//4
+            # Same original collider prologue: native squared-distance
+            # call result and saved vertical base stored to GP.
+            candidates=set()
+            for j in range(start,min(start+64,len(w)-10)):
+                if op(w[j])!=3:continue
+                for k in range(j+2,j+8):
+                    q=w[k]
+                    if op(q)!=35 or rs(q)!=28 or signed(imm(q))!=d[0x290]:continue
+                    saved=rt(q)
+                    a=[signed(imm(v)) for v in w[j+2:j+9] if op(v)==43 and rs(v)==28 and rt(v)==2]
+                    b=[signed(imm(v)) for v in w[k+1:k+7] if op(v)==43 and rs(v)==28 and rt(v)==saved]
+                    if len(a)==len(b)==1 and a[0]!=b[0]:candidates.add((a[0],b[0]))
+            if len(candidates)==1:d[0x70c],d[0x85c]=next(iter(candidates))
         stores={signed(imm(q)) for q in w[lo:hi] if op(q)==43 and rs(q)==28}
         if len(stores)==1:d[0x298]=stores.pop()
         if len(r["caller_sites"])==1:
@@ -190,7 +219,101 @@ def map_context_fields(ref,image,ref_actor,a,p,c):
         if len(best)==1 and best[0][1]>=2:
             out.append({"level01_gp_offset":f,"candidate":best[0][0],"status":"unique_shape","votes":dict(v)})
         else:out.append({"level01_gp_offset":f,"status":"unresolved","votes":dict(v)})
+    # Original life byte can be corroborated by the same native decrement
+    # and initial cap near the independently mapped neighboring byte pair.
+    byfield={x["level01_gp_offset"]:x for x in out}
+    life=byfield[0x27c]
+    if "candidate" not in life and "candidate" in byfield[0x27e]:
+        off=byfield[0x27e]["candidate"]-2
+        w=image[2];edges=0
+        for i,q in enumerate(w):
+            if op(q)!=36 or rs(q)!=28 or signed(imm(q))!=off:continue
+            for j in range(i+1,min(i+7,len(w))):
+                v=w[j]
+                if op(v)==9 and rs(v)==rt(q) and signed(imm(v)) in (-1,1) and any(op(t)==40 and rs(t)==28 and rt(t)==rt(v) and signed(imm(t))==off for t in w[j+1:j+6]):
+                    edges+=1;break
+        if edges>=2:life.update(candidate=off,status="native_byte_counter",connected_counter_edges=edges)
     return layout_candidates(out,ref,image)
+
+def root_xyz_snapshots(image,gp,root,collision_call,actor_call):
+    """Locate original main-frame snapshots by value provenance, not PCs."""
+    base,_,w=image
+    rootslot=root-gp
+    lo=max(0,(collision_call-base)//4-2300)
+    hi=min(len(w),(actor_call-base)//4)
+    if lo>=hi:return []
+    results={}
+    for i in range(lo,hi):
+        if op(w[i])!=35 or rs(w[i])!=28 or signed(imm(w[i]))!=rootslot:continue
+        regs={}
+        stores=[];absolute_copies=[]
+        for j in range(max(lo,i-24),min(hi,i+42)):
+            q=w[j];code=op(q);s=rs(q);t=rt(q);v=signed(imm(q))
+            a=regs.get(s);addr=(a[1]+v)&0xffffffff if a and a[0]=="const" else None
+            if code==15:regs[t]=("const",imm(q)<<16)
+            elif code in (9,13):
+                if s==0:regs[t]=("const",v&0xffffffff if code==9 else imm(q))
+                elif a and a[0]=="const":
+                    regs[t]=("const",addr if code==9 else a[1]|imm(q))
+                else:regs.pop(t,None)
+            elif code==35:
+                if s==28 and v==rootslot:regs[t]=("root",base+4*j)
+                elif a and a[0]=="root" and v in (24,28,32):regs[t]=("field",v,a[1])
+                elif addr is not None:regs[t]=("absolute",addr)
+                else:regs.pop(t,None)
+            elif code==43:
+                b=regs.get(t)
+                if addr is not None and b and b[0]=="field" and b[2]==base+4*i:
+                    stores.append((base+4*j,addr,b[1]))
+                elif addr is not None and b and b[0]=="absolute":absolute_copies.append((base+4*j,addr,b[1]))
+            elif code==0 and q&63 in (33,37) and (s==0 or t==0):
+                src=s or t
+                if src in regs:regs[rd(q)]=regs[src]
+                else:regs.pop(rd(q),None)
+            elif code in (2,3,4,5,6,7,1):
+                if j>=i and stores:break
+            elif code==0:regs.pop(rd(q),None)
+            elif code not in STORE:regs.pop(t,None)
+            regs.pop(0,None)
+        for k in range(len(stores)-2):
+            a,b,c=stores[k:k+3]
+            if [x[2] for x in (a,b,c)]!=[24,28,32] or [b[1],c[1]]!=[a[1]+4,a[1]+8]:continue
+            if not 0x80000000<=a[1]<=0x801ffff4:continue
+            row={"root_read_pc":f"{base+4*i:08x}","xyz_store_pcs":[f"{x[0]:08x}" for x in (a,b,c)],"snapshot_xyz":f"{a[1]:08x}",
+                 "relative_to_native_collision":"before" if c[0]<collision_call else "after" if a[0]>collision_call else "ambiguous"}
+            previous=[]
+            for n in range(len(absolute_copies)-2):
+                u,v,t=absolute_copies[n:n+3]
+                if [x[2] for x in (u,v,t)]!=[a[1],a[1]+4,a[1]+8]:continue
+                if [v[1],t[1]]!=[u[1]+4,u[1]+8] or t[0]>=a[0]:continue
+                previous.append({"previous_xyz":f"{u[1]:08x}","copy_pcs":[f"{x[0]:08x}" for x in (u,v,t)]})
+            row["previous_history_copies"]=previous
+            results[a[0]]=row
+    return list(results.values())
+
+def collision_history_reads(image,call,rows):
+    base,_,w=image
+    q=w[(call-base)//4]
+    if op(q)!=3:return rows
+    target=((call+4)&0xf0000000)|((q&0x3ffffff)<<2)
+    lo=(target-base)//4
+    if not 0<=lo<len(w):return rows
+    hi=next((j+2 for j in range(lo,min(lo+4096,len(w))) if w[j]==0x03e00008),min(lo+4096,len(w)))
+    counts=Counter()
+    for i in range(lo,hi):
+        q=w[i]
+        if op(q)!=15:continue
+        for j in range(i+1,min(i+5,hi)):
+            v=w[j]
+            if op(v)==35 and rs(v)==rt(q):
+                counts[((imm(q)<<16)+signed(imm(v)))&0xffffffff]+=1
+                break
+    for row in rows:
+        a=int(row["snapshot_xyz"],16)
+        row["original_collision_entry"]=f"{target:08x}"
+        row["direct_native_collision_loads_xyz"]=[counts[a+4*i] for i in range(3)]
+        row["native_collision_corroborated"]=bool(counts[a] and counts[a+8])
+    return rows
 
 def analyze(raw,template,name,ref=None,ref_actor=None):
     image=exe_words_bytes(raw,name);p=pipeline(image);a=actor(image);c=cp(image)
@@ -203,7 +326,12 @@ def analyze(raw,template,name,ref=None,ref_actor=None):
     if len(ctors)==1:addrs["constructor"]=ctors[0]["entry"]
     wraps=[r for v in p["collision_candidates"] for r in v["wrappers"]]
     if len(wraps)==1:addrs["collision_wrapper"]=wraps[0]["entry"]
-    return {"status":"candidate","gp":p["global_pointer_candidates"][0]["gp"],"root_slot":f"{root:08x}","body_table":f"{table:08x}",
+    gp=int(p["global_pointer_candidates"][0]["gp"],16)
+    history=[]
+    if len(wraps)==1 and len(wraps[0]["caller_sites"])==1 and len(p["actor_call_sites"])==1:
+        history=root_xyz_snapshots(image,gp,root,int(wraps[0]["caller_sites"][0],16),int(p["actor_call_sites"][0],16))
+        history=collision_history_reads(image,int(wraps[0]["native_collision_call"],16),history)
+    return {"status":"candidate","gp":p["global_pointer_candidates"][0]["gp"],"native_frame_root_snapshots":history,"root_slot":f"{root:08x}","body_table":f"{table:08x}",
             "constructor_candidates":ctors,"controller":p["actor_controller"],"controller_calls":p["actor_call_sites"],
             "collision_wrappers":wraps,"pose":p["pose_edge"],"input":input_fields(image,int(a["entry"],16),int(a["exclusive_end"],16)),
             "checkpoint":c["checkpoint_commit_candidates"],"personal_gp_candidates":map_context_fields(ref,image,ref_actor,a,p,c) if ref is not None else [],"template_size":len(template),"template_sha256":hashlib.sha256(template).hexdigest(),

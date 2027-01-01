@@ -51,6 +51,53 @@
         ],
         "pressed_gp": 1796
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            10,
+            10,
+            10
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800335a0",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "800203d8",
+                "800203e0",
+                "800203e8"
+              ],
+              "previous_xyz": "800b3afc"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "800203d0",
+          "snapshot_xyz": "800a0c78",
+          "xyz_store_pcs": [
+            "800203f4",
+            "80020400",
+            "80020410"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800335a0",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80021364",
+          "snapshot_xyz": "800b3aa4",
+          "xyz_store_pcs": [
+            "80021374",
+            "80021380",
+            "8002139c"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 440,
@@ -261,8 +308,9 @@
           "votes": {}
         },
         {
+          "candidate": 1804,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -296,8 +344,9 @@
           }
         },
         {
+          "candidate": 2140,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -380,6 +429,71 @@
         ],
         "pressed_gp": 1768
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80034464",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "800213e8",
+          "snapshot_xyz": "8009b80c",
+          "xyz_store_pcs": [
+            "800213f8",
+            "80021404",
+            "8002141c"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80034464",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "800217a0",
+                "800217a8",
+                "800217b0"
+              ],
+              "previous_xyz": "800ae690"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80021798",
+          "snapshot_xyz": "8009b80c",
+          "xyz_store_pcs": [
+            "800217bc",
+            "800217c8",
+            "800217e0"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80034464",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80022554",
+          "snapshot_xyz": "800ae638",
+          "xyz_store_pcs": [
+            "80022564",
+            "80022570",
+            "8002258c"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 432,
@@ -641,13 +755,15 @@
           }
         },
         {
+          "candidate": 704,
           "level01_gp_offset": 700,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
+          "candidate": 712,
           "level01_gp_offset": 708,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -663,8 +779,9 @@
           "votes": {}
         },
         {
+          "candidate": 1776,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -698,8 +815,9 @@
           }
         },
         {
+          "candidate": 2120,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -784,6 +902,53 @@
         ],
         "pressed_gp": 1828
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            8,
+            8,
+            8
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80037d3c",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "80023f50",
+                "80023f58",
+                "80023f60"
+              ],
+              "previous_xyz": "800b6780"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80023f48",
+          "snapshot_xyz": "800a43e0",
+          "xyz_store_pcs": [
+            "80023f6c",
+            "80023f78",
+            "80023f88"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80037d3c",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80024eec",
+          "snapshot_xyz": "800b6728",
+          "xyz_store_pcs": [
+            "80024efc",
+            "80024f08",
+            "80024f24"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 464,
@@ -1072,8 +1237,9 @@
           "votes": {}
         },
         {
+          "candidate": 1836,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -1103,8 +1269,9 @@
           }
         },
         {
+          "candidate": 2172,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -1188,6 +1355,71 @@
         ],
         "pressed_gp": 1784
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800379bc",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80024d3c",
+          "snapshot_xyz": "800baa6c",
+          "xyz_store_pcs": [
+            "80024d4c",
+            "80024d58",
+            "80024d70"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800379bc",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "80025094",
+                "8002509c",
+                "800250a4"
+              ],
+              "previous_xyz": "800ccd88"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "8002508c",
+          "snapshot_xyz": "800baa6c",
+          "xyz_store_pcs": [
+            "800250b0",
+            "800250bc",
+            "800250e0"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800379bc",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80026054",
+          "snapshot_xyz": "800ccd30",
+          "xyz_store_pcs": [
+            "80026064",
+            "80026070",
+            "8002608c"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 424,
@@ -1589,6 +1821,53 @@
         ],
         "pressed_gp": 1736
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80037534",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "80023fdc",
+                "80023fe4",
+                "80023fec"
+              ],
+              "previous_xyz": "800bf078"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80023fd4",
+          "snapshot_xyz": "800acb28",
+          "xyz_store_pcs": [
+            "80023ff8",
+            "80024004",
+            "80024028"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80037534",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80024b24",
+          "snapshot_xyz": "800bf020",
+          "xyz_store_pcs": [
+            "80024b34",
+            "80024b40",
+            "80024b5c"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 436,
@@ -1858,8 +2137,9 @@
           "votes": {}
         },
         {
+          "candidate": 1744,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -1889,13 +2169,15 @@
           }
         },
         {
+          "candidate": 2064,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
+          "candidate": 868,
           "level01_gp_offset": 896,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -1970,6 +2252,53 @@
         ],
         "pressed_gp": 1756
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80037d98",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "80025104",
+                "8002510c",
+                "80025114"
+              ],
+              "previous_xyz": "800b5ae8"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "800250fc",
+          "snapshot_xyz": "800a2c20",
+          "xyz_store_pcs": [
+            "80025120",
+            "8002512c",
+            "80025150"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80037d98",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80025ab0",
+          "snapshot_xyz": "800b5a90",
+          "xyz_store_pcs": [
+            "80025ac0",
+            "80025acc",
+            "80025ae8"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 444,
@@ -2255,8 +2584,9 @@
           "votes": {}
         },
         {
+          "candidate": 1764,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -2290,13 +2620,15 @@
           }
         },
         {
+          "candidate": 2108,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
+          "candidate": 900,
           "level01_gp_offset": 896,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -2375,6 +2707,53 @@
         ],
         "pressed_gp": 1760
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            10,
+            4,
+            10
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800374fc",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "80024e14",
+                "80024e1c",
+                "80024e24"
+              ],
+              "previous_xyz": "800b4280"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80024e0c",
+          "snapshot_xyz": "800a1db8",
+          "xyz_store_pcs": [
+            "80024e30",
+            "80024e3c",
+            "80024e58"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "800374fc",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80025774",
+          "snapshot_xyz": "800b4228",
+          "xyz_store_pcs": [
+            "80025784",
+            "80025790",
+            "800257ac"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 444,
@@ -2658,8 +3037,9 @@
           "votes": {}
         },
         {
+          "candidate": 1768,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -2689,13 +3069,15 @@
           }
         },
         {
+          "candidate": 2124,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
+          "candidate": 904,
           "level01_gp_offset": 896,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -2770,6 +3152,71 @@
         ],
         "pressed_gp": 1808
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80036e04",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80023648",
+          "snapshot_xyz": "8009ca70",
+          "xyz_store_pcs": [
+            "80023658",
+            "80023664",
+            "8002367c"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80036e04",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "800239cc",
+                "800239d4",
+                "800239dc"
+              ],
+              "previous_xyz": "800af944"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "800239c4",
+          "snapshot_xyz": "8009ca70",
+          "xyz_store_pcs": [
+            "800239e8",
+            "800239f4",
+            "80023a18"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80036e04",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80024560",
+          "snapshot_xyz": "800af8ec",
+          "xyz_store_pcs": [
+            "80024570",
+            "8002457c",
+            "80024598"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 444,
@@ -3053,8 +3500,9 @@
           "votes": {}
         },
         {
+          "candidate": 1816,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -3088,8 +3536,9 @@
           }
         },
         {
+          "candidate": 2160,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -3170,6 +3619,89 @@
         ],
         "pressed_gp": 1768
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            0,
+            0,
+            0
+          ],
+          "native_collision_corroborated": false,
+          "original_collision_entry": "80033520",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80020124",
+          "snapshot_xyz": "800968d4",
+          "xyz_store_pcs": [
+            "80020134",
+            "80020140",
+            "80020188"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80033520",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80020774",
+          "snapshot_xyz": "8009fda8",
+          "xyz_store_pcs": [
+            "80020784",
+            "80020790",
+            "800207a8"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80033520",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "800208e0",
+                "800208e8",
+                "800208f0"
+              ],
+              "previous_xyz": "800b2bac"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "800208d8",
+          "snapshot_xyz": "8009fda8",
+          "xyz_store_pcs": [
+            "800208fc",
+            "80020908",
+            "8002092c"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80033520",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "800212a0",
+          "snapshot_xyz": "800b2b54",
+          "xyz_store_pcs": [
+            "800212b0",
+            "800212bc",
+            "800212d8"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 456,
@@ -3423,8 +3955,9 @@
           "votes": {}
         },
         {
+          "candidate": 1776,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -3458,8 +3991,9 @@
           }
         },
         {
+          "candidate": 2120,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -3544,6 +4078,71 @@
         ],
         "pressed_gp": 1832
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80035668",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80022e40",
+          "snapshot_xyz": "8009b5cc",
+          "xyz_store_pcs": [
+            "80022e50",
+            "80022e5c",
+            "80022e74"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80035668",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "80022f68",
+                "80022f70",
+                "80022f78"
+              ],
+              "previous_xyz": "800ad730"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "80022f60",
+          "snapshot_xyz": "8009b5cc",
+          "xyz_store_pcs": [
+            "80022f84",
+            "80022f90",
+            "80022fa0"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80035668",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "80023d70",
+          "snapshot_xyz": "800ad6d8",
+          "xyz_store_pcs": [
+            "80023d80",
+            "80023d8c",
+            "80023da8"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 428,
@@ -3832,8 +4431,9 @@
           "votes": {}
         },
         {
+          "candidate": 1840,
           "level01_gp_offset": 1804,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -3863,8 +4463,9 @@
           }
         },
         {
+          "candidate": 2188,
           "level01_gp_offset": 2140,
-          "status": "unresolved",
+          "status": "semantic",
           "votes": {}
         },
         {
@@ -3948,6 +4549,71 @@
         ],
         "pressed_gp": 1784
       },
+      "native_frame_root_snapshots": [
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80033038",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "8001ff94",
+          "snapshot_xyz": "80098354",
+          "xyz_store_pcs": [
+            "8001ffa4",
+            "8001ffb0",
+            "8001ffc8"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            7,
+            7,
+            7
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80033038",
+          "previous_history_copies": [
+            {
+              "copy_pcs": [
+                "800200d0",
+                "800200d8",
+                "800200e0"
+              ],
+              "previous_xyz": "800ab2e4"
+            }
+          ],
+          "relative_to_native_collision": "before",
+          "root_read_pc": "800200c8",
+          "snapshot_xyz": "80098354",
+          "xyz_store_pcs": [
+            "800200ec",
+            "800200f8",
+            "8002011c"
+          ]
+        },
+        {
+          "direct_native_collision_loads_xyz": [
+            1,
+            0,
+            1
+          ],
+          "native_collision_corroborated": true,
+          "original_collision_entry": "80033038",
+          "previous_history_copies": [],
+          "relative_to_native_collision": "after",
+          "root_read_pc": "8002103c",
+          "snapshot_xyz": "800ab28c",
+          "xyz_store_pcs": [
+            "8002104c",
+            "80021058",
+            "80021074"
+          ]
+        }
+      ],
       "personal_gp_candidates": [
         {
           "candidate": 432,

@@ -40,4 +40,14 @@ class NativeOverlayManifestTests(unittest.TestCase):
             self.assertEqual(len(row['personal_gp_candidates']),35)
             self.assertGreater(row['input']['held_candidates'][0]['connected_input_mask_uses'],150)
             self.assertTrue(all(len(v)==64 for v in row['identity_windows_sha256'].values()))
+            snapshots=row["native_frame_root_snapshots"]
+            for phase in ("before","after"):
+                selected={r["snapshot_xyz"] for r in snapshots if r["relative_to_native_collision"]==phase and r["native_collision_corroborated"]}
+                self.assertEqual(len(selected),1)
+            previous={v["previous_xyz"] for x in snapshots if x["relative_to_native_collision"]=="before" and x["native_collision_corroborated"] for v in x["previous_history_copies"]}
+            self.assertEqual(len(previous),1)
+            for x in snapshots:
+                if x["native_collision_corroborated"]:
+                    self.assertGreater(x["direct_native_collision_loads_xyz"][0],0)
+                    self.assertGreater(x["direct_native_collision_loads_xyz"][2],0)
 if __name__=='__main__':unittest.main()

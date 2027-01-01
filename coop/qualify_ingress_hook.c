@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-animated-view-v34"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-animated-view-v34b"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1418,6 +1418,9 @@ int main(int argc,char **argv) {
         puts("BTJ v34 exact original animated wrapper actor addresses (signed low halves)");
         EnemyViewPose es={0};
         put(kids,0);put(fake_model+8u,0x80011000u);
+        assert(enemy_wrapped_position((uint32_t)-32120,16779,(uint32_t)-31920,16579,(uint32_t)-32120,16779));
+        assert(!enemy_wrapped_position((uint32_t)-32120,16779,(uint32_t)-31920,16579,(uint32_t)-32121,16779));
+        assert(!enemy_wrapped_position((uint32_t)-32120,16779,(uint32_t)-27000,16579,(uint32_t)-32120,16779));
         assert(enemy_view_tree(node,&es)&&es.count==1&&es.budget==40u&&es.nodes[0].addr==node&&es.nodes[0].words[2]==fake_model);
         const uint32_t child=node+0x80u,childlist=kids+0x20u,anchors=kids+0x40u,maps=kids+0x60u;
         put(node+0x3cu,anchors);put(node+0x44u,maps);put(anchors,0);put(maps,0);

@@ -553,7 +553,13 @@ typedef struct {uint32_t tick,generation,count,budget,x,y,z,light,reject,bad_nod
  * on seat2 from the real canonical draw edge, discarded on reset. */
 static EnemyViewPose enemy_view_cache[ENEMY_VIEW_SLOTS];
 #endif
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+#include "btj_native_snapshot_reserve.h"
+#endif
 static void reset_session(void) {
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+    btj_snapshot_reset_reservations();
+#endif
     private_storage=private_table=private_heap=private_end=0;
     generation=0;ctor_tick=UINT32_MAX;ctor_attempted=pose_attempted=ctor_failed=0;
     gpu_storage=0;draw_tick=UINT32_MAX;memset(gpu_used,0,sizeof gpu_used);
@@ -646,7 +652,11 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     private_table=private_heap=private_end=0;pose_attempted=0;
     draw_tick=UINT32_MAX;memset(gpu_used,0,sizeof gpu_used);
     if(!private_storage) {
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+        const uint32_t candidate=btj_snapshot_actor_arena();
+#else
         const uint32_t candidate=psx_mod_alloc_guest_memory(ARENA_BYTES,16);
+#endif
         if(candidate<0x9f000000u || candidate>0x9f100000u-ARENA_BYTES || (candidate&15u)) {
             psx_mod_counter_add("btj.ingress.p2_arena_reject",1);return;
         }
@@ -1919,7 +1929,11 @@ static void draw_entry(CPUState *cpu,uint32_t address) {
         return;
     }
     if(!gpu_storage) {
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+        const uint32_t a=btj_snapshot_gpu_arena();
+#else
         const uint32_t a=psx_mod_alloc_gpu_dma_memory(GPU_BLOCK*GPU_BLOCKS,16);
+#endif
         if(a<GPU_BASE_MIN||a>GPU_BASE_END-GPU_BLOCK*GPU_BLOCKS||(a&15u)) {
             psx_mod_counter_add("btj.ingress.p2_draw_arena_reject",1);return;
         }
@@ -3644,7 +3658,17 @@ reject:
     psx_mod_counter_add("btj.ingress.shared_pickup_grant_reject",1);
     if(trace())fprintf(stderr,"BTJ_PICKUP_REJECT grant tick=%u\n",(unsigned)tick);
 }
-static void activate(void) { psx_mod_counter_add("btj.ingress.profile_active",1); }
+static void activate(void) {
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+    if(!btj_snapshot_reserve_session()) {
+        fprintf(stderr,"BTJ snapshot session arena reservation failed\n");
+        abort();
+    }
+    fprintf(stderr,"BTJ_SNAPSHOT_RESERVATION actor=%08x gpu=%08x actor_bytes=%u gpu_bytes=%u\n",
+            btj_snapshot_reserved_actor,btj_snapshot_reserved_gpu,(unsigned)ARENA_BYTES,(unsigned)(GPU_BLOCK*GPU_BLOCKS));
+#endif
+    psx_mod_counter_add("btj.ingress.profile_active",1);
+}
 
 typedef struct {uint32_t hp,lives,stock;} PrivateHudValues;
 static inline int private_hud_values(uint32_t s,PrivateHudValues *out) {
@@ -5134,6 +5158,25 @@ static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
     fprintf(stderr,"BTJ_LOCAL_VIEW_DRAW terrain=%u bodies=%u p2bytes=%u origin=%d/%d/%d hud=%u static=%u/%u pickup=%u/%u enemy=%u/%u\n",terrain,bodies,p2bytes,(int32_t)ox,(int32_t)oy,(int32_t)oz,hud,static_drawn,all_meshes-bodies,pickup_drawn,all_world-all_meshes,enemy_drawn,all_actors-all_platforms);
     return 1;
 }
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+#if !defined(BTJ_COOP_NATIVE_INTEGRATED) || defined(BTJ_COOP_TEST_FIXTURE)
+#error "Snapshot provider requires the non-fixture integrated co-op profile"
+#endif
+#include "btj_native_snapshot.h"
+typedef struct {
+    const PSXModRenderPass *rect;
+    BTJViewHostCheckpoint host;
+    int escaped;
+} BTJGuardedView;
+
+static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
+    BTJGuardedView *v=(BTJGuardedView*)user;
+    const int ok=local_view_draw(cpu,(void*)v->rect,alpha);
+    /* Normal callback exit: reject the image before runtime commits it. */
+    if(!btj_snapshot_view_finish(&v->host)) {v->escaped=1;return 0;}
+    return ok;
+}
+#endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(addr!=VIEW_FLIP||!s||!cpu||cpu->gpr[28]!=GP||cpu->gpr[31]!=0x80020db0u||
@@ -5179,18 +5222,48 @@ static void local_view_flip(CPUState *cpu,uint32_t addr) {
     }
     ++local_view_attempts;
     const uint32_t before=actor_digest();
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+    if(!btj_snapshot_ready()) {
+        fprintf(stderr,"BTJ_LOCAL_VIEW_SNAPSHOT_UNREADY tick=%u\n",tick);return;
+    }
+    BTJGuardedView checked={.rect=&rect,.host=btj_snapshot_view_begin(),.escaped=0};
+    int ok=psx_mod_render_local_view(cpu,&rect,local_view_draw_guarded,&checked);
+    /* Runtime watchdog longjmp skips the callback's normal exit. The
+     * surrounding caller still runs after the guest checkpoint is restored. */
+    if(!btj_snapshot_view_finish(&checked.host)||checked.escaped) {
+        fprintf(stderr,"BTJ_NATIVE_INTEGRATED_REJECT tick=%u reason=local view host escape\n",tick);
+        ok=0;
+    }
+#else
     const int ok=psx_mod_render_local_view(cpu,&rect,local_view_draw,&rect);
+#endif
     const uint32_t after=actor_digest();
-    if(ok&&before==after)++local_view_commits;
+    if(ok&&before==after) {
+        ++local_view_commits;
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+        fprintf(stderr,"BTJ_SNAPSHOT_VIEW_CHECK tick=%u ok=1\n",tick);
+#endif
+    }
     fprintf(stderr,"BTJ_LOCAL_VIEW_RESULT tick=%u ok=%d digest=%08x/%08x rect=%u/%u/%u/%u\n",tick,ok,before,after,rect.x,rect.y,rect.w,rect.h);
 }
 #endif
+#if defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER) && (!defined(BTJ_COOP_NATIVE_INTEGRATED) || defined(BTJ_COOP_TEST_FIXTURE))
+#error "Snapshot provider requires the non-fixture integrated co-op profile"
+#endif
 PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+    if(!btj_register_snapshot_provider()) {
+        fprintf(stderr,"BTJ snapshot provider registration failed\n");
+        abort();
+    }
+#endif
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#ifdef BTJ_COOP_NATIVE_INTEGRATED
+#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+        .compatibility_id="btj-native-coop-integrated-v50d-snapshot-probe-v3",
+#elif defined(BTJ_COOP_NATIVE_INTEGRATED)
         .compatibility_id="btj-native-coop-integrated-v50d",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",

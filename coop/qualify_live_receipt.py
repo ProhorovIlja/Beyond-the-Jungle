@@ -362,8 +362,14 @@ def native_checkpoint_reference(logs):
     if peer and singles:
         p,w,c,s,r,g=[rows[k][0][0] for k in ("placed","witness","commit","seed","respawn","stage")]
         timers=all((v[2]=="1" and int(v[3])>=1 and int(v[5])==int(v[3])-1 and v[4]==("0" if int(v[5])==0 else "1")) or (v[2:6]==("0","0","1","128")) for v in rows["timer"][0])
+        timer_rows=rows["timer"][0]
+        # At least one real grant transition for the same checkpoint and a
+        # monotonically advancing native timer trace, not all([]) == True.
+        timers=timers and bool(timer_rows) and all(v[1]==c[1] for v in timer_rows)
+        timers=timers and all(int(a[0])<int(b[0]) for a,b in zip(timer_rows,timer_rows[1:]))
+        timers=timers and sum(v[2:6]==("0","0","1","128") and int(w[0])<=int(v[0])<=int(c[0]) for v in timer_rows)==1
         if p[5]=="1":
-            timers=timers and any(v[4:6]==("0","0") for v in rows["timer"][0])
+            timers=timers and any(v[4:6]==("0","0") and int(p[0])<=int(v[0])<=int(w[0]) for v in timer_rows)
         independent=r[5]=="255" and int(r[6])==int(r[7])+1 and r[8]==r[9] and r[10]==r[11] and int(r[12])>0 and r[13]=="1"
         regions=int(g[5])>0 and g[5]==g[6] and g[4]=="1"
         valid=bool(p[1]==w[1]==c[1]==r[1]==g[3] and w[2:5]==("80045780","0","0") and c[2:4]==("1","128") and w[5:8]==c[4:7]==r[2:5]
@@ -373,7 +379,79 @@ def native_checkpoint_reference(logs):
             "native_timer_recurrence":timers,"independent_native_respawn":independent,"region_list_restored":regions,"checkpoint_pass":valid}
 
 
-def receipt(logs, driver, stats, exit_code):
+# Terminal-stage contracts from the existing driver and probe headers.
+# Never infer a successful profile solely from which optional trace lines
+# happened to survive log capture. Stage 62 has two legitimate profiles.
+NATIVE_PROFILES={
+    "context":(60,{"native_context_probe":"dryrun_pass"}),
+    "persistent":(61,{"native_persistent":"persistent_pass"}),
+    "pickup":(62,{"native_persistent":"persistent_pass","native_pickup":"pickup_pass"}),
+    "batch":(62,{"native_batch":"batch_pass","native_pickup":"pickup_pass"}),
+    "world":(63,{"native_batch":"batch_pass","native_pickup":"pickup_pass","native_checkpoint":"checkpoint_pass"}),
+}
+
+
+def native_profile_gate(logs, driver, events, stages, parsed, requested=None):
+    if requested is not None and requested not in NATIVE_PROFILES:
+        raise ValueError("unknown native profile")
+    terminal={stage for group in stages for stage,_ in group if stage in (60,61,62,63)}
+    declared=[line.split(maxsplit=1)[-1].strip() for line in driver.splitlines()
+              if line=="NATIVE_PROFILE" or line.startswith("NATIVE_PROFILE ")]
+    if not terminal and requested is None and not declared:
+        return None
+    if declared and (len(declared)!=1 or declared[0] not in NATIVE_PROFILES):
+        return {"pass":False,"profile":requested,"errors":["invalid_driver_profile_declaration"]}
+    if declared and requested is not None and declared[0]!=requested:
+        return {"pass":False,"profile":requested,"errors":["driver_profile_mismatch"]}
+    selected=requested or (declared[0] if declared else None)
+    batch_hint=("BATCH P2 " in driver or any("BTJ_NATIVE_BATCH_PLACE " in t or
+        len(NATIVE_PERSIST_PATTERN.findall(t))>24 for t in logs))
+    inferred={60:"context",61:"persistent",62:"batch" if batch_hint else "pickup",63:"world"}
+    profile=selected or (inferred[next(iter(terminal))] if len(terminal)==1 else None)
+    if profile is None:
+        return {"pass":False,"profile":None,"errors":["ambiguous_or_missing_terminal_stage"]}
+    stage,required=NATIVE_PROFILES[profile]
+    errors=[]
+    # Stage 62 did not distinguish legacy pickup from batch in the terminal
+    # marker. A truncated 120-step run could otherwise look like 24 steps.
+    if profile=="pickup" and selected is None:
+        errors.append("ambiguous_legacy_stage62_requires_profile")
+    if terminal!={stage} or any(len(group)!=1 or group[0][0]!=stage for group in stages):
+        errors.append("wrong_terminal_stage")
+    if len(events[0])!=1 or events[0]!=events[1]:
+        errors.append("stage_payload_mismatch")
+    for section,key in required.items():
+        if parsed.get(section,{}).get(key) is not True:
+            errors.append("missing_or_failed:"+section)
+    if profile=="pickup" and batch_hint:
+        errors.append("batch_evidence_in_pickup_profile")
+    if profile in ("batch","world"):
+        wanted=240 if profile=="world" else 120
+        if parsed.get("native_batch",{}).get("steps")!=wanted:
+            errors.append("wrong_actor_step_count")
+    if profile in ("pickup","batch","world"):
+        marker=events[0][0] if len(events[0])==1 else ""
+        pattern=(r"BTJ_FIXTURE_PASS stage=63 tick=\d+ native_grants=(\d+) distinct_slots=(\d+) cp=\d+ respawn=1 region_passes=\d+ region_restores=\d+"
+          if profile=="world" else r"BTJ_FIXTURE_PASS stage=62 tick=\d+ native_grants=(\d+) distinct_slots=(\d+) state=2 ledger=3")
+        match=re.fullmatch(pattern,marker.strip())
+        pickup=parsed.get("native_pickup",{})
+        if match is None:
+            errors.append("missing_grant_counters")
+        else:
+            grants,slots=map(int,match.groups())
+            if not (grants>0 and grants==slots==pickup.get("commit_count")==pickup.get("original_grant_count")==len(pickup.get("distinct_slots",[]))):
+                errors.append("grant_count_mismatch")
+    # Exact expected terminal payload for the single-step/24-step profiles.
+    elif len(events[0])==1:
+        pattern=(r"BTJ_FIXTURE_PASS stage=60 tick=\d+ actual_native_actor=1 restore=1" if profile=="context"
+          else r"BTJ_FIXTURE_PASS stage=61 tick=\d+ actual_native_actor=1 actual_native_collision=1 commits=24")
+        if not re.fullmatch(pattern,events[0][0].strip()):
+            errors.append("invalid_terminal_payload")
+    return {"pass":not errors,"profile":profile,
+            "profile_explicit":selected is not None,"errors":errors}
+
+
+def receipt(logs, driver, stats, exit_code, native_profile=None):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
     stages=[[(int(a),int(b)) for a,b in STAGE.findall(t)] for t in logs]
@@ -463,6 +541,10 @@ def receipt(logs, driver, stats, exit_code):
         ("native_batch" in r and not r["native_batch"]["batch_pass"]) or
         ("native_checkpoint" in r and not r["native_checkpoint"]["checkpoint_pass"])):
         r["full_pass"]=False
+    gate=native_profile_gate(logs,driver,events,stages,r,native_profile)
+    if gate is not None:
+        r["native_profile_gate"]=gate
+        if not gate["pass"]:r["full_pass"]=False
     return r
 
 
@@ -473,13 +555,14 @@ def main():
     p.add_argument('--exe',type=Path,required=True)
     p.add_argument('--exit-code',type=int,required=True)
     p.add_argument('--reference-run-dir',type=Path,help='optional actual original P1 comparison logs')
+    p.add_argument('--native-profile',choices=tuple(NATIVE_PROFILES),help='expected focused native profile; use explicitly for stage 62 batch vs pickup')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     paths=[a.run_dir/f'peer{i}.log' for i in range(2)]
     logs=[v.read_text(errors='replace') for v in paths]
     stats_path=a.run_dir/'render-pass-stats.json'
     stats=json.loads(stats_path.read_text()) if stats_path.exists() else None
-    r=receipt(logs,a.driver_log.read_text(errors='replace'),stats,a.exit_code)
+    r=receipt(logs,a.driver_log.read_text(errors='replace'),stats,a.exit_code,a.native_profile)
     r['sha256']={'peers':[sha(v) for v in paths],'driver':sha(a.driver_log),'fixture':sha(a.exe)}
     if a.reference_run_dir:
         refpaths=[a.reference_run_dir/f"peer{i}.log" for i in range(2)]

@@ -150,3 +150,38 @@ if(ENHANCEMENTS_IMGUI_PANEL_TEST)
   target_link_libraries(enhancements_settings_panel_imgui_test PRIVATE enhancements_core Threads::Threads)
   add_test(NAME enhancements_settings_panel_imgui_test COMMAND enhancements_settings_panel_imgui_test)
 endif()
+
+# E21 exact provider integration test. Real stock model/rendering code + actual
+# SDL2 events; only host callbacks and GL submission boundary are fixtures.
+set(RECOMP_UI_SOURCE_ROOT "" CACHE PATH "Existing exact recomp-ui checkout")
+option(ENHANCEMENTS_SETTINGS_PROVIDER_TEST "Test integrated stock settings provider" OFF)
+if(ENHANCEMENTS_SETTINGS_PROVIDER_TEST)
+  enable_language(C)
+  find_package(SDL2 2.26 REQUIRED CONFIG)
+  if(NOT PSXRECOMP_INCLUDE_DIR OR NOT EXISTS "${RECOMP_UI_SOURCE_ROOT}/src/recomp_ui_psx_menu.h")
+    message(FATAL_ERROR "Existing exact PSXRecomp and recomp-ui inputs required")
+  endif()
+  get_filename_component(ui "${RECOMP_UI_SOURCE_ROOT}" ABSOLUTE)
+  set(imgui "${ui}/src/third_party/imgui")
+  add_executable(enhancements_settings_provider_integration_test
+    tests/settings_provider_integration_test.cpp
+    "${ui}/src/consoles/psx/psx_menu_provider.cpp"
+    "${ui}/src/consoles/psx/psx_menu_provider_imgui.cpp"
+    "${ui}/src/common/recomp_runtime_ui.c"
+    "${ui}/src/common/recomp_runtime_settings.c"
+    "${ui}/src/common/backends/imgui/runtime_ui_imgui.cpp"
+    "${imgui}/imgui.cpp" "${imgui}/imgui_draw.cpp"
+    "${imgui}/imgui_tables.cpp" "${imgui}/imgui_widgets.cpp")
+  target_include_directories(enhancements_settings_provider_integration_test PRIVATE
+    "${PSXRECOMP_INCLUDE_DIR}" "${ui}/src" "${ui}/src/common"
+    "${imgui}" "${imgui}/backends")
+  target_compile_definitions(enhancements_settings_provider_integration_test PRIVATE SDL_MAIN_HANDLED)
+  target_link_libraries(enhancements_settings_provider_integration_test PRIVATE
+    enhancements_core SDL2::SDL2 Threads::Threads)
+  include(settings_provider_integration.cmake)
+  enh_add_settings_provider(enhancements_settings_provider_integration_test "${ui}")
+  add_test(NAME enhancements_settings_provider_integration_test COMMAND enhancements_settings_provider_integration_test)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME enhancements_settings_provider_pin_test COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_settings_provider_pin.py" --ui-root "${ui}")
+endif()

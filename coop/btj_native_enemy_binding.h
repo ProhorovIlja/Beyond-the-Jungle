@@ -65,8 +65,16 @@ static void native_enemy_scope_leave(const NativeEnemyPersonalScope *s,const Nat
     for(unsigned i=0;i<BODY_PARTS;++i)psx_mod_write_word(d->table+i*4u,s->table[i]);
     psx_mod_write_word(d->gp+d->held,s->held);psx_mod_write_word(d->gp+d->pressed,s->pressed);
 }
+/* Original body model output uses signed 16-bit transform coordinates.
+ * For world-position mechanisms (not enemy-local model comparisons),
+ * recover the congruent coordinate nearest the actual canonical root.
+ * This retains every original anchor offset, not a recreated hitbox. */
+static uint32_t native_world_anchor(uint32_t value,uint32_t root_local) {
+    return root_local+(uint32_t)(int32_t)(int16_t)((uint16_t)value-(uint16_t)root_local);
+}
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 static NativeEnemyPersonalScope campaign_enemy_scope;
+static unsigned campaign_interaction_kind;
 static uint32_t campaign_enemy_return,campaign_enemy_id,campaign_enemy_tick,campaign_enemy_hp,campaign_enemy_stock,campaign_enemy_lives;
 static uint32_t campaign_enemy_output_saved[P2_OUTPUT_BYTES/4u];
 static uint64_t campaign_enemy_output_mask;
@@ -90,7 +98,7 @@ static int campaign_enemy_geometry(CPUState *cpu,const NativeActorRuntimeContrac
     memcpy(before,g_psx_ram,bytes);for(unsigned i=0;i<GPU_BLOCK/4u;++i)packets[i]=psx_mod_read_word(gpu+4u*i);
     uint32_t ext[ARENA_BYTES/4u],scratch[256],output[P2_OUTPUT_BYTES/4u];for(unsigned i=0;i<ARENA_BYTES/4u;++i)ext[i]=psx_mod_read_word(s+4u*i);
     for(unsigned i=0;i<256u;++i)scratch[i]=psx_mod_read_word(0x1f800000u+4u*i);
-    CPUState w=*cpu;probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
+    CPUState w=*cpu;DirtyRamLoadDelay saved_delay;dirty_ram_ld_delay_save(&saved_delay);dirty_ram_ld_delay_discard();probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
     probe_private_start=s&0x1fffffffu;probe_private_end=probe_private_start+ARENA_BYTES;probe_gpu_start=gpu&0x1fffffffu;probe_gpu_end=probe_gpu_start+GPU_BLOCK;
     w.read_word=probe_read_word;w.read_half=probe_read_half;w.read_byte=probe_read_byte;w.write_word=probe_write_word;w.write_half=probe_write_half;w.write_byte=probe_write_byte;
     native_projection_probe_active=1;
@@ -106,7 +114,7 @@ static int campaign_enemy_geometry(CPUState *cpu,const NativeActorRuntimeContrac
     const uint32_t result=psx_mod_call_guest_uncharged_counted(&w,v->body,v->flip_return,p2,v->matrix,ot,0x1000u-(psx_mod_read_word(s+P2_HEADING)&4095u),2000000u,&charged,&cycles);
     const uint32_t cursor=psx_mod_read_word(d->gp+v->packet);
     unsigned used=0;for(unsigned i=0;i<P2_OUTPUT_BYTES/4u;++i){output[i]=psx_mod_read_word(s+P2_OUTPUT_OFFSET+4u*i);if(output[i]!=COMBAT_SENTINEL)++used;}
-    const unsigned blocked=probe_blocked_reads+probe_blocked_writes;native_projection_probe_active=0;probe_gpu_start=probe_gpu_end=0;
+    const unsigned blocked=probe_blocked_reads+probe_blocked_writes;native_projection_probe_active=0;probe_gpu_start=probe_gpu_end=0;dirty_ram_ld_delay_discard();dirty_ram_ld_delay_restore(&saved_delay);
     for(uint32_t a=0;a<bytes;a+=4u)if(memcmp(before+a,g_psx_ram+a,4u)){uint32_t v0;memcpy(&v0,before+a,4u);psx_mod_write_word(0x80000000u+a,v0);}
     for(unsigned i=0;i<256u;++i)if(psx_mod_read_word(0x1f800000u+4u*i)!=scratch[i])psx_mod_write_word(0x1f800000u+4u*i,scratch[i]);
     for(unsigned i=0;i<ARENA_BYTES/4u;++i)if(psx_mod_read_word(s+4u*i)!=ext[i])psx_mod_write_word(s+4u*i,ext[i]);
@@ -182,36 +190,33 @@ static void campaign_enemy_root(CPUState *cpu,uint32_t address) {
     const NativeActorRuntimeContract *d=&native_actor_runtimes[b->level-1u];const uint32_t p1=psx_mod_read_word(d->root),p2=psx_mod_read_word(private_storage);unsigned id;
     if(cpu->gpr[b->root_reg]==p1&&native_enemy_choose(b,p1,p2,cpu->gpr[17],cpu->gpr[16],&id))cpu->gpr[b->root_reg]=p2;
 }
-static void campaign_enemy_call(CPUState *cpu,uint32_t address) {
-    const NativeEnemyBinding *b=campaign_enemy_current(cpu);if(!b||campaign_enemy_projection_active)return;
-    const NativeActorRuntimeContract *d=&native_actor_runtimes[b->level-1u];const uint32_t s=private_storage,p1=psx_mod_read_word(d->root),p2=psx_mod_read_word(s);unsigned id;
-    if(!native_enemy_choose(b,p1,p2,cpu->gpr[17],cpu->gpr[16],&id))return;
-    const NativeEnemyCall *q=NULL;for(unsigned i=0;i<b->call_count;++i)if(b->calls[i].call==address){q=&b->calls[i];break;}
-    if(!q||!identity(q->call,q->call_sha)||!identity(q->ret,q->ret_sha)||!identity(q->entry,q->entry_sha))return;
-    const NativeRenderBinding *v=&native_render_bindings[b->level-1u];
-    if(!psx_mod_read_word(s+P2_COMBAT_VALID)||psx_mod_read_word(s+P2_COMBAT_DRAW)!=psx_netplay_sim_tick()||!ram(v->output,P2_OUTPUT_BYTES))return;
-    for(unsigned i=0;i<BODY_PARTS;++i){const uint32_t p=psx_mod_read_word(private_table+i*4u);if(p<private_heap||p>private_end-NODE_BYTES)return;}
+/* Shared original encounter/mechanism personal projection. No gameplay
+ * arithmetic or object logic belongs here. */
+static int campaign_player_scope_begin(const NativeActorRuntimeContract *d,unsigned world_axes) {
+    const uint32_t s=private_storage,p2=psx_mod_read_word(s);
+    const NativeRenderBinding *v=&native_render_bindings[d->level-1u];
+    if(!psx_mod_read_word(s+P2_COMBAT_VALID)||psx_mod_read_word(s+P2_COMBAT_DRAW)!=psx_netplay_sim_tick()||!ram(v->output,P2_OUTPUT_BYTES))return 0;
+    for(unsigned i=0;i<BODY_PARTS;++i){const uint32_t p=psx_mod_read_word(private_table+i*4u);if(p<private_heap||p>private_end-NODE_BYTES)return 0;}
     uint32_t bank[NATIVE_ACTOR_BANK_FIELDS];for(unsigned i=0;i<NATIVE_ACTOR_BANK_FIELDS;++i)bank[i]=psx_mod_read_word(s+CONTEXT_BANK+i*4u);
     campaign_enemy_hp=psx_mod_read_word(s+P2_HEALTH);campaign_enemy_stock=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);campaign_enemy_lives=psx_mod_read_word(s+P2_LIVES);
-    if(!native_enemy_scope_enter(&campaign_enemy_scope,d,p2,private_table,bank,campaign_enemy_hp,campaign_enemy_stock,campaign_enemy_lives,psx_mod_read_word(s+P2_NATIVE_HELD),psx_mod_read_word(s+P2_NATIVE_PRESSED)))return;
+    if(!native_enemy_scope_enter(&campaign_enemy_scope,d,p2,private_table,bank,campaign_enemy_hp,campaign_enemy_stock,campaign_enemy_lives,psx_mod_read_word(s+P2_NATIVE_HELD),psx_mod_read_word(s+P2_NATIVE_PRESSED)))return 0;
+    const NativeCameraBinding *cb=&native_camera_bindings[d->level-1u];
+    const uint32_t root_local[3]={psx_mod_read_word(p2+24u)-psx_mod_read_word(cb->origin),psx_mod_read_word(p2+28u)-psx_mod_read_word(cb->origin+4u),psx_mod_read_word(p2+32u)-psx_mod_read_word(cb->origin+8u)};
     campaign_enemy_output_mask=0;for(unsigned i=0;i<P2_OUTPUT_BYTES/4u;++i){
-        const uint32_t val=psx_mod_read_word(s+P2_OUTPUT_OFFSET+4u*i);
+        uint32_t val=psx_mod_read_word(s+P2_OUTPUT_OFFSET+4u*i);
         if(val==COMBAT_SENTINEL)continue;campaign_enemy_output_mask|=UINT64_C(1)<<i;
+        if(world_axes)val=native_world_anchor(val,root_local[i%3u]);
         campaign_enemy_output_saved[i]=psx_mod_read_word(v->output+4u*i);psx_mod_write_word(v->output+4u*i,val);
     }
-#ifdef BTJ_COOP_TEST_CAMPAIGN_ENEMY_ATTACK_ROUTE
-    if(b->level==2u){campaign_enemy_score_before=psx_mod_read_half(0x8007d24au);campaign_enemy_kills_before=psx_mod_read_byte(0x8007d734u);}
-#endif
-    campaign_enemy_return=q->ret;campaign_enemy_projection_active=b->level;campaign_enemy_id=id;campaign_enemy_tick=psx_netplay_sim_tick();
+    return 1;
 }
-static void campaign_enemy_after(CPUState *cpu,uint32_t address) {
-    const unsigned level=campaign_enemy_projection_active;
-    if(!level||level>NATIVE_ACTOR_RUNTIME_COUNT||address!=campaign_enemy_return)return;
-    const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];const NativeEnemyBinding *b=&native_enemy_bindings[level-1u];const uint32_t s=private_storage;
+typedef struct {uint32_t hp,stock,lives,death,lock,state,frame;} NativeInteractionResult;
+static int campaign_player_scope_end(CPUState *cpu,const NativeActorRuntimeContract *d,NativeInteractionResult *out) {
+    const unsigned level=d->level;const uint32_t s=private_storage;
     const int16_t signed_hp=(int16_t)psx_mod_read_half(d->gp+d->health);const uint32_t hp=signed_hp<0?0u:(uint32_t)signed_hp,stock=psx_mod_read_word(d->gp+d->stock),lives=native_actor_lives(d),death=psx_mod_read_byte(d->gp+d->death),lock=psx_mod_read_half(d->gp+d->lock);
     const NativeRenderBinding *v=&native_render_bindings[level-1u];for(unsigned i=0;i<P2_OUTPUT_BYTES/4u;++i)if(campaign_enemy_output_mask&(UINT64_C(1)<<i))psx_mod_write_word(v->output+4u*i,campaign_enemy_output_saved[i]);campaign_enemy_output_mask=0;
-    uint32_t bank[NATIVE_ACTOR_BANK_FIELDS];native_enemy_scope_leave(&campaign_enemy_scope,d,bank);campaign_enemy_projection_active=0;campaign_enemy_return=0;
-    if(cpu->gpr[28]!=d->gp||campaign_enemy_tick!=psx_netplay_sim_tick()||hp>255u||lives>99u){fprintf(stderr,"BTJ_CAMPAIGN_ENEMY_REJECT level=%u tick=%u id=%u\n",level,campaign_enemy_tick,campaign_enemy_id);return;}
+    uint32_t bank[NATIVE_ACTOR_BANK_FIELDS];native_enemy_scope_leave(&campaign_enemy_scope,d,bank);campaign_enemy_projection_active=0;campaign_enemy_return=0;campaign_interaction_kind=0;
+    if(cpu->gpr[28]!=d->gp||campaign_enemy_tick!=psx_netplay_sim_tick()||hp>255u||lives>99u){fprintf(stderr,"BTJ_CAMPAIGN_ENEMY_REJECT level=%u tick=%u id=%u\n",level,campaign_enemy_tick,campaign_enemy_id);return 0;}
     /* Keep only personal source state. The original controller will consume
      * an original damage/death flag using its ordinary checkpoint routine. */
     for(unsigned i=0;i<NATIVE_ACTOR_BANK_FIELDS;++i)psx_mod_write_word(s+CONTEXT_BANK+4u*i,bank[i]);
@@ -223,13 +228,35 @@ static void campaign_enemy_after(CPUState *cpu,uint32_t address) {
     psx_mod_write_word(s+P2_HEADING,bank[9]);psx_mod_write_word(s+P2_ANIM_Y,bank[10]);psx_mod_write_word(s+P2_VERTICAL_BASE,bank[11]);
     psx_mod_write_word(s+INTEGRATED_HUD,bank[34]);
     if(death){psx_mod_write_word(s+INTEGRATED_DEATH_PENDING,death);psx_mod_write_word(s+INTEGRATED_DEATH_LOCK,lock);}
+    *out=(NativeInteractionResult){hp,stock,lives,death,lock,bank[2],bank[1]};
+    return 1;
+}
+static void campaign_enemy_call(CPUState *cpu,uint32_t address) {
+    const NativeEnemyBinding *b=campaign_enemy_current(cpu);if(!b||campaign_enemy_projection_active)return;
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[b->level-1u];const uint32_t s=private_storage,p1=psx_mod_read_word(d->root),p2=psx_mod_read_word(s);unsigned id;
+    if(!native_enemy_choose(b,p1,p2,cpu->gpr[17],cpu->gpr[16],&id))return;
+    const NativeEnemyCall *q=NULL;for(unsigned i=0;i<b->call_count;++i)if(b->calls[i].call==address){q=&b->calls[i];break;}
+    if(!q||!identity(q->call,q->call_sha)||!identity(q->ret,q->ret_sha)||!identity(q->entry,q->entry_sha))return;
+    if(!campaign_player_scope_begin(d,0u))return;
+#ifdef BTJ_COOP_TEST_CAMPAIGN_ENEMY_ATTACK_ROUTE
+    if(b->level==2u){campaign_enemy_score_before=psx_mod_read_half(0x8007d24au);campaign_enemy_kills_before=psx_mod_read_byte(0x8007d734u);}
+#endif
+    campaign_interaction_kind=1u;campaign_enemy_return=q->ret;campaign_enemy_projection_active=b->level;campaign_enemy_id=id;campaign_enemy_tick=psx_netplay_sim_tick();
+}
+static void campaign_enemy_after(CPUState *cpu,uint32_t address) {
+    const unsigned level=campaign_enemy_projection_active;
+    if(campaign_interaction_kind!=1u||!level||level>NATIVE_ACTOR_RUNTIME_COUNT||address!=campaign_enemy_return)return;
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];const NativeEnemyBinding *b=&native_enemy_bindings[level-1u];const uint32_t s=private_storage;
+    NativeInteractionResult result;
+    if(!campaign_player_scope_end(cpu,d,&result))return;
+    const uint32_t hp=result.hp,stock=result.stock,lives=result.lives,death=result.death;
 #ifdef BTJ_COOP_TEST_CAMPAIGN_ENEMY_ATTACK_ROUTE
     if(level==2u){
         const unsigned score=psx_mod_read_half(0x8007d24au),kills=psx_mod_read_byte(0x8007d734u);
         if(score!=campaign_enemy_score_before||kills!=campaign_enemy_kills_before)fprintf(stderr,"BTJ_CAMPAIGN_ENEMY_REWARD level=2 tick=%u id=%u score=%u/%u kills=%u/%u state=%u\n",campaign_enemy_tick,campaign_enemy_id,campaign_enemy_score_before,score,campaign_enemy_kills_before,kills,psx_mod_read_half(0x800ae1b8u+2u*campaign_enemy_id));
     }
 #endif
-    if(trace()&&(hp!=campaign_enemy_hp||death))fprintf(stderr,"BTJ_CAMPAIGN_ENEMY_PERSONAL_STATE level=%u tick=%u id=%u state=%u frame=%u hp=%u\n",level,campaign_enemy_tick,campaign_enemy_id,bank[2],bank[1],hp);
+    if(trace()&&(hp!=campaign_enemy_hp||death))fprintf(stderr,"BTJ_CAMPAIGN_ENEMY_PERSONAL_STATE level=%u tick=%u id=%u state=%u frame=%u hp=%u\n",level,campaign_enemy_tick,campaign_enemy_id,result.state,result.frame,hp);
     if(trace()&&(
 #ifdef BTJ_COOP_TEST_CAMPAIGN_ENEMY_ROUTE
     1||

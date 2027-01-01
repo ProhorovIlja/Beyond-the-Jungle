@@ -50,3 +50,13 @@ for line in enemy.read_text().splitlines():
 lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
 if len(ix)!=1:raise SystemExit('missing original enemy instruction-hook config')
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Exact original special-mechanic/static object loop contact and retirement.
+mechanism=Path(__file__).with_name('btj_native_mechanism_binding_contract.h');gates=set()
+for line in mechanism.read_text().splitlines():
+ if not line.startswith('    {'):continue
+ for row in re.findall(r'\{((?:0x[0-9a-f]+u,){20})"',line):
+  fields=re.findall(r'0x([0-9a-f]+)u',row);gates.update(int(fields[i],16) for i in (8,10,12,14,17) if int(fields[i],16))
+lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
+if len(ix)!=1:raise SystemExit('missing original mechanism instruction-hook config')
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))

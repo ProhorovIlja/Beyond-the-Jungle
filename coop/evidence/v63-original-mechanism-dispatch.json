@@ -1,0 +1,634 @@
+{
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160,
+    192
+  ],
+  "enemy_regression": {
+    "canonical_matched_samples": [
+      0,
+      32,
+      64,
+      96,
+      128,
+      160,
+      192
+    ],
+    "native_damage": [
+      [
+        "25",
+        "224",
+        "2",
+        "255",
+        "205",
+        "0",
+        "0",
+        "5",
+        "5",
+        "0",
+        "255",
+        "255"
+      ],
+      [
+        "163",
+        "321",
+        "1",
+        "205",
+        "180",
+        "0",
+        "0",
+        "5",
+        "5",
+        "0",
+        "255",
+        "255"
+      ],
+      [
+        "184",
+        "336",
+        "3",
+        "180",
+        "156",
+        "0",
+        "0",
+        "5",
+        "5",
+        "0",
+        "255",
+        "255"
+      ],
+      [
+        "187",
+        "336",
+        "3",
+        "156",
+        "132",
+        "0",
+        "0",
+        "5",
+        "5",
+        "0",
+        "255",
+        "255"
+      ]
+    ],
+    "native_hurt_animation": [
+      [
+        "25",
+        "224",
+        "55",
+        "0",
+        "205"
+      ],
+      [
+        "163",
+        "321",
+        "33",
+        "0",
+        "180"
+      ],
+      [
+        "187",
+        "336",
+        "58",
+        "0",
+        "132"
+      ]
+    ],
+    "native_visits_count": 127,
+    "ok": true
+  },
+  "enemy_regression_binary_sha256": "3de263599ca08d39d4f17fb7209f45b815bf840b55407000396edd005cb4f453",
+  "fixture_binary_sha256": "1af0f8b6326457a0ccf6be5e01bc24e2c3422672553a127f47393db1eac89c18",
+  "limitations": "Remote P2 original mechanism selection, P1 original broad-phase retained when both near. No duplicate shared world update. Same-object simultaneous passive contact, platform-transport and boss/campaign transition qualification pending. Source table audit is not a full gameplay pass.",
+  "native_activation": [
+    [
+      "70",
+      "0",
+      "449",
+      "3",
+      "7",
+      "255",
+      "255",
+      "0",
+      "12",
+      "0",
+      "255",
+      "255"
+    ]
+  ],
+  "native_damage": [
+    [
+      "91",
+      "0",
+      "1033",
+      "5",
+      "5",
+      "255",
+      "205",
+      "0",
+      "46",
+      "0",
+      "255",
+      "255"
+    ],
+    [
+      "169",
+      "0",
+      "672",
+      "1",
+      "1",
+      "205",
+      "189",
+      "0",
+      "59",
+      "0",
+      "255",
+      "255"
+    ],
+    [
+      "175",
+      "0",
+      "672",
+      "1",
+      "1",
+      "189",
+      "173",
+      "0",
+      "59",
+      "0",
+      "255",
+      "255"
+    ]
+  ],
+  "native_type_after": [
+    7,
+    7
+  ],
+  "native_type_before": [
+    3,
+    3
+  ],
+  "native_visited_kind_types": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      1,
+      8
+    ],
+    [
+      1,
+      9
+    ],
+    [
+      1,
+      11
+    ],
+    [
+      1,
+      13
+    ],
+    [
+      1,
+      22
+    ],
+    [
+      1,
+      24
+    ],
+    [
+      1,
+      25
+    ],
+    [
+      1,
+      27
+    ],
+    [
+      1,
+      29
+    ],
+    [
+      1,
+      30
+    ],
+    [
+      1,
+      31
+    ],
+    [
+      1,
+      34
+    ],
+    [
+      1,
+      47
+    ],
+    [
+      1,
+      48
+    ],
+    [
+      1,
+      49
+    ]
+  ],
+  "native_visits_count": 1163,
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 1,
+      "resolved_through": 192,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 193
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 1,
+      "resolved_through": 191,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 193
+    }
+  ],
+  "normal_binary_sha256": "7ea4a010601f015a46167d145f69029dd1f48b01511fef83f594a2b0e3687449",
+  "normal_regression": {
+    "campaign_render_frames_per_seat": [
+      24,
+      24
+    ],
+    "postload_canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "postload_native_overlap": 25,
+    "render_verify_mismatches": [
+      0,
+      0
+    ]
+  },
+  "observed_native_damage_actor_steps": [
+    [
+      "91",
+      "119",
+      "46",
+      "1",
+      "0000",
+      "0000",
+      "-1970",
+      "44388",
+      "-18",
+      "20",
+      "-15",
+      "-15",
+      "205",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "513",
+      "1761",
+      "2889",
+      "1"
+    ],
+    [
+      "169",
+      "145",
+      "33",
+      "1",
+      "0000",
+      "0000",
+      "9680",
+      "1520",
+      "0",
+      "0",
+      "-1995",
+      "-1792",
+      "189",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "567",
+      "1902",
+      "2914",
+      "1"
+    ],
+    [
+      "175",
+      "147",
+      "59",
+      "1",
+      "0000",
+      "0000",
+      "9684",
+      "1507",
+      "4",
+      "-13",
+      "-1930",
+      "-1792",
+      "173",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "567",
+      "1813",
+      "2853",
+      "1"
+    ]
+  ],
+  "ok": true,
+  "original_visibility_gates": 7,
+  "placements": [
+    [
+      "4",
+      "0",
+      "449",
+      "3",
+      "-1664",
+      "-400",
+      "-5120"
+    ],
+    [
+      "73",
+      "0",
+      "1033",
+      "5",
+      "-1952",
+      "0",
+      "44368"
+    ],
+    [
+      "169",
+      "0",
+      "672",
+      "1",
+      "9680",
+      "-2000",
+      "1520"
+    ]
+  ],
+  "python_tests": 88,
+  "scope": "Controlled placement at actual original Level02 mechanism slots; real P2 input and original shared object change, original personal damage. Not natural traversal.",
+  "source_coordinate_wrap_test_levels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "source_dispatch_qualification": [
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 1,
+      "original_slots": 10,
+      "p1_priority": true,
+      "qualified_slots": 10
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 1,
+      "original_slots": 166,
+      "p1_priority": true,
+      "qualified_slots": 166
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 2,
+      "original_slots": 115,
+      "p1_priority": true,
+      "qualified_slots": 115
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 2,
+      "original_slots": 563,
+      "p1_priority": true,
+      "qualified_slots": 563
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 3,
+      "original_slots": 200,
+      "p1_priority": true,
+      "qualified_slots": 200
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 3,
+      "original_slots": 626,
+      "p1_priority": true,
+      "qualified_slots": 626
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 4,
+      "original_slots": 196,
+      "p1_priority": true,
+      "qualified_slots": 196
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 4,
+      "original_slots": 506,
+      "p1_priority": true,
+      "qualified_slots": 506
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 5,
+      "original_slots": 137,
+      "p1_priority": true,
+      "qualified_slots": 137
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 5,
+      "original_slots": 542,
+      "p1_priority": true,
+      "qualified_slots": 542
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 6,
+      "original_slots": 297,
+      "p1_priority": true,
+      "qualified_slots": 297
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 6,
+      "original_slots": 456,
+      "p1_priority": true,
+      "qualified_slots": 456
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 7,
+      "original_slots": 156,
+      "p1_priority": true,
+      "qualified_slots": 156
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 7,
+      "original_slots": 416,
+      "p1_priority": true,
+      "qualified_slots": 416
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 8,
+      "original_slots": 198,
+      "p1_priority": true,
+      "qualified_slots": 198
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 8,
+      "original_slots": 745,
+      "p1_priority": true,
+      "qualified_slots": 745
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 9,
+      "original_slots": 132,
+      "p1_priority": true,
+      "qualified_slots": 132
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 9,
+      "original_slots": 455,
+      "p1_priority": true,
+      "qualified_slots": 455
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 10,
+      "original_slots": 124,
+      "p1_priority": true,
+      "qualified_slots": 124
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 10,
+      "original_slots": 341,
+      "p1_priority": true,
+      "qualified_slots": 341
+    },
+    {
+      "identity": true,
+      "kind": 0,
+      "level": 11,
+      "original_slots": 112,
+      "p1_priority": true,
+      "qualified_slots": 112
+    },
+    {
+      "identity": true,
+      "kind": 1,
+      "level": 11,
+      "original_slots": 298,
+      "p1_priority": true,
+      "qualified_slots": 298
+    }
+  ],
+  "source_totals": {
+    "0": 1677,
+    "1": 5114
+  }
+}

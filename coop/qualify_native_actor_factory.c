@@ -4,6 +4,7 @@
 #include "btj_native_ingress.c"
 #include "btj_native_world_binding.h"
 #include "btj_native_enemy_binding.h"
+#include "btj_native_mechanism_binding.h"
 #include "btj_native_pickup_binding.h"
 #include "btj_native_heal_binding.h"
 #include "psx_cycles.h"
@@ -197,7 +198,37 @@ int main(int argc,char **argv) {
         }
         free(enemy_before);enemyok=enemyok&&scoped;
         printf("ORIGINAL_SHARED_ENEMIES level=%u calls=%u slots=%u/%u scope_and_restore=%d identity=%d\n",r->level,ee->call_count,qualified,entries,scoped,enemyok);
-        if(enemyok&&healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
+        /* Source-native mechanism and static table layouts and remote
+         * selection checked against every actual original placement.
+         * Both-near/P1 priority is explicitly preserved. */
+        int mechanismok=1;unsigned slotsall=0,qualifiedall=0;
+        for(int32_t center=-100000;center<=100000;center+=4096)for(int32_t offset=-512;offset<=512;offset+=128){
+            const uint32_t local=(uint32_t)center,actual=(uint32_t)(center+offset),wrapped=(uint32_t)(int32_t)(int16_t)actual;
+            mechanismok=mechanismok&&native_world_anchor(wrapped,local)==actual;
+        }
+        printf("ORIGINAL_WORLD_ANCHOR level=%u signed_wrap=%d\n",r->level,mechanismok);
+        for(unsigned kind=0;kind<2u;++kind){
+            const NativeMechanismBinding *mm=&native_mechanism_bindings[i][kind];
+            int ident=native_mechanism_identity(mm);
+            if(snprintf(path,sizeof path,"%s/level%02u.%s",argv[1],d->level,kind?"obj":"mek")>=(int)sizeof path)return 1;
+            f=fopen(path,"rb");if(!f)return 1;unsigned char orig_obj[868];const unsigned stride=kind?868u:772u;
+            unsigned total=0,qualified_m=0;
+            for(unsigned region=0;region<36u;++region){
+                if(fread(orig_obj,1,stride,f)!=stride){fclose(f);return 1;}
+                const unsigned n=orig_obj[stride-4u];if(n>32u){fclose(f);return 1;}psx_mod_write_byte(mm->count+region,n);
+                for(unsigned j=0;j<n;++j){const unsigned id=region*32u+j,idx=id*16u;const uint32_t a=mm->positions+idx,x=u32(orig_obj+96u+16u*j),z=u32(orig_obj+104u+16u*j);
+                    psx_mod_write_byte(mm->types+id,orig_obj[64u+j]);psx_mod_write_word(a,x);psx_mod_write_word(a+4u,u32(orig_obj+100u+16u*j));psx_mod_write_word(a+8u,z);
+                    psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(p1+32u,z);psx_mod_write_word(out.root+24u,x);psx_mod_write_word(out.root+32u,z);unsigned chosen_id=UINT32_MAX;
+                    int v=native_mechanism_choose(mm,p1,out.root,idx,&chosen_id)&&chosen_id==id;
+                    psx_mod_write_word(p1+24u,x+100u);v=v&&!native_mechanism_choose(mm,p1,out.root,idx,&chosen_id);
+                    psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(out.root+24u,x+9000u);v=v&&!native_mechanism_choose(mm,p1,out.root,idx,&chosen_id);
+                    ++total;qualified_m+=v;
+                }
+            }
+            fclose(f);printf("ORIGINAL_SHARED_MECHANISMS level=%u kind=%u slots=%u/%u identity=%d p1_priority=%d\n",r->level,kind,qualified_m,total,ident,total==qualified_m);
+            mechanismok=mechanismok&&ident&&total==qualified_m;slotsall+=total;qualifiedall+=qualified_m;
+        }
+        if(mechanismok&&slotsall==qualifiedall&&enemyok&&healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
 
 
     }

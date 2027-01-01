@@ -79,6 +79,47 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_mechanisms:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source mechanism fixture requires Level02')
+            def native_type(i):
+                return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(0x800854ec+449),len=1)['hex']),'little')
+            before=[native_type(i) for i in (0,1)];assert before==[3,3],before
+            final=None
+            for _ in range(7):
+                q(1,'set_input',port=1,buttons='0xffff')
+                def edge():return q(1,'netplay_status')['tick']
+                start=edge();wait(lambda:edge()>=start+6,30)
+                q(1,'set_input',port=1,buttons='0x7fff')
+                attack_start=edge()
+                def result():
+                    nonlocal final
+                    vals=[native_type(i) for i in (0,1)]
+                    if vals==[7,7]:final=vals;return True
+                    return edge()>=attack_start+40
+                wait(result,70)
+                if final:break
+            q(1,'set_input',port=1,buttons='0xffff')
+            if not final:raise AssertionError(('native mechanism not activated',before,[native_type(i) for i in (0,1)]))
+            place=re.compile(r'BTJ_CAMPAIGN_MECHANISM_TEST_PLACE tick=(\d+) kind=(\d+) id=(\d+) type=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+            visit=re.compile(r'BTJ_CAMPAIGN_NATIVE_MECHANISM level=2 tick=(\d+) kind=(\d+) id=(\d+) type=(\d+)/(\d+) p2hp=(\d+)/(\d+) death=(\d+) state=(\d+) frame=(\d+) p1hp=(\d+)/(\d+)')
+            def complete():
+                post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                assert not any('BTJ_CAMPAIGN_MECHANISM_REJECT' in t for t in post),'original mechanism scope rejected'
+                pa=[place.findall(t) for t in post];vi=[visit.findall(t) for t in post]
+                if not all(len(x)>=3 for x in pa):return None
+                assert pa[0][:3]==pa[1][:3]
+                shared=[x for x in vi[0] if x in vi[1]]
+                activation=[x for x in shared if x[1:5]==('0','449','3','7')]
+                hits=[x for x in shared if int(x[6])<int(x[5])]
+                if not activation or not hits or not any(x[1]=='1' for x in shared):return None
+                assert all(x[10]==x[11] for x in shared),'P1 personal health changed inside P2 scope'
+                a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common)
+                if len(common)<3 or max(common)<max(int(x[0]) for x in pa[0][:3]):return None
+                return pa[0],activation,hits,shared,common
+            pa,activation,hits,visits,common=wait(complete,240)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            report={'scope':'Controlled placement at actual original Level02 mechanism slots; real P2 input and original shared object change, original personal damage. Not natural traversal.','placements':pa,'native_activation':activation,'native_damage':hits,'native_visits_count':len(visits),'native_visited_kind_types':sorted(set((int(x[1]),int(x[3])) for x in visits)),'canonical_matched_samples':common,'native_type_before':before,'native_type_after':final,'netplay_status':status,'ok':True}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_enemy_kill:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source combat fixture requires Level02')
             # Actual Level02 native type2 first-hit score store 8001b85c
@@ -254,6 +295,7 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--require-campaign-mechanisms',action='store_true',help='Require actual P2 source mechanism activation/damage')
     p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')

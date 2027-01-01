@@ -28,6 +28,9 @@ static int native_world_region_union(const NativeWorldBinding *w,uint32_t x,uint
     return 1;
 }
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+#ifdef BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE
+static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick);
+#endif
 static void campaign_world_region_gate(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(!cpu||!s||!psx_netplay_active()||psx_mod_local_view_scope()||native_projection_probe_active||psx_mod_read_word(s+P2_READY)!=1u||!psx_mod_read_word(s+P2_HEALTH))return;
@@ -36,6 +39,9 @@ static void campaign_world_region_gate(CPUState *cpu,uint32_t address) {
     const NativeWorldBinding *w=&native_world_bindings[level-1u];const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];
     if(address!=w->gate||cpu->gpr[28]!=w->gp||native_stage_read(d,0x258u)!=UINT32_MAX||!identity(w->gate,w->gate_sha))return;
     const uint32_t root=psx_mod_read_word(s);if(root<private_heap||root>private_end-NODE_BYTES)return;
+#ifdef BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE
+    campaign_mechanism_fixture_place(level,tick);
+#endif
     unsigned selected=0,prior=0;const int added=native_world_region_union(w,psx_mod_read_word(root+24u),psx_mod_read_word(root+32u),&selected,&prior);
     if(trace()&&(added||tick%24u<3u))fprintf(stderr,"BTJ_CAMPAIGN_REGION_UNION level=%u tick=%u region=%u prior=%u added=%d after=%u\n",level,tick,selected,prior,added,psx_mod_read_byte(w->gp+w->region_count));
 }

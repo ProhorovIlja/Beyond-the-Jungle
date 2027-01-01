@@ -943,10 +943,72 @@ static int fixture_region_anchor(uint32_t s,uint32_t tick,unsigned r) {
           tick-psx_mod_read_word(s+P2_COMBAT_DRAW)<=6u&&
           terrain_region(psx_mod_read_word(s+P2_COMBAT_ROOT),psx_mod_read_word(s+P2_COMBAT_ROOT+8u),&region,&tx,&tz)&&region==r;
 }
+#ifdef BTJ_COOP_TEST_ANIMATED_VIEW_ONLY
+#define FIX_ANIM_AT 0xe94u
+#define FIX_ANIM_TYPE0 (25u*16u)
+#define FIX_ANIM_TYPE1 (14u*16u)
+static int fixture_animated_place(CPUState *cpu,unsigned id,unsigned type,uint32_t tick) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s),pos=ENEMY_POS+id*16u;
+    if(!ram(p1,NODE_BYTES)||p2<private_heap||p2>private_end-NODE_BYTES||id/16u>=36u||id%16u>=psx_mod_read_byte(ENEMY_COUNT+id/16u)||psx_mod_read_byte(ENEMY_TYPE+id)!=type)return 0;
+    const uint32_t ex=psx_mod_read_word(pos),ez=psx_mod_read_word(pos+8u);
+    const int32_t offsets[][2]={{-1000,-750},{-750,-750},{500,-750},{750,-750},{0,1800},{0,-1800},{-1800,0},{1800,0},{-1200,-1200},{1200,1200},{-1000,0},{1000,0},{0,-1000},{0,1000}};
+    uint32_t xx=0,zz=0,yy=0,region=0;unsigned tx=0,tz=0;int found=0;
+    for(unsigned k=0;k<sizeof offsets/sizeof offsets[0];++k) {
+        const uint32_t x=ex+(uint32_t)offsets[k][0],z=ez+(uint32_t)offsets[k][1];uint32_t y=0,rr=0;int32_t attr=0;CameraTarget cam;
+        if(!terrain_region(x,z,&rr,&tx,&tz)||rr!=id/16u||!native_ground_height(cpu,x,z,&y)||!native_ground_attribute(cpu,x,z,&attr)||attr>=P2_SURFACE_NORMAL_LIMIT||!camera_target(x,z,&cam)||(cam.slot!=UINT32_MAX&&cam.type!=0u))continue;
+        xx=x;zz=z;yy=y;region=rr;found=1;break;
+    }
+    if(!found)return 0;
+    const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu),anim=psx_mod_read_word(GP+0x288u);
+    const uint32_t before[3]={psx_mod_read_word(p1+24u)-ox,psx_mod_read_word(p1+28u),psx_mod_read_word(p1+32u)-oz};
+    const uint32_t after[3]={xx-ox,yy+anim-oy,zz-oz};
+    /* Diagnostic place only: actual original floor, preserve HP/lives,
+     * translate the original player anchors along with its root. Let
+     * native camera, region and AI passes settle/execute normally. */
+    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k) {
+        const uint32_t a=DRAW_OUTPUT+i*16u+k*4u;psx_mod_write_word(a,psx_mod_read_word(a)+after[k]-before[k]);
+    }
+    psx_mod_write_word(p1+24u,xx);psx_mod_write_word(p1+28u,yy+anim-oy);psx_mod_write_word(p1+32u,zz);
+    psx_mod_write_word(GP+0x290u,yy);psx_mod_write_word(GP+0x298u,region);
+    psx_mod_write_word(p2+24u,xx);psx_mod_write_word(p2+28u,yy+psx_mod_read_word(s+P2_ANIM_Y));psx_mod_write_word(p2+32u,zz);
+    psx_mod_write_word(s+P2_SPAWN_X,xx);psx_mod_write_word(s+P2_SPAWN_Z,zz);psx_mod_write_word(s+P2_GROUND_Y,yy);psx_mod_write_word(s+P2_VERTICAL_BASE,yy);
+    psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);psx_mod_write_word(s+P2_VIEW_VALID,0);
+    psx_mod_write_word(s+P2_COMBAT_VALID,0);psx_mod_write_word(s+P2_PREVIOUS_TICK,0);psx_mod_write_word(s+FIX_ANIM_AT,tick);
+    fprintf(stderr,"BTJ_FIXTURE_ANIM_PLACE tick=%u id=%u type=%u x=%d z=%d floor=%d region=%u\n",tick,id,type,(int32_t)xx,(int32_t)zz,(int32_t)yy,region);return 1;
+}
+static void fixture_animated_observe(CPUState *cpu,uint32_t tick,int ground) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s),st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st>=44u||!ground||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        if(!fixture_animated_place(cpu,FIX_ANIM_TYPE0,0u,tick)){fixture_fail(40u,"no actual type0 near-ground/camera placement");return;}
+        psx_mod_write_word(s+FIX_STAGE,40u);return;
+    }
+    const unsigned id=st<42u?FIX_ANIM_TYPE0:FIX_ANIM_TYPE1,type=st<42u?0u:1u;
+    const uint32_t pos=ENEMY_POS+id*16u,dt=tick-psx_mod_read_word(s+FIX_ANIM_AT);
+    if(st==40u||st==42u) {
+        uint64_t visited=0;unsigned count=0;
+        if(dt>=90u&&native_region_mask(&visited,&count)&&(visited&(UINT64_C(1)<<(id/16u)))&&psx_mod_read_word(s+P2_VIEW_VALID)&&
+           horizontal_distance(p1,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))<=44999999u&&horizontal_distance(p2,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))<=44999999u) {
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=%u tick=%u id=%u type=%u region=%u hp=%u/%u\n",st,tick,id,type,id/16u,fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+            psx_mod_write_word(s+FIX_STAGE,st+1u);psx_mod_write_word(s+FIX_ANIM_AT,tick);return;
+        }
+        if(dt>240u)fixture_fail(st,"native P1 region or P2 camera did not settle");return;
+    }
+    if(dt<60u)return;
+    fprintf(stderr,"BTJ_FIXTURE_PASS stage=%u tick=%u id=%u type=%u hp=%u/%u\n",st,tick,id,type,fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+    if(st==41u){if(!fixture_animated_place(cpu,FIX_ANIM_TYPE1,1u,tick)){fixture_fail(42u,"no actual type1 near-ground/camera placement");return;}psx_mod_write_word(s+FIX_STAGE,42u);}
+    else {psx_mod_write_word(s+FIX_STAGE,44u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");}
+}
+#endif
 static void fixture_region_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,
                                     int ground,int32_t attribute,unsigned reject) {
     const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
     unsigned st=psx_mod_read_word(s+FIX_STAGE);
+#ifdef BTJ_COOP_TEST_ANIMATED_VIEW_ONLY
+    fixture_animated_observe(cpu,tick,ground);return;
+#endif
     if(psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||!ground)return;
 #ifdef BTJ_COOP_TEST_VIEW_ONLY
     if(st>=35u)return;

@@ -215,7 +215,9 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
-#if defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY) || defined(BTJ_COOP_TEST_PLATFORM_JUMP_ONLY)
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+#define ARENA_BYTES 0x1380u
+#elif defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
 #define ARENA_BYTES 0x1280u
 #else
 #define ARENA_BYTES 0x1200u
@@ -258,6 +260,17 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_PLATFORM_JUMP_P1_HP 0x121cu
 #define P2_PLATFORM_JUMP_P2_HP 0x1220u
 #define P2_PLATFORM_JUMP_REF_PHASE 0x1224u
+#define P2_HISTORY_RING 0x1280u
+#define P2_HISTORY_PREV_X 0x1300u
+#define P2_HISTORY_PREV_Z 0x1304u
+#define P2_HISTORY_VALID 0x1308u
+#define P2_HISTORY_MEAN_X 0x130cu
+#define P2_HISTORY_MEAN_Z 0x1310u
+#define P2_HISTORY_TICK 0x1314u
+#define P2_HISTORY_USED_X 0x1318u
+#define P2_HISTORY_USED_Z 0x131cu
+_Static_assert(P2_HISTORY_RING+16u*8u==P2_HISTORY_PREV_X&&P2_HISTORY_USED_Z+4u<=ARENA_BYTES,"private motion history bounds");
+
 _Static_assert(P2_PLATFORM_JUMP_REF_PHASE+4u<=ARENA_BYTES,"jump fixture bounds");
 #endif
 
@@ -1118,6 +1131,50 @@ static int p2_attribute_query(CPUState *cpu,uint32_t x,uint32_t z,int32_t *a) {
 #endif
     return native_ground_attribute(cpu,x,z,a);
 }
+/* Native 16-sample displacement mean uses signed arithmetic right
+ * shift; the original 15/16 falling drift uses signed truncation. */
+static inline int32_t platform_motion_average16(const int32_t v[16]) {
+    int64_t sum=0;for(unsigned i=0;i<16u;++i)sum+=v[i];
+    return (int32_t)(sum>=0?sum/16:-((-sum+15)/16));
+}
+static inline int32_t platform_motion_fall_drift(int32_t v) {
+    return (int32_t)((int64_t)v*15/16);
+}
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+static int p2_history_identity(void) {
+    return identity(0x800226bcu,"7899d12bfbc8343307090400614ffaf9419dc69e717a0f52d31dcb5415f22a")&&
+      identity(0x80022734u,"c7cfb36a857ba331947344382881bb84be9519838a1cf817d834704a1da04da0")&&
+      identity(0x800227a8u,"0c5e4532e0fdaf68ee1b8d5050f74b229f470902c715f1e09fede89156e340f0")&&
+      identity(0x80033c24u,"a7452e013c96cc4fc737a67cefafcb26a19fb01e4ddc10dddae0fe3eb8f395f2")&&
+      identity(0x80033c54u,"8a8660ccb9e63bc957da2a9df569971d18a4896631b832d421243471417543a1");
+}
+static void p2_history_reset(uint32_t s,uint32_t x,uint32_t z) {
+    for(unsigned i=0;i<16u*2u;++i)psx_mod_write_word(s+P2_HISTORY_RING+4u*i,0u);
+    psx_mod_write_word(s+P2_HISTORY_PREV_X,x);psx_mod_write_word(s+P2_HISTORY_PREV_Z,z);
+    psx_mod_write_word(s+P2_HISTORY_MEAN_X,0u);psx_mod_write_word(s+P2_HISTORY_MEAN_Z,0u);
+    psx_mod_write_word(s+P2_HISTORY_USED_X,0u);psx_mod_write_word(s+P2_HISTORY_USED_Z,0u);
+    psx_mod_write_word(s+P2_HISTORY_TICK,UINT32_MAX);psx_mod_write_word(s+P2_HISTORY_VALID,1u);
+}
+static void p2_history_commit(uint32_t s,uint32_t tick,uint32_t x,uint32_t z) {
+    if(!p2_history_identity()) {psx_mod_write_word(s+P2_HISTORY_VALID,0u);return;}
+    if(!psx_mod_read_word(s+P2_HISTORY_VALID)){p2_history_reset(s,x,z);return;}
+    if(psx_mod_read_word(s+P2_HISTORY_TICK)==tick)return;
+    const int64_t dx=(int64_t)(int32_t)x-(int32_t)psx_mod_read_word(s+P2_HISTORY_PREV_X),
+                  dz=(int64_t)(int32_t)z-(int32_t)psx_mod_read_word(s+P2_HISTORY_PREV_Z);
+    /* Native ordinary root steps are bounded; reset diagnostic teleports
+     * rather than letting an artificial displacement enter the ring. */
+    if(dx< -4096||dx>4096||dz< -4096||dz>4096){p2_history_reset(s,x,z);return;}
+    const unsigned slot=psx_mod_read_word(GP+0x2e8u)&15u;
+    psx_mod_write_word(s+P2_HISTORY_RING+8u*slot,(uint32_t)dx);
+    psx_mod_write_word(s+P2_HISTORY_RING+8u*slot+4u,(uint32_t)dz);
+    int32_t vx[16],vz[16];for(unsigned i=0;i<16u;++i){
+        vx[i]=(int32_t)psx_mod_read_word(s+P2_HISTORY_RING+8u*i);vz[i]=(int32_t)psx_mod_read_word(s+P2_HISTORY_RING+8u*i+4u);}
+    psx_mod_write_word(s+P2_HISTORY_MEAN_X,(uint32_t)platform_motion_average16(vx));
+    psx_mod_write_word(s+P2_HISTORY_MEAN_Z,(uint32_t)platform_motion_average16(vz));
+    psx_mod_write_word(s+P2_HISTORY_PREV_X,x);psx_mod_write_word(s+P2_HISTORY_PREV_Z,z);
+    psx_mod_write_word(s+P2_HISTORY_TICK,tick);
+}
+#endif
 static void respawn_p2(CPUState *cpu,uint32_t tick);
 static void cache_p1_checkpoint(CPUState *cpu);
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
@@ -1168,9 +1225,23 @@ static void online_pose(CPUState *cpu,uint32_t address) {
      * decision instead of using the previous triangle's floor. */
     uint32_t fall_x=psx_mod_read_word(p2+0x18u),fall_z=psx_mod_read_word(p2+0x20u),candidate_floor=psx_mod_read_word(s+P2_GROUND_Y);
     int fall_step_valid=0;
-    if(actions&&(oldstate==P2_FALL_FORWARD||oldstate==P2_FALL_LEDGE)) {
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+    const int stand_travel=oldstate==P2_FALL_STAND&&psx_mod_read_word(s+P2_HISTORY_VALID)&&p2_history_identity();
+    psx_mod_write_word(s+P2_HISTORY_USED_X,psx_mod_read_word(s+P2_HISTORY_MEAN_X));
+    psx_mod_write_word(s+P2_HISTORY_USED_Z,psx_mod_read_word(s+P2_HISTORY_MEAN_Z));
+#else
+    const int stand_travel=0;
+#endif
+    const int fall_travel_state=oldstate==P2_FALL_FORWARD||oldstate==P2_FALL_LEDGE||stand_travel;
+    if(actions&&fall_travel_state) {
         const uint32_t fx0=fall_x,fz0=fall_z;
         int travel=1;
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+        if(stand_travel) {
+            fall_x+=(uint32_t)platform_motion_fall_drift((int32_t)psx_mod_read_word(s+P2_HISTORY_USED_X));
+            fall_z+=(uint32_t)platform_motion_fall_drift((int32_t)psx_mod_read_word(s+P2_HISTORY_USED_Z));
+        } else
+#endif
         if(oldstate==P2_FALL_LEDGE) {
             fall_x+=psx_mod_read_word(s+P2_LEDGE_DX);fall_z+=psx_mod_read_word(s+P2_LEDGE_DZ);
         } else travel=native_fall_travel(cpu,heading,&fall_x,&fall_z);
@@ -1224,7 +1295,7 @@ static void online_pose(CPUState *cpu,uint32_t address) {
             psx_mod_write_word(s+P2_AIR_SAFE_Y,y);psx_mod_write_word(s+P2_AIR_SAFE_VALID,1u);
         }
     }
-    if((oldstate==P2_FALL_FORWARD||oldstate==P2_FALL_LEDGE)&&fall_step_valid&&(is_fall(state)||landing_from_air)) {
+    if(fall_travel_state&&fall_step_valid&&(is_fall(state)||landing_from_air)) {
         psx_mod_write_word(p2+0x18,fall_x);psx_mod_write_word(p2+0x20,fall_z);
     } else if(state==P2_FALL_FORWARD&&oldstate!=P2_FALL_FORWARD) {
         uint32_t x=x0,z=z0;
@@ -1352,6 +1423,9 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     }
     psx_mod_write_word(s+P2_HEADING,angle);
     psx_mod_write_word(s+P2_POSE_TICK,tick);
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+    if(!dead)p2_history_commit(s,tick,x,z);
+#endif
     if(ground&&!dead) {
         p2_camera_target_update(s,tick,x,z);
         p2_view_update(cpu,s,tick,x,z,psx_mod_read_word(p2+0x1cu));
@@ -3172,6 +3246,9 @@ static void respawn_p2(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(root+0x18u,x);
     psx_mod_write_word(root+0x1cu,y+psx_mod_read_word(s+P2_ANIM_Y));
     psx_mod_write_word(root+0x20u,z);
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+    p2_history_reset(s,x,z);
+#endif
     psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
     psx_mod_write_word(s+P2_GROUND_Y,y);psx_mod_write_word(s+P2_VERTICAL_BASE,y);
     psx_mod_write_word(s+P2_GROUND_VALID,1);psx_mod_write_word(s+P2_GROUND_SAMPLE_OK,1);
@@ -3878,6 +3955,9 @@ static int platform_support_test_near(CPUState *cpu,uint32_t tick) {
     for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k){const uint32_t a=DRAW_OUTPUT+i*16u+k*4u;psx_mod_write_word(a,psx_mod_read_word(a)+after[k]-before[k]);}
     psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+28u,y+anim-oy);psx_mod_write_word(p1+32u,z);psx_mod_write_word(GP+0x290u,y);psx_mod_write_word(GP+0x298u,ground_region);
     psx_mod_write_word(p2+24u,x);psx_mod_write_word(p2+28u,y+psx_mod_read_word(s+P2_ANIM_Y));psx_mod_write_word(p2+32u,z);
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+    p2_history_reset(s,x,z);
+#endif
     psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);psx_mod_write_word(s+P2_GROUND_Y,y);psx_mod_write_word(s+P2_VERTICAL_BASE,y);
     psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);psx_mod_write_word(s+P2_VIEW_VALID,0);
     psx_mod_write_word(s+P2_COMBAT_VALID,0);psx_mod_write_word(s+P2_PREVIOUS_TICK,0);psx_mod_write_word(s+P2_PLATFORM_FIX_TARGET,target+1u);psx_mod_write_word(s+FIX_ANIM_AT,tick);
@@ -3989,6 +4069,9 @@ static int platform_support_test_place(CPUState *cpu,uint32_t tick,int both) {
         psx_mod_write_word(s+P2_PLATFORM_REMOTE_COUNT,0u);
         psx_mod_write_word(s+P2_PLATFORM_FIX_TRACK_COUNT,0u);psx_mod_write_word(s+P2_PLATFORM_FIX_WRAP_COUNT,0u);
         psx_mod_write_word(p2+24u,x);psx_mod_write_word(p2+32u,z);psx_mod_write_word(p2+28u,v.y+psx_mod_read_word(s+P2_ANIM_Y));
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+        p2_history_reset(s,x,z);
+#endif
         psx_mod_write_word(s+P2_GROUND_Y,v.y);psx_mod_write_word(s+P2_VERTICAL_BASE,v.y);
         psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);
         psx_mod_write_word(s+P2_PLATFORM_FIX_TARGET,r*32u+j+1u);psx_mod_write_word(s+P2_PLATFORM_FIX_START,tick);
@@ -4071,9 +4154,10 @@ static void platform_jump_fixture_observe(CPUState *cpu,uint32_t tick,int ground
     }
     if(active_state==P2_FALL_STAND)psx_mod_write_word(s+P2_PLATFORM_JUMP_FALL_SEEN,1u);
     const uint32_t active=path==1u?p1:p2;
-    fprintf(stderr,"BTJ_PLATFORM_JUMP_STEP tick=%u path=%u phase=%u state=%u base=%d steps=%u support=%u x=%d z=%d other_state=%u other_support=%u native_drift=%d/%d platform_xz=%d/%d\n",
+    fprintf(stderr,"BTJ_PLATFORM_JUMP_STEP tick=%u path=%u phase=%u state=%u base=%d steps=%u support=%u x=%d z=%d other_state=%u other_support=%u native_drift=%d/%d private_drift=%d/%d platform_xz=%d/%d\n",
       tick,path,phase,active_state,active_base,active_steps,active_support,(int32_t)psx_mod_read_word(active+24u),(int32_t)psx_mod_read_word(active+32u),
       path==1u?st2:st1,path==1u?f2:f1,(int32_t)psx_mod_read_word(0x800a6884u),(int32_t)psx_mod_read_word(0x800a688cu),
+      (int32_t)psx_mod_read_word(s+P2_HISTORY_USED_X),(int32_t)psx_mod_read_word(s+P2_HISTORY_USED_Z),
       (int32_t)psx_mod_read_word(PLATFORM_VIEW_POS+771u*16u),(int32_t)psx_mod_read_word(PLATFORM_VIEW_POS+771u*16u+8u));
     count_target(P2_PLATFORM_JUMP_STEP_COUNT);
     if(psx_mod_read_word(s+P2_PLATFORM_JUMP_FALL_SEEN)&&active_support&&!active_steps&&active_state==P2_LAND_STAND) {
@@ -4631,53 +4715,53 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_JUMP_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-platform-jump",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-jump",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-platform-mode5",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-mode5",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-platform-mode3",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-mode3",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-platform-fall",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-fall",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-view",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-region",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-air",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-death",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-jump-v42a-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-jump-v42a",
+        .compatibility_id="btj-native-coop-platform-jump-v42b",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

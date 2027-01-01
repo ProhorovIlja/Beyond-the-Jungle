@@ -3,6 +3,7 @@
 #define BTJ_COOP_NATIVE_INTEGRATED 1
 #include "btj_native_ingress.c"
 #include "btj_native_world_binding.h"
+#include "btj_native_pickup_binding.h"
 #include "psx_cycles.h"
 #include "psx_memory.h"
 #include "psx_bios_backend.h"
@@ -142,7 +143,19 @@ int main(int argc,char **argv) {
         regionok=regionok&&native_world_region_union(ww,40000u,40000u,&chosen,&prior)==0&&prior==4u&&psx_mod_read_byte(ww->region_list)==0u&&psx_mod_read_byte(ww->region_list+1u)==1u&&psx_mod_read_byte(ww->region_list+2u)==7u;
         psx_mod_write_byte(ww->region_list+2u,1u);regionok=regionok&&native_world_region_union(ww,40000u,40000u,&chosen,&prior)==-1&&psx_mod_read_byte(ww->gp+ww->region_count)==4u;
         printf("ORIGINAL_SHARED_REGION level=%u identity_and_union=%d\n",r->level,regionok);
-        if(regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
+        const NativePickupBinding *pp=&native_pickup_bindings[i];int pickupok=identity(pp->entry,pp->entry_sha)&&identity(pp->end,pp->end_sha)&&identity(pp->contact,pp->contact_sha)&&psx_mod_read_word(pp->contact)==pp->contact_word;
+        for(unsigned j=0;j<pp->hook_count;++j)pickupok=pickupok&&identity(pp->hooks[j].pc,pp->hooks[j].sha)&&psx_mod_read_word(pp->hooks[j].pc)==pp->hooks[j].word;
+        for(unsigned j=0;j<36u;++j)psx_mod_write_byte(pp->count+j,0u);
+        psx_mod_write_byte(pp->count,1u);unsigned route_count=0;
+        for(unsigned j=0;j<pp->route_count;++j){const NativePickupRoute *q=&pp->routes[j];unsigned stock=0,lives=0,n=0;
+            psx_mod_write_byte(pp->types,(uint8_t)q->type);psx_mod_write_byte(pp->state,q->checkpoint?1u:2u);psx_mod_write_half(pp->timer,q->checkpoint?128u:100u);psx_mod_write_byte(storage+P2_PICKUP_LEDGER,0u);
+            int valid=native_pickup_grant_plan(pp,storage,&stock,&lives,&n)&&stock==q->stock&&lives==q->life&&n==(!q->checkpoint);
+            native_pickup_ledger_sync(pp,storage);valid=valid&&native_pickup_grant_plan(pp,storage,&stock,&lives,&n)&&!stock&&!lives&&!n;
+            if(!q->checkpoint){psx_mod_write_byte(storage+P2_PICKUP_LEDGER,0u);psx_mod_write_half(pp->timer,99u);valid=valid&&!native_pickup_grant_plan(pp,storage,&stock,&lives,&n);}
+            pickupok=pickupok&&valid;route_count+=valid;
+        }
+        printf("ORIGINAL_SHARED_PICKUP level=%u identity_and_routes=%d routes=%u/%u\n",r->level,pickupok,route_count,pp->route_count);
+        if(pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
 
 
     }

@@ -5262,6 +5262,7 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #include "btj_native_render_binding.h"
 #include "btj_native_world_binding.h"
+#include "btj_native_pickup_binding.h"
 #endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
@@ -5345,7 +5346,11 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-        .compatibility_id="btj-native-coop-integrated-v59-campaign-probe",
+        #ifdef BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE
+        .compatibility_id="btj-native-coop-integrated-v60-campaign-fixture",
+#else
+        .compatibility_id="btj-native-coop-integrated-v60-campaign-probe",
+#endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
@@ -5450,6 +5455,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
     for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();
+    for(unsigned i=1;i<NATIVE_ACTOR_RUNTIME_COUNT;++i){const NativePickupBinding *p=&native_pickup_bindings[i];
+        if(!psx_game_register_netplay_function_entry(p->entry,campaign_pickup_begin)||!psx_game_register_netplay_function_entry(p->end,campaign_pickup_end)||!psx_game_register_netplay_instruction(p->contact,p->contact_word,campaign_pickup_contact))abort();
+        for(unsigned j=0;j<p->hook_count;++j)if(!psx_game_register_netplay_instruction(p->hooks[j].pc,p->hooks[j].word,campaign_pickup_site))abort();
+    }
 #endif
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_mod_register_session_reset_plugin(ID,reset_session) ||

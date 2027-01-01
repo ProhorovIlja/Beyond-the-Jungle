@@ -79,6 +79,41 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_pickups:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source pickup qualification requires Level02')
+            place=re.compile(r'BTJ_CAMPAIGN_PICKUP_TEST_PLACE tick=(\d+) id=(\d+) type=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) region=(\d+) prior=(\d+)')
+            contact=re.compile(r'BTJ_CAMPAIGN_PICKUP_CONTACT level=2 tick=(\d+) id=(\d+) type=(\d+) d1=(\d+) d2=(\d+)')
+            grant=re.compile(r'BTJ_CAMPAIGN_PICKUP_GRANT level=2 tick=(\d+) slots=(\d+) stock=(\d+) lives=(\d+) p1stock=(\d+)/(\d+) p2stock=(\d+)/(\d+) p1lives=(\d+)/(\d+) p2lives=(\d+)/(\d+)')
+            checkpoint=re.compile(r'BTJ_CAMPAIGN_CHECKPOINT_COMMIT level=2 tick=(\d+) id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) native_state=1 timer=128')
+            ids=[616,609,653,416]
+            def fixture_complete():
+                post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                if any('BTJ_CAMPAIGN_PICKUP_REJECT' in t for t in post):raise AssertionError('original grant/checkpoint rejected; inspect native receipt')
+                pa,co,gr,cp=([pat.findall(t) for t in post] for pat in [place,contact,grant,checkpoint])
+                if not all(len(x)>=4 for x in pa) or not all(cp) or not all(len(x)>=3 for x in gr):return None
+                for rows in [pa,co,gr,cp]:
+                    overlap=min(map(len,rows));assert rows[0][:overlap]==rows[1][:overlap], 'differing peer fixture rows'
+                assert [int(x[1]) for x in pa[0][:4]]==ids,'wrong original source target'
+                assert all(i in {int(x[1]) for x in co[0]} for i in ids),'source contact not witnessed for all four items'
+                valid=[x for x in gr[0] if int(x[2])+int(x[3])>0]
+                assert {(int(x[2]),int(x[3])) for x in valid}>= {(1,0),(0,1),(5,0)}, 'original stock/life awards missing'
+                for x in valid:
+                    assert int(x[5])-int(x[4])==int(x[7])-int(x[6])==int(x[2])
+                    assert int(x[9])-int(x[8])==int(x[11])-int(x[10])==int(x[3])
+                assert int(cp[0][0][1])==ids[-1], 'wrong checkpoint'
+                a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common), 'canonical digest differs'
+                if len(common)<3 or max(common)<int(cp[0][0][0]):return None
+                return pa[0],co[0],valid,cp[0],common
+            pa,co,gr,cp,common=wait(fixture_complete,180)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            # Exact original native state bytes (not a synthetic grant ledger).
+            native=[]
+            for i in (0,1):
+                states=[q(i,'read_ram',addr=hex(0x800af234+slot),len=1)['hex'] for slot in ids]
+                xyz=q(i,'read_ram',addr='0x80085368',len=12)['hex'];native.append((states,xyz))
+            assert native[0]==native[1] and native[0][0][:3]==['02','02','02'] and native[0][0][3]=='01','native world pickup bytes not shared'
+            report={'scope':'Controlled placement beside actual original Level02 items in separate fixture-only build, no synthetic state or award; native two-peer co-op contact, grants and checkpoint commit. Not natural traversal.','placements':pa,'native_contacts':co,'native_grants':gr,'native_checkpoint':cp,'canonical_matched_samples':common,'native_state_bytes':native[0][0],'native_checkpoint_xyz_hex':native[0][1],'netplay_status':status,'ok':True,'save_sha256':hashes[0]}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         # Prove normal input advances after restore, not just snapshot ACK.
         q(1,'set_input',port=1,buttons='0xffef')
         def moved():
@@ -136,4 +171,5 @@ if __name__=='__main__':
     p.add_argument('--prior-receipt',type=Path,help='Verified source receipt for the retained private save')
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
+    p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     run(p.parse_args())

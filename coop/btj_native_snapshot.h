@@ -59,6 +59,14 @@ static int btj_snapshot_ready(void) {
     if (native_projection_probe_active || psx_mod_local_view_scope() ||
         g_psx_render_pass_active || lo || hi || !btj_snapshot_reservations_valid())
         return 0;
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    /* A native item pass may be between original state consumption and
+     * the shared-grant mirror. Never save that partially completed frame. */
+    if(private_storage&&psx_mod_read_word(private_storage+P2_CAMPAIGN_LEVEL)>1u&&
+       psx_mod_read_word(private_storage+NP_COMPLETE)==1u&&
+       psx_mod_read_word(private_storage+P2_PICKUP_BEGIN_TICK)==psx_netplay_sim_tick()&&
+       psx_mod_read_word(private_storage+P2_PICKUP_END_TICK)!=psx_netplay_sim_tick())return 0;
+#endif
     /* The runtime calls ready for both save and load. A constructed-but-failed
      * live actor is not safe to SAVE, but can load an earlier good image at a
      * safe boundary. Check live address ownership before the only guest read. */

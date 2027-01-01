@@ -1,0 +1,226 @@
+{
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96
+  ],
+  "fixture_binary_sha256": "c685ebf5e0e0d2787e92a8862e5482a95a2dd3c8139eb4a117df92c5eacb3bcd",
+  "native_checkpoint": [
+    [
+      "76",
+      "416",
+      "-27104",
+      "-3840",
+      "-6992"
+    ]
+  ],
+  "native_checkpoint_xyz_hex": "2096ffff00f1ffffb0e4ffff",
+  "native_contacts": [
+    [
+      "4",
+      "616",
+      "2",
+      "70493241",
+      "0"
+    ],
+    [
+      "28",
+      "609",
+      "10",
+      "84918445",
+      "0"
+    ],
+    [
+      "52",
+      "653",
+      "9",
+      "391791333",
+      "0"
+    ],
+    [
+      "76",
+      "416",
+      "0",
+      "146567397",
+      "0"
+    ]
+  ],
+  "native_grants": [
+    [
+      "4",
+      "1",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "5",
+      "5",
+      "5",
+      "5"
+    ],
+    [
+      "28",
+      "1",
+      "0",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "5",
+      "6",
+      "5",
+      "6"
+    ],
+    [
+      "52",
+      "1",
+      "5",
+      "0",
+      "1",
+      "6",
+      "1",
+      "6",
+      "6",
+      "6",
+      "6",
+      "6"
+    ]
+  ],
+  "native_state_bytes": [
+    "02",
+    "02",
+    "02",
+    "01"
+  ],
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 1,
+      "resolved_through": 96,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 97
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 96,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 97
+    }
+  ],
+  "ok": true,
+  "ordinary_campaign_probe": {
+    "actual_restore_actor_steps": 25,
+    "baseline": [
+      "BTJ_CAMPAIGN_PICKUP_BASELINE level=2 tick=1 p1stock=0 p2stock=0 p1lives=5 p2lives=5"
+    ],
+    "binary_sha256": "f175fe0a8c4c341c538081d579908ccfc8be8ea5199591ad106347950ec02301",
+    "canonical_matched_samples": [
+      0,
+      32,
+      64
+    ],
+    "separate_views_per_seat": [
+      24,
+      24
+    ]
+  },
+  "ordinary_campaign_probe_after_snapshot_guard": {
+    "actual_restore_actor_steps": 25,
+    "binary_sha256": "738b9eb5e65d696c47892726ce8369851190b1faedfe0309e6d5ee2175c9582a",
+    "canonical_matched_samples": [
+      0,
+      32,
+      64
+    ],
+    "separate_views_per_seat": [
+      24,
+      24
+    ]
+  },
+  "placements": [
+    [
+      "4",
+      "616",
+      "2",
+      "-20880",
+      "-288",
+      "5552",
+      "19",
+      "4"
+    ],
+    [
+      "28",
+      "609",
+      "10",
+      "-20064",
+      "-288",
+      "5472",
+      "19",
+      "4"
+    ],
+    [
+      "52",
+      "653",
+      "9",
+      "-9456",
+      "-384",
+      "5360",
+      "20",
+      "4"
+    ],
+    [
+      "76",
+      "416",
+      "0",
+      "-27104",
+      "-3440",
+      "-6992",
+      "13",
+      "4"
+    ]
+  ],
+  "python_regressions_passed": 88,
+  "save_sha256": "af205aeb063835ca70f6407f8e50056b0bffb584e39881e3f7949094bf47afd9",
+  "scope": "Controlled placement beside actual original Level02 items in separate fixture-only build, no synthetic state or award; native two-peer co-op contact, grants and checkpoint commit. Not natural traversal.",
+  "source_batch": [
+    "ORIGINAL_SHARED_PICKUP level=1 identity_and_routes=1 routes=4/4",
+    "ORIGINAL_SHARED_PICKUP level=2 identity_and_routes=1 routes=4/4",
+    "ORIGINAL_SHARED_PICKUP level=3 identity_and_routes=1 routes=3/3",
+    "ORIGINAL_SHARED_PICKUP level=4 identity_and_routes=1 routes=4/4",
+    "ORIGINAL_SHARED_PICKUP level=5 identity_and_routes=1 routes=2/2",
+    "ORIGINAL_SHARED_PICKUP level=6 identity_and_routes=1 routes=3/3",
+    "ORIGINAL_SHARED_PICKUP level=7 identity_and_routes=1 routes=3/3",
+    "ORIGINAL_SHARED_PICKUP level=8 identity_and_routes=1 routes=4/4",
+    "ORIGINAL_SHARED_PICKUP level=9 identity_and_routes=1 routes=4/4",
+    "ORIGINAL_SHARED_PICKUP level=10 identity_and_routes=1 routes=3/3",
+    "ORIGINAL_SHARED_PICKUP level=11 identity_and_routes=1 routes=4/4"
+  ],
+  "source_routes_qualified": 38
+}

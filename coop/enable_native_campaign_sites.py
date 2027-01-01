@@ -20,3 +20,14 @@ for line in world.read_text().splitlines():
 lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
 if len(ix)!=1:raise SystemExit('missing original framework instruction-hook config')
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Native pickup region entry/finalizer and exact source instruction hooks.
+pickup=Path(__file__).with_name('btj_native_pickup_binding_contract.h');entry_sites=set();instruction_sites=set()
+for line in pickup.read_text().splitlines():
+ if not line.startswith('    {'):continue
+ fields=re.findall(r'0x([0-9a-f]+)u',line.split(',"')[0]);entry_sites.update((int(fields[1],16),int(fields[3],16)));instruction_sites.add(int(fields[5],16))
+ instruction_sites.update(int(x,16) for x in re.findall(r'\{0x([0-9a-f]+)u,0x[0-9a-f]+u,\d+u,\d+u,"',line))
+for key,sites in [('mod_function_entry_funcs',entry_sites),('mod_instruction_sites',instruction_sites)]:
+ lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith(key+' = [')]
+ if len(ix)!=1:raise SystemExit('missing original framework config '+key)
+ i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]=key+' = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(sites-current_int)])+'\n';p.write_text(''.join(lines))

@@ -1,0 +1,31 @@
+--- a/runtime/src/mod_runtime.cpp
++++ b/runtime/src/mod_runtime.cpp
+@@ -4150,8 +4150,10 @@
+     if (!address || (address & 3u) || !callback) return 0;
+     auto& hooks = game_netplay_instruction_hooks();
+     const auto key = function_entry_key(address);
++    // Distinct resident overlays may legitimately use the same virtual PC
++    // for different instructions. Retain one owner per exact PC/opcode pair.
+     for (const auto& h : hooks)
+-        if (h.key == key) return h.expected == expected && h.callback == callback;
++        if (h.key == key && h.expected == expected) return h.callback == callback;
+     hooks.push_back({key, expected, callback, nullptr, nullptr});
+     std::sort(hooks.begin(), hooks.end(),
+         [](const auto& a, const auto& b) { return a.key < b.key; });
+@@ -4168,12 +4170,14 @@
+         psx_mod_netplay_is_active() && psx_netplay_active() && !psx_mod_local_view_scope()) {
+         auto it = std::lower_bound(title.begin(), title.end(), key,
+             [](const auto& h, uint32_t k) { return h.key < k; });
+-        if (it != title.end() && it->key == key && it->expected == instruction &&
+-            psx_mod_read_word(address) == instruction) {
++        for (; it != title.end() && it->key == key; ++it) {
++            if (it->expected != instruction || psx_mod_read_word(address) != instruction)
++                continue;
+             const uint32_t pc = cpu->pc;
+             it->callback(cpu, address);
+             if (cpu->pc != pc) std::abort();
+             cpu->gpr[0] = 0;
++            break; // Exactly one registered owner for this PC/opcode pair.
+         }
+     }
+     if (mod_plan_hooks_parked()) return;

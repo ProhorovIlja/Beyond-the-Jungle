@@ -373,7 +373,7 @@ try:
         from qualify_live_receipt import native_pickup_reference,native_batch_reference
         event=native_pickup_reference(final,"");motion=native_batch_reference(final,"")
         if route_phase!=2 or batch_index!=len(batch_plan) or not event["event_pass"] or not motion["batch_geometry_pass"]:raise RuntimeError(f"native batch not qualified: {event}, {motion}")
-        log("QUALIFIED original actor batch plus one original pickup grant")
+        log(f"QUALIFIED original actor batch plus {event['original_grant_count']} distinct original pickup grants")
     elif args.native_pickup:
         from qualify_live_receipt import native_pickup_reference,native_persistent_reference
         event=native_pickup_reference(final,"");motion=native_persistent_reference(final,"")

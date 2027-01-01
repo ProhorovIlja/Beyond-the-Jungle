@@ -1,0 +1,130 @@
+{
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "native_batch": {
+    "actual_batch_schedule": true,
+    "batch_geometry_pass": true,
+    "batch_pass": true,
+    "consecutive": true,
+    "isolation": true,
+    "native_input_delivery": {
+      "ATTACK": true,
+      "CROUCH": true,
+      "CROUCH_ATTACK": true,
+      "CYCLE": true,
+      "HEALTH": true,
+      "ROLL": true,
+      "USE": true
+    },
+    "native_input_states": {
+      "ATTACK": [
+        12
+      ],
+      "CROUCH": [
+        16
+      ],
+      "CROUCH_ATTACK": [
+        12
+      ],
+      "CYCLE": [
+        0
+      ],
+      "HEALTH": [
+        0
+      ],
+      "ROLL": [
+        50
+      ],
+      "USE": [
+        0
+      ]
+    },
+    "peer_match": true,
+    "placement_match": true,
+    "position_continuity": true,
+    "steps": 120
+  },
+  "native_pickup": {
+    "actual_input": true,
+    "balance_totals": true,
+    "commit_count": 3,
+    "contact_count": 3,
+    "contact_selection": true,
+    "distinct_slots": [
+      960,
+      961,
+      962
+    ],
+    "event_pass": true,
+    "native_consumed_state": true,
+    "original_grant_count": 3,
+    "original_sites": [
+      "80045920"
+    ],
+    "peer_match": true,
+    "pickup_pass": true,
+    "unique_slot_grants": true
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 125,
+    "first": 0,
+    "last": 5088,
+    "match": true
+  },
+  "sha256": {
+    "driver": "49dec75f67c12fb605db79dec7c8608377e8eae31382595296cdaf3ede570314",
+    "fixture": "c1e3de880533b39d9a5f7c7af9323b001730fb14c9b257e8d48ad1cf8ca5109a",
+    "peers": [
+      "8accf298653aa3511fe37671eb59a41467d4d872ed8840cee44913fa88f2a36b",
+      "84d91ebf377db78796178df05dbf1b2e547c203617d69abd6c7b26484050b24d"
+    ]
+  },
+  "stages": [
+    [
+      [
+        62,
+        5082
+      ]
+    ],
+    [
+      [
+        62,
+        5082
+      ]
+    ]
+  ],
+  "support": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "support_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  }
+}

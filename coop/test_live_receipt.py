@@ -156,6 +156,17 @@ class ReceiptTest(unittest.TestCase):
             b=a.replace(x,y)
             self.assertFalse(native_context_reference([b,b],driver)["dryrun_pass"])
             self.assertFalse(native_context_reference([a,b],driver)["peer_match"])
+    def test_native_pickup_accepts_distinct_items_not_duplicate_witness(self):
+        def event(t,i,prior,count):
+            return f"BTJ_NATIVE_PICKUP_CONTACT tick={t} id={i} d1=1000000 d2=1000 xyz=1/2/3 action=50\nBTJ_NATIVE_PICKUP_WITNESS tick={t} id={i} pc=80045920 state=0 timer=0 p1={prior} p2={prior} shared={prior}\nBTJ_NATIVE_PICKUP_COMMIT tick={t+1} id={i} state=2 timer=100 ledger=3 p1={prior+1} p2={prior+1} shared={prior+1} count={count}"
+        driver="CONTEXT P2 UP_CROSS_PRESS\nCONTEXT P2 UP_CROSS_RELEASE"
+        a=event(100,962,0,1)+"\n"+event(103,961,1,2)
+        r=native_pickup_reference([a,a],driver)
+        self.assertTrue(r["pickup_pass"]);self.assertEqual(r["distinct_slots"],[961,962])
+        b=event(100,962,0,1)+"\n"+event(103,962,1,2)
+        self.assertFalse(native_pickup_reference([b,b],driver)["pickup_pass"])
+        b=a.replace("p1=2 p2=2 shared=2","p1=2 p2=3 shared=2")
+        self.assertFalse(native_pickup_reference([b,b],driver)["pickup_pass"])
     def test_native_batch_preserves_all_actions_and_only_declared_placement(self):
         names={"CROUCH":0x0008,"ROLL":0x1008,"ATTACK":0x0080,"CROUCH_ATTACK":0x0088,"CYCLE":0x0010,"USE":0x0020,"HEALTH":0x0004}
         masks=list(names.values())

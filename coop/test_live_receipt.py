@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -61,6 +61,22 @@ class ReceiptTest(unittest.TestCase):
         self.assertEqual(r["continuous_support"]["support_counts"],[128,128])
         self.assertEqual(r["original_reference_comparison"]["matched_phases"],128)
         self.assertTrue(r["original_reference_comparison"]["exact_match"])
+    def test_mode5_effect_original_and_remote_must_match_once(self):
+        rows=[]
+        for i in range(64):
+            phase=(i+1)%64;t=i+4
+            rows.append(f"BTJ_MODE5_REFERENCE tick={t} phase={phase} pos={phase}/0/0 hp=255/255")
+            rows.append(f"BTJ_P2_PLATFORM_REMOTE_UPDATE tick={t+64} id=770 mode=5 phase={i}/{phase} old={i}/0/0 new={phase}/0/0 p1dist=45000001 p2dist=0")
+        rows += [f"BTJ_PLATFORM_EFFECT tick={t} path={path} id=770 type=11 duration=47 rotation=512 pos=63/0/0 region=24 before=0 after=1 flag=1" for t,path in ((67,1),(131,2))]
+        rows += [f"BTJ_PLATFORM_EFFECT_CONSUMER tick={t} path={path} id=770 duration=47 remaining=46 matches=1 count=1" for t,path in ((67,1),(131,2))]
+        a="\n".join(rows)
+        self.assertTrue(mode5_event_reference([a,a],(67,131))["reference_event_pass"])
+        bad=a.replace("path=2 id=770 duration=47 remaining=46","path=2 id=770 duration=47 remaining=45")
+        self.assertFalse(mode5_event_reference([bad,bad],(67,131))["reference_event_pass"])
+        dup=a+"\n"+rows[-3]
+        self.assertFalse(mode5_event_reference([dup,dup],(67,131))["single_event_per_path"])
+        self.assertTrue(track_cycle([a,a],770,(67,131),64)["full_cycle"])
+        self.assertFalse(track_cycle([a,a],770,(67,131),128)["full_cycle"])
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

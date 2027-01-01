@@ -1006,6 +1006,9 @@ static void fixture_animated_observe(CPUState *cpu,uint32_t tick,int ground) {
 #endif
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
 static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int ground) {
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+    platform_effect_fixture_observe(cpu,tick,ground);return;
+#endif
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
     if(psx_mod_read_word(s+FIX_FAILED)||st>=PLATFORM_REMOTE_STAGE+1u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
     if(!st) {

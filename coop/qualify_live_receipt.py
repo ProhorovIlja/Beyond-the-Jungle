@@ -20,6 +20,9 @@ TRACK = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) id=(\d+) mode=(\d+
 FALL = re.compile(r"BTJ_FIXTURE_PLATFORM_FALL tick=(\d+) phase=(\d+) support=(\d+)/(\d+) state=(\d+)/(\d+) base=(-?\d+)/(-?\d+) steps=(\d+)/(\d+) x=([-\d/]+) z=([-\d/]+) floor=(-?\d+) hp=(\d+)/(\d+)")
 DROP = re.compile(r"BTJ_P2_PLATFORM_DROP tick=(\d+) (.+)")
 SUPPORT_DETAIL = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) id=(\d+) from=([-\d/]+) to=([-\d/]+) delta=([-\d/]+) floor=(-?\d+) state=(\d+) p1_unchanged=1")
+MODE5_REFERENCE = re.compile(r"BTJ_MODE5_REFERENCE tick=(\d+) phase=(\d+) pos=([-\d/]+) hp=(\d+)/(\d+)")
+MODE5_EFFECT = re.compile(r"BTJ_PLATFORM_EFFECT tick=(\d+) path=(\d+) id=770 type=11 duration=(\d+) rotation=(\d+) pos=([-\d/]+) region=(\d+) before=(\d+) after=(\d+) flag=(\d+)")
+MODE5_CONSUMER = re.compile(r"BTJ_PLATFORM_EFFECT_CONSUMER tick=(\d+) path=(\d+) id=770 duration=(\d+) remaining=(-?\d+) matches=(\d+) count=(\d+)")
 
 
 
@@ -47,7 +50,7 @@ def track_cycle(logs,target,bounds,period=128):
     rows=[[v for v in TRACK.findall(t) if bounds[0]<int(v[0])<=bounds[1] and int(v[1])==target] for t in logs]
     a,b=rows
     match=bool(a) and a==b
-    continuous=match and all(int(v[2]) in (2,3) and (int(v[3])+1)%period==int(v[4]) and
+    continuous=match and all((int(v[2]) in (2,3) and period==128 or int(v[2])==5 and period==64) and (int(v[3])+1)%period==int(v[4]) and
         int(v[7])>45000000 and int(v[8])<=45000000 for v in a) and all(
         int(x[0])<int(y[0]) and x[2]==y[2] and x[4]==y[3] and x[6]==y[5] for x,y in zip(a,a[1:]))
     wraps=sum(v[3:5]==(str(period-1),"0") for v in a)
@@ -101,6 +104,35 @@ def compare_native_reference(logs,reference,target,bounds):
             "native_phase_127_present":127 in phases,"native_phase_0_present":0 in phases}
 
 
+def mode5_event_reference(logs,bounds=None):
+    """Independent sanitized comparison of original phase records and one
+    type11 shared record/consumer lifecycle, never a private effect draw."""
+    refs=[MODE5_REFERENCE.findall(t) for t in logs]
+    remote=[[v for v in TRACK.findall(t) if v[1:3]==("770","5") and (bounds is None or bounds[0]<int(v[0])<=bounds[1])] for t in logs]
+    effect=[[v for v in MODE5_EFFECT.findall(t) if bounds is None or int(v[0])<=bounds[1]] for t in logs]
+    consume=[[v for v in MODE5_CONSUMER.findall(t) if bounds is None or int(v[0])<=bounds[1]] for t in logs]
+    refmatch=bool(refs[0]) and refs[0]==refs[1]
+    remmatch=bool(remote[0]) and remote[0]==remote[1]
+    a={int(v[1]):v[2] for v in refs[0]};b={int(v[4]):v[6] for v in remote[0]}
+    phases=set(a)&set(b)
+    matches=sum(a[p]==b[p] for p in phases)
+    once=(effect[0]==effect[1] and consume[0]==consume[1] and
+        len(effect[0])==len(consume[0])==2 and [v[1] for v in effect[0]]==["1","2"] and [v[1] for v in consume[0]]==["1","2"])
+    same_fields=False;same_consumer=False;append_once=False
+    out={"reference_counts":list(map(len,refs)),"remote_counts":list(map(len,remote)),
+         "reference_match":refmatch,"remote_match":remmatch,"comparison_phases":len(phases),"matched_phases":matches,
+         "effect_counts":list(map(len,effect)),"consumer_counts":list(map(len,consume)),"single_event_per_path":once}
+    if once:
+        x,y=effect[0];c,d=consume[0]
+        same_fields=x[2:6]==y[2:6] and x[8]==y[8]=="1"
+        append_once=int(y[7])==int(y[6])+1
+        same_consumer=c[2:5]==d[2:5] and (x[0],y[0])==(c[0],d[0])
+        out["native_duration"]=int(x[2]);out["consumer_remaining"]=int(c[3]);out["consumer_matches"]=int(c[4])
+    out.update({"event_fields_match":same_fields,"one_remote_append":append_once,"consumer_lifecycle_match":same_consumer,
+                "reference_event_pass":bool(refmatch and remmatch and len(refs[0])==len(remote[0])==len(phases)==matches==64 and once and same_fields and append_once and same_consumer)})
+    return out
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -130,10 +162,16 @@ def receipt(logs, driver, stats, exit_code):
             if target:
                 ident=int(target.group(1))
                 cycle_bounds=(stages[0][-2][1],stages[0][-1][1]) if len(stages[0])>=2 else bounds
-                r["track_cycle"]=track_cycle(logs,ident,cycle_bounds)
-                r["continuous_support"]=native_support_same_ticks(logs,ident,cycle_bounds)
+                mode5=ident==770 and any(MODE5_REFERENCE.search(t) for t in logs)
+                r["track_cycle"]=track_cycle(logs,ident,cycle_bounds,64 if mode5 else 128)
+                if mode5:
+                    r["mode5_effect_reference"]=mode5_event_reference(logs,cycle_bounds)
+                else:
+                    r["continuous_support"]=native_support_same_ticks(logs,ident,cycle_bounds)
                 if finalstage==47 and any(FALL.search(t) for t in logs):
                     r["original_reference_comparison"]=compare_native_reference(logs,logs,ident,cycle_bounds)
+    if any(MODE5_REFERENCE.search(t) for t in logs) and "mode5_effect_reference" not in r:
+        r["mode5_effect_reference"]=mode5_event_reference(logs)
     if any(FALL.search(t) for t in logs):
         # Even if the final fixture stage failed, preserve the common
         # actual reference samples, without promoting the whole run.

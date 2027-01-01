@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-platform-mode3-v40"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-platform-mode5-v41"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1456,6 +1456,14 @@ int main(int argc,char **argv) {
         assert(!platform_wrap_transition(2,63,0,placed,old,prev,next));
         assert(!platform_wrap_transition(5,127,0,placed,old,prev,next));
         puts("BTJ v39a reject artificial 63->0 reset for mode2/3");
+        assert(platform_wrap_transition(5u,63u,0u,placed,old,prev,next));
+        uint16_t duration=0;
+        assert(platform_effect_duration(1,1,&duration)&&duration==0);
+        assert(platform_effect_duration(12,4,&duration)&&duration==47);
+        assert(platform_effect_duration(32768,1,&duration)&&duration==32767);
+        assert(!platform_effect_duration(32769,1,&duration)&&!platform_effect_duration(-1,4,&duration)&&!platform_effect_duration(0,4,&duration));
+        puts("BTJ v41 native event duration arithmetic and mode5 64-phase wrap");
+
         int32_t dropbase=0;
         assert(platform_drop_start(P2_IDLE_STATE,-47,2900,&dropbase)&&dropbase==-42);
         assert(!platform_drop_start(P2_IDLE_STATE,0,128,&dropbase));

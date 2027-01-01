@@ -215,7 +215,11 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+#define ARENA_BYTES 0x1280u
+#else
 #define ARENA_BYTES 0x1200u
+#endif
 #define P2_PLATFORM_SNAPSHOT_TICK 0x1070u
 #define P2_PLATFORM_SUPPORT_TICK 0x1074u
 #define P2_PLATFORM_SUPPORT_ID 0x1078u
@@ -243,7 +247,38 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_PLATFORM_FIX_REF_COUNT 0x11e4u
 #define P2_PLATFORM_FIX_REF_PHASE 0x11e8u
 #define P2_PLATFORM_FIX_REF_WRAP 0x11ecu
-#ifdef BTJ_COOP_TEST_PLATFORM_MODE3_ONLY
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+#define P2_EFFECT_BEGIN_TICK 0x1200u
+#define P2_EFFECT_BEGIN_COUNT 0x1204u
+#define P2_EFFECT_BEGIN_PHASE 0x1208u
+#define P2_EFFECT_BEGIN_X 0x120cu
+#define P2_EFFECT_BEGIN_Y 0x1210u
+#define P2_EFFECT_BEGIN_Z 0x1214u
+#define P2_EFFECT_PENDING_TICK 0x1218u
+#define P2_EFFECT_PENDING_PATH 0x121cu
+#define P2_EFFECT_PENDING_DURATION 0x1220u
+#define P2_EFFECT_PENDING_ROT 0x1224u
+#define P2_EFFECT_PENDING_X 0x1228u
+#define P2_EFFECT_PENDING_Y 0x122cu
+#define P2_EFFECT_PENDING_Z 0x1230u
+#define P2_EFFECT_FIX_REF_EVENTS 0x1234u
+#define P2_EFFECT_FIX_REMOTE_EVENTS 0x1238u
+#define P2_EFFECT_FIX_REF_CONSUMED 0x123cu
+#define P2_EFFECT_FIX_REMOTE_CONSUMED 0x1240u
+_Static_assert(P2_EFFECT_FIX_REMOTE_CONSUMED+4u<=ARENA_BYTES,"effect private bounds");
+#define PLATFORM_MODE5_ID 770u
+#define EFFECT_COUNT (GP+0x6d4u)
+#define EFFECT_TYPE 0x800b6e1cu
+#define EFFECT_DURATION 0x800a0878u
+#define EFFECT_ROT 0x800a0a78u
+#define EFFECT_POS 0x800d1730u
+#define EFFECT_REGION 0x800d83e0u
+/* Conservative diagnostic cap, not a claim about native maximum.
+ * Native duration and rotation arrays are separated by 0x200 bytes. */
+#define EFFECT_GUARD_CAP 16u
+#endif
+
+#if defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY) || defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
 #define PLATFORM_REMOTE_STAGE 47u
 #else
 #define PLATFORM_REMOTE_STAGE 46u
@@ -1053,6 +1088,9 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
 static int platform_support_floor(uint32_t s,uint32_t tick,uint32_t x,uint32_t z,uint32_t *y);
 static void platform_support_begin(CPUState *cpu,uint32_t tick);
 static void platform_support_end(CPUState *cpu,uint32_t tick);
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+static void platform_effect_consumer_observe(uint32_t tick);
+#endif
 #endif
 static int p2_ground_query(CPUState *cpu,uint32_t x,uint32_t z,uint32_t *y) {
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
@@ -2149,6 +2187,9 @@ static void update_entry(CPUState *cpu, uint32_t address) {
     if (!guard(cpu,address,ACTOR_UPDATE,update_sha,UPDATE_CALL,call_sha)) {
         psx_mod_counter_add("btj.ingress.update_guard_reject",1);return;
     }
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+    if(private_storage&&psx_netplay_active())platform_effect_consumer_observe(psx_netplay_sim_tick());
+#endif
     const uint32_t object=psx_mod_read_word(ROOT_SLOT);
     if (!ram(object,0x4c)) {
         psx_mod_counter_add("btj.ingress.update_pointer_reject",1); return;
@@ -3135,6 +3176,9 @@ static void respawn_p2(CPUState *cpu,uint32_t tick) {
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
 static int platform_support_test_near(CPUState *cpu,uint32_t tick);
 static int platform_support_test_place(CPUState *cpu,uint32_t tick,int both);
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+static void platform_effect_fixture_observe(CPUState *cpu,uint32_t tick,int ground);
+#endif
 #endif
 #include "btj_live_fixture.h"
 #endif
@@ -3369,12 +3413,17 @@ static inline unsigned platform_phase_value(unsigned mode,unsigned base,uint32_t
      * modes then overwrite it with mask127 at 0x80041e34. */
     return (base+clock)&((mode==4u||mode==5u)?63u:127u);
 }
-/* Only an exact adjacent 127 -> 0 sample may exceed the ordinary motion
+/* Only an exact adjacent native period-end -> 0 sample may exceed the ordinary motion
  * limit. Verify the previous canonical XYZ against the same immutable
- * placed base and the original phase127 sample on every axis. */
+ * placed base and the original last-phase sample on every axis. */
+static inline int platform_effect_duration(int32_t n,int32_t frames,uint16_t *duration) {
+    const int64_t product=(int64_t)n*frames;
+    if(!duration||n<=0||frames<=0||product<1||product>32768)return 0;
+    *duration=(uint16_t)(product-1);return 1;
+}
 static inline int platform_wrap_transition(unsigned mode,unsigned oldphase,unsigned phase,
                                           const int32_t base[3],const int32_t old[3],const int32_t prev[3],const int32_t next[3]) {
-    if((mode!=2u&&mode!=3u)||oldphase!=127u||phase!=0u)return 0;
+    if((mode!=2u&&mode!=3u&&mode!=5u)||oldphase!=(mode==5u?63u:127u)||phase!=0u)return 0;
     for(unsigned k=0;k<3u;++k) {
         const int64_t a=(int64_t)base[k]+prev[k],b=(int64_t)base[k]+next[k];
         if(prev[k]<-4096||prev[k]>4096||next[k]<-4096||next[k]>4096||a!=old[k]||b<INT32_MIN||b>INT32_MAX)return 0;
@@ -3459,6 +3508,111 @@ static int platform_support_floor(uint32_t s,uint32_t tick,uint32_t x,uint32_t z
     if(!trap_inside(trap_local_point(x,z),poly))return 0;
     *y=psx_mod_read_word(s+P2_PLATFORM_SUPPORT_Y);return 1;
 }
+
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+typedef struct {uint32_t x,y,z;uint16_t duration,rotation;} PlatformEffect;
+static int platform_effect_identity(void) {
+    return identity(0x80041e38u,"d616b13d0b09ba82308bbd7b1cc7480ad8c76f6d3f6fb66d9e194b8cbd51102a")&&
+      identity(0x80041e5cu,"5c2c73de67c2942d4e0e909c77ec96e5bebed9d057a0d53acbef542a19284449")&&
+      identity(0x80041e78u,"97f7c94e37fef95b2368b8cc5b5ec3ea42d75e82f3a6b45e8c8d5080e2234e4a")&&
+      identity(0x80041e90u,"f3872d27812a81e11e1a4a136ed14a36bdde1826007ba580c4925ebb20fe17f3")&&
+      identity(0x80041eb0u,"c557d178a1bc05ac449dce0870231335a04bb79a56884b21229a942e08c0e9eb")&&
+      identity(0x80041ee0u,"c711ef068df37472154e4a3cbf96c87d8591a621dce9595113e2d5f9f5386271")&&
+      identity(0x80041f10u,"61eb030761f1824dd5740a5f14a1b9674923f7ca152b22bc570b6bd5ca3aee92")&&
+      identity(0x80041f30u,"d1c15d6751ecbdf8d0071000fdcaaba77a994c8dcfaacd82eb9db98991864dde")&&
+      identity(0x80041f50u,"42f9d601e9996e0d9480cc8581f492a98f9c5a3b5c8fb95965d4a5a38d861e99")&&
+      identity(0x80041f70u,"4e7c1b26f617746984ceab883bb1df5b85cde7cca5d9bc3b42ed0bf581192e21")&&
+      identity(0x80041f90u,"5eb639a69061c3ac2acd0c7f8ba16acb785df5bc53645ab8b6d44f8778c6e193")&&
+      identity(0x80021a7cu,"bc9fb039446940fdce78c633da6dddef792256d48a92946fd84906f5d0d73378")&&
+      identity(0x8004b0c4u,"c03cef927a7abe5283bf772dbd7d78d322c8c5d82afdca75c315736273154a38")&&
+      identity(0x8004b148u,"a3c8ff578bf5304d77c436da3ee93e99704faf9dde9e46f81ba28171087a3fb1");
+}
+static int platform_effect_shape(const PlatformViewSlot *v,PlatformEffect *e) {
+    if(!v||!e||v->type!=0u||psx_mod_read_byte(0x8008fd04u+PLATFORM_MODE5_ID)!=5u||
+       !psx_mod_read_word(0x8007c8d0u)||!platform_effect_identity()||
+       !platform_effect_duration((int32_t)psx_mod_read_word(0x80072788u+44u),
+                                (int32_t)psx_mod_read_word(0x8007276cu+44u),&e->duration))return 0;
+    e->x=v->x;e->y=v->y;e->z=v->z;e->rotation=(uint16_t)(v->rotation[1]+0x200u);
+    return 1;
+}
+static int platform_effect_match(unsigned i,const PlatformEffect *e,int exact_duration) {
+    return i<EFFECT_GUARD_CAP&&psx_mod_read_byte(EFFECT_TYPE+i)==11u&&
+      psx_mod_read_byte(EFFECT_REGION+i)==PLATFORM_MODE5_ID/32u&&
+      (uint16_t)terrain_s16(EFFECT_ROT+2u*i)==e->rotation&&
+      (!exact_duration||(uint16_t)terrain_s16(EFFECT_DURATION+2u*i)==e->duration)&&
+      psx_mod_read_word(EFFECT_POS+16u*i)==e->x&&psx_mod_read_word(EFFECT_POS+16u*i+4u)==e->y&&
+      psx_mod_read_word(EFFECT_POS+16u*i+8u)==e->z;
+}
+static uint32_t platform_effect_queue_digest(unsigned count) {
+    uint32_t h=0x811c9dc5u;
+    for(unsigned i=0;i<count&&i<EFFECT_GUARD_CAP;++i) {
+        h=digest_word(h,psx_mod_read_byte(EFFECT_TYPE+i));
+        h=digest_word(h,(uint16_t)terrain_s16(EFFECT_DURATION+2u*i));
+        h=digest_word(h,(uint16_t)terrain_s16(EFFECT_ROT+2u*i));
+        h=digest_word(h,psx_mod_read_byte(EFFECT_REGION+i));
+        for(unsigned k=0;k<3u;++k)h=digest_word(h,psx_mod_read_word(EFFECT_POS+16u*i+4u*k));
+    }
+    return h;
+}
+static void platform_effect_record(uint32_t tick,unsigned path,const PlatformEffect *e,unsigned before,unsigned after) {
+    const uint32_t s=private_storage;
+    psx_mod_write_word(s+P2_EFFECT_PENDING_TICK,tick);psx_mod_write_word(s+P2_EFFECT_PENDING_PATH,path);
+    psx_mod_write_word(s+P2_EFFECT_PENDING_DURATION,e->duration);psx_mod_write_word(s+P2_EFFECT_PENDING_ROT,e->rotation);
+    psx_mod_write_word(s+P2_EFFECT_PENDING_X,e->x);psx_mod_write_word(s+P2_EFFECT_PENDING_Y,e->y);psx_mod_write_word(s+P2_EFFECT_PENDING_Z,e->z);
+    count_target(path==1u?P2_EFFECT_FIX_REF_EVENTS:P2_EFFECT_FIX_REMOTE_EVENTS);
+    fprintf(stderr,"BTJ_PLATFORM_EFFECT tick=%u path=%u id=%u type=11 duration=%u rotation=%u pos=%d/%d/%d region=%u before=%u after=%u flag=%u\n",
+      tick,path,PLATFORM_MODE5_ID,e->duration,e->rotation,(int32_t)e->x,(int32_t)e->y,(int32_t)e->z,PLATFORM_MODE5_ID/32u,before,after,
+      (uint16_t)terrain_s16(0x800d0c44u+2u*PLATFORM_MODE5_ID));
+}
+static void platform_effect_reference(uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(psx_mod_read_word(s+FIX_STAGE)!=46u||psx_mod_read_word(s+P2_EFFECT_BEGIN_TICK)!=tick||
+       psx_mod_read_word(s+P2_EFFECT_BEGIN_PHASE)!=63u||psx_mod_read_byte(0x800a2c50u+PLATFORM_MODE5_ID)!=0u)return;
+    const unsigned before=psx_mod_read_word(s+P2_EFFECT_BEGIN_COUNT),after=psx_mod_read_byte(EFFECT_COUNT);
+    PlatformViewSlot v;PlatformEffect e;
+    if(before>after||after>EFFECT_GUARD_CAP||!platform_view_slot(PLATFORM_MODE5_ID/32u,PLATFORM_MODE5_ID%32u,&v))return;
+    v.x=psx_mod_read_word(s+P2_EFFECT_BEGIN_X);v.y=psx_mod_read_word(s+P2_EFFECT_BEGIN_Y);v.z=psx_mod_read_word(s+P2_EFFECT_BEGIN_Z);
+    if(!platform_effect_shape(&v,&e)||(uint16_t)terrain_s16(0x800d0c44u+2u*PLATFORM_MODE5_ID)!=1u)return;
+    unsigned matches=0;for(unsigned i=before;i<after;++i)matches+=(unsigned)platform_effect_match(i,&e,1);
+    if(matches==1u)platform_effect_record(tick,1u,&e,before,after);
+}
+static int platform_effect_append(uint32_t tick,const PlatformViewSlot *v) {
+    const uint32_t s=private_storage;
+    PlatformEffect e;
+    if(psx_mod_read_word(s+FIX_STAGE)!=PLATFORM_REMOTE_STAGE||psx_mod_read_word(s+P2_EFFECT_BEGIN_TICK)!=tick||
+       psx_mod_read_word(s+P2_EFFECT_BEGIN_PHASE)!=63u||!platform_effect_shape(v,&e))return 0;
+    const unsigned before=psx_mod_read_word(s+P2_EFFECT_BEGIN_COUNT),i=psx_mod_read_byte(EFFECT_COUNT);
+    if(before>i||i>=EFFECT_GUARD_CAP||psx_mod_read_word(s+P2_EFFECT_PENDING_PATH))return 0;
+    /* Existing original append this tick must never be duplicated. */
+    for(unsigned k=before;k<i;++k)if(platform_effect_match(k,&e,1))return 0;
+    const uint32_t hash=platform_effect_queue_digest(i);
+    psx_mod_write_half(0x800d0c44u+2u*PLATFORM_MODE5_ID,1u);
+    psx_mod_write_byte(EFFECT_TYPE+i,11u);psx_mod_write_half(EFFECT_DURATION+2u*i,e.duration);
+    psx_mod_write_half(EFFECT_ROT+2u*i,e.rotation);psx_mod_write_word(EFFECT_POS+16u*i,e.x);
+    psx_mod_write_word(EFFECT_POS+16u*i+4u,e.y);psx_mod_write_word(EFFECT_POS+16u*i+8u,e.z);
+    psx_mod_write_byte(EFFECT_REGION+i,PLATFORM_MODE5_ID/32u);
+    psx_mod_write_byte(EFFECT_COUNT,(uint8_t)(i+1u));
+    if(platform_effect_queue_digest(i)!=hash||!platform_effect_match(i,&e,1))return 0;
+    platform_effect_record(tick,2u,&e,i,i+1u);return 1;
+}
+static void platform_effect_consumer_observe(uint32_t tick) {
+    const uint32_t s=private_storage,path=psx_mod_read_word(s+P2_EFFECT_PENDING_PATH);
+    if(!path||psx_mod_read_word(s+P2_EFFECT_PENDING_TICK)!=tick||!platform_effect_identity())return;
+    const unsigned count=psx_mod_read_byte(EFFECT_COUNT);
+    PlatformEffect e={psx_mod_read_word(s+P2_EFFECT_PENDING_X),psx_mod_read_word(s+P2_EFFECT_PENDING_Y),
+       psx_mod_read_word(s+P2_EFFECT_PENDING_Z),(uint16_t)psx_mod_read_word(s+P2_EFFECT_PENDING_DURATION),
+       (uint16_t)psx_mod_read_word(s+P2_EFFECT_PENDING_ROT)};
+    if(count>EFFECT_GUARD_CAP)return;
+    unsigned matches=0;int remaining=-1;
+    for(unsigned i=0;i<count;++i)if(platform_effect_match(i,&e,0)){++matches;remaining=terrain_s16(EFFECT_DURATION+2u*i);}
+    /* Original consumer after this canonical append, not a private draw
+     * replay. Observe its actual lifetime/compaction; compare both paths. */
+    fprintf(stderr,"BTJ_PLATFORM_EFFECT_CONSUMER tick=%u path=%u id=%u duration=%u remaining=%d matches=%u count=%u\n",
+      tick,path,PLATFORM_MODE5_ID,e.duration,remaining,matches,count);
+    count_target(path==1u?P2_EFFECT_FIX_REF_CONSUMED:P2_EFFECT_FIX_REMOTE_CONSUMED);
+    psx_mod_write_word(s+P2_EFFECT_PENDING_PATH,0u);
+}
+#endif
 static void platform_support_begin(CPUState *cpu,uint32_t tick) {
     (void)cpu;const uint32_t s=private_storage;uint32_t hash=0;
     if(!platform_actor(tick)||!platform_view_census(&hash)||!platform_contact_identity())return;
@@ -3469,6 +3623,15 @@ static void platform_support_begin(CPUState *cpu,uint32_t tick) {
         psx_mod_write_word(s+P2_PLATFORM_SNAPSHOT+8u*(unsigned)k,v.x);
         psx_mod_write_word(s+P2_PLATFORM_SNAPSHOT+8u*(unsigned)k+4u,v.z);
     }
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+    PlatformViewSlot ev;
+    if(platform_view_slot(PLATFORM_MODE5_ID/32u,PLATFORM_MODE5_ID%32u,&ev)) {
+        psx_mod_write_word(s+P2_EFFECT_BEGIN_TICK,tick);
+        psx_mod_write_word(s+P2_EFFECT_BEGIN_COUNT,psx_mod_read_byte(EFFECT_COUNT));
+        psx_mod_write_word(s+P2_EFFECT_BEGIN_PHASE,psx_mod_read_byte(0x800a2c50u+PLATFORM_MODE5_ID));
+        psx_mod_write_word(s+P2_EFFECT_BEGIN_X,ev.x);psx_mod_write_word(s+P2_EFFECT_BEGIN_Y,ev.y);psx_mod_write_word(s+P2_EFFECT_BEGIN_Z,ev.z);
+    }
+#endif
     psx_mod_write_word(s+P2_PLATFORM_SNAPSHOT_TICK,tick);
     const uint32_t prev=psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID);
     const uint32_t prior_tick=psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK);
@@ -3479,11 +3642,12 @@ static void platform_support_begin(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_PLATFORM_SUPPORT_ID,0);
 }
 static int platform_track_sample(CPUState *cpu,unsigned r,unsigned j,unsigned phase,int32_t out[3]);
-/* Canonical union of the original P1 platform update and P2-only active
- * type0 modes2/3. These modes do not have the mode4/5 phase-zero event
- * branch. Call only the original pure translation sampler, never the
- * mixed original platform dispatcher. P1 must be outside native radius;
- * if native has already produced the same phase/XYZ, no second write. */
+/* Canonical union of original P1 and P2-only type0 platform updates.
+ * Modes2/3 use the original pure translation sampler. The mode5-only
+ * fixture additionally qualifies one exact original phase-zero effect
+ * append before the original shared consumer; ordinary builds exclude
+ * all of this. P1 must be outside native radius and exact already-done
+ * phase/XYZ updates are never repeated. */
 static void platform_remote_update(CPUState *cpu,uint32_t tick,uint32_t p1,uint32_t p2) {
     const uint32_t s=private_storage;
     if(psx_mod_read_word(s+P2_PLATFORM_REMOTE_TICK)==tick||
@@ -3494,7 +3658,12 @@ static void platform_remote_update(CPUState *cpu,uint32_t tick,uint32_t p1,uint3
     const uint32_t clock=psx_mod_read_word(GP+0x2e8u);
     for(unsigned r=0;r<36u;++r)for(unsigned j=0;j<psx_mod_read_byte(PLATFORM_VIEW_COUNT+r);++j) {
         PlatformViewSlot v;const unsigned id=r*32u+j,mode=psx_mod_read_byte(0x8008fd04u+id);
-        if((mode!=2u&&mode!=3u)||!platform_view_slot(r,j,&v)||v.type!=0u||
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+        if(mode!=2u&&mode!=3u&&!(mode==5u&&id==PLATFORM_MODE5_ID))continue;
+#else
+        if(mode!=2u&&mode!=3u)continue;
+#endif
+        if(!platform_view_slot(r,j,&v)||v.type!=0u||
            horizontal_distance(p1,v.x,v.z)<=45000000u||horizontal_distance(p2,v.x,v.z)>45000000u)continue;
         const unsigned phase=platform_phase_value(mode,psx_mod_read_byte(0x800a3a6cu+id),clock);
         int32_t delta[3];
@@ -3514,13 +3683,18 @@ static void platform_remote_update(CPUState *cpu,uint32_t tick,uint32_t p1,uint3
         /* A phase reset is an original world-position change, NOT a
          * guaranteed standing carry. Contact below still tests the actual
          * new polygon, so a distant reset cannot drag a player across it. */
-        const int wrap=valid&&oldphase==127u&&phase==0u&&platform_track_sample(cpu,r,j,oldphase,prev)&&
+        const int wrap=valid&&oldphase==(mode==5u?63u:127u)&&phase==0u&&platform_track_sample(cpu,r,j,oldphase,prev)&&
             platform_wrap_transition(mode,oldphase,phase,placed,old,prev,delta);
         if(large&&!wrap)valid=0;
         uint32_t rr;unsigned tx,tz;
         if(!valid||!terrain_region(xyz[0],xyz[2],&rr,&tx,&tz)||rr!=r||
            horizontal_distance(p1,xyz[0],xyz[2])<=45000000u||horizontal_distance(p2,xyz[0],xyz[2])>45000000u)continue;
         if(oldphase==phase&&xyz[0]==v.x&&xyz[1]==v.y&&xyz[2]==v.z)continue;
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+        if(mode==5u&&phase==0u&&psx_mod_read_word(0x8007c8d0u)) {
+            if(!wrap||!platform_effect_append(tick,&v))continue;
+        }
+#endif
         /* Same original writes, once per canonical tick. No P1 root,
          * actor state, native audio or unrelated slot writes. */
         psx_mod_write_byte(0x800a2c50u+id,(uint8_t)phase);
@@ -3544,6 +3718,9 @@ static void platform_support_end(CPUState *cpu,uint32_t tick) {
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT);
     if(!ram(p1,NODE_BYTES))return;
     const uint32_t p1x=psx_mod_read_word(p1+24u),p1y=psx_mod_read_word(p1+28u),p1z=psx_mod_read_word(p1+32u),p1floor=psx_mod_read_word(GP+0x290u);
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+    platform_effect_reference(tick);
+#endif
     platform_remote_update(cpu,tick,p1,p2);
     if(!platform_view_census(&hash)||p1x!=psx_mod_read_word(p1+24u)||p1y!=psx_mod_read_word(p1+28u)||p1z!=psx_mod_read_word(p1+32u)||p1floor!=psx_mod_read_word(GP+0x290u))return;
     uint32_t r;unsigned tx,tz;
@@ -3631,13 +3808,19 @@ static int platform_support_test_near(CPUState *cpu,uint32_t tick) {
     unsigned r=0;
     /* Native original mode2/3/5 slots first, but qualify actual horizontal
      * translation from the original motion track instead of assuming it. */
-#ifdef BTJ_COOP_TEST_PLATFORM_MODE3_ONLY
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+    const unsigned order[]={PLATFORM_MODE5_ID};
+#elif defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
     const unsigned order[]={18u*32u+7u};
 #else
     const unsigned order[]={24u*32u+3u,18u*32u+7u};
 #endif
     const int32_t offsets[][2]={
-#ifdef BTJ_COOP_TEST_PLATFORM_MODE3_ONLY
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+      /* Adjacent region25 actual-data candidates: flat ground close to
+       * platform height, original ordinary type0 camera. */
+      {2816,-1280},{2816,-1536},{3072,-1280},
+#elif defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
       /* Best verified conservative original data candidate is on adjacent
        * region19 flat ground; native queries below still decide. */
       {1280,0},{1280,256},{1280,-256},
@@ -3674,6 +3857,84 @@ static int platform_support_test_near(CPUState *cpu,uint32_t tick) {
     fprintf(stderr,"BTJ_FIXTURE_PLATFORM_NEAR tick=%u id=%u x=%d z=%d floor=%d ground_region=%u\n",tick,target,(int32_t)x,(int32_t)z,(int32_t)y,ground_region);
     return 1;
 }
+
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
+static int platform_effect_take_remote(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    PlatformViewSlot v;
+    const uint32_t sx=psx_mod_read_word(s+P2_PLATFORM_FIX_SPAWN_X),sz=psx_mod_read_word(s+P2_PLATFORM_FIX_SPAWN_Z);
+    uint32_t sy=0,sr=0;unsigned tx,tz;int32_t attr=0;
+    if(!ram(p1,NODE_BYTES)||!platform_view_slot(PLATFORM_MODE5_ID/32u,PLATFORM_MODE5_ID%32u,&v)||
+       !terrain_region(sx,sz,&sr,&tx,&tz)||!native_ground_height(cpu,sx,sz,&sy)||!native_ground_attribute(cpu,sx,sz,&attr)||
+       attr>=P2_SURFACE_NORMAL_LIMIT||!platform_view_distance(psx_mod_read_word(p2+24u),psx_mod_read_word(p2+32u),v.x,v.z)||
+       platform_view_distance(sx,sz,v.x,v.z))return 0;
+    const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu),anim=psx_mod_read_word(GP+0x288u);
+    const uint32_t before[3]={psx_mod_read_word(p1+24u)-ox,psx_mod_read_word(p1+28u),psx_mod_read_word(p1+32u)-oz};
+    const uint32_t after[3]={sx-ox,sy+anim-oy,sz-oz};
+    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k){const uint32_t a=DRAW_OUTPUT+i*16u+k*4u;psx_mod_write_word(a,psx_mod_read_word(a)+after[k]-before[k]);}
+    psx_mod_write_word(p1+24u,sx);psx_mod_write_word(p1+28u,sy+anim-oy);psx_mod_write_word(p1+32u,sz);
+    psx_mod_write_word(GP+0x290u,sy);psx_mod_write_word(GP+0x298u,sr);
+    psx_mod_write_word(s+P2_PLATFORM_REMOTE_COUNT,0u);psx_mod_write_word(s+P2_PLATFORM_FIX_TRACK_COUNT,0u);
+    psx_mod_write_word(s+P2_PLATFORM_FIX_WRAP_COUNT,0u);psx_mod_write_word(s+P2_PLATFORM_FIX_START,tick);
+    psx_mod_write_word(s+P2_VIEW_VALID,0u);
+    fprintf(stderr,"BTJ_FIXTURE_PLATFORM_REMOTE_P1 tick=%u x=%d z=%d floor=%d region=%u\n",tick,(int32_t)sx,(int32_t)sz,(int32_t)sy,sr);
+    return 1;
+}
+static void platform_effect_fixture_observe(CPUState *cpu,uint32_t tick,int ground) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st>=48u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(!ground||tick-first<24u)return;
+        if(!platform_support_test_near(cpu,tick)){fixture_fail(45u,"mode5 actual safe approach unavailable");return;}
+        psx_mod_write_word(s+FIX_STAGE,45u);return;
+    }
+    PlatformViewSlot v;
+    if(!platform_view_slot(PLATFORM_MODE5_ID/32u,PLATFORM_MODE5_ID%32u,&v)||v.type||
+       psx_mod_read_byte(0x8008fd04u+PLATFORM_MODE5_ID)!=5u){fixture_fail(st,"actual mode5 original slot unavailable");return;}
+    const unsigned phase=psx_mod_read_byte(0x800a2c50u+PLATFORM_MODE5_ID);
+    if(st==45u) {
+        const uint32_t dt=tick-psx_mod_read_word(s+FIX_ANIM_AT);uint64_t visited=0;unsigned count=0;
+        if(dt<90u)return;
+        if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<(PLATFORM_MODE5_ID/32u)))) {
+            if(dt>240u)fixture_fail(45u,"mode5 native region unavailable");return;
+        }
+        psx_mod_write_word(s+P2_PLATFORM_FIX_START,tick);
+        psx_mod_write_word(s+P2_PLATFORM_FIX_REF_PHASE,phase);psx_mod_write_word(s+P2_PLATFORM_FIX_REF_COUNT,0u);
+        psx_mod_write_word(s+P2_PLATFORM_FIX_REF_WRAP,0u);
+        psx_mod_write_word(s+P2_EFFECT_FIX_REF_EVENTS,0u);psx_mod_write_word(s+P2_EFFECT_FIX_REMOTE_EVENTS,0u);
+        psx_mod_write_word(s+P2_EFFECT_FIX_REF_CONSUMED,0u);psx_mod_write_word(s+P2_EFFECT_FIX_REMOTE_CONSUMED,0u);
+        psx_mod_write_word(s+P2_EFFECT_PENDING_PATH,0u);
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=45 tick=%u actual_platform=%u\n",tick,PLATFORM_MODE5_ID);
+        psx_mod_write_word(s+FIX_STAGE,46u);return;
+    }
+    const uint32_t start=psx_mod_read_word(s+P2_PLATFORM_FIX_START);
+    if(st==46u) {
+        const uint32_t previous=psx_mod_read_word(s+P2_PLATFORM_FIX_REF_PHASE);
+        fprintf(stderr,"BTJ_MODE5_REFERENCE tick=%u phase=%u pos=%d/%d/%d hp=%u/%u\n",tick,phase,(int32_t)v.x,(int32_t)v.y,(int32_t)v.z,fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+        if(phase!=(previous+1u)%64u){fixture_fail(46u,"native mode5 reference phase discontinuity");return;}
+        psx_mod_write_word(s+P2_PLATFORM_FIX_REF_PHASE,phase);count_target(P2_PLATFORM_FIX_REF_COUNT);
+        if(previous==63u&&phase==0u)count_target(P2_PLATFORM_FIX_REF_WRAP);
+        if(psx_mod_read_word(s+P2_PLATFORM_FIX_REF_COUNT)==64u) {
+            if(psx_mod_read_word(s+P2_PLATFORM_FIX_REF_WRAP)!=1u||psx_mod_read_word(s+P2_EFFECT_FIX_REF_EVENTS)!=1u||
+               psx_mod_read_word(s+P2_EFFECT_FIX_REF_CONSUMED)!=1u){fixture_fail(46u,"native mode5 reference phase-zero event not observed exactly once");return;}
+            if(!platform_effect_take_remote(cpu,tick)){fixture_fail(46u,"original safe P1 spawn unavailable after event reference");return;}
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u reference=64 wrap=1 events=1 consumed=1\n",tick,PLATFORM_MODE5_ID);
+            psx_mod_write_word(s+FIX_STAGE,47u);return;
+        }
+        if(tick-start>240u)fixture_fail(46u,"native mode5 reference timeout");
+        return;
+    }
+    if(psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT)>=64u&&psx_mod_read_word(s+P2_PLATFORM_FIX_WRAP_COUNT)==1u&&
+       psx_mod_read_word(s+P2_EFFECT_FIX_REMOTE_EVENTS)==1u&&psx_mod_read_word(s+P2_EFFECT_FIX_REMOTE_CONSUMED)==1u) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=47 tick=%u id=%u track=%u wrap=1 events=1 consumed=1 hp=%u/%u\n",
+          tick,PLATFORM_MODE5_ID,psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_STAGE,48u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
+    }
+    if(tick-start>240u)fixture_fail(47u,"remote mode5 cycle or shared effect not matched");
+}
+#endif
 static int platform_support_test_place(CPUState *cpu,uint32_t tick,int both) {
     const uint32_t s=private_storage,p2=psx_mod_read_word(s);
     const uint32_t target=psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET);
@@ -4229,7 +4490,9 @@ static void local_view_flip(CPUState *cpu,uint32_t addr) {
 #else
        psx_mod_read_word(s+FIX_STAGE)<31u||
 #endif
-#if defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY) && !defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
+#if defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
+       local_view_attempts>=64u||
+#elif defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY) && !defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
        local_view_attempts>=128u||
 #else
        local_view_attempts>=48u||
@@ -4266,50 +4529,52 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-platform-mode3",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform-mode5",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform-mode3",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-platform-fall",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform-fall",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-view",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-region",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-air",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-death",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-mode3-v40-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-mode3-v40",
+        .compatibility_id="btj-native-coop-platform-mode5-v41",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

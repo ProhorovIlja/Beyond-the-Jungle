@@ -37,22 +37,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-remote-pickup-v32-fixture-view\x00" if args.view else
-          b"btj-native-coop-remote-pickup-v32-fixture-region\x00" if args.region else
-          b"btj-native-coop-remote-pickup-v32-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-remote-pickup-v32-fixture-air\x00" if args.air else
-          b"btj-native-coop-remote-pickup-v32-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-remote-pickup-v32-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-remote-pickup-v32-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-remote-pickup-v32-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-remote-pickup-v32-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-remote-pickup-v32-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-remote-pickup-v32-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-remote-pickup-v32-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-remote-pickup-v32-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-remote-pickup-v32-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-remote-pickup-v32-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-remote-pickup-v32-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-remote-pickup-v32-fixture-v5\x00")
+identity=(b"btj-native-coop-enemy-view-v33-fixture-view\x00" if args.view else
+          b"btj-native-coop-enemy-view-v33-fixture-region\x00" if args.region else
+          b"btj-native-coop-enemy-view-v33-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-enemy-view-v33-fixture-air\x00" if args.air else
+          b"btj-native-coop-enemy-view-v33-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-enemy-view-v33-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-enemy-view-v33-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-enemy-view-v33-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-enemy-view-v33-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-enemy-view-v33-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-enemy-view-v33-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-enemy-view-v33-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-enemy-view-v33-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-enemy-view-v33-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-enemy-view-v33-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-enemy-view-v33-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-enemy-view-v33-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -328,6 +328,16 @@ try:
         remote=[re.findall(r"BTJ_REMOTE_PICKUP_READY tick=\d+ region=31 slot=0 type=0 timer=1/0",t) for t in final]
         if len(remote[0])!=1 or remote[0]!=remote[1]:raise RuntimeError("initial remote item transition not qualified")
         log("QUALIFIED original previously inactive remote region31 item activated once on both peers")
+        enemies=re.findall(r"BTJ_LOCAL_ENEMY candidates=(\d+) fresh=(\d+) drawn=(\d+) bytes=(\d+) stale=(\d+)",final[1])
+        enmeshes=re.findall(r"BTJ_LOCAL_VIEW_DRAW .* enemy=(\d+)/(\d+)",final[1])
+        actual=re.findall(r"BTJ_LOCAL_ENEMY_ITEM tick=(\d+) id=(\d+) captured=(\d+) nodes=(\d+) bytes=(\d+)",final[1])
+        if len(enemies)!=len(commits) or len(enmeshes)!=len(commits) or any(int(a)<int(b) or int(b)<int(c) for a,b,c,_,_ in enemies) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_) in zip(enmeshes,enemies)) or any(int(t)-int(k)>3 or int(t)<int(k) or int(n)<1 or int(z)<1 for t,_,k,n,z in actual):
+            raise RuntimeError("native enemy pose/view evidence incomplete")
+        target=25*16+1
+        if len({t for t,i,_,_,_ in actual if int(i)==target})<3:
+            raise RuntimeError("actual remote type2 enemy model not qualified")
+        log(f"QUALIFIED actual original type2 enemy model capture/replay: {len(actual)} native per-enemy draws")
+
 
 
 

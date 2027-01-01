@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-remote-pickup-v32"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-enemy-view-v33"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1406,6 +1406,17 @@ int main(int argc,char **argv) {
         assert(psx_mod_read_byte(PICKUP_STATE+pid)==0&&terrain_s16(PICKUP_TIMER+2u*pid)==0&&psx_mod_read_word(private_storage+P2_CRYSTAL_BALANCE)==before_stock&&psx_mod_read_word(private_storage+P2_SHARED_CRYSTAL_UNITS)==before_shared);
         psx_mod_write_byte(PICKUP_STATE+pid,2);write_u16(PICKUP_TIMER+2u*pid,1);pickup_remote_initial_ready(p2root,sim_tick);assert(psx_mod_read_byte(PICKUP_STATE+pid)==2);
         online=0;puts("BTJ v32 exact remote initial state transition, original P1-owned region and pause isolation, no grant or revival");
+        EnemyViewPose es={0};
+        put(kids,0);put(fake_model+8u,0x80011000u);
+        assert(enemy_view_tree(node,&es)&&es.count==1&&es.budget==40u&&es.nodes[0].addr==node&&es.nodes[0].words[2]==fake_model);
+        const uint32_t child=node+0x80u,childlist=kids+0x20u,anchors=kids+0x40u,maps=kids+0x60u;
+        put(node+0x3cu,anchors);put(node+0x44u,maps);put(anchors,0);put(maps,0);
+        put(child+8u,fake_model);put(child+0x38u,childlist);put(childlist,0);put(kids,child);put(kids+4u,0);
+        assert(enemy_view_tree(node,&es)&&es.count==2&&es.budget==80u&&es.nodes[1].addr==child);
+        put(kids,node);assert(!enemy_view_tree(node,&es));
+        put(kids,child);put(anchors,3);assert(!enemy_view_tree(node,&es));
+        puts("BTJ v33 original model tree snapshot, bounded child anchor and cycle rejection");
+
 
 
 

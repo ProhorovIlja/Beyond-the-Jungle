@@ -1,0 +1,544 @@
+{
+  "overlays": {
+    "bakuu": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [],
+      "semantic_grant_candidates": 0,
+      "stock_candidates": 0
+    },
+    "gladiator": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [],
+      "semantic_grant_candidates": 0,
+      "stock_candidates": 0
+    },
+    "krill": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [],
+      "semantic_grant_candidates": 0,
+      "stock_candidates": 0
+    },
+    "level01": {
+      "connected_candidates": [
+        {
+          "contact_pc": "80045060",
+          "life_grants": [
+            {
+              "gp_offset": 636,
+              "pc": "80045bd8"
+            }
+          ],
+          "root_gp_offset": 2036,
+          "root_load_pc": "80045054",
+          "stock_grants": [
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "pc": "80045920"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 896,
+              "pc": "80045a7c"
+            }
+          ]
+        }
+      ],
+      "connected_stock_and_life": 1,
+      "contact_candidates": 1,
+      "life_candidates": 1,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "80042a10",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "80045920"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "80045a7c"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 636,
+              "kind": "life",
+              "pc": "80045bd8"
+            }
+          ],
+          "root_load_pc": "80042a04"
+        },
+        {
+          "contact_pc": "80045060",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "80045920"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "80045a7c"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 636,
+              "kind": "life",
+              "pc": "80045bd8"
+            }
+          ],
+          "root_load_pc": "80045054"
+        }
+      ],
+      "semantic_grant_candidates": 3,
+      "stock_candidates": 2
+    },
+    "level02": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "800404ac",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "800439c0"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 892,
+              "kind": "stock",
+              "pc": "80043b14"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 640,
+              "kind": "life",
+              "pc": "80043c74"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 892,
+              "kind": "stock",
+              "pc": "80043f8c"
+            }
+          ],
+          "root_load_pc": "8004049c"
+        },
+        {
+          "contact_pc": "80042db8",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "800439c0"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 892,
+              "kind": "stock",
+              "pc": "80043b14"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 640,
+              "kind": "life",
+              "pc": "80043c74"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 892,
+              "kind": "stock",
+              "pc": "80043f8c"
+            }
+          ],
+          "root_load_pc": "80042da0"
+        }
+      ],
+      "semantic_grant_candidates": 4,
+      "stock_candidates": 0
+    },
+    "level03": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "80047664",
+          "grants": [
+            {
+              "amount": 5,
+              "gp_offset": 936,
+              "kind": "stock",
+              "pc": "800482b8"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 940,
+              "kind": "stock",
+              "pc": "800482b8"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 672,
+              "kind": "life",
+              "pc": "80048418"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 924,
+              "kind": "stock",
+              "pc": "80048580"
+            }
+          ],
+          "root_load_pc": "8004764c"
+        }
+      ],
+      "semantic_grant_candidates": 4,
+      "stock_candidates": 0
+    },
+    "level04": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "80047938",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 888,
+              "kind": "stock",
+              "pc": "8004847c"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 888,
+              "kind": "stock",
+              "pc": "800485d8"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 636,
+              "kind": "life",
+              "pc": "80048734"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 892,
+              "kind": "stock",
+              "pc": "800488a8"
+            }
+          ],
+          "root_load_pc": "80047920"
+        }
+      ],
+      "semantic_grant_candidates": 4,
+      "stock_candidates": 0
+    },
+    "level05": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "800527c8",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 868,
+              "kind": "stock",
+              "pc": "800537fc"
+            }
+          ],
+          "root_load_pc": "800527b0"
+        }
+      ],
+      "semantic_grant_candidates": 1,
+      "stock_candidates": 0
+    },
+    "level06": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "800470a0",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 652,
+              "kind": "life",
+              "pc": "80047d64"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 900,
+              "kind": "stock",
+              "pc": "80048160"
+            }
+          ],
+          "root_load_pc": "80047088"
+        }
+      ],
+      "semantic_grant_candidates": 2,
+      "stock_candidates": 0
+    },
+    "level07": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "80048c54",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 656,
+              "kind": "life",
+              "pc": "80049890"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 904,
+              "kind": "stock",
+              "pc": "80049de4"
+            }
+          ],
+          "root_load_pc": "80048c48"
+        }
+      ],
+      "semantic_grant_candidates": 2,
+      "stock_candidates": 0
+    },
+    "level08": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "80044f68",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 924,
+              "kind": "stock",
+              "pc": "800456b0"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 920,
+              "kind": "stock",
+              "pc": "800459c0"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 920,
+              "kind": "stock",
+              "pc": "80045a58"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 664,
+              "kind": "life",
+              "pc": "80045af0"
+            }
+          ],
+          "root_load_pc": "80044f50"
+        }
+      ],
+      "semantic_grant_candidates": 4,
+      "stock_candidates": 0
+    },
+    "level09": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "8003f394",
+          "grants": [
+            {
+              "amount": 5,
+              "gp_offset": 908,
+              "kind": "stock",
+              "pc": "80043354"
+            }
+          ],
+          "root_load_pc": "8003f384"
+        },
+        {
+          "contact_pc": "80042c60",
+          "grants": [
+            {
+              "amount": 5,
+              "gp_offset": 908,
+              "kind": "stock",
+              "pc": "80043354"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 908,
+              "kind": "stock",
+              "pc": "8004392c"
+            }
+          ],
+          "root_load_pc": "80042c48"
+        }
+      ],
+      "semantic_grant_candidates": 2,
+      "stock_candidates": 0
+    },
+    "level10": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 1,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "8003cea0",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 644,
+              "kind": "life",
+              "pc": "80040a48"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "80040ad8"
+            }
+          ],
+          "root_load_pc": "8003ce90"
+        },
+        {
+          "contact_pc": "800401dc",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 644,
+              "kind": "life",
+              "pc": "80040a48"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 896,
+              "kind": "stock",
+              "pc": "80040ad8"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 900,
+              "kind": "stock",
+              "pc": "80040ea0"
+            }
+          ],
+          "root_load_pc": "800401cc"
+        }
+      ],
+      "semantic_grant_candidates": 3,
+      "stock_candidates": 0
+    },
+    "level11": {
+      "connected_candidates": [],
+      "connected_stock_and_life": 0,
+      "contact_candidates": 0,
+      "life_candidates": 0,
+      "semantic_connected_candidates": [
+        {
+          "contact_pc": "8003c08c",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 912,
+              "kind": "stock",
+              "pc": "8003e9e8"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 912,
+              "kind": "stock",
+              "pc": "8003eb34"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 660,
+              "kind": "life",
+              "pc": "8003ec80"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 916,
+              "kind": "stock",
+              "pc": "8003ed0c"
+            }
+          ],
+          "root_load_pc": "8003c07c"
+        },
+        {
+          "contact_pc": "8003e144",
+          "grants": [
+            {
+              "amount": 1,
+              "gp_offset": 912,
+              "kind": "stock",
+              "pc": "8003e9e8"
+            },
+            {
+              "amount": 5,
+              "gp_offset": 912,
+              "kind": "stock",
+              "pc": "8003eb34"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 660,
+              "kind": "life",
+              "pc": "8003ec80"
+            },
+            {
+              "amount": 1,
+              "gp_offset": 916,
+              "kind": "stock",
+              "pc": "8003ed0c"
+            }
+          ],
+          "root_load_pc": "8003e134"
+        }
+      ],
+      "semantic_grant_candidates": 4,
+      "stock_candidates": 0
+    }
+  },
+  "scope": "Static shape candidates from original code, not installed hooks or verified grants."
+}

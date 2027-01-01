@@ -667,6 +667,25 @@ int main(int argc,char **argv) {
     assert(psx_mod_read_word(private_storage+P2_CONTINUES)==3u);
     const uint32_t grant_digest=profile->state_digest();pickup_end_cb(&cpu,PICKUP_NATIVE_END);
     assert(profile->state_digest()==grant_digest);
+    /* An observed original native P2 grant must never run the old P2
+     * emulated grant tail. P1's original stock already changed. */
+    {
+        const uint32_t s=private_storage;
+        const uint32_t before_p1=psx_mod_read_word(GP+0x380u);
+        const uint32_t before_p2=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
+        const uint32_t before_total=psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS);
+        psx_mod_write_byte(s+P2_PICKUP_LEDGER+one,0u);
+        psx_mod_write_byte(PICKUP_STATE+one,0u);
+        assert(!pickup_grant(one,PICKUP_P2_NATIVE,sim_tick));
+        psx_mod_write_byte(PICKUP_STATE+one,2u);
+        assert(pickup_grant(one,PICKUP_P2_NATIVE,sim_tick));
+        assert(psx_mod_read_word(GP+0x380u)==before_p1&&psx_mod_read_word(s+P2_CRYSTAL_BALANCE)==before_p2+1u&&
+               psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)==before_total+1u);
+        assert(pickup_grant(one,PICKUP_P2_NATIVE,sim_tick));
+        assert(psx_mod_read_word(GP+0x380u)==before_p1&&psx_mod_read_word(s+P2_CRYSTAL_BALANCE)==before_p2+1u);
+        put(s+P2_CRYSTAL_BALANCE,before_p2);put(s+P2_SHARED_CRYSTAL_UNITS,before_total);
+        puts("BTJ v47 original-P2 observation does not double native grant");
+    }
     /* Both walking onto that same consumed slot in a later step must not
      * award either again. Spend one P2 unit independently before next item. */
     ++sim_tick;put(private_storage+P2_POSE_TICK,sim_tick);cpu.gpr[4]=30;cpu.gpr[31]=0x80021fe8u;

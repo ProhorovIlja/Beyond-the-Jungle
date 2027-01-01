@@ -413,6 +413,7 @@ _Static_assert(P2_PLATFORM_SNAPSHOT+17u*8u<=P2_PLATFORM_SUPPORT_COUNT&&P2_PLATFO
 #define PICKUP_NATIVE_END 0x80045c8cu
 #define PICKUP_P1 1u
 #define PICKUP_P2 2u
+#define PICKUP_P2_NATIVE 3u
 #define PICKUP_RADIUS2 79999u
 #define MECHANIC_COUNT 0x800d0c20u
 #define MECHANIC_TYPE 0x80088a04u
@@ -2585,14 +2586,14 @@ static unsigned life_add(unsigned lives,unsigned n) {
 static int pickup_grant(unsigned id,unsigned seat,uint32_t tick) {
     const uint32_t s=private_storage, ledger=s+P2_PICKUP_LEDGER+id;
     if(id>=PICKUP_REGIONS*PICKUP_SLOTS||
-       (seat!=PICKUP_P1&&seat!=PICKUP_P2))return 0;
+       (seat!=PICKUP_P1&&seat!=PICKUP_P2&&seat!=PICKUP_P2_NATIVE))return 0;
     const unsigned units=pickup_units(id),life=pickup_is_life(id);
     if(!units&&!life)return 0;
     const unsigned flags=psx_mod_read_byte(ledger);
     if(flags==3u)return 1;
     if(flags)return 0;
     const unsigned native=psx_mod_read_byte(PICKUP_STATE+id);
-    if(native!=(seat==PICKUP_P1?2u:0u))return 0;
+    if(native!=(seat==PICKUP_P2?0u:2u))return 0;
     const uint32_t p1stock=psx_mod_read_word(GP+0x380u);
     const uint32_t p2stock=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
     const uint32_t shared=psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS);
@@ -2622,7 +2623,7 @@ static int pickup_grant(unsigned id,unsigned seat,uint32_t tick) {
     psx_mod_write_byte(ledger,3u);
     psx_mod_counter_add(units?"btj.ingress.shared_crystal_pickup":"btj.ingress.shared_life_pickup",1);
     if(trace())fprintf(stderr,"BTJ_SHARED_PICKUP tick=%u region=%u slot=%u seat=%u type=%u units=%u flags=3 p1crystals=%u p2crystals=%u p1lives=%u p2lives=%u collected=%u sharedlife=%u base=%u\n",
-       (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,seat,
+       (unsigned)tick,id/PICKUP_SLOTS,id%PICKUP_SLOTS,seat==PICKUP_P2_NATIVE?PICKUP_P2:seat,
        psx_mod_read_byte(PICKUP_TYPE+id)&0x7fu,units,
        (unsigned)psx_mod_read_word(GP+0x380u),(unsigned)psx_mod_read_word(s+P2_CRYSTAL_BALANCE),
        (unsigned)psx_mod_read_byte(GP+0x27cu),(unsigned)psx_mod_read_word(s+P2_LIVES),
@@ -3463,6 +3464,9 @@ static void platform_effect_fixture_observe(CPUState *cpu,uint32_t tick,int grou
 #endif
 #include "btj_live_fixture.h"
 #endif
+#ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
+#include "btj_native_pickup_probe.h"
+#endif
 static void pickup_begin(CPUState *cpu,uint32_t address) {
     const uint32_t tick=psx_netplay_sim_tick();
     if(!pickup_gate(cpu,tick)||address!=PICKUP_NATIVE_BEGIN||cpu->gpr[31]!=0x80021fe8u||
@@ -3559,9 +3563,20 @@ static void pickup_end(CPUState *cpu,uint32_t address) {
     for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(PICKUP_COUNT+r);++j) {
         const unsigned id=r*PICKUP_SLOTS+j;
         if((pickup_units(id)||pickup_is_life(id))&&psx_mod_read_byte(PICKUP_STATE+id)==2u&&
-           !pickup_grant(id,PICKUP_P1,tick))goto reject;
+           !pickup_grant(id,
+#ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
+               psx_mod_read_word(s+NP_GRANTED)==id+1u?PICKUP_P2_NATIVE:PICKUP_P1,
+#else
+               PICKUP_P1,
+#endif
+               tick))goto reject;
     }
     observe_checkpoint_p1(tick);
+#ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
+    /* The original region pass is the sole authority: never use the old
+     * synthetic P2 grant fallback in this qualification. */
+    native_pickup_after(tick);return;
+#endif
     checkpoint_remote_cooldowns(tick);
 #if defined(BTJ_COOP_TEST_FIXTURE) && (defined(BTJ_COOP_TEST_COMBAT_ONLY) || defined(BTJ_COOP_TEST_REMOTE_ONLY))
     btj_fixture_after(cpu,tick);
@@ -5122,7 +5137,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY)
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PICKUP_ONLY)
+        .compatibility_id="btj-native-coop-context-v47-fixture-pickup",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY)
         .compatibility_id="btj-native-coop-context-v46-fixture-persistent",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY)
         .compatibility_id="btj-native-coop-context-v45-fixture-context",
@@ -5185,6 +5202,15 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     };
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
     if(!psx_game_register_netplay_function_entry(VIEW_FLIP,local_view_flip))abort();
+#endif
+#ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
+    if(!psx_game_register_netplay_instruction(NP_CONTACT,0x8c820018u,native_pickup_contact)||
+       !psx_game_register_netplay_instruction(0x80045814u,0x106200fcu,native_pickup_action)||
+       !psx_game_register_netplay_instruction(0x80045970u,0x106200a5u,native_pickup_action)||
+       !psx_game_register_netplay_instruction(0x80045accu,0x1062004eu,native_pickup_action)||
+       !psx_game_register_netplay_instruction(0x80045920u,0x34020002u,native_pickup_witness)||
+       !psx_game_register_netplay_instruction(0x80045a7cu,0x34020002u,native_pickup_witness)||
+       !psx_game_register_netplay_instruction(0x80045bd8u,0x34020002u,native_pickup_witness))abort();
 #endif
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_mod_register_session_reset_plugin(ID,reset_session) ||

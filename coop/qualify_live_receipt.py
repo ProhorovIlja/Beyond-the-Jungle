@@ -290,6 +290,21 @@ def native_persistent_reference(logs,driver):
             "states":sorted({int(v[2]) for v in r}),"actual_input":inputs,"geometry_pass":geometry,"persistent_pass":bool(geometry and inputs)}
 
 
+def native_pickup_reference(logs,driver):
+    contacts=re.compile(r"BTJ_NATIVE_PICKUP_CONTACT tick=(\d+) id=(\d+) d1=(\d+) d2=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) action=(\d+)")
+    witnesses=re.compile(r"BTJ_NATIVE_PICKUP_WITNESS tick=(\d+) id=(\d+) pc=([0-9a-f]+) state=(\d+) timer=(\d+) p1=(\d+) p2=(\d+) shared=(\d+)")
+    commits=re.compile(r"BTJ_NATIVE_PICKUP_COMMIT tick=(\d+) id=(\d+) state=(\d+) timer=(\d+) ledger=(\d+) p1=(\d+) p2=(\d+) shared=(\d+) count=(\d+)")
+    c=[contacts.findall(t) for t in logs];w=[witnesses.findall(t) for t in logs];k=[commits.findall(t) for t in logs]
+    peer=bool(c[0] and c[0]==c[1] and len(w[0])==len(w[1])==len(k[0])==len(k[1])==1 and w[0]==w[1] and k[0]==k[1])
+    row=w[0][0] if w[0] else None;end=k[0][0] if k[0] else None
+    valid=bool(peer and row[1]==end[1] and row[2]=="80045920" and row[3]=="0" and end[2:5]==("2","100","3") and end[8]=="1" and
+       all(int(end[i])==int(row[i])+1 for i in (5,6,7)) and
+       any(v[0]==row[0] and v[1]==row[1] and int(v[2])>79999>=int(v[3]) for v in c[0]))
+    inputs=driver.count("CONTEXT P2 UP_CROSS_PRESS")==1 and driver.count("CONTEXT P2 UP_CROSS_RELEASE")==1
+    return {"peer_match":peer,"contact_count":len(c[0]),"original_grant_count":len(w[0]),"commit_count":len(k[0]),
+            "item_id":int(row[1]) if row else None,"original_site":row[2] if row else None,"event_pass":valid,"actual_input":inputs,"pickup_pass":bool(valid and inputs)}
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -340,6 +355,8 @@ def receipt(logs, driver, stats, exit_code):
         r["native_platform_departure"]=platform_depart_reference(logs,driver)
     if any("BTJ_PLATFORM_WALK_READY" in t or "BTJ_PLATFORM_WALK_STEP" in t for t in logs):
         r["native_platform_walk"]=platform_walk_reference(logs,driver)
+    if any("BTJ_NATIVE_PICKUP_" in t for t in logs):
+        r["native_pickup"]=native_pickup_reference(logs,driver)
     if any("BTJ_NATIVE_PERSIST_STEP " in t for t in logs):
         r["native_persistent"]=native_persistent_reference(logs,driver)
     if any("BTJ_NATIVE_CONTEXT_PROBE " in t for t in logs):
@@ -368,7 +385,8 @@ def receipt(logs, driver, stats, exit_code):
         ("native_platform_departure" in r and not r["native_platform_departure"]["departure_pass"]) or
         ("native_platform_walk" in r and not r["native_platform_walk"]["walk_fall_pass"]) or
         ("native_context_probe" in r and not r["native_context_probe"]["dryrun_pass"]) or
-        ("native_persistent" in r and not r["native_persistent"]["persistent_pass"])):
+        ("native_persistent" in r and not r["native_persistent"]["persistent_pass"]) or
+        ("native_pickup" in r and not r["native_pickup"]["pickup_pass"])):
         r["full_pass"]=False
     return r
 

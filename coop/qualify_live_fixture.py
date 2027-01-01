@@ -33,6 +33,7 @@ modes.add_argument("--ledge",action="store_true")
 modes.add_argument("--region",action="store_true")
 modes.add_argument("--view",action="store_true")
 modes.add_argument("--platform-support",action="store_true",help="test actual native platform polygon support and carry")
+modes.add_argument("--native-pickup",action="store_true",help="original region pickup contact and grant selected for P2")
 modes.add_argument("--native-persistent",action="store_true",help="24 original controller and collider invocations with persistent P2 context")
 modes.add_argument("--native-context",action="store_true",help="disposable original native actor context call, no persisted behavior")
 modes.add_argument("--platform-walk",action="store_true",help="real independent directional walking off a native moving platform")
@@ -52,7 +53,7 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-context-v46-fixture-persistent\x00" if args.native_persistent else b"btj-native-coop-context-v45-fixture-context\x00" if args.native_context else b"btj-native-coop-context-v45-fixture-platform-walk\x00" if args.platform_walk else b"btj-native-coop-context-v45-fixture-platform-depart\x00" if args.platform_depart else b"btj-native-coop-context-v45-fixture-platform-jump\x00" if args.platform_jump else b"btj-native-coop-context-v45-fixture-platform-mode5\x00" if args.platform_mode5 else b"btj-native-coop-context-v45-fixture-platform-mode3\x00" if args.platform_mode3 else b"btj-native-coop-context-v45-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-context-v45-fixture-platform\x00" if args.platform_support else b"btj-native-coop-context-v45-fixture-animated\x00" if args.animated else b"btj-native-coop-context-v45-fixture-view\x00" if args.view else
+identity=(b"btj-native-coop-context-v47-fixture-pickup\x00" if args.native_pickup else b"btj-native-coop-context-v46-fixture-persistent\x00" if args.native_persistent else b"btj-native-coop-context-v45-fixture-context\x00" if args.native_context else b"btj-native-coop-context-v45-fixture-platform-walk\x00" if args.platform_walk else b"btj-native-coop-context-v45-fixture-platform-depart\x00" if args.platform_depart else b"btj-native-coop-context-v45-fixture-platform-jump\x00" if args.platform_jump else b"btj-native-coop-context-v45-fixture-platform-mode5\x00" if args.platform_mode5 else b"btj-native-coop-context-v45-fixture-platform-mode3\x00" if args.platform_mode3 else b"btj-native-coop-context-v45-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-context-v45-fixture-platform\x00" if args.platform_support else b"btj-native-coop-context-v45-fixture-animated\x00" if args.animated else b"btj-native-coop-context-v45-fixture-view\x00" if args.view else
           b"btj-native-coop-context-v45-fixture-region\x00" if args.region else
           b"btj-native-coop-context-v45-fixture-ledge\x00" if args.ledge else
           b"btj-native-coop-context-v45-fixture-air\x00" if args.air else
@@ -127,10 +128,10 @@ try:
                     except (OSError,ValueError,RuntimeError,KeyError) as e:
                         log(f"NATIVE_MODE5_EFFECT_CATEGORY_UNAVAILABLE {type(e).__name__}")
         if start is not None:
-            if args.native_persistent or args.native_context:
+            if args.native_pickup or args.native_persistent or args.native_context:
                 if route_phase==0 and now>=start+24:
                     inp(1,0xbfef);air_at=now;route_phase=1;log(f"CONTEXT P2 UP_CROSS_PRESS {f}/{g}")
-                elif route_phase==1 and ((all("BTJ_NATIVE_PERSIST_STEP " in t for t in txt) if args.native_persistent else all("BTJ_NATIVE_CONTEXT_PROBE " in t for t in txt)) or now>=air_at+18):
+                elif route_phase==1 and ((all("BTJ_NATIVE_PERSIST_STEP " in t for t in txt) if (args.native_pickup or args.native_persistent) else all("BTJ_NATIVE_CONTEXT_PROBE " in t for t in txt)) or now>=air_at+18):
                     inp(1,0xffff);route_phase=2;log(f"CONTEXT P2 UP_CROSS_RELEASE {f}/{g}")
             elif args.platform_walk:
                 if route_phase==0:
@@ -257,7 +258,7 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[61] if args.native_persistent else [60] if args.native_context else [45,46,47] if args.platform_mode3 or args.platform_mode5 or args.platform_jump else [45,46] if args.platform_support else [40,41,42,43] if args.animated else [30,31,32,33] if args.view else [30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[62] if args.native_pickup else [61] if args.native_persistent else [60] if args.native_context else [45,46,47] if args.platform_mode3 or args.platform_mode5 or args.platform_jump else [45,46] if args.platform_support else [40,41,42,43] if args.animated else [30,31,32,33] if args.view else [30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
@@ -361,7 +362,12 @@ try:
         log(f"QUALIFIED remote original mechanic, exact list restoration and {appended} skips per auxiliary handler")
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
-    if args.native_persistent:
+    if args.native_pickup:
+        from qualify_live_receipt import native_pickup_reference,native_persistent_reference
+        event=native_pickup_reference(final,"");motion=native_persistent_reference(final,"")
+        if route_phase!=2 or not event["event_pass"] or not motion["geometry_pass"]:raise RuntimeError(f"native shared pickup not qualified: {event}, {motion}")
+        log("QUALIFIED original pickup grant once, shared consumed state and individual balances; original native motion retained")
+    elif args.native_persistent:
         from qualify_live_receipt import native_persistent_reference
         result=native_persistent_reference(final,"")
         if route_phase!=2 or not result["geometry_pass"]:raise RuntimeError(f"persistent original actor not qualified: {result}")

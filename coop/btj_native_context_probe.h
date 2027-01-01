@@ -216,7 +216,11 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_HEADING,heading);psx_mod_write_word(s+P2_FALL_STEPS,fall);
     psx_mod_write_word(s+CONTEXT_STEPS,steps+1u);
     if(!steps)psx_mod_write_word(s+CONTEXT_START_TICK,tick);
+#ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
+    if(steps==23u)fprintf(stderr,"BTJ_NATIVE_ACTOR_STEPS_COMPLETE tick=%u count=24\n",tick);
+#else
     if(steps==23u)fprintf(stderr,"BTJ_FIXTURE_PASS stage=61 tick=%u actual_native_actor=1 actual_native_collision=1 commits=24\nBTJ_FIXTURE_COMPLETE\n",tick);
+#endif
 #else
     fprintf(stderr,"BTJ_NATIVE_CONTEXT_PROBE tick=%u native_state=%u frame=%u input=%04x/%04x root=%d delta=%d/%d gp_words=%u other_words=%u private_words=%u p1_body_words=%u blocked=%u/%u restored=%d charged=%d cycles=%llu\n",
        tick,state,frame,native_held,native_pressed,root_ok,(int32_t)(nx-x),(int32_t)(nz-z),gp_words,other_words,private_words,old_body_words,

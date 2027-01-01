@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference,native_persistent_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference,native_persistent_reference,native_pickup_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -156,6 +156,15 @@ class ReceiptTest(unittest.TestCase):
             b=a.replace(x,y)
             self.assertFalse(native_context_reference([b,b],driver)["dryrun_pass"])
             self.assertFalse(native_context_reference([a,b],driver)["peer_match"])
+    def test_native_pickup_requires_one_original_grant_and_both_balances(self):
+        a="BTJ_NATIVE_PICKUP_CONTACT tick=100 id=962 d1=1000000 d2=1000 xyz=1/2/3 action=49\nBTJ_NATIVE_PICKUP_WITNESS tick=100 id=962 pc=80045920 state=0 timer=0 p1=2 p2=3 shared=4\nBTJ_NATIVE_PICKUP_COMMIT tick=100 id=962 state=2 timer=100 ledger=3 p1=3 p2=4 shared=5 count=1"
+        driver="CONTEXT P2 UP_CROSS_PRESS\nCONTEXT P2 UP_CROSS_RELEASE"
+        self.assertTrue(native_pickup_reference([a,a],driver)["pickup_pass"])
+        self.assertFalse(native_pickup_reference([a,a],"")["pickup_pass"])
+        for x,y in (("d1=1000000","d1=1000"),("pc=80045920","pc=80045bd8"),("state=2 timer=100","state=2 timer=99"),("p1=3 p2=4 shared=5","p1=3 p2=5 shared=5"),("count=1","count=2")):
+            b=a.replace(x,y)
+            self.assertFalse(native_pickup_reference([b,b],driver)["pickup_pass"])
+            self.assertFalse(native_pickup_reference([a,b],driver)["peer_match"])
     def test_native_persistent_requires_original_calls_isolation_and_continuity(self):
         rows=[f"BTJ_NATIVE_PERSIST_STEP tick={100+3*i} step={i+1} state={1 if i<9 else 49} frame={i} input={'1040/1040' if i==0 else '0000/0000'} position={60*(i+1)}/0 delta=60/0 base=4 floor=4 hp=255 p1_body_words=0 blocked=0/0 restored=1 charged=0/0/0 cycles=100/200/300 committed=1" for i in range(24)]
         a="\n".join(rows);driver="CONTEXT P2 UP_CROSS_PRESS\nCONTEXT P2 UP_CROSS_RELEASE"

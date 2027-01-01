@@ -76,3 +76,7 @@ if(PSXRECOMP_INCLUDE_DIR)
   target_link_libraries(enhancements_net_runtime_bridge_test PRIVATE enhancements_core)
   add_test(NAME enhancements_net_runtime_bridge_test COMMAND enhancements_net_runtime_bridge_test)
 endif()
+
+add_executable(enhancements_modern_hud_test tests/modern_hud_test.cpp)
+target_link_libraries(enhancements_modern_hud_test PRIVATE enhancements_core)
+add_test(NAME enhancements_modern_hud_test COMMAND enhancements_modern_hud_test)

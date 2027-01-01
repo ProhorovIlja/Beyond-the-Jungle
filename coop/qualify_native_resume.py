@@ -3,14 +3,26 @@
 Uses stock PSXRecomp netplay LOAD and original snapshot files, not a bypass.
 All inputs and save files remain in a private scratch directory.
 """
-import argparse,hashlib,json,os,re,shutil,socket,subprocess,time
+import argparse,hashlib,json,os,re,shutil,socket,subprocess,time,concurrent.futures
 from pathlib import Path
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 from qualify_live_evidence import digest_rows
 from qualify_integrated_session import VIEWS,INTEGRATED
+from fixture_link import FixtureLink,PROFILES
+from qualify_campaign_link import campaign_profile,strict_resume_interval,verify_phases,CampaignEvidenceError,LOAD_BARRIER,verify_campaign_view_counters
 
 def run(opt):
     kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ('kit','exe','disc','bios','output')]
+    link=None;profile=None;load_traffic=None
+    fault_profile=getattr(opt,'link_profile',None)
+    if fault_profile:
+        # Restrict to the real, no-placement campaign route. The other
+        # qualification branches are deliberately separate fixture builds.
+        if not opt.campaign_probe or not opt.require_campaign_render or any(
+            v for k,v in vars(opt).items() if k.startswith('require_campaign_') and k!='require_campaign_render'
+        ) or opt.save_next_stage:
+            raise RuntimeError('link test requires ordinary campaign probe + both-seat render, no fixture')
+        profile=campaign_profile(exe.read_bytes())
     if opt.previous:
         previous=opt.previous.resolve()
         ori=[list((previous/f'data{i}'/'solo-cards').rglob('*slot09.pst')) for i in (0,1)]
@@ -28,11 +40,13 @@ def run(opt):
         if not(opt.save and opt.prior_receipt):raise RuntimeError('supply previous or private save and verified receipt')
         prior=json.loads(opt.prior_receipt.read_text());saved=[opt.save.resolve()]*2
         if not prior.get('identical_save') or prior['save_sha256']!=hashlib.sha256(saved[0].read_bytes()).hexdigest() or prior['save_bytes']!=saved[0].stat().st_size:raise RuntimeError('private save identity differs from verified receipt')
+        if fault_profile and (prior.get('ok') is not True or prior.get('level')!=opt.campaign_probe):
+            raise RuntimeError('fault test requires a verified checkpoint receipt for the selected level')
         tick=int(prior['coordinated_stock_save_tick']);expected_step=int(prior['native_actor_saved_step']);expected_actor=tuple(prior['native_actor_saved_xy_hp'])
         relative=[Path('btj-coop-v1/state_8008DB88_slot09.pst')]*2
     hashes=[hashlib.sha256(x.read_bytes()).hexdigest() for x in saved]
     if hashes[0]!=hashes[1]:raise RuntimeError('original coordinated save files differ')
-    here.mkdir(parents=True,exist_ok=False);ps=[];files=[];ports=(14580,14581)
+    here.mkdir(parents=True,exist_ok=False);ps=[];files=[];ports=(14580,14581);net_ports=(29120,29121)
     def positions(v):return (int(v[6]),int(v[7]),int(v[12]))
     def logs():return [(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     def q(i,cmd,**a):
@@ -51,6 +65,7 @@ def run(opt):
         until=time.monotonic()+timeout
         while time.monotonic()<until:
             if any(p.poll() is not None for p in ps):raise RuntimeError('peer exited')
+            if link and not link.thread.is_alive():raise RuntimeError('fixture link stopped unexpectedly')
             try:
                 r=fn()
                 if r:return r
@@ -58,22 +73,37 @@ def run(opt):
             time.sleep(.2)
         raise RuntimeError('timeout')
     try:
+        if fault_profile:link=FixtureLink(net_ports,fault_profile,opt.link_seed).start()
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
             env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            if link:
+                host,port=link.endpoint(i)
+                env["PSX_NET_PEER"]=f"{host}:{port}"
             f=(here/f'peer{i}.log').open('w');files.append(f);ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
             return s if all(a['active'] and a['players']==2 and a['tick']>=80 and not a['desync'] for a in s) else None
         st=wait(ready,180);print('FRESH_PEERS_READY',st,flush=True)
+        if link:
+            link.activate()
+            print('CAMPAIGN_FAULT_LINK_ACTIVE',fault_profile,opt.link_seed,flush=True)
+        log_offsets=[len(t) for t in logs()]
+        def load_epoch():
+            return [t[o:] for t,o in zip(logs(),log_offsets)]
+        def postload_actor_logs():
+            if not link:return logs()
+            t=load_epoch()
+            return [x.rsplit(LOAD_BARRIER,1)[-1] if LOAD_BARRIER in x else '' for x in t]
         before=[q(i,'savestate_status') for i in (0,1)];print('FRESH_LOAD_REQUEST',q(0,'savestate',op='load',slot=9),flush=True)
         def completed():
             s=[q(i,'savestate_status') for i in (0,1)]
             return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==9 and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
+        if link:load_traffic=link.progress()
         def resumed():
-            rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()]
+            rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in postload_actor_logs()]
             cand=[v for v in rr[0] if v in rr[1] and expected_step<=int(v[1])<=expected_step+6 and positions(v)[2]==expected_actor[2] and max(abs(positions(v)[j]-expected_actor[j]) for j in (0,1))<=180]
             if not cand:return None
             s=[q(i,'netplay_status') for i in (0,1)]
@@ -450,17 +480,26 @@ def run(opt):
         # Prove normal input advances after restore, not just snapshot ACK.
         q(1,'set_input',port=1,buttons='0xffef')
         def moved():
-            rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()];cand=[v for v in rr[0] if v in rr[1] and int(v[1])>int(state[1]) and max(abs(positions(v)[j]-positions(state)[j]) for j in (0,1))>=180]
+            rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in postload_actor_logs()];cand=[v for v in rr[0] if v in rr[1] and int(v[1])>int(state[1]) and max(abs(positions(v)[j]-positions(state)[j]) for j in (0,1))>=180]
             return cand[-1] if cand else None
         m=wait(moved,90 if opt.require_campaign_render else 45);q(1,'set_input',port=1,buttons='0xffff');print('FRESH_NATIVE_ACTOR_MOVED',m[:13],flush=True)
         def post_digests():
+            if link:return strict_resume_interval(load_epoch(),int(state[0]),int(m[0]))
             post=[x.split('peer ready, resuming lockstep')[-1] for x in logs()]
             a,b=map(digest_rows,post);common=sorted(set(a)&set(b))
             if any(a[t]!=b[t] for t in common):raise RuntimeError('restored canonical digest mismatch')
             return (post,common) if len(common)>=3 else None
         post,common=wait(post_digests,90 if opt.require_campaign_render else 45)
+        movement_traffic=link.progress() if link else None
         rr=[NATIVE_PERSIST_PATTERN.findall(t) for t in post];overlap=min(map(len,rr))
         if not overlap or rr[0][:overlap]!=rr[1][:overlap]:raise RuntimeError('restored native actor mismatch')
+        if link:
+            common_rows=rr[0][:overlap]
+            if state not in common_rows or m not in common_rows or any(
+                int(v[0])>=int(w[0]) or int(v[1])+1!=int(w[1])
+                for v,w in zip(common_rows,common_rows[1:])
+            ) or any(v[-1]!='1' for v in common_rows):
+                raise CampaignEvidenceError('post-load native actor witnesses missing, nonconsecutive or uncommitted')
         views=VIEWS.findall(post[1]);integrated=INTEGRATED.findall(post[1])
         cameras=[]
         if opt.campaign_probe:
@@ -486,16 +525,58 @@ def run(opt):
             if len(both)<6 or any(a[t][10]!=b[t][10] for t in both):raise RuntimeError('both seat views did not preserve the same canonical actor state')
             if not any(a[t][5:10]!=b[t][5:10] for t in both):raise RuntimeError('both cameras produced identical render work')
         report={'postload_canonical_samples' :common,'postload_native_overlap':overlap,'postload_separate_views':len(views),'campaign_render_frames_per_seat':[len(v) for v in campaign_views],'campaign_render_matched_ticks':both if opt.require_campaign_render else [],'campaign_render_examples':([v[0] for v in campaign_views] if campaign_views else []),'campaign_render_stats':render_stats,'campaign_presented_images':presented,'campaign_probe_level':opt.campaign_probe,'postload_original_camera_samples':len(cameras),'postload_lives':int(integrated[-1][9]),'ok':True,'identical_saved_bytes':True,'save_sha256':hashes[0],'save_bytes':saved[0].stat().st_size,'save_target_tick':tick,'saved_step':expected_step,'expected_actor':expected_actor,'restored_step':int(state[1]),'restored_actor':positions(state),'moved_step':int(m[1]),'moved_actor':positions(m),'load_completion':loaded,'netplay_status':st,'scope':'Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport.'}
+        if link:
+            # Final active peer status, then concurrent clean quit. A stuck
+            # process or forced termination must not qualify the route.
+            if not verify_campaign_view_counters(render_stats,campaign_views):
+                raise CampaignEvidenceError('stock renderer counters do not qualify both local views')
+            final_status=[q(i,'netplay_status') for i in (0,1)]
+            if not all(x['active'] and x['players']==2 and not x['desync'] for x in final_status):
+                raise CampaignEvidenceError('peer inactive or divergent after movement')
+            with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                futures=[pool.submit(q,i,'quit') for i in (0,1)]
+                for job in futures:
+                    try:job.result()
+                    except (OSError,RuntimeError):pass # stock debug socket can close on normal quit
+            clean=True
+            for proc in ps:
+                try:proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    clean=False;proc.terminate()
+                    try:proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:proc.kill();proc.wait()
+            clean=clean and all(proc.returncode==0 for proc in ps)
+            link.close();result=link.result()
+            phases=verify_phases(result,fault_profile,load_traffic,movement_traffic)
+            report.update({'ok':bool(clean and phases),'campaign_executable_profile':profile,
+                'executable_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
+                'network_fault_profile':fault_profile,'network_fault_result':result,
+                'network_load_traffic':load_traffic,'network_postload_traffic':movement_traffic,
+                'network_phases_verified':phases,'clean_peer_exit':clean,
+                'peer_exit_codes':[proc.returncode for proc in ps],
+                'restored_tick':int(state[0]),'moved_tick':int(m[0]),'final_netplay_status':final_status})
+            report['scope']+=' Loopback UDP latency/jitter/drop applied before stock LOAD through movement; not WAN/NAT or live reconnect qualification.'
         (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True)
+        if link and not report['ok']:raise CampaignEvidenceError('impaired campaign route did not fully qualify')
     finally:
-        for i,p in enumerate(ps):
-            if p.poll() is None:
-                try:q(i,'quit')
-                except (OSError,RuntimeError):pass
-        for p in ps:
-            try:p.wait(timeout=10)
-            except subprocess.TimeoutExpired:p.terminate();p.wait(timeout=5)
-        for f in files:f.close()
+        try:
+            for i,p in enumerate(ps):
+                if p.poll() is None:
+                    try:q(i,'quit')
+                    except (OSError,RuntimeError):pass
+            for p in ps:
+                try:p.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    p.terminate()
+                    try:p.wait(timeout=5)
+                    except subprocess.TimeoutExpired:p.kill();p.wait()
+        finally:
+            try:
+                if link:
+                    link.close()
+                    (here/'network-fault-receipt.json').write_text(json.dumps(link.result(),indent=2,sort_keys=True))
+            finally:
+                for f in files:f.close()
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
@@ -515,4 +596,6 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
+    p.add_argument('--link-profile',choices=PROFILES,help='Isolated loopback UDP fault link, active before coordinated LOAD through native movement')
+    p.add_argument('--link-seed',type=int,default=1)
     run(p.parse_args())

@@ -1,5 +1,6 @@
 #include "settings_provider_bridge.hpp"
 #include "psx_menu_provider_internal.h"
+#include "common/recomp_runtime_ui_internal.h"
 #include <SDL.h>
 #include <imgui_impl_opengl3.h>
 #include <imgui_internal.h>
@@ -12,6 +13,17 @@ extern "C" void enh_settings_provider_set_controller(int,std::uint64_t);
 static int online=0,pause_count=0,resume_count=0,restarts=0,writes=0;
 static std::map<int,int> settings;
 static PsxHostVideoSettings video{};
+static int state_ops=0,state_slot=-1,state_load_flag=-1,state_allow=1,state_accept=1;
+static bool state_exists[12]{};
+static long long state_times[12]{};
+static int state_count(){return 12;}
+static int state_available(){return state_allow&&!online;}
+static int state_info(int slot,long long* t){
+    if(slot<0||slot>=12||!state_exists[slot])return 0;
+    *t=state_times[slot];return 1;
+}
+static int state_save(int slot){++state_ops;state_slot=slot;state_load_flag=0;return state_accept;}
+static int state_load(int slot){++state_ops;state_slot=slot;state_load_flag=1;return state_accept;}
 static int netplay(){return online;}
 static int pause(int p){if(p&&online)return 0;if(p)++pause_count;else ++resume_count;return 1;}
 static void exit_request(int how){if(how==PSX_MENU_EXIT_RELAUNCH)++restarts;}
@@ -126,6 +138,61 @@ int main(){
     C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(writes==3);
     p->set_open(p->ctx,0);C(!bridge().active());C(restarts==1);C(resume_count==2);
     p->detach(p->ctx);C(!bridge().active());C(!p->is_open(p->ctx));
+    // E22: existing standard System rows wired to the real host ABI. The
+    // fixture records requests; no .pst or alternate save engine is created.
+    online=0;host.state_slot_count=state_count;host.state_available=state_available;
+    host.state_info=state_info;host.state_save=state_save;host.state_load=state_load;
+    state_exists[11]=true;state_times[11]=100;
+    C(p->attach(p->ctx,w,nullptr,&host));p->set_open(p->ctx,1);C(p->is_open(p->ctx));
+    auto row=[&](const char* name){
+        for(size_t i=0;i<recomp_runtime_ui_view_row_count(rui_psx::model());++i){
+            RecompRuntimeUiRowView v{};if(recomp_runtime_ui_view_row(rui_psx::model(),i,&v)&&v.item&&std::string(v.item->key)==name)return v;
+        }
+        return RecompRuntimeUiRowView{};
+    };
+    auto choose=[&](const char* name){
+        for(unsigned n=0;n<40;++n){
+            RecompRuntimeUiRowView v{};
+            if(recomp_runtime_ui_view_row(rui_psx::model(),recomp_runtime_ui_view_selected_row(rui_psx::model()),&v)&&
+                v.item&&std::string(v.item->key)==name)return true;
+            if(!press(SDL_SCANCODE_DOWN,SDLK_DOWN))return false;
+        }
+        return false;
+    };
+    C(recomp_runtime_ui_open_section(rui_psx::model(),"System"));
+    auto slot_row=row(RECOMP_RUNTIME_UI_KEY_STATE_SLOT);
+    C(slot_row.item&&slot_row.item->maximum==12&&std::string(slot_row.value)=="1");
+    C(row(RECOMP_RUNTIME_UI_KEY_SAVE_STATE).enabled);C(!row(RECOMP_RUNTIME_UI_KEY_LOAD_STATE).enabled);
+    C(choose(RECOMP_RUNTIME_UI_KEY_STATE_SLOT));
+    for(int i=1;i<12;++i)C(press(SDL_SCANCODE_RIGHT,SDLK_RIGHT));
+    C(std::string(row(RECOMP_RUNTIME_UI_KEY_STATE_SLOT).value)=="12");
+    C(row(RECOMP_RUNTIME_UI_KEY_LOAD_STATE).enabled);
+    C(std::string(rui_psx::model()->status).find("not saved")!=std::string::npos);
+    C(state_ops==0);C(choose(RECOMP_RUNTIME_UI_KEY_SAVE_STATE));C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));
+    C(state_ops==0);C(p->is_open(p->ctx));
+    // Focus loss invalidates the displayed confirmation.
+    SDL_Event focus{};focus.type=SDL_WINDOWEVENT;focus.window.windowID=window;focus.window.event=SDL_WINDOWEVENT_FOCUS_LOST;
+    p->event(p->ctx,&focus);focus.window.event=SDL_WINDOWEVENT_FOCUS_GAINED;p->event(p->ctx,&focus);
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==0);C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));
+    C(state_ops==1&&state_slot==11&&state_load_flag==0);C(!p->is_open(p->ctx));
+    p->set_open(p->ctx,1);C(recomp_runtime_ui_open_section(rui_psx::model(),"System"));C(choose(RECOMP_RUNTIME_UI_KEY_LOAD_STATE));
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));state_times[11]=101;
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==1);C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));
+    C(state_ops==2&&state_slot==11&&state_load_flag==1);C(!p->is_open(p->ctx));
+    p->set_open(p->ctx,1);C(recomp_runtime_ui_open_section(rui_psx::model(),"System"));C(choose(RECOMP_RUNTIME_UI_KEY_SAVE_STATE));
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));online=1;C(p->is_open(p->ctx));
+    C(!row(RECOMP_RUNTIME_UI_KEY_SAVE_STATE).enabled&&!row(RECOMP_RUNTIME_UI_KEY_LOAD_STATE).enabled);
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==2);
+    online=0;C(p->is_open(p->ctx));C(row(RECOMP_RUNTIME_UI_KEY_SAVE_STATE).enabled);
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==2);
+    state_accept=0;C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==3);C(p->is_open(p->ctx));
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==3);
+    C(press(SDL_SCANCODE_DOWN,SDLK_DOWN));C(choose(RECOMP_RUNTIME_UI_KEY_SAVE_STATE));
+    C(press(SDL_SCANCODE_RETURN,SDLK_RETURN));C(state_ops==3);
+    // Title policy revocation disables existing menu rows, not just the callback.
+    state_allow=0;C(p->is_open(p->ctx));C(!row(RECOMP_RUNTIME_UI_KEY_STATE_SLOT).enabled);
+    C(!row(RECOMP_RUNTIME_UI_KEY_LOAD_STATE).enabled);
+    p->detach(p->ctx);C(!p->is_open(p->ctx));
     rendered=nullptr;SDL_DestroyWindow(w);SDL_Quit();
     std::cout<<"SETTINGS_PROVIDER_INTEGRATION_PASS checks="<<checks<<" frames="<<frames<<"\n";
 }

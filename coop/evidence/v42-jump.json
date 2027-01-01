@@ -1,0 +1,156 @@
+{
+  "continuous_support": {
+    "drop_counts": [
+      0,
+      0
+    ],
+    "exact_same_ticks": false,
+    "support_counts": [
+      111,
+      111
+    ],
+    "update_counts": [
+      127,
+      127
+    ]
+  },
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": false,
+  "local_views": {
+    "attempts": 18,
+    "count": 18,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 18,
+    "verified": true
+  },
+  "native_platform_jump": {
+    "actual_pad_press_release": true,
+    "common": 36,
+    "native_phase_match": false,
+    "original_landing": true,
+    "original_samples": 18,
+    "other_player_standing_during_reference": true,
+    "peer_match": true,
+    "peer_record_counts": [
+      36,
+      36
+    ],
+    "reference_jump_pass": false,
+    "relative_xz_match": false,
+    "remote_landing": true,
+    "remote_samples": 18,
+    "support_timing_match": false,
+    "vertical_state_counter_match": true
+  },
+  "native_wrap_through_final_stage": {
+    "common": 1,
+    "counts": [
+      1,
+      1
+    ],
+    "first": 5078,
+    "last": 5078,
+    "match": true
+  },
+  "remote_platform": {
+    "common": 139,
+    "counts": [
+      139,
+      139
+    ],
+    "first": 4910,
+    "last": 5324,
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 127,
+    "counts": [
+      127,
+      127
+    ],
+    "first": 4910,
+    "last": 5288,
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 132,
+    "first": 0,
+    "last": 5312,
+    "match": true
+  },
+  "sha256": {
+    "driver": "df3af26f29bf91244e7376ae0bd8d1ccfcfb5a2f1efd0d480b5103a23abe8601",
+    "fixture": "628bdae8af98e48a66d09a6c0f4d603a84ca67ada9cd6ca9ddd90b07d8a635ca",
+    "peers": [
+      "9aa8a1762c85d0cd0a52f07204a25e931ca318c81812425c5c5a793a3e78eb1a",
+      "aa8fd23a5c54530307e01c85a0d7567cd84ca2bc56175a1b6613e8f43e969bc8"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        4907
+      ],
+      [
+        47,
+        5288
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        4907
+      ],
+      [
+        47,
+        5288
+      ]
+    ]
+  ],
+  "support": {
+    "common": 154,
+    "counts": [
+      154,
+      154
+    ],
+    "first": 4817,
+    "last": 5324,
+    "match": true,
+    "nonzero_carry": 110
+  },
+  "support_through_final_stage": {
+    "common": 142,
+    "counts": [
+      142,
+      142
+    ],
+    "first": 4817,
+    "last": 5288,
+    "match": true,
+    "nonzero_carry": 101
+  },
+  "track_cycle": {
+    "counts": [
+      127,
+      127
+    ],
+    "full_cycle": false,
+    "match": true,
+    "period": 128,
+    "phase_xyz_continuous": true,
+    "target": 771,
+    "wraps": 1
+  }
+}

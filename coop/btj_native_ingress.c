@@ -5356,7 +5356,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ROUTE)
+#if defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ATTACK_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v62-campaign-enemy-attack-fixture",
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v62-campaign-enemy-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_HEAL_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v62-campaign-fixture",

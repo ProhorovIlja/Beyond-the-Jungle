@@ -79,6 +79,45 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_enemy_kill:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source combat fixture requires Level02')
+            # Actual Level02 native type2 first-hit score store 8001b85c
+            # and kill-score/count stores 8001b7cc/8001b7d4. Both native
+            # awards are +500, only actual death adds a kill.
+            def native_state(i):
+                def n(a,l):return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(a),len=l)['hex']),'little')
+                return (n(0x8007d24a,2),n(0x8007d734,1),n(0x800ae1b8+224*2,2))
+            before=[native_state(i) for i in (0,1)]
+            assert before[0]==before[1],before
+            final=None
+            for _ in range(7):
+                q(1,'set_input',port=1,buttons='0xffff')
+                def edge():return q(1,'netplay_status')['tick']
+                start=edge()
+                wait(lambda:edge()>=start+6,30)
+                q(1,'set_input',port=1,buttons='0x7fff')
+                attack_start=edge()
+                def result():
+                    nonlocal final
+                    vals=[native_state(i) for i in (0,1)]
+                    if vals[0]==vals[1] and vals[0][0]>before[0][0] and vals[0][1]>before[0][1]:final=vals;return True
+                    return edge()>=attack_start+40
+                wait(result,70)
+                if final:break
+            q(1,'set_input',port=1,buttons='0xffff')
+            if not final:raise AssertionError(('native kill/score did not complete',before,[native_state(i) for i in (0,1)]))
+            post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+            rows=[NATIVE_PERSIST_PATTERN.findall(t) for t in post]
+            attacks=[x for x in rows[0] if x in rows[1] and int(x[2]) in (12,51) and (int(x[4],16)&0x80)]
+            assert attacks,'no original player2 attack through real input'
+            assert final[0][0]-before[0][0]==1000 and final[0][1]-before[0][1]==1 and final[0][2]==6,(before,final)
+            reward=re.compile(r'BTJ_CAMPAIGN_ENEMY_REWARD level=2 tick=(\d+) id=(\d+) score=(\d+)/(\d+) kills=(\d+)/(\d+) state=(\d+)')
+            rr=[reward.findall(t) for t in post];assert rr[0]==rr[1] and len(rr[0])==2,rr
+            assert [(int(x[1]),int(x[3])-int(x[2]),int(x[5])-int(x[4])) for x in rr[0]]==[(224,500,0),(224,500,1)],rr
+            a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            report={'scope':'Real second-player input and original native enemy death/score from controlled starting placement; no synthetic attack/award.','native_before':before,'native_after':final,'original_attack_rows':attacks,'native_rewards':rr[0],'canonical_matched_samples':common,'netplay_status':status,'ok':True}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_enemies:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source enemy fixture requires Level02')
             place=re.compile(r'BTJ_CAMPAIGN_ENEMY_TEST_PLACE tick=(\d+) id=(\d+) type=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
@@ -215,6 +254,7 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     run(p.parse_args())

@@ -2438,6 +2438,9 @@ static void enemy_kill_store(CPUState *cpu,uint32_t address) {
     if(trace())fprintf(stderr,"BTJ_P2_ENEMY_KILL tick=%u region=%u slot=%u native_state=22 count=%u\n",
        (unsigned)tick,id/16u,id%16u,(unsigned)(n+1u));
 }
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+static int native_damage_apply(CPUState *cpu,unsigned kind,unsigned enemy,unsigned *next);
+#endif
 static void enemy_damage_gate(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     unsigned id;uint32_t center;
@@ -2449,13 +2452,16 @@ static void enemy_damage_gate(CPUState *cpu,uint32_t address) {
     const uint32_t d=combat_distance(center,0u);
     if(d>79999u)return;
     const unsigned hp=psx_mod_read_word(s+P2_HEALTH);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    unsigned next;if(!native_damage_apply(cpu,1u,id,&next))return;
+#else
     const unsigned next=hp>24u?hp-24u:0u;
     psx_mod_write_word(s+P2_HEALTH,next);
     psx_mod_write_word(s+P2_POSE_STATE,P2_HURT_STATE);
     psx_mod_write_word(s+P2_POSE_FRAME,1u);
-    /* Native type2 hit reaction (preserve the state high byte). P1's
-     * own original contact branch still executes normally afterward. */
     psx_mod_write_byte(ENEMY_STATE+id*2u,0x1du);
+#endif
+    /* P1's own original contact branch still executes afterward. */
     const uint32_t n=psx_mod_read_word(s+P2_COMBAT_HITS);
     if(n!=UINT32_MAX)psx_mod_write_word(s+P2_COMBAT_HITS,n+1u);
     if(remote_region_active(id/16u))count_target(P2_REMOTE_DAMAGE);
@@ -2464,6 +2470,13 @@ static void enemy_damage_gate(CPUState *cpu,uint32_t address) {
 }
 #ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
 #include "btj_native_context_probe.h"
+#endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+#include "btj_native_effects.h"
+static int native_damage_apply(CPUState *cpu,unsigned kind,unsigned enemy,unsigned *next) {
+    NativeEffect out={0};if(!native_damage_effect(cpu,kind,enemy,&out))return 0;
+    *next=out.hp;return 1;
+}
 #endif
 static void update_entry(CPUState *cpu, uint32_t address) {
 #ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
@@ -2946,9 +2959,14 @@ static void dual_swept_gate(CPUState *cpu,uint32_t address) {
        !identity(0x80032c2cu,hurt_fallback_sha))return;
     uint32_t length=0,frame=frame_for(P2_TRAP_HURT_STATE,0u,&length);
     if(!frame||!frame_valid(frame,NULL))return;
-    const unsigned hp=psx_mod_read_word(s+P2_HEALTH),next=hp>16u?hp-16u:0u;
+    const unsigned hp=psx_mod_read_word(s+P2_HEALTH);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    unsigned next;if(!native_damage_apply(cpu,3u,r*32u+j,&next))return;
+#else
+    const unsigned next=hp>16u?hp-16u:0u;
     psx_mod_write_word(s+P2_HEALTH,next);
     psx_mod_write_word(s+P2_POSE_STATE,P2_TRAP_HURT_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0u);
+#endif
     count_target(P2_TRAP_HITS);count_target(P2_SWEPT_HITS);
     if(trace())fprintf(stderr,"BTJ_P2_DUAL_SWEPT_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d signs=%08x/%08x/%08x p1signs=%08x/%08x pose=%u clip=%u\n",
        tick,r,j,hp,next,terrain_s16(GP+0x2bcu),old,now,(uint32_t)ca^(uint32_t)cb,cpu->gpr[30],cpu->gpr[18],P2_TRAP_HURT_STATE,length);
@@ -3020,9 +3038,14 @@ static void remote_swept_gate(CPUState *cpu,uint32_t address) {
        !identity(0x80032c2cu,hurt_fallback_sha))return;
     uint32_t length=0,frame=frame_for(P2_TRAP_HURT_STATE,0u,&length);
     if(!frame||!frame_valid(frame,NULL))return;
-    const unsigned hp=psx_mod_read_word(s+P2_HEALTH),next=hp>16u?hp-16u:0u;
+    const unsigned hp=psx_mod_read_word(s+P2_HEALTH);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    unsigned next;if(!native_damage_apply(cpu,3u,r*32u+j,&next))return;
+#else
+    const unsigned next=hp>16u?hp-16u:0u;
     psx_mod_write_word(s+P2_HEALTH,next);
     psx_mod_write_word(s+P2_POSE_STATE,P2_TRAP_HURT_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0u);
+#endif
     count_target(P2_TRAP_HITS);count_target(P2_SWEPT_HITS);
     if(remote_moving_context(cpu))count_target(P2_REMOTE_MOVING_HITS);
     if(local_moving_context(cpu)&&trace())fprintf(stderr,"BTJ_P2_LOCAL_SWEPT_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d\n",
@@ -3060,10 +3083,15 @@ static void trap_polygon_apply(CPUState *cpu,uint32_t address) {
        !identity(0x80032c2cu,hurt_fallback_sha))return;
     uint32_t length=0,frame=frame_for(P2_TRAP_HURT_STATE,0u,&length);
     if(!frame||!frame_valid(frame,NULL))return;
-    const unsigned hp=psx_mod_read_word(s+P2_HEALTH),next=hp>16u?hp-16u:0u;
+    const unsigned hp=psx_mod_read_word(s+P2_HEALTH);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    unsigned next;if(!native_damage_apply(cpu,2u,r*32u+j,&next))return;
+#else
+    const unsigned next=hp>16u?hp-16u:0u;
     psx_mod_write_word(s+P2_HEALTH,next);
     psx_mod_write_word(s+P2_POSE_STATE,P2_TRAP_HURT_STATE);
     psx_mod_write_word(s+P2_POSE_FRAME,0u);
+#endif
     count_target(P2_TRAP_HITS);
     if(remote_moving_context(cpu))count_target(P2_REMOTE_MOVING_HITS);
     if(local_moving_context(cpu)&&trace())fprintf(stderr,"BTJ_P2_LOCAL_TRAP_DAMAGE tick=%u region=%u slot=%u hp=%u/%u p1hp=%d\n",
@@ -3126,13 +3154,17 @@ static void fatal_polygon_apply(CPUState *cpu,uint32_t address) {
        !psx_mod_read_word(s+P2_LIVES)||horizontal_distance(p2,x,z)>1599999u||
        !trap_inside_n(trap_local_point(psx_mod_read_word(p2+0x18u),psx_mod_read_word(p2+0x20u)),vertices,5u))return;
     const uint32_t hp=psx_mod_read_word(s+P2_HEALTH);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    if(psx_mod_read_word(s+INTEGRATED_FATAL_PENDING)||!native_fatal_effect(cpu,r,j))return;
+#else
     psx_mod_write_word(s+P2_HEALTH,0u);
+#endif
     count_target(P2_FATAL_HITS);
     if(psx_mod_read_word(s+P2_REMOTE_ACTIVE)==2u&&remote_region_active(r))count_target(P2_REMOTE_MECH_FATAL);
     psx_mod_write_word(s+P2_FATAL_LAST_ID,id+1u);
     psx_mod_write_word(s+P2_FATAL_TICK,tick);
-    if(trace())fprintf(stderr,"BTJ_P2_FATAL_TRAP tick=%u region=%u slot=%u orientation=%u hp=%u/0 lives=%u p1hp=%d\n",
-       tick,r,j,orientation,hp,(unsigned)psx_mod_read_word(s+P2_LIVES),terrain_s16(GP+0x2bcu));
+    if(trace())fprintf(stderr,"BTJ_P2_FATAL_TRAP tick=%u region=%u slot=%u orientation=%u hp=%u/%u lives=%u p1hp=%d\n",
+       tick,r,j,orientation,hp,psx_mod_read_word(s+P2_HEALTH),(unsigned)psx_mod_read_word(s+P2_LIVES),terrain_s16(GP+0x2bcu));
 }
 static void fatal_polygon_gate(CPUState *cpu,uint32_t address) {
     /* First consume the actual five original NCLIP results for P2.
@@ -3149,8 +3181,25 @@ static void fatal_polygon_gate(CPUState *cpu,uint32_t address) {
        (address==FATAL_GATE_3&&identity(0x80044b00u,fatal_polygon3_sha));
     if(exact){cpu->gpr[30]=1u;cpu->gpr[18]=UINT32_MAX;}
 }
-static void regen_p2(uint32_t tick) {
+static void regen_p2(CPUState *cpu,uint32_t tick) {
     const uint32_t s=private_storage,root=psx_mod_read_word(s);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    if(!effect_scope_ready(cpu)||!psx_mod_read_word(s+P2_HEALTH)||
+       root<private_heap||root>private_end-NODE_BYTES||!regen_census())return;
+    /* Candidate selection uses real native station table; full contact,
+     * eligibility, stock decrement, HP cap and HUD run in the original spans. */
+    for(unsigned r=0;r<PICKUP_REGIONS;++r)for(unsigned j=0;j<psx_mod_read_byte(MECHANIC_COUNT+r);++j) {
+        const unsigned id=r*PICKUP_SLOTS+j;
+        if(psx_mod_read_byte(MECHANIC_TYPE+id)!=1u)continue;
+        const uint32_t pos=MECHANIC_POS+id*16u;
+        if(horizontal_distance(root,psx_mod_read_word(pos),psx_mod_read_word(pos+8u))>1000000u)continue;
+        NativeEffect out={0};const uint32_t before=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
+        if(!native_station_effect(cpu,r,j,&out))return;
+        if(out.stock<before)psx_mod_counter_add("btj.ingress.p2_native_regeneration",1);
+    }
+    (void)tick;
+#else
+    (void)cpu;
     const uint32_t hp=psx_mod_read_word(s+P2_HEALTH),crystals=psx_mod_read_word(s+P2_CRYSTAL_BALANCE);
     const uint32_t spent=psx_mod_read_word(s+P2_CRYSTAL_SPENT);
     if(!hp||hp>=255u||!crystals||crystals>INT32_MAX||spent==UINT32_MAX||
@@ -3182,6 +3231,7 @@ static void regen_p2(uint32_t tick) {
             (unsigned)tick,r,j,(unsigned)hp,(unsigned)healed,(unsigned)crystals,(unsigned)(crystals-1u),(unsigned)(spent+1u));
         return;
     }
+#endif
 }
 /* Original checkpoint state is canonical native memory, used by P1's
  * real respawn. P2 never runs the original whole-world respawn routine. */
@@ -3524,7 +3574,7 @@ static void pickup_begin(CPUState *cpu,uint32_t address) {
 #ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
     native_batch_place(tick);
 #endif
-    regen_p2(tick);
+    regen_p2(cpu,tick);
     psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_X,psx_mod_read_word(NATIVE_CHECKPOINT));
     psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_Y,psx_mod_read_word(NATIVE_CHECKPOINT+4u));
     psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_Z,psx_mod_read_word(NATIVE_CHECKPOINT+8u));
@@ -5176,7 +5226,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-        .compatibility_id="btj-native-coop-integrated-v49",
+        .compatibility_id="btj-native-coop-integrated-v50",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)

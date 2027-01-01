@@ -53,7 +53,7 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
     ;;
   native-integrated)
     { printf '#define BTJ_COOP_NATIVE_INTEGRATED 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
-    cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$source_dir/btj_native_checkpoint_probe.h" "$kit/"
+    cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$source_dir/btj_native_checkpoint_probe.h" "$source_dir/btj_native_effects.h" "$kit/"
     python "$source_dir/enable_native_pickup_sites.py" "$kit/game.toml"
     python "$source_dir/enable_native_world_sites.py" "$kit/game.toml"
     ;;

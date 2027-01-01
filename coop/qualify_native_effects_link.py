@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Build a private effect batch against an already-built pinned native kit.
+Preserves the real runtime, replacing only its entry point for diagnostics.
+Requires Linux Ninja build plus locally owned original Level01 EXE, BIOS and
+MECHANIC.BIN. No original data is exported. Do not distribute the binary.
+"""
+import argparse,shlex,subprocess
+from pathlib import Path
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument("--build",type=Path,required=True)
+p.add_argument("--output",type=Path,required=True)
+p.add_argument("--level-exe",type=Path,required=True)
+p.add_argument("--bios",type=Path,required=True)
+p.add_argument("--mechanic",type=Path,required=True)
+opt=p.parse_args()
+build=opt.build.resolve();out=opt.output.resolve();source=Path(__file__).resolve().with_name("qualify_native_effects.c")
+if not (build/"build.ninja").is_file() or not all(v.is_file() for v in (opt.level_exe,opt.bios,opt.mechanic)):
+    p.error("private built kit and locally owned files required")
+out.mkdir(parents=True,exist_ok=False)
+commands=subprocess.check_output(["ninja","-C",str(build),"-t","commands","pitfall_3d_beyond_the_jungle"],text=True)
+compile_line=next(x for x in commands.splitlines() if "btj_native_ingress.c.o" in x and " -c " in x)
+args=shlex.split(compile_line);assert args[-1].endswith("/btj_native_ingress.c")
+obj=out/"effects-batch.o";args[args.index("-o")+1]=str(obj);args[-1]=str(source)
+subprocess.run(args,cwd=build,check=True)
+link=shlex.split(commands.splitlines()[-1].split("&&")[1].strip())
+main=next(x for x in link if x.endswith("/main.cpp.o"));ingress=next(x for x in link if x.endswith("/btj_native_ingress.c.o"))
+original=out/"original-main-noentry.o";exe=out/"qualify-native-effects"
+subprocess.run(["objcopy","--redefine-sym","main=btj_unused_original_main",str(build/main),str(original)],check=True)
+link[link.index(main)]=str(original);link[link.index(ingress)]=str(obj)
+link[link.index("-o")+1]=str(exe)
+subprocess.run(link,cwd=build,check=True)
+subprocess.run([str(exe),str(opt.level_exe.resolve()),str(opt.bios.resolve()),str(opt.mechanic.resolve())],check=True)

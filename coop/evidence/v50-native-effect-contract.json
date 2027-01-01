@@ -1,0 +1,1997 @@
+{
+  "overlays": {
+    "level01": {
+      "gp": "8007c0cc",
+      "health_candidates": [
+        {
+          "address": "8007c388",
+          "deltas": {
+            "-25": 1,
+            "-24": 1,
+            "-16": 2,
+            "-10": 1,
+            "8": 1
+          },
+          "gp_offset": 700
+        },
+        {
+          "address": "8007c2c8",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 508
+        },
+        {
+          "address": "8007c4ea",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1054
+        },
+        {
+          "address": "8007c434",
+          "deltas": {
+            "-1": 1,
+            "1": 1
+          },
+          "gp_offset": 872
+        },
+        {
+          "address": "8007c340",
+          "deltas": {
+            "-1": 1,
+            "1": 1
+          },
+          "gp_offset": 628
+        },
+        {
+          "address": "80112a84",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 616888
+        }
+      ],
+      "identified_health": "8007c388",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "8007c388",
+          "health_store": "80043ec8",
+          "stock_address": "8007c44c",
+          "stock_store": "80043ebc"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001cc08",
+          "delta": -24,
+          "load_pc": "8001cbe4",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001cc04",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "1d3851072c26abd1ab3d33a93abd7ae1a30c4576ab47e7560e76468fa9954579",
+          "store_pc": "8001cc20"
+        },
+        {
+          "arithmetic_pc": "8001dbd4",
+          "delta": -25,
+          "load_pc": "8001db90",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001dbc0",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "8001dbc8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "c624208db7a318563b250c02319feea7d6a4111cc33e391b3ce88d8bf35e9780",
+          "store_pc": "8001dbe4"
+        },
+        {
+          "arithmetic_pc": "800438f4",
+          "delta": -16,
+          "load_pc": "800438d8",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "800438ec",
+              "value": 57
+            }
+          ],
+          "source_span_sha256": "f5539a2131ef280b570ff553368ae1cb24916592a559b73e3a3897b4d809ff8d",
+          "store_pc": "800438f8"
+        },
+        {
+          "arithmetic_pc": "80043cb0",
+          "delta": -16,
+          "load_pc": "80043c94",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80043ca4",
+              "value": 57
+            },
+            {
+              "field": "frame",
+              "pc": "80043ca8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "96a3ecbeb8c90b2f1e8391df6e2926e2f3515897ebf5945179128afedba58bbc",
+          "store_pc": "80043cb4"
+        },
+        {
+          "arithmetic_pc": "80043ec0",
+          "delta": 8,
+          "load_pc": "80043ea4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "a23d2e1f2ef1d0284e18f518f25cec77c0cbca5255578ef9d5bd6d2659f5e621",
+          "store_pc": "80043ec8"
+        },
+        {
+          "arithmetic_pc": "80045df4",
+          "delta": -10,
+          "load_pc": "80045de8",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80045dec",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "80045df0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "d67723c5050714c6c898f6c8489e4b5f9418d60a3d71a4a0fb040382552e05a7",
+          "store_pc": "80045df8"
+        }
+      ]
+    },
+    "level02": {
+      "gp": "8007cf88",
+      "health_candidates": [
+        {
+          "address": "8007d248",
+          "deltas": {
+            "-50": 2,
+            "-25": 1,
+            "-24": 1,
+            "-16": 1,
+            "-10": 1,
+            "-8": 1,
+            "8": 1
+          },
+          "gp_offset": 704
+        },
+        {
+          "address": "8007d17c",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 500
+        },
+        {
+          "address": "8007d376",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1006
+        },
+        {
+          "address": "8010bfb8",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 585776
+        }
+      ],
+      "identified_health": "8007d248",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "8007d248",
+          "health_store": "80041058",
+          "stock_address": "8007d304",
+          "stock_store": "8004104c"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001be30",
+          "delta": -50,
+          "load_pc": "8001be0c",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001be20",
+              "value": 55
+            },
+            {
+              "field": "frame",
+              "pc": "8001be28",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "50a0635f360908bf9972b993dc4328d576f732ce66b3efe8fff9e4c29280656a",
+          "store_pc": "8001be38"
+        },
+        {
+          "arithmetic_pc": "8001d4a0",
+          "delta": -24,
+          "load_pc": "8001d47c",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001d49c",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "3205699b671973656c19179644935e13f74fa83acc4ff3b912b64b91dc908ae1",
+          "store_pc": "8001d4b8"
+        },
+        {
+          "arithmetic_pc": "8001ea70",
+          "delta": -25,
+          "load_pc": "8001ea34",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001ea58",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "8001ea60",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "77731d1f90465ab8058f7686dec775994f1e015e8dfefae0282f884a5135e68f",
+          "store_pc": "8001ea84"
+        },
+        {
+          "arithmetic_pc": "8003c4f0",
+          "delta": -8,
+          "load_pc": "8003c4e8",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "e38fc5aab2df6c6d298d287770fe4f6f104b8f7945b319cb543f1c24e6c23489",
+          "store_pc": "8003c4f4"
+        },
+        {
+          "arithmetic_pc": "80041050",
+          "delta": 8,
+          "load_pc": "80041034",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "8ec1572a517058958684b045dfad0856276d5668da079c8d9efccbe5e78900cb",
+          "store_pc": "80041058"
+        },
+        {
+          "arithmetic_pc": "80042728",
+          "delta": -16,
+          "load_pc": "80042718",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80042724",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "5c3503bf3d3e94624b33549bee7347bb9bedbfab9a43bf410e7619b81d094e90",
+          "store_pc": "8004272c"
+        },
+        {
+          "arithmetic_pc": "80042ae0",
+          "delta": -50,
+          "load_pc": "80042ad0",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "73be8be9663368059db637ae22ddd5e47f1b2c30ddbb0f44e6b54e90af9977bc",
+          "store_pc": "80042ae4"
+        },
+        {
+          "arithmetic_pc": "80044e44",
+          "delta": -10,
+          "load_pc": "80044e3c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "e13e55f21851e5001f5b8b00ade11d0160f4f977ddef084cf588652372239322",
+          "store_pc": "80044e48"
+        }
+      ]
+    },
+    "level03": {
+      "gp": "80082290",
+      "health_candidates": [
+        {
+          "address": "80082570",
+          "deltas": {
+            "-56": 1,
+            "-50": 1,
+            "-32": 1,
+            "-25": 1,
+            "-15": 1,
+            "-5": 2,
+            "8": 1
+          },
+          "gp_offset": 736
+        },
+        {
+          "address": "800824a4",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 532
+        },
+        {
+          "address": "800826ae",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1054
+        },
+        {
+          "address": "801133fc",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 594284
+        }
+      ],
+      "identified_health": "80082570",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "80082570",
+          "health_store": "80042080",
+          "stock_address": "80082638",
+          "stock_store": "80042074"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001b4fc",
+          "delta": -5,
+          "load_pc": "8001b4d0",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001b4b4",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "8001b4bc",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "f5b844dc62eebd95fc2c6972ba46e7ac0ad6cc230ce5ca2c27ecdb3fdf2ab6cd",
+          "store_pc": "8001b504"
+        },
+        {
+          "arithmetic_pc": "8001d018",
+          "delta": -50,
+          "load_pc": "8001cfd0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001d014",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "9d5e69c1f83c00817844f85ca29f7cb1ba551def4d52b5acfe2ed5393b758549",
+          "store_pc": "8001d020"
+        },
+        {
+          "arithmetic_pc": "8001d3ec",
+          "delta": -15,
+          "load_pc": "8001d3a8",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001d3e8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "7ff137da29d069cfe856c874dd0d2dc5e0dc4e8b90d2db30d707f13b101dc48e",
+          "store_pc": "8001d3f4"
+        },
+        {
+          "arithmetic_pc": "8001f124",
+          "delta": -25,
+          "load_pc": "8001f0e8",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001f10c",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "8001f114",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "bc9f7879d90e543bc5b7516912f79bd958f6ae7249eaaf2068066dd9ff21c8ca",
+          "store_pc": "8001f138"
+        },
+        {
+          "arithmetic_pc": "80021838",
+          "delta": -32,
+          "load_pc": "800217f0",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80021800",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "8002180c",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "4f3a58cb40a2042c9b12e58267a7f0bb42e154c24264a31cfe997957b953a5aa",
+          "store_pc": "80021840"
+        },
+        {
+          "arithmetic_pc": "80042078",
+          "delta": 8,
+          "load_pc": "8004205c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "43ea88a718fc9d19577ff268962b25d3f0167e1e28633c42df52fb3de537866c",
+          "store_pc": "80042080"
+        },
+        {
+          "arithmetic_pc": "800463ac",
+          "delta": -5,
+          "load_pc": "800463a4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "e708968938a67287c756d9a68560c4a0805340eb8ad29402c05200fa59ca8db5",
+          "store_pc": "800463b0"
+        },
+        {
+          "arithmetic_pc": "80048800",
+          "delta": -56,
+          "load_pc": "800487f0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "800487fc",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "8c1cc2b16ebe86f6583735f1b52d189fda662dfbba704450f98a0bcda1f5e365",
+          "store_pc": "80048804"
+        }
+      ]
+    },
+    "level04": {
+      "gp": "80080ba8",
+      "health_candidates": [
+        {
+          "address": "80080e64",
+          "deltas": {
+            "-50": 2,
+            "-32": 2,
+            "-24": 1,
+            "-16": 2,
+            "-10": 1,
+            "-5": 2,
+            "8": 1
+          },
+          "gp_offset": 700
+        },
+        {
+          "address": "80080d98",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 496
+        },
+        {
+          "address": "80080fa6",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1022
+        },
+        {
+          "address": "801159bc",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 609812
+        }
+      ],
+      "identified_health": "80080e64",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "80080e64",
+          "health_store": "80042490",
+          "stock_address": "80080f20",
+          "stock_store": "80042484"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001c71c",
+          "delta": -50,
+          "load_pc": "8001c6ec",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001c714",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "34dd1f54b38df4a7e3ce53361b9a27c7a514c50baf3aa80b8ba88b6f6354bf2f",
+          "store_pc": "8001c724"
+        },
+        {
+          "arithmetic_pc": "8001d97c",
+          "delta": -24,
+          "load_pc": "8001d958",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001d978",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "582a2cb0ce96065879f9a467db82e99645c9fb7184b665c41318add623e79447",
+          "store_pc": "8001d994"
+        },
+        {
+          "arithmetic_pc": "80020044",
+          "delta": -32,
+          "load_pc": "8001fff8",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80020008",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "80020014",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "c766423f94a9ca2ab803e7a00a9e83f445768644de63bc60816d01378cf79d40",
+          "store_pc": "80020054"
+        },
+        {
+          "arithmetic_pc": "80022220",
+          "delta": -32,
+          "load_pc": "80022214",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "08245226f741298b4e61ccfed2d1206bd478d3278101fe4cb696e0ab9e75e2b5",
+          "store_pc": "80022228"
+        },
+        {
+          "arithmetic_pc": "800417e4",
+          "delta": -5,
+          "load_pc": "800417dc",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "2b90ff9d9099cbfcf8a45cd0e43f019f257115c4e5e81c7ef33a4b4332b0e9e5",
+          "store_pc": "800417e8"
+        },
+        {
+          "arithmetic_pc": "80041bd8",
+          "delta": -5,
+          "load_pc": "80041bd0",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "2b90ff9d9099cbfcf8a45cd0e43f019f257115c4e5e81c7ef33a4b4332b0e9e5",
+          "store_pc": "80041bdc"
+        },
+        {
+          "arithmetic_pc": "80042488",
+          "delta": 8,
+          "load_pc": "8004246c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "2fd667f1af78d33ac93564577b4fa70ab05c6fc3915ca94dbd3943f0367e54e5",
+          "store_pc": "80042490"
+        },
+        {
+          "arithmetic_pc": "80043e38",
+          "delta": -16,
+          "load_pc": "80043e28",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80043e34",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "c6724914b2be2ba7f433cf6732ee8d17d061fc493b30a97ec5632354423c4d3d",
+          "store_pc": "80043e3c"
+        },
+        {
+          "arithmetic_pc": "80044640",
+          "delta": -16,
+          "load_pc": "80044628",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80044634",
+              "value": 64
+            },
+            {
+              "field": "frame",
+              "pc": "8004463c",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "7ab6c3b51475d82150effd5529e25c62ee90a822ea16f67473fc52b76295c2ff",
+          "store_pc": "80044644"
+        },
+        {
+          "arithmetic_pc": "8004768c",
+          "delta": -50,
+          "load_pc": "8004767c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "d5c7a45d68385cacbf4c4440e00c4b36c86a0183bc1c6143f6c4cf8f794314a7",
+          "store_pc": "80047690"
+        },
+        {
+          "arithmetic_pc": "80048ab4",
+          "delta": -10,
+          "load_pc": "80048aac",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80048ac4",
+              "value": 57
+            },
+            {
+              "field": "frame",
+              "pc": "80048ac8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "601ed4b6fd48b9e2519e916e00b976cde6687a498fe98dccac6b12f8b5de52e5",
+          "store_pc": "80048ab8"
+        }
+      ]
+    },
+    "level05": {
+      "gp": "8008ba70",
+      "health_candidates": [
+        {
+          "address": "8008bd24",
+          "deltas": {
+            "-50": 2,
+            "-48": 1,
+            "-32": 2,
+            "-25": 1,
+            "-16": 1,
+            "-13": 2,
+            "-12": 1,
+            "-10": 1,
+            "8": 1
+          },
+          "gp_offset": 692
+        },
+        {
+          "address": "8008bc68",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 504
+        },
+        {
+          "address": "8008be7a",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1034
+        },
+        {
+          "address": "8008bcdc",
+          "deltas": {
+            "-1": 2,
+            "1": 2
+          },
+          "gp_offset": 620
+        },
+        {
+          "address": "8011b324",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 587956
+        }
+      ],
+      "identified_health": "8008bd24",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "8008bd24",
+          "health_store": "80051d58",
+          "stock_address": "8008bdd4",
+          "stock_store": "80051d4c"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001ced4",
+          "delta": -48,
+          "load_pc": "8001cebc",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001ced0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "e5a017ffa527ce4da72e36db6e56b2d2329f8d59a8d3956bbab97b23b8f5ddd4",
+          "store_pc": "8001cf00"
+        },
+        {
+          "arithmetic_pc": "8001e0ac",
+          "delta": -25,
+          "load_pc": "8001e070",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001e094",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "8001e09c",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "52ee7018aeeb6f61b72c7969cc1af3573fd26593901db567277233917be2de4b",
+          "store_pc": "8001e0c0"
+        },
+        {
+          "arithmetic_pc": "8001fcec",
+          "delta": -50,
+          "load_pc": "8001fce4",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001fcd4",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "519fbed29e340b9cc6234d4ffa19dced4f177167922f8d6d2dbd0ff78a93c1d5",
+          "store_pc": "8001fcf4"
+        },
+        {
+          "arithmetic_pc": "8001ff68",
+          "delta": -32,
+          "load_pc": "8001ff60",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "9c9d3d45a9f18a4297569ac9830c31a34b7ede15fee43ba4e64a18ceef212aac",
+          "store_pc": "8001ff70"
+        },
+        {
+          "arithmetic_pc": "800218e0",
+          "delta": -32,
+          "load_pc": "800218d4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "7802215bd042afa47d6bf86e970922534b7f9d478af579adfa17ca11d2c50e9f",
+          "store_pc": "800218f0"
+        },
+        {
+          "arithmetic_pc": "80025508",
+          "delta": -16,
+          "load_pc": "80025500",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "07a7d98315648afddf54a8c89c1f1f145a06b1f5319eb19a2891e420052d398e",
+          "store_pc": "8002550c"
+        },
+        {
+          "arithmetic_pc": "80045e6c",
+          "delta": -13,
+          "load_pc": "80045e64",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "064f0d9613265667b0a3ad7894e81b4d3f85be438b6cbf62af8ba516505b32fd",
+          "store_pc": "80045e70"
+        },
+        {
+          "arithmetic_pc": "80045fd8",
+          "delta": -13,
+          "load_pc": "80045fd0",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "064f0d9613265667b0a3ad7894e81b4d3f85be438b6cbf62af8ba516505b32fd",
+          "store_pc": "80045fdc"
+        },
+        {
+          "arithmetic_pc": "800515c0",
+          "delta": -12,
+          "load_pc": "800515b8",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "62e8a25bfee9b4fd2c3a4bc8f9d2e0cac665b0d1160b37546af867584869d042",
+          "store_pc": "800515c4"
+        },
+        {
+          "arithmetic_pc": "80051d50",
+          "delta": 8,
+          "load_pc": "80051d34",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "cccb2124abc7bef07eb344dcd1cdbcd29a84c31a5651b4e6697da141317dcaf2",
+          "store_pc": "80051d58"
+        },
+        {
+          "arithmetic_pc": "800525cc",
+          "delta": -50,
+          "load_pc": "800525c0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "800525c8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "a3f1f99889bdf7e9f41ed72d9094d37c6a945f146b781181ec46580856e03420",
+          "store_pc": "800525d0"
+        },
+        {
+          "arithmetic_pc": "80053a18",
+          "delta": -10,
+          "load_pc": "80053a0c",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80053a10",
+              "value": 57
+            },
+            {
+              "field": "frame",
+              "pc": "80053a14",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "672dd8aebd6cd32f421d6f3407ae8ff9e11d04e05e6dac121a71b32f2c6f443a",
+          "store_pc": "80053a1c"
+        }
+      ]
+    },
+    "level06": {
+      "gp": "80081294",
+      "health_candidates": [
+        {
+          "address": "80081560",
+          "deltas": {
+            "-50": 1,
+            "-48": 1,
+            "-32": 3,
+            "-13": 1,
+            "-12": 2,
+            "-10": 1,
+            "-6": 1,
+            "8": 1
+          },
+          "gp_offset": 716
+        },
+        {
+          "address": "8008149c",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 520
+        },
+        {
+          "address": "80081686",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1010
+        },
+        {
+          "address": "801121e4",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 593744
+        }
+      ],
+      "identified_health": "80081560",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "80081560",
+          "health_store": "80044208",
+          "stock_address": "80081618",
+          "stock_store": "800441fc"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001cff8",
+          "delta": -32,
+          "load_pc": "8001cfb0",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001cfc0",
+              "value": 33
+            },
+            {
+              "field": "frame",
+              "pc": "8001cfcc",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "c29e0d7580fadbdb255a341d3a1b03b71535886aaba51a232e935f859b12270a",
+          "store_pc": "8001d000"
+        },
+        {
+          "arithmetic_pc": "8001efd8",
+          "delta": -50,
+          "load_pc": "8001efd0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001efa0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "b7e876512e6f9c2dc88e6c56267cebc1d2211a86d90ff70b4b4c5b0432f435cf",
+          "store_pc": "8001efe0"
+        },
+        {
+          "arithmetic_pc": "8001f3d8",
+          "delta": -32,
+          "load_pc": "8001f3b4",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001f3c4",
+              "value": 48
+            },
+            {
+              "field": "frame",
+              "pc": "8001f3d0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "d4849121190d15355a0083b4521aab0a3109f4f7639539985a8c437865ad7a9d",
+          "store_pc": "8001f3e0"
+        },
+        {
+          "arithmetic_pc": "8002082c",
+          "delta": -32,
+          "load_pc": "80020810",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80020828",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "c872ca459bdb2b9c31c89d5e0603265afa04da4d6dc3d0ac3718f7cf9463817a",
+          "store_pc": "80020834"
+        },
+        {
+          "arithmetic_pc": "80022de8",
+          "delta": -48,
+          "load_pc": "80022dd0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80022de4",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "b924f3e279385fb1df99b5895da5ae646b558898bcafc7faa434284292f428ea",
+          "store_pc": "80022e14"
+        },
+        {
+          "arithmetic_pc": "8003f324",
+          "delta": -13,
+          "load_pc": "8003f31c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "5aaabbaa6d183fdf15f40717b36c2cee01654286278169f17673b56cc7890d2b",
+          "store_pc": "8003f328"
+        },
+        {
+          "arithmetic_pc": "80043ae0",
+          "delta": -12,
+          "load_pc": "80043ad8",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "64c42f21b4cb2a6de5ad60a9d9098692fabd2345c2b0e960e557ea0db035e561",
+          "store_pc": "80043ae4"
+        },
+        {
+          "arithmetic_pc": "8004403c",
+          "delta": -12,
+          "load_pc": "80044034",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "64c42f21b4cb2a6de5ad60a9d9098692fabd2345c2b0e960e557ea0db035e561",
+          "store_pc": "80044040"
+        },
+        {
+          "arithmetic_pc": "80044200",
+          "delta": 8,
+          "load_pc": "800441cc",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "361c5bbdc09d8b9fe8889b25a35b4d5203423502a16b8593fc0d1ffa0caef46b",
+          "store_pc": "80044208"
+        },
+        {
+          "arithmetic_pc": "80046b24",
+          "delta": -6,
+          "load_pc": "80046b0c",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80046b18",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "80046b20",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "a0ef70b55c1da68efb86cca0bc3f7cd8e0eacd7babd8f9095d30dc786448e490",
+          "store_pc": "80046b28"
+        },
+        {
+          "arithmetic_pc": "80048378",
+          "delta": -10,
+          "load_pc": "80048370",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80048390",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "0af4d0d7b7101fe3e8f0f5b47fbb25ee45ca8a59b6c640d73c915b73bebeb6d2",
+          "store_pc": "8004837c"
+        }
+      ]
+    },
+    "level07": {
+      "gp": "80083690",
+      "health_candidates": [
+        {
+          "address": "80083960",
+          "deltas": {
+            "-128": 1,
+            "-50": 3,
+            "-48": 2,
+            "-40": 1,
+            "-32": 2,
+            "-13": 1,
+            "-12": 2,
+            "-10": 3,
+            "-8": 1,
+            "-6": 1,
+            "8": 1
+          },
+          "gp_offset": 720
+        },
+        {
+          "address": "8008389c",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 524
+        },
+        {
+          "address": "80083a86",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1014
+        },
+        {
+          "address": "8011051c",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 577164
+        }
+      ],
+      "identified_health": "80083960",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "80083960",
+          "health_store": "80046ec0",
+          "stock_address": "80083a18",
+          "stock_store": "80046eb4"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001c8b4",
+          "delta": -48,
+          "load_pc": "8001c89c",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001c8b0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "3c039f08f4410d7e782ca228012e5fd5da5c516ae3bac74762ba071ab2e5fdbd",
+          "store_pc": "8001c8e0"
+        },
+        {
+          "arithmetic_pc": "8001e730",
+          "delta": -50,
+          "load_pc": "8001e728",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "ace8acb56f6df4849075b21b030e607c206a5ff0ef66e47c4e0555ba2e567e56",
+          "store_pc": "8001e738"
+        },
+        {
+          "arithmetic_pc": "8001ea64",
+          "delta": -48,
+          "load_pc": "8001ea5c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "a32188f0975ebd0fd7a073259219160dd3ac9cdc015e1853dc3b07ad282d3f90",
+          "store_pc": "8001ea6c"
+        },
+        {
+          "arithmetic_pc": "8001ec04",
+          "delta": -32,
+          "load_pc": "8001ebe0",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001ebf4",
+              "value": 48
+            },
+            {
+              "field": "frame",
+              "pc": "8001ec00",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "a1d839c9e26a7fd94467c673584147540049f94229388eacc771025df3f82edf",
+          "store_pc": "8001ec0c"
+        },
+        {
+          "arithmetic_pc": "800200dc",
+          "delta": -32,
+          "load_pc": "800200c0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "800200d8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "2f7c2977be85947f4e26610083ac288ddaf3999a83612ad19f03d30b6c44dd38",
+          "store_pc": "800200e4"
+        },
+        {
+          "arithmetic_pc": "800260cc",
+          "delta": -8,
+          "load_pc": "800260c4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "7b9175d092fb8bf675d3c073b691f124a41d8ee63ccfc16332e3e10b3f6edde5",
+          "store_pc": "800260d0"
+        },
+        {
+          "arithmetic_pc": "800262b4",
+          "delta": -128,
+          "load_pc": "800262ac",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "f45f43031bcb555fa2253d5faf74815537c13980b7e98675ecd9d40732b44d4b",
+          "store_pc": "800262b8"
+        },
+        {
+          "arithmetic_pc": "8003c484",
+          "delta": -13,
+          "load_pc": "8003c47c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "9e2e9fa09a72ea2bc38993d4653e93ca325b2a985cb8273eae5b77a6f1e98ce3",
+          "store_pc": "8003c488"
+        },
+        {
+          "arithmetic_pc": "80044d50",
+          "delta": -12,
+          "load_pc": "80044d48",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "9e72a56556dadd63027e58c92e4b3f0860d04ac4ab44537d6f8a0668c06e0369",
+          "store_pc": "80044d54"
+        },
+        {
+          "arithmetic_pc": "800451e4",
+          "delta": -12,
+          "load_pc": "800451dc",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "9e72a56556dadd63027e58c92e4b3f0860d04ac4ab44537d6f8a0668c06e0369",
+          "store_pc": "800451e8"
+        },
+        {
+          "arithmetic_pc": "80046eb8",
+          "delta": 8,
+          "load_pc": "80046e9c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "e924ddf1ce6a35e29180535f7b7dee1c15987443c0aa36a104ff14cb83ba84e6",
+          "store_pc": "80046ec0"
+        },
+        {
+          "arithmetic_pc": "800470b4",
+          "delta": -6,
+          "load_pc": "8004709c",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "800470a8",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "800470b0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "9450a3ff0ed7201c5a632b76a1b8fed478ca3f113ae59e9863b3748a69d8a1b2",
+          "store_pc": "800470b8"
+        },
+        {
+          "arithmetic_pc": "8004863c",
+          "delta": -50,
+          "load_pc": "8004862c",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80048638",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "cf6d9d7e4f2aa5152069576766378fd36bc028d799c2a40772a55903d89b6652",
+          "store_pc": "80048640"
+        },
+        {
+          "arithmetic_pc": "800489fc",
+          "delta": -50,
+          "load_pc": "800489f0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "800489f8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "51c435b390665e1eb4be5817b6b645c54dcec16d15d0abf52df486397fdcec11",
+          "store_pc": "80048a00"
+        },
+        {
+          "arithmetic_pc": "8004a164",
+          "delta": -10,
+          "load_pc": "8004a15c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "b3475cb614c8ccf17009783e62d735374fac942007634c417b9d009067c0067f",
+          "store_pc": "8004a168"
+        },
+        {
+          "arithmetic_pc": "8004a220",
+          "delta": -40,
+          "load_pc": "8004a218",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "6255a3c4c9d4dccc64f3b44c0684371c5d762f51d173e7048e98e12411c38023",
+          "store_pc": "8004a224"
+        },
+        {
+          "arithmetic_pc": "8004a340",
+          "delta": -10,
+          "load_pc": "8004a330",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "27160050b438654961e1a05278841802ddde36a4607775654e0b29a0aa38c9ef",
+          "store_pc": "8004a344"
+        },
+        {
+          "arithmetic_pc": "8004a360",
+          "delta": -10,
+          "load_pc": "8004a358",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "bf54e671b3626a7b6b264182ee4fa83c1ee0f046c5c1f99dbd9da425ad90efb7",
+          "store_pc": "8004a364"
+        }
+      ]
+    },
+    "level08": {
+      "gp": "8007d9b0",
+      "health_candidates": [
+        {
+          "address": "8007dc88",
+          "deltas": {
+            "-64": 1,
+            "-50": 1,
+            "-48": 1,
+            "-32": 3,
+            "-15": 1,
+            "-10": 1,
+            "-5": 2,
+            "8": 1
+          },
+          "gp_offset": 728
+        },
+        {
+          "address": "8007dbbc",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 524
+        },
+        {
+          "address": "8007ddb6",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1030
+        },
+        {
+          "address": "8010d0d0",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 587552
+        }
+      ],
+      "identified_health": "8007dc88",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "8007dc88",
+          "health_store": "80042ab4",
+          "stock_address": "8007dd48",
+          "stock_store": "80042aa8"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001b4dc",
+          "delta": -5,
+          "load_pc": "8001b4d4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "67fc43606848eb7fa63227bfa048f175514af83d26699a9e31cbf61eb263af17",
+          "store_pc": "8001b4f8"
+        },
+        {
+          "arithmetic_pc": "8001d490",
+          "delta": -5,
+          "load_pc": "8001d478",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "6a618ae0c605738dab635d69530e4ed7441da0aef0bad2694865032c32af4663",
+          "store_pc": "8001d498"
+        },
+        {
+          "arithmetic_pc": "8001ef30",
+          "delta": -50,
+          "load_pc": "8001eee8",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001ef2c",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "3f824686210fedca1af8fab879d8bf827f141949bb37417eeb5f070f27f32e69",
+          "store_pc": "8001ef38"
+        },
+        {
+          "arithmetic_pc": "8001f338",
+          "delta": -15,
+          "load_pc": "8001f2f0",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001f334",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "03419b02b2f0bbf196e964227c240a7d0698bf5e05199ed4833e0fe0543393dc",
+          "store_pc": "8001f340"
+        },
+        {
+          "arithmetic_pc": "80024ef4",
+          "delta": -32,
+          "load_pc": "80024eec",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "909d8f6de7ea553db8629106b9fe11d8965353d7c6a096199fa8272c1f32ad57",
+          "store_pc": "80024ef8"
+        },
+        {
+          "arithmetic_pc": "80041aec",
+          "delta": -32,
+          "load_pc": "80041ad0",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80041ae0",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "80041ae4",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "4c73b8ab263c874f6e644ee47292328598ab67fdd7a6d782fa870415df0c3f3a",
+          "store_pc": "80041af0"
+        },
+        {
+          "arithmetic_pc": "80042aac",
+          "delta": 8,
+          "load_pc": "80042a7c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "ea63c53f93bd5cf5af638ae7b6bbb466c03980968c74de4f3966e0213a68b44e",
+          "store_pc": "80042ab4"
+        },
+        {
+          "arithmetic_pc": "800444bc",
+          "delta": -48,
+          "load_pc": "800444ac",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "800444b8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "3c2a631612fd8c2809848d61940de7ce63a1a2043e9993ce382b4d99a682e7a7",
+          "store_pc": "800444c0"
+        },
+        {
+          "arithmetic_pc": "80046258",
+          "delta": -32,
+          "load_pc": "80046248",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "a0e34fc545a944021d09916eb4e9f00693ffac46b6e17e8247e70dd685e5d815",
+          "store_pc": "8004625c"
+        },
+        {
+          "arithmetic_pc": "80046284",
+          "delta": -10,
+          "load_pc": "8004626c",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "822c01f53a2a254aa9a1e6023e78ea35044a9c3eea4f4c22eb2265063326bb38",
+          "store_pc": "80046288"
+        },
+        {
+          "arithmetic_pc": "8004b6d0",
+          "delta": -64,
+          "load_pc": "8004b6c8",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "b1f10c432351d7dec0ff3a921410e9d456a3b497d1fc56ecc29bf977e604e0e8",
+          "store_pc": "8004b6d8"
+        }
+      ]
+    },
+    "level09": {
+      "gp": "8007dac0",
+      "health_candidates": [
+        {
+          "address": "8007dd94",
+          "deltas": {
+            "-255": 1,
+            "-64": 1,
+            "-48": 1,
+            "-32": 2,
+            "-10": 1,
+            "-5": 1,
+            "8": 1
+          },
+          "gp_offset": 724
+        },
+        {
+          "address": "8007dcd4",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 532
+        },
+        {
+          "address": "8007dec2",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1026
+        },
+        {
+          "address": "80110824",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 601444
+        }
+      ],
+      "identified_health": "8007dd94",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "8007dd94",
+          "health_store": "80041990",
+          "stock_address": "8007de4c",
+          "stock_store": "80041984"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001bdb8",
+          "delta": -5,
+          "load_pc": "8001bdb0",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "1f973e61ef82991ff32c0e21e3ec093db9fdfdebe989cb4a2d1d2bd84af90139",
+          "store_pc": "8001bdd4"
+        },
+        {
+          "arithmetic_pc": "8001ddb4",
+          "delta": -32,
+          "load_pc": "8001dd98",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001ddb0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "d2caee1d1852091548356769824f9a6ca22aea8bf72a6b102e03e9aecb1ee285",
+          "store_pc": "8001ddbc"
+        },
+        {
+          "arithmetic_pc": "80021bdc",
+          "delta": -255,
+          "load_pc": "80021bd4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "0f710a8e61984f0853bb6b77d7dd2dbcdda16be0fd0dfd2a9a99318070364cc5",
+          "store_pc": "80021be0"
+        },
+        {
+          "arithmetic_pc": "80040148",
+          "delta": -48,
+          "load_pc": "80040138",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80040144",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "4ef3ae420ffadf10595ef51d2407eb415455c93595997bce274b119110c7d8da",
+          "store_pc": "8004014c"
+        },
+        {
+          "arithmetic_pc": "80040650",
+          "delta": -32,
+          "load_pc": "80040634",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80040644",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "80040648",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "fa59c5f7e9035c10db5a98f0203d48997c5c94930aa625bbc23c25aa624a9b27",
+          "store_pc": "80040654"
+        },
+        {
+          "arithmetic_pc": "80041988",
+          "delta": 8,
+          "load_pc": "80041954",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "bc80234dc45e74ba1a598720806932b45a8215c43fdef92b05c02b61817181b3",
+          "store_pc": "80041990"
+        },
+        {
+          "arithmetic_pc": "80043d18",
+          "delta": -10,
+          "load_pc": "80043d04",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80043cc8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "12f81515d246e85cc8bca18b347507973c0c41cc11c4c4add9315e837b6a902e",
+          "store_pc": "80043d1c"
+        },
+        {
+          "arithmetic_pc": "80049bfc",
+          "delta": -64,
+          "load_pc": "80049bf4",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "4dae46f100a35bd73af0b6511f39bf0caa25eb44d8cfb1da6a79c0d41c2230f0",
+          "store_pc": "80049c04"
+        }
+      ]
+    },
+    "level10": {
+      "gp": "800795e8",
+      "health_candidates": [
+        {
+          "address": "800798ac",
+          "deltas": {
+            "-64": 1,
+            "-56": 1,
+            "-50": 1,
+            "-32": 1,
+            "-25": 1,
+            "-16": 2,
+            "-15": 1,
+            "-10": 2,
+            "-5": 2,
+            "8": 1
+          },
+          "gp_offset": 708
+        },
+        {
+          "address": "800797e0",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 504
+        },
+        {
+          "address": "800799d6",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1006
+        },
+        {
+          "address": "801146bc",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 635092
+        }
+      ],
+      "identified_health": "800798ac",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "800798ac",
+          "health_store": "8003f08c",
+          "stock_address": "8007996c",
+          "stock_store": "8003f080"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001b91c",
+          "delta": -5,
+          "load_pc": "8001b914",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "8720eb3bbe00f9e91b1b9140594cc99bb560bfec803ccbcfc72823e1c86881a4",
+          "store_pc": "8001b924"
+        },
+        {
+          "arithmetic_pc": "8001d584",
+          "delta": -5,
+          "load_pc": "8001d558",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8001d53c",
+              "value": 5
+            },
+            {
+              "field": "frame",
+              "pc": "8001d544",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "72eff825660f564ae533bcb41d317f124adde0005af0b2ee210d9a5aa1122519",
+          "store_pc": "8001d58c"
+        },
+        {
+          "arithmetic_pc": "8001edb8",
+          "delta": -50,
+          "load_pc": "8001ed70",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001edb4",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "fd6266f73bb3a71b03011846a4f27659cb7f0079fe446bc8ca96d02d98231885",
+          "store_pc": "8001edc0"
+        },
+        {
+          "arithmetic_pc": "8001f1a4",
+          "delta": -15,
+          "load_pc": "8001f15c",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001f1a0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "d0c08db43853a21f3c582756aaf65cf434a0589644f4640e7f95aaf0eab61ee7",
+          "store_pc": "8001f1ac"
+        },
+        {
+          "arithmetic_pc": "80020e00",
+          "delta": -25,
+          "load_pc": "80020ddc",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "80020df8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "57bf22b6337db31a2435627a44d9f9142fc5a05bb4428a9bf107ea585ba52368",
+          "store_pc": "80020e08"
+        },
+        {
+          "arithmetic_pc": "8003df34",
+          "delta": -32,
+          "load_pc": "8003df1c",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8003df2c",
+              "value": 5
+            }
+          ],
+          "source_span_sha256": "36c4dca2c0d6231dfdda64993f7d624c51fc779e0aa1f0fa2829fa940681faaf",
+          "store_pc": "8003df38"
+        },
+        {
+          "arithmetic_pc": "8003e104",
+          "delta": -10,
+          "load_pc": "8003e0f4",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8003e100",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "cfba7a8becece66ecb2f0c627888810159f1a026cf5006380e92024c147d4eae",
+          "store_pc": "8003e108"
+        },
+        {
+          "arithmetic_pc": "8003ea70",
+          "delta": -16,
+          "load_pc": "8003ea50",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8003ea64",
+              "value": 57
+            },
+            {
+              "field": "frame",
+              "pc": "8003ea68",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "df7b31d6fa7486daac104261a67eb5c55c362fb93019a168ed1383f002576b20",
+          "store_pc": "8003ea74"
+        },
+        {
+          "arithmetic_pc": "8003ee58",
+          "delta": -16,
+          "load_pc": "8003ee3c",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8003ee4c",
+              "value": 57
+            },
+            {
+              "field": "frame",
+              "pc": "8003ee50",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "f3fcb9812522d8df48e16471ba30bc2314775dad1b51ae585326729e532e4d4c",
+          "store_pc": "8003ee5c"
+        },
+        {
+          "arithmetic_pc": "8003f084",
+          "delta": 8,
+          "load_pc": "8003f068",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "09acff7c09cc6e5b93e064a4bca7eb9baf021a0742e3fd8c13078ed1fa58795d",
+          "store_pc": "8003f08c"
+        },
+        {
+          "arithmetic_pc": "800410e0",
+          "delta": -56,
+          "load_pc": "800410d8",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "e83faf794771db8ccc0a8612242859ebdbbb3261567c3ffd6a2ee58c54e612a4",
+          "store_pc": "800410e4"
+        },
+        {
+          "arithmetic_pc": "80041248",
+          "delta": -10,
+          "load_pc": "80041234",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "80041260",
+              "value": 55
+            },
+            {
+              "field": "frame",
+              "pc": "80041264",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "b0c6834b9a9d3cd90b3c5b770d9eafee8f9d759164563766273fb67411858f09",
+          "store_pc": "8004124c"
+        },
+        {
+          "arithmetic_pc": "80046288",
+          "delta": -64,
+          "load_pc": "80046280",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "cde516345a5f4c3b06aec00e08a6bee2bcf93423f9cb547ebbcddd5b12a67a8b",
+          "store_pc": "80046290"
+        }
+      ]
+    },
+    "level11": {
+      "gp": "800777bc",
+      "health_candidates": [
+        {
+          "address": "80077a90",
+          "deltas": {
+            "-40": 1,
+            "-25": 1,
+            "-20": 1,
+            "-10": 1,
+            "8": 1
+          },
+          "gp_offset": 724
+        },
+        {
+          "address": "800779b4",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 504
+        },
+        {
+          "address": "80077bc2",
+          "deltas": {
+            "-4": 1,
+            "4": 1
+          },
+          "gp_offset": 1030
+        },
+        {
+          "address": "8010aae4",
+          "deltas": {
+            "-1": 2,
+            "1": 1
+          },
+          "gp_offset": 602920
+        }
+      ],
+      "identified_health": "80077a90",
+      "linked_heal_stock": [
+        {
+          "health_add": 8,
+          "health_address": "80077a90",
+          "health_store": "8003df3c",
+          "stock_address": "80077b4c",
+          "stock_store": "8003df30"
+        }
+      ],
+      "original_effects": [
+        {
+          "arithmetic_pc": "8001c4ac",
+          "delta": -25,
+          "load_pc": "8001c48c",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8001c4a8",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "1655d06fccb3c832f2d40812a25e4c9cb82e19b5ac76a5f3fe08b01c3c5787bd",
+          "store_pc": "8001c4d0"
+        },
+        {
+          "arithmetic_pc": "8003ccc4",
+          "delta": -20,
+          "load_pc": "8003ccbc",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "25d5b6fe4c1c3a4156b8c57be4a16ac7e601cbd11ed97289318edc21548902fe",
+          "store_pc": "8003ccc8"
+        },
+        {
+          "arithmetic_pc": "8003cdb4",
+          "delta": -10,
+          "load_pc": "8003cda4",
+          "nearby_native_state_writes": [
+            {
+              "field": "frame",
+              "pc": "8003cdb0",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "7b57d4c705e0185650eed916e624cda023ed1bb68978fba5f93fda4130a08a86",
+          "store_pc": "8003cdb8"
+        },
+        {
+          "arithmetic_pc": "8003df34",
+          "delta": 8,
+          "load_pc": "8003df18",
+          "nearby_native_state_writes": [],
+          "source_span_sha256": "e92f00efe7170abff420ed57bed958916f7f6bfe1b79890dcdec2ffaff11c8b9",
+          "store_pc": "8003df3c"
+        },
+        {
+          "arithmetic_pc": "8003f010",
+          "delta": -40,
+          "load_pc": "8003f000",
+          "nearby_native_state_writes": [
+            {
+              "field": "state",
+              "pc": "8003f008",
+              "value": 57
+            },
+            {
+              "field": "frame",
+              "pc": "8003f00c",
+              "value": 0
+            }
+          ],
+          "source_span_sha256": "84c24a981c7eed4798095f0ffe120927054674fe74ef2501e76a27b8af970daf",
+          "store_pc": "8003f014"
+        }
+      ]
+    }
+  },
+  "scope": "Original native per-player effects; source candidates, not activated cross-overlay hooks."
+}

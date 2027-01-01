@@ -32,8 +32,10 @@ modes.add_argument("--ledge",action="store_true")
 modes.add_argument("--region",action="store_true")
 modes.add_argument("--view",action="store_true")
 modes.add_argument("--platform-support",action="store_true",help="test actual native platform polygon support and carry")
+modes.add_argument("--platform-fall",action="store_true",help="compare actual native P1 and P2 platform support-loss fall")
 ap.add_argument("--animated",action="store_true",help="test actual type0/1 native wrapped animated models")
 args=ap.parse_args()
+if args.platform_fall:args.platform_support=True
 if args.platform_support and args.opengl:args.view=True
 if args.view and not args.opengl: ap.error("--view requires --opengl")
 if args.animated and not args.view:ap.error("--animated requires --view")
@@ -41,22 +43,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-cycle-v38-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-cycle-v38-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-cycle-v38-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-cycle-v38-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-cycle-v38-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-cycle-v38-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-cycle-v38-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-cycle-v38-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-cycle-v38-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-cycle-v38-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-cycle-v38-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-cycle-v38-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-cycle-v38-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-cycle-v38-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-cycle-v38-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-cycle-v38-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-cycle-v38-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-cycle-v38-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-cycle-v38-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-fall-v39-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-platform-fall-v39-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-fall-v39-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-fall-v39-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-fall-v39-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-fall-v39-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-fall-v39-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-fall-v39-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-fall-v39-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-fall-v39-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-fall-v39-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-fall-v39-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-fall-v39-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-fall-v39-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-fall-v39-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-fall-v39-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-fall-v39-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-fall-v39-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-fall-v39-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-fall-v39-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -297,7 +299,24 @@ try:
         log(f"QUALIFIED remote original mechanic, exact list restoration and {appended} skips per auxiliary handler")
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
-    if args.platform_support:
+    if args.platform_fall:
+        pat=r"BTJ_FIXTURE_PLATFORM_FALL tick=(\d+) phase=(\d+) support=(\d+)/(\d+) state=(\d+)/(\d+) base=(-?\d+)/(-?\d+) steps=(\d+)/(\d+) x=([-\d/]+) z=([-\d/]+) floor=(-?\d+) hp=(\d+)/(\d+)"
+        limit=int(re.search(r"tick=(\d+)",events[0][-1]).group(1))
+        rows=[[v for v in re.findall(pat,t) if int(v[0])<=limit] for t in final]
+        if rows[0]!=rows[1]:raise RuntimeError("native reference and private fall samples differ between peers")
+        supported=[v for v in rows[0] if v[2:6]==("1","1","0","0") and v[6]==v[7]]
+        falls=[v for v in rows[0] if v[2:6]==("0","0","33","33") and v[6]==v[7] and v[8]==v[9] and int(v[8])>0]
+        if len(supported)<3 or len(falls)<6 or any(int(b[8])!=int(a[8])+1 or int(b[6])-int(a[6])!=5*int(b[8])**2 for a,b in zip(falls,falls[1:])):
+            raise RuntimeError("original P1 and P2 fall recurrence not completely matched")
+        log(f"QUALIFIED {len(supported)} shared native reference support samples and {len(falls)} exact P1/P2 fall steps")
+        if args.view:
+            commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
+            if len(commits)!=expected_views or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or "BTJ_LOCAL_VIEW_RESULT" in final[0]:
+                raise RuntimeError("native platform fall local camera restore/slot invariants failed")
+            ticks={int(v[0]) for v in commits}
+            if len(ticks&{int(v[0]) for v in falls})<3:raise RuntimeError("too few actual falling private frames")
+            log(f"QUALIFIED {len(ticks)} native private camera frames including falling Harry")
+    elif args.platform_support:
         rows=[re.findall(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) id=(\d+) from=([-\d/]+) to=([-\d/]+) delta=([-\d/]+) floor=(-?\d+) state=(\d+) p1_unchanged=1", t) for t in final]
         limit=int(re.search(r"tick=(\d+)",events[0][-1]).group(1))
         rows=[[v for v in group if int(v[0])<=limit] for group in rows]

@@ -17,6 +17,8 @@ SUPPORT = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) (.+)")
 REMOTE = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) (.+)")
 WRAP = re.compile(r"BTJ_P2_PLATFORM_NATIVE_WRAP tick=(\d+) (.+)")
 TRACK = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) id=(\d+) mode=(\d+) phase=(\d+)/(\d+) old=([-\d/]+) new=([-\d/]+) p1dist=(\d+) p2dist=(\d+)")
+FALL = re.compile(r"BTJ_FIXTURE_PLATFORM_FALL tick=(\d+) phase=(\d+) support=(\d+)/(\d+) state=(\d+)/(\d+) base=(-?\d+)/(-?\d+) steps=(\d+)/(\d+) x=([-\d/]+) z=([-\d/]+) floor=(-?\d+) hp=(\d+)/(\d+)")
+DROP = re.compile(r"BTJ_P2_PLATFORM_DROP tick=(\d+) (.+)")
 
 
 
@@ -52,6 +54,26 @@ def track_cycle(logs,target,bounds):
         "wraps":wraps,"full_cycle":bool(continuous and len(a)>=64 and wraps)}
 
 
+def fall_reference(logs,bounds=None):
+    rows=[[v for v in FALL.findall(t) if bounds is None or bounds[0]<int(v[0])<=bounds[1]] for t in logs]
+    a,b=rows
+    if not a or not b:
+        return {"counts":[len(a),len(b)],"match":False,"fall_reference_pass":False}
+    first=max(int(a[0][0]),int(b[0][0]));last=min(int(a[-1][0]),int(b[-1][0]))
+    x,y=[[v for v in group if first<=int(v[0])<=last] for group in rows]
+    match=bool(x) and x==y
+    support=[v for v in x if v[2:6]==("1","1","0","0") and v[6]==v[7]]
+    fall=[v for v in x if v[2:6]==("0","0","33","33") and v[6]==v[7] and v[8]==v[9] and int(v[8])>0]
+    prior=[v for v in support if fall and int(v[0])<int(fall[0][0])]
+    recurrence=bool(prior and fall and int(fall[0][8])==1 and int(fall[0][6])-int(prior[-1][6])==5 and all(
+        int(b[8])==int(a[8])+1 and int(b[6])-int(a[6])==5*int(b[8])**2 for a,b in zip(fall,fall[1:])))
+    per_player=[sum(v[2+i]=="1" for v in x) for i in (0,1)]
+    per_air=[sum(v[4+i]=="33" and int(v[8+i])>0 for v in x) for i in (0,1)]
+    return {"counts":[len(a),len(b)],"common":len(x),"match":match,"supported_both":len(support),
+        "support_per_player":per_player,"fall_per_player":per_air,"matched_fall_steps":len(fall),
+        "first_step_and_recurrence":recurrence,"fall_reference_pass":bool(match and len(prior)>=3 and len(fall)>=6 and recurrence)}
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -75,6 +97,12 @@ def receipt(logs, driver, stats, exit_code):
             r["native_wrap_through_final_stage"]=common_events(logs,WRAP,bounds)
             target=re.search(r"BTJ_FIXTURE_PASS stage=46 tick=\d+ id=(\d+)",logs[0])
             if target:r["track_cycle"]=track_cycle(logs,int(target.group(1)),bounds)
+    if any(FALL.search(t) for t in logs):
+        # Even if the final fixture stage failed, preserve the common
+        # actual reference samples, without promoting the whole run.
+        window=(stages[0][0][1],stages[0][-1][1]) if len(stages[0])>=2 and stages[0]==stages[1] else None
+        r["native_fall_reference"]=fall_reference(logs,window)
+        r["private_drop"]=common_events(logs,DROP,window)
     if stats:
         count=stats[1]["local_views"]
         r["local_views"]={"count":count,"attempts":stats[1]["local_attempts"],"restores":stats[1]["verify_checks"],"mismatches":stats[1]["verify_mismatch"],"leaks":stats[1]["vram_leaks"],"verified":False}

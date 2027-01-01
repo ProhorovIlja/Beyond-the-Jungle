@@ -1028,6 +1028,28 @@ static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int gro
         psx_mod_write_word(s+FIX_STAGE,46u);return;
     }
     const uint32_t start=psx_mod_read_word(s+P2_PLATFORM_FIX_START),target=psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET);
+#ifdef BTJ_COOP_TEST_PLATFORM_FALL_ONLY
+    const uint32_t p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    const uint32_t phase=psx_mod_read_byte(0x800a2c50u+target-1u),f1=psx_mod_read_byte(GP+0x798u);
+    const uint32_t f2=psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK)==tick&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID)==target;
+    const uint32_t st1=psx_mod_read_word(GP+0x1d0u),st2=psx_mod_read_word(s+P2_POSE_STATE);
+    const uint32_t n1=psx_mod_read_word(GP+0x2b8u),n2=psx_mod_read_word(s+P2_FALL_STEPS);
+    const int32_t b1=(int32_t)psx_mod_read_word(GP+0x290u),b2=(int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE);
+    if(f1&&f2&&st1==P2_IDLE_STATE&&st2==P2_IDLE_STATE&&b1==b2)count_target(P2_PLATFORM_FIX_P1_SEEN);
+    fprintf(stderr,"BTJ_FIXTURE_PLATFORM_FALL tick=%u phase=%u support=%u/%u state=%u/%u base=%d/%d steps=%u/%u x=%d/%d z=%d/%d floor=%d hp=%u/%u\n",
+      tick,phase,f1,f2,st1,st2,b1,b2,n1,n2,(int32_t)psx_mod_read_word(p1+24u),(int32_t)psx_mod_read_word(p2+24u),
+      (int32_t)psx_mod_read_word(p1+32u),(int32_t)psx_mod_read_word(p2+32u),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+    if(psx_mod_read_word(s+P2_PLATFORM_FIX_P1_SEEN)>=3u&&!f1&&!f2&&st1==P2_FALL_LEDGE&&st2==P2_FALL_LEDGE&&b1==b2&&n1==n2&&n1>0u) {
+        if(!psx_mod_read_word(s+P2_PLATFORM_FIX_LOSS_TICK))psx_mod_write_word(s+P2_PLATFORM_FIX_LOSS_TICK,tick);
+        count_target(P2_PLATFORM_FIX_FALL_COUNT);
+        if(psx_mod_read_word(s+P2_PLATFORM_FIX_FALL_COUNT)>=6u) {
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u reference_support=%u matched_fall=%u base=%d steps=%u hp=%u/%u\n",
+              tick,target-1u,psx_mod_read_word(s+P2_PLATFORM_FIX_P1_SEEN),psx_mod_read_word(s+P2_PLATFORM_FIX_FALL_COUNT),b2,n2,fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+            psx_mod_write_word(s+FIX_STAGE,47u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
+        }
+    }
+    if(tick-start>280u)fixture_fail(46u,"native P1 reference and P2 support loss not matched");
+#else
     if(psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT)>=64u&&psx_mod_read_word(s+P2_PLATFORM_FIX_WRAP_COUNT)>=1u&&
        psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT)>=6u&&psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT)>=2u) {
         fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u support=%u moving=%u remote=%u track=%u wrap=%u floor=%d hp=%u/%u\n",tick,target-1u,
@@ -1037,6 +1059,7 @@ static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int gro
         psx_mod_write_word(s+FIX_STAGE,47u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
     }
     if(tick-start>280u)fixture_fail(46u,"native platform full cycle or carry not repeated");
+#endif
 }
 #endif
 static void fixture_region_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,

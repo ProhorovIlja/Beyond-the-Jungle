@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -31,6 +31,19 @@ class ReceiptTest(unittest.TestCase):
         x=a.replace("old=31/0/0","old=30/0/0")
         self.assertFalse(track_cycle([x,x],771,(3,67))["full_cycle"])
         self.assertFalse(track_cycle([a,x],771,(3,67))["match"])
+    def test_native_fall_reference_requires_first_step_and_recurrence(self):
+        def row(t,support,state,base,n):
+            return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"
+        rows=[row(t,1,0,-47,0) for t in range(1,4)]
+        b=-47
+        for n in range(1,7):
+            b+=5*n**2;rows.append(row(n+3,0,33,b,n))
+        a="\n".join(rows)
+        self.assertTrue(fall_reference([a,a])["fall_reference_pass"])
+        bad=a.replace("base=-42/-42","base=-41/-41")
+        self.assertFalse(fall_reference([bad,bad])["fall_reference_pass"])
+        self.assertFalse(fall_reference([a,bad])["match"])
+        self.assertFalse(fall_reference([a,a],(3,9))["fall_reference_pass"])
     def test_tail_only_overlap(self):
         a='BTJ_P2_PLATFORM_SUPPORT tick=3 x\nBTJ_P2_PLATFORM_SUPPORT tick=6 y\n'
         b='BTJ_P2_PLATFORM_SUPPORT tick=3 x\n'

@@ -3506,6 +3506,9 @@ static void pickup_begin(CPUState *cpu,uint32_t address) {
 #ifdef BTJ_COOP_TEST_FIXTURE
     btj_fixture_before(cpu,tick);
 #endif
+#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+    native_batch_place(tick);
+#endif
     regen_p2(tick);
     psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_X,psx_mod_read_word(NATIVE_CHECKPOINT));
     psx_mod_write_word(s+P2_CHECKPOINT_BEFORE_Y,psx_mod_read_word(NATIVE_CHECKPOINT+4u));
@@ -5137,7 +5140,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PICKUP_ONLY)
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)
+        .compatibility_id="btj-native-coop-context-v47a-fixture-batch",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PICKUP_ONLY)
         .compatibility_id="btj-native-coop-context-v47-fixture-pickup",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY)
         .compatibility_id="btj-native-coop-context-v46-fixture-persistent",

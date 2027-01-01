@@ -14,6 +14,9 @@
 #define NP_WITNESS_TICK 0x10dcu
 #define NP_COMPLETE 0x10e0u
 #define NP_AFTER_TICK 0x10e4u
+#define NP_PROBE_TICK 0x10e8u
+#define NP_TEST_PLACED 0x10ecu
+#define NP_TEST_ID (30u*32u+2u)
 _Static_assert(NP_PROXY+NODE_BYTES<=NP_BEFORE_STOCK&&NP_AFTER_TICK+4u<=CONTEXT_BANK,"native pickup probe arena");
 #define NP_CONTACT 0x80045060u
 
@@ -44,6 +47,17 @@ static void native_pickup_contact(CPUState *cpu,uint32_t address) {
     if(!s||native_projection_probe_active)return;
     psx_mod_write_word(s+NP_SELECTED,0u);
     unsigned id;
+#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+    const uint32_t step=psx_mod_read_word(s+CONTEXT_STEPS),now=psx_netplay_sim_tick();
+    if(step&&step<=CONTEXT_LIMIT&&(psx_mod_read_word(s+NP_PROBE_TICK)!=now||cpu->gpr[21]==PICKUP_STATE+NP_TEST_ID)) {
+        psx_mod_write_word(s+NP_PROBE_TICK,now);
+        unsigned observed=0;int slotok=native_pickup_loop_id(cpu,&observed);
+        fprintf(stderr,"BTJ_NATIVE_PICKUP_PROBE tick=%u step=%u stateptr=%08x timerptr=%08x type=%u slotok=%d id=%u offset=%u root=%08x targetstate=%u targettimer=%u base=%d anim=%d\n",
+          now,step,cpu->gpr[21],cpu->gpr[22],cpu->gpr[17],slotok,observed,cpu->gpr[16],cpu->gpr[4],
+          psx_mod_read_byte(PICKUP_STATE+NP_TEST_ID),psx_mod_read_half(PICKUP_TIMER+NP_TEST_ID*2u),
+          (int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE),(int32_t)psx_mod_read_word(s+P2_ANIM_Y));
+    }
+#endif
     if(address!=NP_CONTACT||!identity(NP_CONTACT,"3de2f434ab0a58b07b80efc8c112598ed67f9ae778ccb9c1416f401ba6953bd3")||
        !identity(0x80045050u,pickup_contact_sha)||!native_pickup_loop_id(cpu,&id)||
        cpu->gpr[16]!=id*16u||!psx_mod_read_word(s+P2_HEALTH))return;
@@ -54,6 +68,9 @@ static void native_pickup_contact(CPUState *cpu,uint32_t address) {
        y=psx_mod_read_word(s+P2_VERTICAL_BASE)+psx_mod_read_word(s+P2_ANIM_Y);
     const uint64_t d1=native_pickup_metric(psx_mod_read_word(p1+24u),psx_mod_read_word(p1+28u)+origin,psx_mod_read_word(p1+32u),pos),
         d2=native_pickup_metric(x,y,z,pos);
+#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+    if(id==NP_TEST_ID&&trace())fprintf(stderr,"BTJ_NATIVE_PICKUP_METRIC tick=%u id=%u d1=%llu d2=%llu xyz=%d/%d/%d original_y=%d\n",psx_netplay_sim_tick(),id,(unsigned long long)d1,(unsigned long long)d2,(int32_t)x,(int32_t)y,(int32_t)z,(int32_t)psx_mod_read_word(pos+4u));
+#endif
     if(d2>=d1)return; /* ties retain original actor; native contact still decides */
     const uint32_t proxy=s+NP_PROXY;
     psx_mod_write_word(proxy+24u,x);psx_mod_write_word(proxy+28u,y-origin);psx_mod_write_word(proxy+32u,z);
@@ -89,9 +106,34 @@ static void native_pickup_witness(CPUState *cpu,uint32_t address) {
        psx_netplay_sim_tick(),id,address,psx_mod_read_byte(PICKUP_STATE+id),psx_mod_read_half(PICKUP_TIMER+2u*id),
        psx_mod_read_word(s+NP_BEFORE_STOCK),psx_mod_read_word(s+NP_BEFORE_P2),psx_mod_read_word(s+NP_BEFORE_SHARED));
 }
+#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+static void native_batch_place(uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(psx_mod_read_word(s+CONTEXT_STEPS)!=24u||psx_mod_read_word(s+NP_GRANTED)||psx_mod_read_word(s+NP_TEST_PLACED))return;
+    const unsigned id=NP_TEST_ID;const uint32_t pos=PICKUP_POS+id*16u,root=psx_mod_read_word(s);
+    if(!pickup_units(id)||psx_mod_read_byte(PICKUP_STATE+id)!=0u||root<private_heap||root>private_end-NODE_BYTES) {
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=original selected item unavailable\n");return;
+    }
+    const uint32_t x=psx_mod_read_word(pos),y=psx_mod_read_word(pos+4u),z=psx_mod_read_word(pos+8u);
+    const uint32_t base=y-psx_mod_read_word(s+P2_ANIM_Y);
+    psx_mod_write_word(root+24u,x);psx_mod_write_word(root+28u,y);psx_mod_write_word(root+32u,z);
+    psx_mod_write_word(s+P2_VERTICAL_BASE,base);
+    for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)if(personal_fields[i].address==GP+0x290u)psx_mod_write_word(s+CONTEXT_BANK+i*4u,base);
+    psx_mod_write_word(s+NP_TEST_PLACED,1u);
+    fprintf(stderr,"BTJ_NATIVE_BATCH_PLACE tick=%u after_step=24 id=%u xyz=%d/%d/%d state=0\n",tick,id,(int32_t)x,(int32_t)y,(int32_t)z);
+}
+#endif
 static void native_pickup_after(uint32_t tick) {
     const uint32_t s=private_storage,selected=psx_mod_read_word(s+NP_GRANTED);
-    if(!selected||!psx_mod_read_word(s+NP_GRANTS)||psx_mod_read_word(s+NP_COMPLETE))return;
+    if(!selected||!psx_mod_read_word(s+NP_GRANTS)||psx_mod_read_word(s+NP_COMPLETE)) {
+#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+        if(!selected&&psx_mod_read_word(s+CONTEXT_STEPS)==CONTEXT_LIMIT) {
+            fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=original pickup never granted in batch\n");
+            psx_mod_write_word(s+NP_COMPLETE,2u);
+        }
+#endif
+        return;
+    }
     const unsigned id=selected-1u,units=pickup_units(id);
     const uint32_t p1=psx_mod_read_word(GP+0x380u),p2=psx_mod_read_word(s+P2_CRYSTAL_BALANCE),
        shared=psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS);
@@ -109,7 +151,7 @@ static void native_pickup_after(uint32_t tick) {
         fprintf(stderr,"BTJ_NATIVE_PICKUP_COMMIT tick=%u id=%u state=%u timer=%u ledger=%u p1=%u p2=%u shared=%u count=%u\n",
           tick,id,state,timer,ledger,p1,p2,shared,psx_mod_read_word(s+NP_GRANTS));
     }
-    if(psx_mod_read_word(s+CONTEXT_STEPS)==24u&&tick-psx_mod_read_word(s+NP_AFTER_TICK)>=9u) {
+    if(psx_mod_read_word(s+CONTEXT_STEPS)==CONTEXT_LIMIT&&tick-psx_mod_read_word(s+NP_AFTER_TICK)>=9u) {
         psx_mod_write_word(s+NP_COMPLETE,1u);
         fprintf(stderr,"BTJ_FIXTURE_PASS stage=62 tick=%u native_grants=1 id=%u state=2 ledger=3\nBTJ_FIXTURE_COMPLETE\n",tick,id);
     }

@@ -272,9 +272,10 @@ def native_context_reference(logs,driver):
             "actual_input":inputs,"probe_pass":valid,"dryrun_pass":bool(valid and inputs)}
 
 
+NATIVE_PERSIST_PATTERN=re.compile(r"BTJ_NATIVE_PERSIST_STEP tick=(\d+) step=(\d+) state=(\d+) frame=(\d+) input=([0-9a-f]+)/([0-9a-f]+) position=(-?\d+)/(-?\d+) delta=(-?\d+)/(-?\d+) base=(-?\d+) floor=(-?\d+) hp=(\d+) p1_body_words=(\d+) blocked=(\d+)/(\d+) restored=(\d+) charged=(\d+)/(\d+)/(\d+) cycles=(\d+)/(\d+)/(\d+) committed=(\d+)")
+
 def native_persistent_reference(logs,driver):
-    pattern=re.compile(r"BTJ_NATIVE_PERSIST_STEP tick=(\d+) step=(\d+) state=(\d+) frame=(\d+) input=([0-9a-f]+)/([0-9a-f]+) position=(-?\d+)/(-?\d+) delta=(-?\d+)/(-?\d+) base=(-?\d+) floor=(-?\d+) hp=(\d+) p1_body_words=(\d+) blocked=(\d+)/(\d+) restored=(\d+) charged=(\d+)/(\d+)/(\d+) cycles=(\d+)/(\d+)/(\d+) committed=(\d+)")
-    rows=[pattern.findall(t) for t in logs]
+    rows=[NATIVE_PERSIST_PATTERN.findall(t) for t in logs]
     peer=bool(rows[0] and rows[0]==rows[1])
     r=rows[0]
     consecutive=len(r)==24 and all(int(v[1])==i+1 and (i==0 or int(v[0])==int(r[i-1][0])+3) for i,v in enumerate(r))
@@ -289,6 +290,28 @@ def native_persistent_reference(logs,driver):
             "native_input_press_release":native_input,"native_animation_progress":varied,"motion_after_first_step":motion,
             "states":sorted({int(v[2]) for v in r}),"actual_input":inputs,"geometry_pass":geometry,"persistent_pass":bool(geometry and inputs)}
 
+
+def native_batch_reference(logs,driver):
+    rows=[NATIVE_PERSIST_PATTERN.findall(t) for t in logs];r=rows[0]
+    peer=bool(r and r==rows[1]);consecutive=len(r)==120 and all(int(v[1])==i+1 and (i==0 or int(v[0])==int(r[i-1][0])+3) for i,v in enumerate(r))
+    isolation=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in r))
+    place=re.compile(r"BTJ_NATIVE_BATCH_PLACE tick=(\d+) after_step=24 id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) state=0")
+    placements=[place.findall(t) for t in logs]
+    placement_ok=placements[0]==placements[1] and len(placements[0])<=1
+    continuity=True
+    for i,(prev,v) in enumerate(zip(r,r[1:]),2):
+        prior_x,prior_z=int(prev[6]),int(prev[7])
+        if i==25 and placements[0]:
+            prior_x,prior_z=int(placements[0][0][2]),int(placements[0][0][4])
+        continuity&=int(v[6])-prior_x==int(v[8]) and int(v[7])-prior_z==int(v[9])
+    required={"CROUCH":0x0008,"ROLL":0x1008,"ATTACK":0x0080,"CROUCH_ATTACK":0x0088,"CYCLE":0x0010,"USE":0x0020,"HEALTH":0x0004}
+    inputs={k:bool(any(int(v[4],16)==m for v in r)) for k,m in required.items()}
+    action_states={k:sorted({int(v[2]) for v in r if int(v[4],16)==m}) for k,m in required.items()}
+    scheduled=all(driver.count("BATCH P2 "+k+" ")==1 for k in required)
+    geometry=bool(peer and consecutive and isolation and placement_ok and continuity and all(inputs.values()))
+    return {"peer_match":peer,"steps":len(r),"consecutive":consecutive,"isolation":isolation,"placement_match":placement_ok,
+      "position_continuity":bool(r and continuity),"native_input_delivery":inputs,"native_input_states":action_states,
+      "actual_batch_schedule":scheduled,"batch_geometry_pass":geometry,"batch_pass":bool(geometry and scheduled)}
 
 def native_pickup_reference(logs,driver):
     contacts=re.compile(r"BTJ_NATIVE_PICKUP_CONTACT tick=(\d+) id=(\d+) d1=(\d+) d2=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) action=(\d+)")
@@ -357,7 +380,9 @@ def receipt(logs, driver, stats, exit_code):
         r["native_platform_walk"]=platform_walk_reference(logs,driver)
     if any("BTJ_NATIVE_PICKUP_" in t for t in logs):
         r["native_pickup"]=native_pickup_reference(logs,driver)
-    if any("BTJ_NATIVE_PERSIST_STEP " in t for t in logs):
+    if "BATCH P2 " in driver:
+        r["native_batch"]=native_batch_reference(logs,driver)
+    elif any("BTJ_NATIVE_PERSIST_STEP " in t for t in logs):
         r["native_persistent"]=native_persistent_reference(logs,driver)
     if any("BTJ_NATIVE_CONTEXT_PROBE " in t for t in logs):
         r["native_context_probe"]=native_context_reference(logs,driver)
@@ -386,7 +411,8 @@ def receipt(logs, driver, stats, exit_code):
         ("native_platform_walk" in r and not r["native_platform_walk"]["walk_fall_pass"]) or
         ("native_context_probe" in r and not r["native_context_probe"]["dryrun_pass"]) or
         ("native_persistent" in r and not r["native_persistent"]["persistent_pass"]) or
-        ("native_pickup" in r and not r["native_pickup"]["pickup_pass"])):
+        ("native_pickup" in r and not r["native_pickup"]["pickup_pass"]) or
+        ("native_batch" in r and not r["native_batch"]["batch_pass"])):
         r["full_pass"]=False
     return r
 

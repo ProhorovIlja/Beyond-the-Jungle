@@ -48,6 +48,13 @@ static void probe_write_byte(uint32_t a,uint8_t v) {
  * Shared menu, score, pause, level allocator and world events are not banked.
  * This diagnostic transaction commits only the original private body and
  * the listed actor fields. Shared event routing remains a separate gate. */
+#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+#define CONTEXT_LIMIT 120u
+#define CONTEXT_INPUT_MASK 0xf0ffu /* native gameplay bits; shared Start/menu excluded */
+#else
+#define CONTEXT_LIMIT 24u
+#define CONTEXT_INPUT_MASK 0xf0c0u
+#endif
 #define CONTEXT_BANK 0x1100u
 #define CONTEXT_STEPS 0x11d0u
 #define CONTEXT_START_TICK 0x11d4u
@@ -78,11 +85,14 @@ static void context_set(ContextField f,uint32_t v) {
     else psx_mod_write_word(f.address,v);
 }
 #endif
+#ifndef CONTEXT_INPUT_MASK
+#define CONTEXT_INPUT_MASK 0xf0c0u
+#endif
 static void native_context_probe(CPUState *cpu,uint32_t tick) {
     const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     const uint32_t steps=s?psx_mod_read_word(s+CONTEXT_STEPS):0;
-    if(steps>=24u)return;
+    if(steps>=CONTEXT_LIMIT)return;
 #else
     if(s&&psx_mod_read_word(s+P2_CONTEXT_PROBE_DONE))return;
 #endif
@@ -90,7 +100,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
        psx_mod_read_word(s+P2_READY)!=1u||!ram(p1,NODE_BYTES)||
        p2<private_heap||p2>private_end-NODE_BYTES||psx_mod_read_word(P1_TABLE)!=p1||
        psx_mod_read_word(GP+0x804u)!=1u||psx_mod_read_word(GP+0x258u)!=UINT32_MAX||
-       (psx_mod_read_word(GP+0x620u)&0xf0c0u))return;
+       (psx_mod_read_word(GP+0x620u)&CONTEXT_INPUT_MASK))return;
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     if(!steps)
 #endif
@@ -129,8 +139,8 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         }
     }
     const uint32_t native_held=psx_mod_read_word(s+P2_NATIVE_HELD),native_pressed=psx_mod_read_word(s+P2_NATIVE_PRESSED);
-    psx_mod_write_word(GP+0x620u,native_held&0xf0c0u);
-    psx_mod_write_word(GP+0x704u,native_pressed&0xf0c0u);
+    psx_mod_write_word(GP+0x620u,native_held&CONTEXT_INPUT_MASK);
+    psx_mod_write_word(GP+0x704u,native_pressed&CONTEXT_INPUT_MASK);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     if(steps) {
         for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)context_set(personal_fields[i],psx_mod_read_word(s+CONTEXT_BANK+i*4u));
@@ -205,7 +215,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
        probe_blocked_reads,probe_blocked_writes,restored,attr_charged,collision_charged,charged,(unsigned long long)attr_cycles,(unsigned long long)collision_cycles,(unsigned long long)cycles,valid);
     psx_mod_write_word(s+P2_CONTEXT_PROBE_DONE,1u);
     if(!valid) {
-        psx_mod_write_word(s+CONTEXT_STEPS,24u);
+        psx_mod_write_word(s+CONTEXT_STEPS,CONTEXT_LIMIT);
         fprintf(stderr,"BTJ_FIXTURE_FAIL stage=61 reason=original persistent context rejected\n");return;
     }
     for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)psx_mod_write_word(s+CONTEXT_BANK+i*4u,context_out[i]);
@@ -217,7 +227,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+CONTEXT_STEPS,steps+1u);
     if(!steps)psx_mod_write_word(s+CONTEXT_START_TICK,tick);
 #ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY
-    if(steps==23u)fprintf(stderr,"BTJ_NATIVE_ACTOR_STEPS_COMPLETE tick=%u count=24\n",tick);
+    if(steps+1u==CONTEXT_LIMIT)fprintf(stderr,"BTJ_NATIVE_ACTOR_STEPS_COMPLETE tick=%u count=%u\n",tick,CONTEXT_LIMIT);
 #else
     if(steps==23u)fprintf(stderr,"BTJ_FIXTURE_PASS stage=61 tick=%u actual_native_actor=1 actual_native_collision=1 commits=24\nBTJ_FIXTURE_COMPLETE\n",tick);
 #endif

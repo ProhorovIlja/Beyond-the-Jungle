@@ -51,6 +51,11 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
   platform-walk)
     { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_VIEW_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_JUMP_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_DEPART_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_WALK_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
     ;;
+  native-batch)
+    { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PICKUP_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_BATCH_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
+    cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$kit/"
+    python "$source_dir/enable_native_pickup_sites.py" "$kit/game.toml"
+    ;;
   native-pickup)
     { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PICKUP_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
     cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$kit/"

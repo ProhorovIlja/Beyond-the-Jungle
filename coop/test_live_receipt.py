@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference,native_persistent_reference,native_pickup_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference,native_persistent_reference,native_pickup_reference,native_batch_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -156,6 +156,21 @@ class ReceiptTest(unittest.TestCase):
             b=a.replace(x,y)
             self.assertFalse(native_context_reference([b,b],driver)["dryrun_pass"])
             self.assertFalse(native_context_reference([a,b],driver)["peer_match"])
+    def test_native_batch_preserves_all_actions_and_only_declared_placement(self):
+        names={"CROUCH":0x0008,"ROLL":0x1008,"ATTACK":0x0080,"CROUCH_ATTACK":0x0088,"CYCLE":0x0010,"USE":0x0020,"HEALTH":0x0004}
+        masks=list(names.values())
+        rows=[]
+        for i in range(120):
+            inp=masks[i-25] if 25<=i<25+len(masks) else 0
+            x=i+1+(1000 if i>=24 else 0)
+            rows.append(f"BTJ_NATIVE_PERSIST_STEP tick={100+3*i} step={i+1} state={1 if i<9 else 0} frame={i} input={inp:04x}/{inp:04x} position={x}/0 delta=1/0 base=4 floor=4 hp=255 p1_body_words=0 blocked=0/0 restored=1 charged=0/0/0 cycles=100/200/300 committed=1")
+        rows.append("BTJ_NATIVE_BATCH_PLACE tick=169 after_step=24 id=962 xyz=1024/4/0 state=0")
+        a="\n".join(rows);driver="\n".join("BATCH P2 "+k+" observed_step=42" for k in names)
+        self.assertTrue(native_batch_reference([a,a],driver)["batch_pass"])
+        self.assertFalse(native_batch_reference([a,a],"")["batch_pass"])
+        for x,y in (("xyz=1024/4/0","xyz=1025/4/0"),("input=0008/0008","input=0000/0000"),("p1_body_words=0","p1_body_words=1")):
+            b=a.replace(x,y,1)
+            self.assertFalse(native_batch_reference([b,b],driver)["batch_pass"])
     def test_native_pickup_requires_one_original_grant_and_both_balances(self):
         a="BTJ_NATIVE_PICKUP_CONTACT tick=100 id=962 d1=1000000 d2=1000 xyz=1/2/3 action=49\nBTJ_NATIVE_PICKUP_WITNESS tick=100 id=962 pc=80045920 state=0 timer=0 p1=2 p2=3 shared=4\nBTJ_NATIVE_PICKUP_COMMIT tick=100 id=962 state=2 timer=100 ledger=3 p1=3 p2=4 shared=5 count=1"
         driver="CONTEXT P2 UP_CROSS_PRESS\nCONTEXT P2 UP_CROSS_RELEASE"

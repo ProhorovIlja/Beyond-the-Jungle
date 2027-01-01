@@ -1,0 +1,64 @@
+{
+  "driver_clean_peer_exit": true,
+  "driver_exit": 1,
+  "fixture_complete": false,
+  "full_pass": false,
+  "native_persistent": {
+    "actual_input": true,
+    "consecutive": true,
+    "geometry_pass": true,
+    "isolation": true,
+    "motion_after_first_step": true,
+    "native_animation_progress": true,
+    "native_input_press_release": true,
+    "peer_match": true,
+    "persistent_pass": true,
+    "position_continuity": true,
+    "states": [
+      0,
+      1,
+      37,
+      49
+    ],
+    "steps": 24
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "retained_unspecified_interval": {
+    "count": 140,
+    "first": 0,
+    "last": 5568,
+    "match": true,
+    "stage_bracketed": false
+  },
+  "sampled_canonical": {
+    "match": false,
+    "stage_bracketed": false
+  },
+  "sha256": {
+    "driver": "c9528b617c343e7d8aa27d6a2d970da7d8babb8358e70743d5f7aea1ec5cfccc",
+    "fixture": "d115c9d68d049caa46d6a8aa9f86d9104c0720ddd23db58a8b380293dd9e57b2",
+    "peers": [
+      "0387e579a790c91d1afac2230d073196e85f5fca6e5783d3d5a70d42722778fb",
+      "77b6a179b7d6e269a48cd234ac21b0736acd6011f59099bfbdb3fea1744c6dca"
+    ]
+  },
+  "stages": [
+    [],
+    []
+  ],
+  "support": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  }
+}

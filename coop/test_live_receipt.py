@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -22,15 +22,26 @@ class ReceiptTest(unittest.TestCase):
         self.assertEqual(common_events([a,b],WRAP,(3,10))['common'],1)
         self.assertTrue(common_events([a,b],WRAP,(3,10))['match'])
         self.assertFalse(common_events([a,a.replace('large=1','large=0')],WRAP,(3,10))['match'])
-    def test_track_cycle_proves_continuity_even_if_renderer_fails(self):
-        rows=[f"BTJ_P2_PLATFORM_REMOTE_UPDATE tick={i+4} id=771 mode=2 phase={i%64}/{(i+1)%64} old={i%64}/0/0 new={(i+1)%64}/0/0 p1dist=45000001 p2dist=0" for i in range(64)]
+    def test_track_cycle_proves_real_128_phase_continuity_even_if_renderer_fails(self):
+        rows=[f"BTJ_P2_PLATFORM_REMOTE_UPDATE tick={i+4} id=771 mode=2 phase={i%128}/{(i+1)%128} old={i%128}/0/0 new={(i+1)%128}/0/0 p1dist=45000001 p2dist=0" for i in range(128)]
         a="\n".join(rows)
-        self.assertTrue(track_cycle([a,a],771,(3,67))["full_cycle"])
-        x=a.replace("phase=63/0","phase=63/1")
-        self.assertFalse(track_cycle([x,x],771,(3,67))["full_cycle"])
+        self.assertTrue(track_cycle([a,a],771,(3,131))["full_cycle"])
+        x=a.replace("phase=127/0","phase=127/1")
+        self.assertFalse(track_cycle([x,x],771,(3,131))["full_cycle"])
         x=a.replace("old=31/0/0","old=30/0/0")
-        self.assertFalse(track_cycle([x,x],771,(3,67))["full_cycle"])
-        self.assertFalse(track_cycle([a,x],771,(3,67))["match"])
+        self.assertFalse(track_cycle([x,x],771,(3,131))["full_cycle"])
+        self.assertFalse(track_cycle([a,x],771,(3,131))["match"])
+        wrong="\n".join(rows[:63]+[rows[63].replace("phase=63/64","phase=63/0")])
+        self.assertFalse(track_cycle([wrong,wrong],771,(3,131))["full_cycle"])
+
+    def test_reference_comparison_uses_original_phase_and_actual_support(self):
+        a="BTJ_P2_PLATFORM_REMOTE_UPDATE tick=4 id=771 mode=2 phase=63/64 old=4/0/0 new=4/0/0 p1dist=45000001 p2dist=0\nBTJ_P2_PLATFORM_SUPPORT tick=4 id=771 from=5/0 to=5/0 delta=0/0 floor=-47 state=0 p1_unchanged=1"
+        ref="BTJ_FIXTURE_PLATFORM_FALL tick=100 phase=64 support=1/1 state=0/0 base=-47/-47 steps=0/0 x=5/5 z=0/0 floor=-47 hp=255/255"
+        out=compare_native_reference([a,a],[ref,ref],771,(3,5))
+        self.assertEqual(out["matched_phases"],1)
+        self.assertTrue(out["native_phase_64_present"])
+        self.assertTrue(out["exact_match"])
+        self.assertFalse(compare_native_reference([a,a],[ref.replace("x=5/5","x=6/6")]*2,771,(3,5))["exact_match"])
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

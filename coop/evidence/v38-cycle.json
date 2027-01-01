@@ -100,13 +100,17 @@
     "nonzero_carry": 14
   },
   "track_cycle": {
+    "assumed_period": 64,
     "counts": [
       64,
       64
     ],
-    "full_cycle": true,
+    "full_cycle": false,
     "match": true,
+    "native_period": 128,
     "phase_xyz_continuous": true,
+    "reconstructed_64_step_sequence": true,
+    "superseded_by": "v39 original P1 reference",
     "target": 771,
     "wraps": 1
   }

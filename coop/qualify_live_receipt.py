@@ -19,6 +19,7 @@ WRAP = re.compile(r"BTJ_P2_PLATFORM_NATIVE_WRAP tick=(\d+) (.+)")
 TRACK = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) id=(\d+) mode=(\d+) phase=(\d+)/(\d+) old=([-\d/]+) new=([-\d/]+) p1dist=(\d+) p2dist=(\d+)")
 FALL = re.compile(r"BTJ_FIXTURE_PLATFORM_FALL tick=(\d+) phase=(\d+) support=(\d+)/(\d+) state=(\d+)/(\d+) base=(-?\d+)/(-?\d+) steps=(\d+)/(\d+) x=([-\d/]+) z=([-\d/]+) floor=(-?\d+) hp=(\d+)/(\d+)")
 DROP = re.compile(r"BTJ_P2_PLATFORM_DROP tick=(\d+) (.+)")
+SUPPORT_DETAIL = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) id=(\d+) from=([-\d/]+) to=([-\d/]+) delta=([-\d/]+) floor=(-?\d+) state=(\d+) p1_unchanged=1")
 
 
 
@@ -42,16 +43,16 @@ def common_events(logs, pattern, bounds=None):
     return result
 
 
-def track_cycle(logs,target,bounds):
+def track_cycle(logs,target,bounds,period=128):
     rows=[[v for v in TRACK.findall(t) if bounds[0]<int(v[0])<=bounds[1] and int(v[1])==target] for t in logs]
     a,b=rows
     match=bool(a) and a==b
-    continuous=match and all(int(v[2]) in (2,3) and (int(v[3])+1)%64==int(v[4]) and
+    continuous=match and all(int(v[2]) in (2,3) and (int(v[3])+1)%period==int(v[4]) and
         int(v[7])>45000000 and int(v[8])<=45000000 for v in a) and all(
         int(x[0])<int(y[0]) and x[2]==y[2] and x[4]==y[3] and x[6]==y[5] for x,y in zip(a,a[1:]))
-    wraps=sum(v[3:5]==("63","0") for v in a)
+    wraps=sum(v[3:5]==(str(period-1),"0") for v in a)
     return {"target":target,"counts":[len(a),len(b)],"match":match,"phase_xyz_continuous":continuous,
-        "wraps":wraps,"full_cycle":bool(continuous and len(a)>=64 and wraps)}
+        "wraps":wraps,"period":period,"full_cycle":bool(continuous and len(a)>=period and wraps)}
 
 
 def fall_reference(logs,bounds=None):
@@ -72,6 +73,23 @@ def fall_reference(logs,bounds=None):
     return {"counts":[len(a),len(b)],"common":len(x),"match":match,"supported_both":len(support),
         "support_per_player":per_player,"fall_per_player":per_air,"matched_fall_steps":len(fall),
         "first_step_and_recurrence":recurrence,"fall_reference_pass":bool(match and len(prior)>=3 and len(fall)>=6 and recurrence)}
+
+
+def compare_native_reference(logs,reference,target,bounds):
+    """Compare only independently matching live original P1 reference
+    samples to matching canonical P2-only samples at the same native phase."""
+    ref_rows=[{int(v[1]):(v[6],v[10].split("/")[0],v[11].split("/")[0]) for v in FALL.findall(t) if v[2:4]==("1","1") and v[6]==v[7]} for t in reference]
+    ref={p:v for p,v in ref_rows[0].items() if ref_rows[1].get(p)==v}
+    maps=[]
+    for log in logs:
+        support={int(v[0]):(v[5],*v[3].split("/")) for v in SUPPORT_DETAIL.findall(log) if int(v[1])==target}
+        maps.append({int(v[4]):support[int(v[0])] for v in TRACK.findall(log) if
+                     int(v[1])==target and bounds[0]<int(v[0])<=bounds[1] and int(v[0]) in support})
+    phases=set(ref)&set(maps[0])&set(maps[1])
+    matches=sum(ref[p]==maps[0][p]==maps[1][p] for p in phases)
+    return {"reference_phases":len(ref),"common_phases":len(phases),"matched_phases":matches,
+            "exact_match":bool(phases) and matches==len(phases),"native_phase_64_present":64 in phases,
+            "native_phase_127_present":127 in phases,"native_phase_0_present":0 in phases}
 
 
 def receipt(logs, driver, stats, exit_code):
@@ -121,6 +139,7 @@ def main():
     p.add_argument('--driver-log',type=Path,required=True)
     p.add_argument('--exe',type=Path,required=True)
     p.add_argument('--exit-code',type=int,required=True)
+    p.add_argument('--reference-run-dir',type=Path,help='optional actual original P1 comparison logs')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     paths=[a.run_dir/f'peer{i}.log' for i in range(2)]
@@ -129,6 +148,13 @@ def main():
     stats=json.loads(stats_path.read_text()) if stats_path.exists() else None
     r=receipt(logs,a.driver_log.read_text(errors='replace'),stats,a.exit_code)
     r['sha256']={'peers':[sha(v) for v in paths],'driver':sha(a.driver_log),'fixture':sha(a.exe)}
+    if a.reference_run_dir:
+        refpaths=[a.reference_run_dir/f"peer{i}.log" for i in range(2)]
+        if len(r["stages"][0])>=2 and r["stages"][0]==r["stages"][1] and "track_cycle" in r:
+            bounds=(r["stages"][0][0][1],r["stages"][0][-1][1])
+            r["original_reference_comparison"]=compare_native_reference(logs,[v.read_text(errors="replace") for v in refpaths],r["track_cycle"]["target"],bounds)
+            r["sha256"]["reference_peers"]=[sha(v) for v in refpaths]
+
     a.output.write_text(json.dumps(r,indent=2,sort_keys=True)+'\n')
 
 if __name__=='__main__':main()

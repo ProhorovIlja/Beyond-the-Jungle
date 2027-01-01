@@ -1140,14 +1140,14 @@ static inline int32_t platform_motion_average16(const int32_t v[16]) {
 static inline int32_t platform_motion_fall_drift(int32_t v) {
     return (int32_t)((int64_t)v*15/16);
 }
-#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
-static int p2_history_identity(void) {
-    return identity(0x800226bcu,"7899d12bfbc8343307090400614ffaf9419dc69e717a0f52d31dcb5415f22a")&&
+static inline int p2_history_identity(void) {
+    return identity(0x800226bcu,"7899d12bfbc8343307090400614ffaf941fb9dc69e717a0f52d31dcb5415f22a")&&
       identity(0x80022734u,"c7cfb36a857ba331947344382881bb84be9519838a1cf817d834704a1da04da0")&&
       identity(0x800227a8u,"0c5e4532e0fdaf68ee1b8d5050f74b229f470902c715f1e09fede89156e340f0")&&
       identity(0x80033c24u,"a7452e013c96cc4fc737a67cefafcb26a19fb01e4ddc10dddae0fe3eb8f395f2")&&
       identity(0x80033c54u,"8a8660ccb9e63bc957da2a9df569971d18a4896631b832d421243471417543a1");
 }
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
 static void p2_history_reset(uint32_t s,uint32_t x,uint32_t z) {
     for(unsigned i=0;i<16u*2u;++i)psx_mod_write_word(s+P2_HISTORY_RING+4u*i,0u);
     psx_mod_write_word(s+P2_HISTORY_PREV_X,x);psx_mod_write_word(s+P2_HISTORY_PREV_Z,z);
@@ -4715,53 +4715,53 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_JUMP_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-jump",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-platform-jump",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-mode5",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-platform-mode5",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-mode3",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-platform-mode3",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform-fall",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-platform-fall",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-view",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-region",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-air",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-death",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-jump-v42b-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-jump-v42c-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-jump-v42b",
+        .compatibility_id="btj-native-coop-platform-jump-v42c",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

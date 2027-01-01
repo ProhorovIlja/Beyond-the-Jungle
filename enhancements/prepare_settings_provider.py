@@ -146,6 +146,52 @@ extern "C" const PsxMenuProvider *recomp_ui_psx_menu_provider(void)'''),
     ]
     for old, new in pairs:
         s = replace_once(s, old, new)
+    e23 = [
+        ('#include "stock_save_controls.hpp"', '#include "stock_save_controls.hpp"\n#include "stock_resolution.hpp"'),
+        ('enh::StockSaveControls g_state;', 'enh::StockSaveControls g_state;\nenh::StockResolution g_resolution;'),
+        ('+ kSessionRowCount + 1];', '+ kSessionRowCount + 2];'),
+        ('    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT)) { *out', '    if (is(item, "enh.native_resolution")) { *out = g_resolution.current(); return *out >= 0; }\n    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT)) { *out'),
+        ('    g_state.cancel();\n    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT))', '''    g_state.cancel();
+    if (is(item, "enh.native_resolution")) {
+        using R = enh::StockResolution::Request;
+        auto r = g_resolution.request(v);
+        status(r == R::queued ? "Resolution requested; waiting for catalog readback" :
+               r == R::uncertain ? "Request not confirmed live; verify in launcher" :
+               "Resolution change unavailable");
+        return 0; // do not let the stock model claim Saved
+    }
+    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT))'''),
+        ('    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT) || is(item, RECOMP_RUNTIME_UI_KEY_SAVE_STATE))', '    if (is(item, "enh.native_resolution")) return g_resolution.writable();\n    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT) || is(item, RECOMP_RUNTIME_UI_KEY_SAVE_STATE))'),
+        ('int enhanced_session_set(int setting, int value) {', '''int enhanced_session_get(int setting, int* value) {
+    if (g_resolution.catalog() && setting == PSX_MENU_SESSION_INTERNAL_RESOLUTION) return 0;
+    return g_host->session_get(setting, value);
+}
+int enhanced_session_set(int setting, int value) {
+    if (g_resolution.catalog() && setting == PSX_MENU_SESSION_INTERNAL_RESOLUTION) return 0;'''),
+        ('        g_enh_host = *g_host;', '        g_enh_host = *g_host;\n        if (g_host->session_get) g_enh_host.session_get = enhanced_session_get;'),
+        ('        g_state.opened(false);', '        g_state.opened(false);\n        g_resolution.opened();'),
+        ('    if (host->launcher_game_info) host->launcher_game_info(&gi);', '    if (host->launcher_game_info) host->launcher_game_info(&gi);\n    g_resolution.attach(host, gi.mods);'),
+        ('        for (size_t i = LOOK_FIRST; i < kSessionRowCount; ++i) g_items[n++] = g_session_rows[i];', '''        for (size_t i = LOOK_FIRST; i < kSessionRowCount; ++i) {
+            if (g_resolution.catalog() && is(&g_session_rows[i], "graphics.internal_resolution")) continue;
+            g_items[n++] = g_session_rows[i];
+        }'''),
+        ('    g_items[n++] = {"enh.settings",', '''    if (g_resolution.count() > 0) {
+        g_items[n++] = {"enh.native_resolution", "Graphics", "Internal resolution",
+            "Native runtime choices. Auto can adjust to frame load; Match display uses monitor height. Overrides may win. "
+            "Value is the selected preference, not the effective GPU resolution. Edit offline only.",
+            RECOMP_RUNTIME_UI_CHOICE, 0, g_resolution.count()-1, 1, g_resolution.choices(),
+            static_cast<size_t>(g_resolution.count()), nullptr};
+    }
+    g_items[n++] = {"enh.settings",'''),
+        ('    if (g_ui && recomp_runtime_ui_is_open(g_ui)) g_state.refresh_policy(g_restart != 0);', '''    if (g_ui && recomp_runtime_ui_is_open(g_ui)) {
+        g_state.refresh_policy(g_restart != 0);
+        if (g_resolution.owner_tick()) status("Resolution preference reported by host; effective scale may differ");
+    }'''),
+        ('    g_state.detach();\n    g_ui = nullptr;', '    g_state.detach();\n    g_resolution.detach();\n    g_ui = nullptr;'),
+        ('if (!g_ui) { g_state.detach(); g_host = nullptr;', 'if (!g_ui) { g_state.detach(); g_resolution.detach(); g_host = nullptr;'),
+    ]
+    for old, new in e23:
+        s = replace_once(s, old, new)
     return s
 
 

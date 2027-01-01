@@ -589,8 +589,14 @@ static int trace(void) {
     const char *e=getenv("BTJ_COOP_INPUT_TRACE");
     return e && e[0]=='1' && e[1]=='\0';
 }
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+static unsigned native_projection_probe_active;
+#endif
 static int guard(CPUState *cpu, uint32_t address, uint32_t expected,
                  const char *sha, uint32_t context, const char *context_sha) {
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+    if(native_projection_probe_active)return 0;
+#endif
     return cpu && (address&0x1fffffffu)==(expected&0x1fffffffu) &&
            cpu->gpr[28]==GP && identity(expected,sha) && identity(context,context_sha);
 }
@@ -1615,6 +1621,10 @@ static void online_pose(CPUState *cpu,uint32_t address) {
 }
 
 static void pose_entry(CPUState *cpu, uint32_t address) {
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+    if(native_projection_probe_active)return;
+    if(private_storage&&psx_mod_read_word(private_storage+0x1068u))return;
+#endif
     if(psx_netplay_active()){online_pose(cpu,address);return;}
     const char *opt=getenv("BTJ_COOP_ALLOCATE_P2");
     if (pose_attempted || !private_table || psx_netplay_active() || !opt || strcmp(opt,"1")) return;
@@ -2437,7 +2447,13 @@ static void enemy_damage_gate(CPUState *cpu,uint32_t address) {
     if(trace())fprintf(stderr,"BTJ_P2_ENEMY_DAMAGE tick=%u region=%u slot=%u distance=%u hp=%u/%u p1hp=%d count=%u\n",
        (unsigned)tick,id/16u,id%16u,d,hp,next,terrain_s16(GP+0x2bcu),(unsigned)(n+1u));
 }
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+#include "btj_native_context_probe.h"
+#endif
 static void update_entry(CPUState *cpu, uint32_t address) {
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+    if(native_projection_probe_active)return;
+#endif
     if (!guard(cpu,address,ACTOR_UPDATE,update_sha,UPDATE_CALL,call_sha)) {
         psx_mod_counter_add("btj.ingress.update_guard_reject",1);return;
     }
@@ -2480,6 +2496,9 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                 psx_mod_write_word(private_storage+P2_NATIVE_PRESSED,native_mask(pressed));
 #endif
                 psx_mod_write_word(private_storage+P2_TICK,tick);
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+                native_context_probe(cpu,tick);
+#endif
                 /* The first instruction of the exact native actor update
                  * reads GP+704 and tests GP+108; GP+258 == -1 takes the
                  * original shared pause toggle GP+244. Send only P2's
@@ -5101,58 +5120,60 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_WALK_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform-walk",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY)
+        .compatibility_id="btj-native-coop-context-v45-fixture-context",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_WALK_ONLY)
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform-walk",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_DEPART_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform-depart",
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform-depart",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_JUMP_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform-jump",
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform-jump",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform-mode5",
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform-mode5",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform-mode3",
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform-mode3",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform-fall",
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform-fall",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-platform",
+        .compatibility_id="btj-native-coop-context-v45-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-animated",
+        .compatibility_id="btj-native-coop-context-v45-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-view",
+        .compatibility_id="btj-native-coop-context-v45-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-region",
+        .compatibility_id="btj-native-coop-context-v45-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-ledge",
+        .compatibility_id="btj-native-coop-context-v45-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-air",
+        .compatibility_id="btj-native-coop-context-v45-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-traversal",
+        .compatibility_id="btj-native-coop-context-v45-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-context-v45-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-context-v45-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-context-v45-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-context-v45-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-context-v45-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-remote",
+        .compatibility_id="btj-native-coop-context-v45-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-fatal",
+        .compatibility_id="btj-native-coop-context-v45-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-trap",
+        .compatibility_id="btj-native-coop-context-v45-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-death",
+        .compatibility_id="btj-native-coop-context-v45-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-enemy",
+        .compatibility_id="btj-native-coop-context-v45-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-context-v45-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-walk-v44-fixture-v5",
+        .compatibility_id="btj-native-coop-context-v45-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-walk-v44",
+        .compatibility_id="btj-native-coop-context-v45",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

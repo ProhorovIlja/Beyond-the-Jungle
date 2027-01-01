@@ -1,0 +1,106 @@
+{
+  "driver_clean_peer_exit": false,
+  "driver_exit": 130,
+  "fixture_complete": false,
+  "full_pass": false,
+  "native_mode5_effect_category": {
+    "match": true,
+    "original_draw_switch_valid": false,
+    "peer_values": [
+      488,
+      488
+    ]
+  },
+  "native_platform_walk": {
+    "actual_direction_press_release": true,
+    "geometry_pass": false,
+    "native_class2_drop": true,
+    "no_fallback": false,
+    "original_fall_recurrence": false,
+    "original_fall_samples": 2,
+    "original_walk": true,
+    "peer_match": true,
+    "postpose_match": true,
+    "postpose_samples": 10,
+    "remote_fall_recurrence": true,
+    "remote_fall_samples": 5,
+    "remote_walk": true,
+    "same_fall_ticks": false,
+    "same_tick_postpose_match": false,
+    "walk_fall_pass": false
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 129,
+    "first": 0,
+    "last": 5216,
+    "match": true
+  },
+  "sha256": {
+    "driver": "d878e71923372b3e211522552b2f603b5db815621dd24fd468765c2a19095df3",
+    "fixture": "d3ce311661ad2a0dcbbfc0af49b02d5717e4a3581046f99cef393dd86ac71454",
+    "peers": [
+      "26f73ce6ded3e524d21ac386016e6e0536733cf095fa56e1bfd31a479a0761b6",
+      "422b2cb1afeec1cf1635561e50898d475225e97aa6f5e3a46e01b7bb13f5aa63"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5018
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5018
+      ]
+    ]
+  ],
+  "support": {
+    "common": 73,
+    "counts": [
+      73,
+      73
+    ],
+    "first": 4817,
+    "last": 5033,
+    "match": true,
+    "nonzero_carry": 54
+  },
+  "support_through_final_stage": {
+    "common": 68,
+    "counts": [
+      68,
+      68
+    ],
+    "first": 4817,
+    "last": 5018,
+    "match": true,
+    "nonzero_carry": 49
+  }
+}

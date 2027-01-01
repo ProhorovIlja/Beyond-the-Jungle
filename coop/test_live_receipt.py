@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -147,6 +147,15 @@ class ReceiptTest(unittest.TestCase):
         bad=a.replace("p1=5/0 p2=5/0","p1=5/0 p2=6/0")
         self.assertFalse(platform_walk_reference([bad,bad],drv)["same_tick_postpose_match"])
         self.assertFalse(platform_walk_reference([bad,bad],drv)["walk_fall_pass"])
+    def test_native_context_requires_actual_input_exact_restoration_and_no_old_body_or_device_writes(self):
+        a="BTJ_NATIVE_CONTEXT_PROBE tick=100 native_state=1 frame=0 input=1040/1040 root=1 delta=60/0 gp_words=8 other_words=3 private_words=10 p1_body_words=0 blocked=0/0 restored=1 charged=0 cycles=1234"
+        driver="CONTEXT P2 UP_CROSS_PRESS\nCONTEXT P2 UP_CROSS_RELEASE"
+        self.assertTrue(native_context_reference([a,a],driver)["dryrun_pass"])
+        self.assertFalse(native_context_reference([a,a],"")["dryrun_pass"])
+        for x,y in (("native_state=1","native_state=0"),("p1_body_words=0","p1_body_words=1"),("blocked=0/0","blocked=0/1"),("restored=1","restored=0")):
+            b=a.replace(x,y)
+            self.assertFalse(native_context_reference([b,b],driver)["dryrun_pass"])
+            self.assertFalse(native_context_reference([a,b],driver)["peer_match"])
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

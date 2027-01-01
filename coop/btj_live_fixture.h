@@ -1617,6 +1617,9 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+    (void)cpu;(void)tick;return;
+#endif
 #if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_LEDGE_ONLY) || defined(BTJ_COOP_TEST_REGION_ONLY)
     (void)cpu;(void)tick;return;
 #endif

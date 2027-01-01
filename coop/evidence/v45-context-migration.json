@@ -1,0 +1,8582 @@
+{
+  "overlays": {
+    "bakuu": {
+      "status": "unresolved",
+      "transition_candidates": 0
+    },
+    "gladiator": {
+      "status": "unresolved",
+      "transition_candidates": 0
+    },
+    "krill": {
+      "status": "unresolved",
+      "transition_candidates": 0
+    },
+    "level01": {
+      "direct_calls": [
+        "80032fec",
+        "80053fb0",
+        "80055254",
+        "80056658",
+        "80056960",
+        "80057294",
+        "80058514",
+        "80058660",
+        "8005e588",
+        "8005e664",
+        "80061020",
+        "80069eb8",
+        "8006a144",
+        "80071a10"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 24,
+          "load_count": 33,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 13,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 9,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 228,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 232,
+          "load_count": 20,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 268,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 272,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 308,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 332,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 364,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 416,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 418,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 440,
+          "load_count": 15,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 460,
+          "load_count": 45,
+          "load_widths": [
+            4
+          ],
+          "store_count": 117,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 464,
+          "load_count": 44,
+          "load_widths": [
+            4
+          ],
+          "store_count": 118,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 508,
+          "load_count": 9,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 572,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 576,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 40,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 580,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 13,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 584,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 19,
+          "load_widths": [
+            4
+          ],
+          "store_count": 18,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 608,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 612,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 616,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 636,
+          "load_count": 2,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 637,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 638,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 640,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 644,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 129,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 648,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 656,
+          "load_count": 24,
+          "load_widths": [
+            4
+          ],
+          "store_count": 10,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 104,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 680,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 682,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 686,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 688,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 690,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 2,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 736,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 744,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 764,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 840,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 884,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 888,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 896,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 912,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1428,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1436,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1548,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1560,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1568,
+          "load_count": 181,
+          "load_widths": [
+            4
+          ],
+          "store_count": 13,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1772,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1796,
+          "load_count": 48,
+          "load_widths": [
+            4
+          ],
+          "store_count": 13,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1800,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1856,
+          "load_count": 200,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1860,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1884,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1936,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1948,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2036,
+          "load_count": 90,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2084,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2124,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2128,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 39,
+      "entry": "8002acc0",
+      "exclusive_end": "80032eec",
+      "forward_fall_state": 49,
+      "frame_bytes": 80,
+      "frame_gp": 460,
+      "indirect_calls": 0,
+      "state_gp": 464,
+      "status": "candidate"
+    },
+    "level02": {
+      "direct_calls": [
+        "80033f14",
+        "80055a0c",
+        "80056cb0",
+        "800580b4",
+        "800583bc",
+        "80058cf0",
+        "80059f70",
+        "8005a0bc",
+        "8005f51c",
+        "8005f5f8",
+        "80061fb4",
+        "8006ae4c",
+        "8006b0d8",
+        "800729a4"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 24,
+          "load_count": 33,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 196,
+          "load_count": 121,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 119,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 119,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 121,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 13,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 10,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 256,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 296,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 320,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 356,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 408,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 410,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 432,
+          "load_count": 18,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 452,
+          "load_count": 46,
+          "load_widths": [
+            4
+          ],
+          "store_count": 102,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 456,
+          "load_count": 45,
+          "load_widths": [
+            4
+          ],
+          "store_count": 133,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 500,
+          "load_count": 9,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 560,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 564,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 35,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 568,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 572,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 596,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 608,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 612,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 640,
+          "load_count": 2,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 642,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 644,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 648,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 129,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 652,
+          "load_count": 4,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 660,
+          "load_count": 26,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 91,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 680,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 686,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 688,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 690,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 694,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 9,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 2,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 740,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 748,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 768,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 844,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 888,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 892,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 896,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1380,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1388,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1516,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1536,
+          "load_count": 183,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1740,
+          "load_count": 3,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1744,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1768,
+          "load_count": 51,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1772,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1828,
+          "load_count": 212,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1832,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1852,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1904,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1916,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2008,
+          "load_count": 66,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2060,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2104,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2108,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 38,
+      "entry": "8002b734",
+      "exclusive_end": "80033f00",
+      "forward_fall_state": 49,
+      "frame_bytes": 88,
+      "frame_gp": 452,
+      "indirect_calls": 0,
+      "state_gp": 456,
+      "status": "candidate"
+    },
+    "level03": {
+      "direct_calls": [
+        "80037780",
+        "80050894",
+        "80059584",
+        "8005a828",
+        "8005bc2c",
+        "8005bf34",
+        "8005c868",
+        "8005dae8",
+        "8005dc34",
+        "8005e600",
+        "80063b5c",
+        "80063c38",
+        "800665f4",
+        "8006f48c",
+        "8006f718",
+        "80076fe4"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 60,
+          "load_count": 33,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 232,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 236,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 240,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 244,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 248,
+          "load_count": 12,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 252,
+          "load_count": 10,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 256,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 19,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 292,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 296,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 300,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 312,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 336,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 360,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 380,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 392,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 404,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 440,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 442,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 464,
+          "load_count": 19,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 484,
+          "load_count": 50,
+          "load_widths": [
+            4
+          ],
+          "store_count": 122,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 488,
+          "load_count": 49,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 532,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 534,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 596,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 39,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 620,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 624,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 628,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 632,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 656,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 5,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 2,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 673,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 674,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 680,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 5,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 25,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 96,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 718,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 722,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 724,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 726,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 728,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 9,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 732,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 736,
+          "load_count": 2,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 748,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 772,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 780,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 800,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 876,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 920,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 924,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 928,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 936,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 952,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1324,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1436,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1444,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1564,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1576,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1584,
+          "load_count": 178,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1792,
+          "load_count": 3,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1796,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1828,
+          "load_count": 50,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1832,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1892,
+          "load_count": 198,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1896,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1916,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1968,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1980,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2068,
+          "load_count": 64,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2116,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2156,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2160,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 43,
+      "entry": "8002f1bc",
+      "exclusive_end": "80037680",
+      "forward_fall_state": 49,
+      "frame_bytes": 88,
+      "frame_gp": 484,
+      "indirect_calls": 0,
+      "state_gp": 488,
+      "status": "candidate"
+    },
+    "level04": {
+      "direct_calls": [
+        "80037408",
+        "8005167c",
+        "80059814",
+        "8005aab8",
+        "8005bebc",
+        "8005c1c4",
+        "8005caf8",
+        "8005dd78",
+        "8005dec4",
+        "8005e890",
+        "80063324",
+        "80063400",
+        "80065dbc",
+        "8006ec54",
+        "8006eee0",
+        "800767ac"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 24,
+          "load_count": 33,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 196,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 116,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 12,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 9,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 20,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 256,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 276,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 300,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 316,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 332,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 344,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 356,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 400,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 402,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 424,
+          "load_count": 21,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 444,
+          "load_count": 50,
+          "load_widths": [
+            4
+          ],
+          "store_count": 125,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 448,
+          "load_count": 47,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 496,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 498,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 556,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 560,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 39,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 564,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 568,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 584,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 588,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 596,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 636,
+          "load_count": 2,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 638,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 640,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 644,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 648,
+          "load_count": 5,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 656,
+          "load_count": 24,
+          "load_widths": [
+            4
+          ],
+          "store_count": 16,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 94,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 680,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 682,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 686,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 688,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 690,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 10,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 9,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 2,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 736,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 744,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 764,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 840,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 884,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 888,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 892,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 908,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1288,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1392,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1400,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1424,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1532,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1548,
+          "load_count": 177,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1552,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1760,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1784,
+          "load_count": 51,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1788,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1848,
+          "load_count": 198,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1852,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1872,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1924,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1936,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2032,
+          "load_count": 65,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2084,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2128,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2132,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 6,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 41,
+      "entry": "8002ee60",
+      "exclusive_end": "8003731c",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 444,
+      "indirect_calls": 0,
+      "state_gp": 448,
+      "status": "candidate"
+    },
+    "level05": {
+      "direct_calls": [
+        "80036f80",
+        "8005c05c",
+        "80062c64",
+        "80063f08",
+        "8006530c",
+        "80065614",
+        "80065f48",
+        "800663a0",
+        "800671c8",
+        "80067314",
+        "80067ce0",
+        "8006d23c",
+        "8006d318",
+        "8006fcd4",
+        "80078b6c",
+        "80078df8",
+        "800806c4"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 24,
+          "load_count": 34,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 196,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 13,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 9,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 17,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 256,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 272,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 276,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 300,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 316,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 336,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 360,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 372,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 412,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 414,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 436,
+          "load_count": 14,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 452,
+          "load_count": 45,
+          "load_widths": [
+            4
+          ],
+          "store_count": 117,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 456,
+          "load_count": 47,
+          "load_widths": [
+            4
+          ],
+          "store_count": 119,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 504,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 506,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 564,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 568,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 39,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 572,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 17,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 576,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 22,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 596,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 608,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 628,
+          "load_count": 2,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 630,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 632,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 636,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 129,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 640,
+          "load_count": 4,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 648,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 13,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 660,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 103,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 674,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 678,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 680,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 682,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 688,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 2,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 724,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 732,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 752,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 828,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 868,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 872,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1288,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1368,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1376,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1500,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1516,
+          "load_count": 194,
+          "load_widths": [
+            4
+          ],
+          "store_count": 18,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1712,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1736,
+          "load_count": 48,
+          "load_widths": [
+            4
+          ],
+          "store_count": 18,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1740,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1796,
+          "load_count": 208,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1800,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1812,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1860,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1872,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1960,
+          "load_count": 105,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2008,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2048,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2052,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 39,
+      "entry": "8002e440",
+      "exclusive_end": "80036e80",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 452,
+      "indirect_calls": 0,
+      "state_gp": 456,
+      "status": "candidate"
+    },
+    "level06": {
+      "direct_calls": [
+        "800377e4",
+        "80058098",
+        "8005933c",
+        "8005a740",
+        "8005aa48",
+        "8005b37c",
+        "8005c5fc",
+        "8005c748",
+        "80062670",
+        "8006274c",
+        "80065108",
+        "8006dfa0",
+        "8006e22c",
+        "80075ae8"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 28,
+          "load_count": 32,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 13,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 12,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 16,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 228,
+          "load_count": 22,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 268,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 276,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 292,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 312,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 336,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 368,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 420,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 422,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 444,
+          "load_count": 19,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 464,
+          "load_count": 50,
+          "load_widths": [
+            4
+          ],
+          "store_count": 124,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 468,
+          "load_count": 47,
+          "load_widths": [
+            4
+          ],
+          "store_count": 126,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 520,
+          "load_count": 9,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 576,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 580,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 41,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 584,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 588,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 608,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 612,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 616,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 620,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 652,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 654,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 656,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 660,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 664,
+          "load_count": 4,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 26,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 95,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 698,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 702,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 706,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 708,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 9,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 728,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 752,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 760,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 780,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 856,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 892,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 896,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 900,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 912,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1356,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1364,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1492,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1512,
+          "load_count": 192,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1516,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1732,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1756,
+          "load_count": 52,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1760,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1816,
+          "load_count": 206,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1820,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1840,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1896,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1908,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2004,
+          "load_count": 111,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2052,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2092,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2096,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 40,
+      "entry": "8002ea94",
+      "exclusive_end": "800376e4",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 464,
+      "indirect_calls": 0,
+      "state_gp": 468,
+      "status": "candidate"
+    },
+    "level07": {
+      "direct_calls": [
+        "80036fe4",
+        "8005be40",
+        "8005d0e4",
+        "8005e4e8",
+        "8005e7f0",
+        "8005f124",
+        "800603a4",
+        "800604f0",
+        "80065824",
+        "80065900",
+        "800681e8",
+        "80070f58",
+        "800711e4",
+        "80078ab0"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 28,
+          "load_count": 32,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 126,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 124,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 124,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 126,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 10,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 228,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 268,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 280,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 320,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 336,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 356,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 368,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 380,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 420,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 422,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 444,
+          "load_count": 18,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 464,
+          "load_count": 46,
+          "load_widths": [
+            4
+          ],
+          "store_count": 116,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 468,
+          "load_count": 47,
+          "load_widths": [
+            4
+          ],
+          "store_count": 139,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 524,
+          "load_count": 9,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 580,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 584,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 40,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 588,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 608,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 612,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 616,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 620,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 624,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 656,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 658,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 660,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 664,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 122,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 4,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 26,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 688,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 104,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 702,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 706,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 708,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 710,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 9,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 724,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 732,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 756,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 764,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 784,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 860,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 900,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 904,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 908,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1268,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1364,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1372,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1496,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1516,
+          "load_count": 190,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1520,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1736,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1760,
+          "load_count": 53,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1764,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1820,
+          "load_count": 222,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1824,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1848,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1904,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1916,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2008,
+          "load_count": 66,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2064,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2108,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2112,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 40,
+      "entry": "8002e840",
+      "exclusive_end": "80036fe4",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 464,
+      "indirect_calls": 0,
+      "state_gp": 468,
+      "status": "candidate"
+    },
+    "level08": {
+      "direct_calls": [
+        "80036848",
+        "8004ec78",
+        "80056330",
+        "800575d4",
+        "800589d8",
+        "80058ce0",
+        "80059614",
+        "80059a6c",
+        "8005a894",
+        "8005a9e0",
+        "8005b3ac",
+        "8005fe40",
+        "8005ff1c",
+        "800628d8",
+        "8006b770",
+        "8006b9fc",
+        "800732c8"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 28,
+          "load_count": 34,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 133,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 133,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 133,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 133,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 11,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 228,
+          "load_count": 20,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 268,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 308,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 332,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 368,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 420,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 422,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 444,
+          "load_count": 14,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 464,
+          "load_count": 48,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 468,
+          "load_count": 46,
+          "load_widths": [
+            4
+          ],
+          "store_count": 133,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 524,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 526,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 584,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 588,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 39,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 17,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 596,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 612,
+          "load_count": 22,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 616,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 620,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 624,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 628,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 664,
+          "load_count": 2,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 666,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 129,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 5,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 27,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 103,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 708,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 710,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 714,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 718,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 724,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 728,
+          "load_count": 2,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 732,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 740,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 764,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 772,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 792,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 868,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 916,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 920,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 924,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 936,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1408,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1416,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1540,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1564,
+          "load_count": 201,
+          "load_widths": [
+            4
+          ],
+          "store_count": 18,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1568,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1780,
+          "load_count": 3,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1784,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1808,
+          "load_count": 53,
+          "load_widths": [
+            4
+          ],
+          "store_count": 18,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1812,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1868,
+          "load_count": 220,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1872,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1896,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1948,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1960,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2048,
+          "load_count": 110,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2100,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2144,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2148,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 40,
+      "entry": "8002d5ec",
+      "exclusive_end": "8003680c",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 464,
+      "indirect_calls": 0,
+      "state_gp": 468,
+      "status": "candidate"
+    },
+    "level09": {
+      "direct_calls": [
+        "80032f6c",
+        "80055260",
+        "80056504",
+        "80057908",
+        "80057c10",
+        "80058544",
+        "800597c4",
+        "80059910",
+        "8005f838",
+        "8005f914",
+        "800622d0",
+        "8006b168",
+        "8006b3f4",
+        "80072cc0"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 28,
+          "load_count": 32,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 125,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 13,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 11,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 15,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 228,
+          "load_count": 20,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 268,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 312,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 336,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 380,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 432,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 434,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 456,
+          "load_count": 15,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 476,
+          "load_count": 50,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 480,
+          "load_count": 48,
+          "load_widths": [
+            4
+          ],
+          "store_count": 127,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 532,
+          "load_count": 9,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 596,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 40,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 620,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 624,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 628,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 632,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 664,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 670,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 96,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 706,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 708,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 710,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 714,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 724,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 728,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 736,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 760,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 768,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 788,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 868,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 904,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 908,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 912,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 920,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 928,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1380,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1388,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1512,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1532,
+          "load_count": 191,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1536,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1744,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1768,
+          "load_count": 51,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1772,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1824,
+          "load_count": 206,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1828,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1852,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1908,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1920,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2008,
+          "load_count": 107,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2060,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2104,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2108,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 39,
+      "entry": "8002a214",
+      "exclusive_end": "80032e6c",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 476,
+      "indirect_calls": 0,
+      "state_gp": 480,
+      "status": "candidate"
+    },
+    "level10": {
+      "direct_calls": [
+        "800350b4",
+        "80049a10",
+        "80050cb8",
+        "80051f5c",
+        "80053360",
+        "80053668",
+        "80053f9c",
+        "8005521c",
+        "80055368",
+        "80055d34",
+        "8005b290",
+        "8005b36c",
+        "8005dd28",
+        "80066bc0",
+        "80066e4c",
+        "8006e718"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 24,
+          "load_count": 32,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 196,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 118,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 12,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 9,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 17,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 256,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 276,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 300,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 324,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 340,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 352,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 364,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 404,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 406,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 428,
+          "load_count": 15,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 452,
+          "load_count": 48,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 456,
+          "load_count": 49,
+          "load_widths": [
+            4
+          ],
+          "store_count": 122,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 504,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 506,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 564,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 568,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 39,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 572,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 576,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 600,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 604,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 608,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 612,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 616,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 644,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 645,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 646,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 648,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 652,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 121,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 656,
+          "load_count": 4,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 664,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 13,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 676,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 96,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 684,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 688,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 690,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 694,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 696,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 698,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 708,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 744,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 752,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 772,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 848,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 892,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 896,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 900,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 912,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1276,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1380,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1388,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1508,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1520,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1536,
+          "load_count": 186,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1544,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1808,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1832,
+          "load_count": 46,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1836,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1896,
+          "load_count": 200,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1900,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1924,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1976,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1988,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2076,
+          "load_count": 105,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2128,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2172,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2176,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 42,
+      "entry": "8002c70c",
+      "exclusive_end": "80034fb4",
+      "forward_fall_state": 49,
+      "frame_bytes": 88,
+      "frame_gp": 452,
+      "indirect_calls": 0,
+      "state_gp": 456,
+      "status": "candidate"
+    },
+    "level11": {
+      "direct_calls": [
+        "80032a84",
+        "80047500",
+        "8004fba0",
+        "80050e44",
+        "80052248",
+        "80052550",
+        "80052e84",
+        "800532dc",
+        "80054104",
+        "80054250",
+        "80054c1c",
+        "800596b0",
+        "8005978c",
+        "8005c148",
+        "80064fe0",
+        "8006526c",
+        "8006cb38"
+      ],
+      "direct_gp_fields": [
+        {
+          "gp_offset": 24,
+          "load_count": 32,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 196,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 200,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 204,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 208,
+          "load_count": 122,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 212,
+          "load_count": 13,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 216,
+          "load_count": 9,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 220,
+          "load_count": 17,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 224,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 256,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 260,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 264,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 276,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 300,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 328,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 344,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 356,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 368,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 408,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 410,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 432,
+          "load_count": 15,
+          "load_widths": [
+            2
+          ],
+          "store_count": 2,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 452,
+          "load_count": 49,
+          "load_widths": [
+            4
+          ],
+          "store_count": 123,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 456,
+          "load_count": 49,
+          "load_widths": [
+            4
+          ],
+          "store_count": 124,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 504,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 4,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 506,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 564,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 568,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 39,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 572,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 14,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 592,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 616,
+          "load_count": 21,
+          "load_widths": [
+            4
+          ],
+          "store_count": 20,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 620,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 624,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 628,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 632,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 660,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 662,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 664,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 2,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 668,
+          "load_count": 6,
+          "load_widths": [
+            4
+          ],
+          "store_count": 129,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 672,
+          "load_count": 4,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 680,
+          "load_count": 24,
+          "load_widths": [
+            4
+          ],
+          "store_count": 13,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 692,
+          "load_count": 3,
+          "load_widths": [
+            4
+          ],
+          "store_count": 104,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 700,
+          "load_count": 28,
+          "load_widths": [
+            4
+          ],
+          "store_count": 24,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 704,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 706,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 708,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 710,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 712,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 714,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 3,
+          "store_widths": [
+            2
+          ]
+        },
+        {
+          "gp_offset": 716,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 8,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 720,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 724,
+          "load_count": 1,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 728,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 736,
+          "load_count": 8,
+          "load_widths": [
+            4
+          ],
+          "store_count": 7,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 760,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 2,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 768,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 788,
+          "load_count": 0,
+          "load_widths": [],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 853,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 864,
+          "load_count": 23,
+          "load_widths": [
+            4
+          ],
+          "store_count": 4,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 908,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 912,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 916,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 928,
+          "load_count": 4,
+          "load_widths": [
+            1
+          ],
+          "store_count": 1,
+          "store_widths": [
+            1
+          ]
+        },
+        {
+          "gp_offset": 1300,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1404,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1412,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1532,
+          "load_count": 14,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1548,
+          "load_count": 193,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1552,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1760,
+          "load_count": 1,
+          "load_widths": [
+            1
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1784,
+          "load_count": 47,
+          "load_widths": [
+            4
+          ],
+          "store_count": 15,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1788,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1848,
+          "load_count": 208,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1852,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1876,
+          "load_count": 2,
+          "load_widths": [
+            4
+          ],
+          "store_count": 3,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 1928,
+          "load_count": 10,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 1940,
+          "load_count": 4,
+          "load_widths": [
+            2
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2028,
+          "load_count": 106,
+          "load_widths": [
+            4
+          ],
+          "store_count": 0,
+          "store_widths": []
+        },
+        {
+          "gp_offset": 2076,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2116,
+          "load_count": 1,
+          "load_widths": [
+            4
+          ],
+          "store_count": 1,
+          "store_widths": [
+            4
+          ]
+        },
+        {
+          "gp_offset": 2120,
+          "load_count": 7,
+          "load_widths": [
+            4
+          ],
+          "store_count": 5,
+          "store_widths": [
+            4
+          ]
+        }
+      ],
+      "direct_gp_store_fields": 42,
+      "entry": "80029de0",
+      "exclusive_end": "80032984",
+      "forward_fall_state": 51,
+      "frame_bytes": 88,
+      "frame_gp": 452,
+      "indirect_calls": 0,
+      "state_gp": 456,
+      "status": "candidate"
+    }
+  },
+  "scope": "Static candidate inventory, not runtime ownership or a production hook."
+}

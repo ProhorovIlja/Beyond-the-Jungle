@@ -258,6 +258,20 @@ def platform_walk_reference(logs,driver):
     return {"peer_match":peer,"original_walk":w1,"remote_walk":w2,"original_fall_samples":len(f1),"remote_fall_samples":len(f2),"original_fall_recurrence":r1,"remote_fall_recurrence":r2,"same_fall_ticks":sameticks,"same_tick_postpose_match":parity,"postpose_samples":len(posts[0]),"postpose_match":postvalid,"native_class2_drop":drop_ok,"no_fallback":nofallback,"actual_direction_press_release":inputs,"geometry_pass":geometry,"walk_fall_pass":bool(geometry and inputs)}
 
 
+def native_context_reference(logs,driver):
+    p=re.compile(r"BTJ_NATIVE_CONTEXT_PROBE tick=(\d+) native_state=(\d+) frame=(\d+) input=([0-9a-f]+)/([0-9a-f]+) root=(\d+) delta=(-?\d+)/(-?\d+) gp_words=(\d+) other_words=(\d+) private_words=(\d+) p1_body_words=(\d+) blocked=(\d+)/(\d+) restored=(\d+) charged=(\d+) cycles=(\d+)")
+    rows=[p.findall(t) for t in logs]
+    peer=len(rows[0])==len(rows[1])==1 and rows[0]==rows[1]
+    row=rows[0][0] if rows[0] else None
+    valid=bool(peer and row[1]=="1" and int(row[4],16)&0x40 and row[5]=="1" and int(row[10])>0 and row[11:16]==("0","0","0","1","0"))
+    inputs=driver.count("CONTEXT P2 UP_CROSS_PRESS")==1 and driver.count("CONTEXT P2 UP_CROSS_RELEASE")==1
+    return {"peer_match":peer,"native_actor_state":int(row[1]) if row else None,"private_body_words":int(row[10]) if row else 0,
+            "original_body_writes":int(row[11]) if row else None,"blocked_device_reads":int(row[12]) if row else None,
+            "blocked_device_writes":int(row[13]) if row else None,"restored":bool(row and row[14]=="1"),"charged":bool(row and row[15]=="1"),
+            "direct_gp_changed_words":int(row[8]) if row else None,"other_main_changed_words":int(row[9]) if row else None,
+            "actual_input":inputs,"probe_pass":valid,"dryrun_pass":bool(valid and inputs)}
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -308,6 +322,8 @@ def receipt(logs, driver, stats, exit_code):
         r["native_platform_departure"]=platform_depart_reference(logs,driver)
     if any("BTJ_PLATFORM_WALK_READY" in t or "BTJ_PLATFORM_WALK_STEP" in t for t in logs):
         r["native_platform_walk"]=platform_walk_reference(logs,driver)
+    if any("BTJ_NATIVE_CONTEXT_PROBE " in t for t in logs):
+        r["native_context_probe"]=native_context_reference(logs,driver)
     if any(MODE5_REFERENCE.search(t) for t in logs) and "mode5_effect_reference" not in r:
         r["mode5_effect_reference"]=mode5_event_reference(logs)
     if any(FALL.search(t) for t in logs):
@@ -330,7 +346,8 @@ def receipt(logs, driver, stats, exit_code):
     if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"] or (stats and not r["local_views"]["verified"]) or
         ("native_platform_jump" in r and not r["native_platform_jump"]["reference_jump_pass"]) or
         ("native_platform_departure" in r and not r["native_platform_departure"]["departure_pass"]) or
-        ("native_platform_walk" in r and not r["native_platform_walk"]["walk_fall_pass"])):
+        ("native_platform_walk" in r and not r["native_platform_walk"]["walk_fall_pass"]) or
+        ("native_context_probe" in r and not r["native_context_probe"]["dryrun_pass"])):
         r["full_pass"]=False
     return r
 

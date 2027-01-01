@@ -1,0 +1,139 @@
+{
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "native_batch": {
+    "actual_batch_schedule": true,
+    "batch_geometry_pass": true,
+    "batch_pass": true,
+    "consecutive": true,
+    "isolation": true,
+    "native_input_delivery": {
+      "ATTACK": true,
+      "CROUCH": true,
+      "CROUCH_ATTACK": true,
+      "CYCLE": true,
+      "HEALTH": true,
+      "ROLL": true,
+      "USE": true
+    },
+    "native_input_states": {
+      "ATTACK": [
+        12
+      ],
+      "CROUCH": [
+        16
+      ],
+      "CROUCH_ATTACK": [
+        12
+      ],
+      "CYCLE": [
+        0
+      ],
+      "HEALTH": [
+        0
+      ],
+      "ROLL": [
+        50
+      ],
+      "USE": [
+        0
+      ]
+    },
+    "peer_match": true,
+    "placement_match": true,
+    "position_continuity": true,
+    "steps": 240
+  },
+  "native_checkpoint": {
+    "checkpoint_pass": true,
+    "complete_original_commit": true,
+    "independent_native_respawn": true,
+    "native_timer_recurrence": true,
+    "original_timer_steps": 133,
+    "peer_match": true,
+    "region_list_restored": true
+  },
+  "native_pickup": {
+    "actual_input": true,
+    "balance_totals": true,
+    "commit_count": 3,
+    "contact_count": 5,
+    "contact_selection": true,
+    "distinct_slots": [
+      960,
+      961,
+      962
+    ],
+    "event_pass": true,
+    "native_consumed_state": true,
+    "original_grant_count": 3,
+    "original_sites": [
+      "80045920"
+    ],
+    "peer_match": true,
+    "pickup_pass": true,
+    "unique_slot_grants": true
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 137,
+    "first": 0,
+    "last": 5472,
+    "match": true
+  },
+  "sha256": {
+    "driver": "e9cd471680c7995dbdf08bd6a86c33aae3e9b954d8e86a7440d532807af92b5a",
+    "fixture": "7677a802e0b2dcfb5235c0ffcaeebbd09536acb075ecee0f49b0f621fb1e7a52",
+    "peers": [
+      "6b3cf7610086ad9d17a4ab8763d83d16785fddd76b3fa47da7b3ff18a0c7665e",
+      "569c521415480981e5f23ace8a49b3cd8f2354f4cdea31229b23b25d681d6f9f"
+    ]
+  },
+  "stages": [
+    [
+      [
+        63,
+        5445
+      ]
+    ],
+    [
+      [
+        63,
+        5445
+      ]
+    ]
+  ],
+  "support": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "support_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  }
+}

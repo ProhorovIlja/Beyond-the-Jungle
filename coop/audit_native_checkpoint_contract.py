@@ -31,18 +31,34 @@ def checkpoint_commits(image,root_gp):
             root=rt(w[j])
             timers=[k for k in range(i+1,j+15) if const(w[k],128)]
             if not any(any(op(v)==41 and rt(v)==rt(w[k]) and imm(v)==0 for v in w[k+1:k+5]) for k in timers):continue
-            coordinates=[]
+            coordinates={}
             for off in (24,28,32):
-                loads=[k for k in range(j+1,j+28) if op(w[k])==35 and rs(w[k])==root and imm(w[k])==off]
-                addresses=[(k,absolute_store(w,k+1,k+14,rt(w[k]))) for k in loads]
+                loads=[k for k in range(j+1,j+36) if op(w[k])==35 and rs(w[k])==root and imm(w[k])==off]
+                addresses=[(k,absolute_store(w,k+1,k+18,rt(w[k]))) for k in loads]
                 addresses=[(k,addr) for k,addr in addresses if addr is not None]
-                if not addresses:break
-                coordinates.append(addresses[0])
-            if len(coordinates)!=3:continue
-            a=[v[1] for v in coordinates]
-            if a[1]!=a[0]+4 or a[2]!=a[0]+8:continue
+                if addresses:coordinates[off]=addresses[0]
+            if 24 not in coordinates or 32 not in coordinates:continue
+            x,z=coordinates[24][1],coordinates[32][1]
+            if z!=x+8:continue
+            mode="root_local";base_field=None
+            if 28 not in coordinates or coordinates[28][1]!=x+4:
+                # The other original overlays often store the actual native
+                # actor vertical base minus400 rather than root local Y.
+                # Preserve this original coordinate convention, not a guess.
+                mode="base_minus_400";found=None
+                for k in range(j+1,j+24):
+                    q=w[k]
+                    if op(q)!=35 or rs(q)!=28:continue
+                    for t in range(k+1,min(k+9,len(w))):
+                        a=w[t]
+                        if op(a)==9 and rs(a)==rt(a)==rt(q) and signed(imm(a))==-400 and absolute_store(w,t+1,t+9,rt(a))==x+4:
+                            found=signed(imm(q));break
+                    if found is not None:break
+                if found is None:continue
+                base_field=found
             out.append({"commit_pc":f"{base+i*4:08x}","root_load_pc":f"{base+j*4:08x}",
-                        "coordinate_copy_pc":f"{base+coordinates[0][0]*4:08x}","snapshot_xyz":f"{a[0]:08x}"})
+                        "coordinate_copy_pc":f"{base+coordinates[24][0]*4:08x}","snapshot_xyz":f"{x:08x}",
+                        "native_y_mode":mode,"native_base_gp_offset":base_field})
     return out
 
 def restore_candidates(image):

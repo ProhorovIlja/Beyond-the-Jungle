@@ -27,6 +27,8 @@
         {
           "commit_pc": "80045780",
           "coordinate_copy_pc": "800457a0",
+          "native_base_gp_offset": null,
+          "native_y_mode": "root_local",
           "root_load_pc": "80045788",
           "snapshot_xyz": "800888c8"
         }
@@ -34,7 +36,16 @@
     },
     "level02": {
       "actor_restore_candidates": [],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80043de4",
+          "coordinate_copy_pc": "80043e00",
+          "native_base_gp_offset": 660,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80043dec",
+          "snapshot_xyz": "80085368"
+        }
+      ]
     },
     "level03": {
       "actor_restore_candidates": [
@@ -47,7 +58,16 @@
           "xyz_copy_pc": "80026370"
         }
       ],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80047d50",
+          "coordinate_copy_pc": "80047d70",
+          "native_base_gp_offset": 692,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80047d58",
+          "snapshot_xyz": "8008eaac"
+        }
+      ]
     },
     "level04": {
       "actor_restore_candidates": [
@@ -60,7 +80,16 @@
           "xyz_copy_pc": "800277d4"
         }
       ],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "800481ec",
+          "coordinate_copy_pc": "8004820c",
+          "native_base_gp_offset": 656,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "800481f4",
+          "snapshot_xyz": "80088f9c"
+        }
+      ]
     },
     "level05": {
       "actor_restore_candidates": [
@@ -77,6 +106,8 @@
         {
           "commit_pc": "8005356c",
           "coordinate_copy_pc": "8005358c",
+          "native_base_gp_offset": null,
+          "native_y_mode": "root_local",
           "root_load_pc": "80053574",
           "snapshot_xyz": "80098220"
         }
@@ -93,15 +124,42 @@
           "xyz_copy_pc": "80027018"
         }
       ],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80047ed0",
+          "coordinate_copy_pc": "80047ef0",
+          "native_base_gp_offset": 672,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80047ed8",
+          "snapshot_xyz": "8008da70"
+        }
+      ]
     },
     "level07": {
       "actor_restore_candidates": [],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80049b54",
+          "coordinate_copy_pc": "80049b74",
+          "native_base_gp_offset": 676,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80049b5c",
+          "snapshot_xyz": "8008ba74"
+        }
+      ]
     },
     "level08": {
       "actor_restore_candidates": [],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80045808",
+          "coordinate_copy_pc": "80045828",
+          "native_base_gp_offset": 684,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80045810",
+          "snapshot_xyz": "80085db8"
+        }
+      ]
     },
     "level09": {
       "actor_restore_candidates": [
@@ -114,7 +172,16 @@
           "xyz_copy_pc": "80022a48"
         }
       ],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80043784",
+          "coordinate_copy_pc": "800437a4",
+          "native_base_gp_offset": 684,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "8004378c",
+          "snapshot_xyz": "8008a2a8"
+        }
+      ]
     },
     "level10": {
       "actor_restore_candidates": [
@@ -131,6 +198,8 @@
         {
           "commit_pc": "80040d04",
           "coordinate_copy_pc": "80040d24",
+          "native_base_gp_offset": null,
+          "native_y_mode": "root_local",
           "root_load_pc": "80040d0c",
           "snapshot_xyz": "80085e14"
         }
@@ -147,7 +216,16 @@
           "xyz_copy_pc": "800225d0"
         }
       ],
-      "checkpoint_commit_candidates": []
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "8003e76c",
+          "coordinate_copy_pc": "8003e78c",
+          "native_base_gp_offset": 680,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "8003e774",
+          "snapshot_xyz": "8007fba4"
+        }
+      ]
     }
   },
   "scope": "Static native checkpoint commit/snapshot and XYZ/HP restore candidates, not installed cross-overlay hooks."

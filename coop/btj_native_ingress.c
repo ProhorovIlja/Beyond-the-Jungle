@@ -3482,17 +3482,21 @@ static int platform_support_test_near(CPUState *cpu,uint32_t tick) {
     /* Native original mode2/3/5 slots first, but qualify actual horizontal
      * translation from the original motion track instead of assuming it. */
     const unsigned order[]={24u*32u+3u,24u*32u+2u,18u*32u+7u,25u*32u+2u,25u*32u+1u,25u*32u+0u,25u*32u+3u};
-    const int32_t offsets[][2]={{500,0},{0,-500},{0,500},{750,0},{500,-500},{500,500},{1000,0},{0,-1000},{0,1000},{-500,0},{-500,-500},{-500,500},{1200,-600},{1200,600},{1500,0},{0,-1500},{0,1500}};
-    uint32_t x=0,z=0,y=0;unsigned target=UINT32_MAX;
+    const int32_t offsets[][2]={{500,0},{0,-500},{0,500},{750,0},{500,-500},{500,500},{1000,0},{0,-1000},{0,1000},{-500,0},{-500,-500},{-500,500},{1200,-600},{1200,600},{1500,0},{0,-1500},{0,1500},
+      {2000,0},{-2000,0},{0,-2000},{0,2000},{2000,-1000},{2000,1000},{-2000,-1000},{-2000,1000},
+      {3000,0},{-3000,0},{0,-3000},{0,3000},{3000,-1500},{3000,1500},{-3000,-1500},{-3000,1500},
+      {4000,0},{-4000,0},{0,-4000},{0,4000},{4000,-2000},{4000,2000},{-4000,-2000},{-4000,2000},
+      {5000,0},{-5000,0},{0,-5000},{0,5000},{5000,-1500},{5000,1500},{-5000,-1500},{-5000,1500}};
+    uint32_t x=0,z=0,y=0,ground_region=0;unsigned target=UINT32_MAX;
     for(unsigned a=0;a<sizeof order/sizeof order[0]&&target==UINT32_MAX;++a) {
         r=order[a]/32u;const unsigned j=order[a]%32u;PlatformViewSlot v;uint32_t poly[4];
         if(!platform_view_slot(r,j,&v)||!platform_horizontal_track(cpu,r,j)||!platform_native_polygon(cpu,r,j,&v,poly))continue;
         for(unsigned k=0;k<sizeof offsets/sizeof offsets[0];++k) {
             uint32_t xx=v.x+(uint32_t)offsets[k][0],zz=v.z+(uint32_t)offsets[k][1],yy=0,rr=0;unsigned tx=0,tz=0;int32_t attr=0;CameraTarget cam;
-            if(!terrain_region(xx,zz,&rr,&tx,&tz)||rr!=r||!native_ground_height(cpu,xx,zz,&yy)||!native_ground_attribute(cpu,xx,zz,&attr)||attr>=P2_SURFACE_NORMAL_LIMIT||
-               (int64_t)(int32_t)yy-(int32_t)v.y>1500||(int64_t)(int32_t)v.y-(int32_t)yy>1500||
-               trap_inside(trap_local_point(xx,zz),poly)||!camera_target(xx,zz,&cam)||(cam.slot!=UINT32_MAX&&cam.type!=0u))continue;
-            x=xx;y=yy;z=zz;target=r*32u+j;break;
+            if(!terrain_region(xx,zz,&rr,&tx,&tz)||!native_ground_height(cpu,xx,zz,&yy)||!native_ground_attribute(cpu,xx,zz,&attr)||attr>=P2_SURFACE_NORMAL_LIMIT||
+               (int64_t)(int32_t)yy-(int32_t)v.y>2200||(int64_t)(int32_t)v.y-(int32_t)yy>2200||
+               (rr==r&&trap_inside(trap_local_point(xx,zz),poly))||!camera_target(xx,zz,&cam)||(cam.slot!=UINT32_MAX&&cam.type!=0u))continue;
+            x=xx;y=yy;z=zz;ground_region=rr;target=r*32u+j;break;
         }
     }
     if(target==UINT32_MAX)return 0;
@@ -3500,12 +3504,12 @@ static int platform_support_test_near(CPUState *cpu,uint32_t tick) {
     const uint32_t before[3]={psx_mod_read_word(p1+24u)-ox,psx_mod_read_word(p1+28u),psx_mod_read_word(p1+32u)-oz};
     const uint32_t after[3]={x-ox,y+anim-oy,z-oz};
     for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k){const uint32_t a=DRAW_OUTPUT+i*16u+k*4u;psx_mod_write_word(a,psx_mod_read_word(a)+after[k]-before[k]);}
-    psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+28u,y+anim-oy);psx_mod_write_word(p1+32u,z);psx_mod_write_word(GP+0x290u,y);psx_mod_write_word(GP+0x298u,r);
+    psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+28u,y+anim-oy);psx_mod_write_word(p1+32u,z);psx_mod_write_word(GP+0x290u,y);psx_mod_write_word(GP+0x298u,ground_region);
     psx_mod_write_word(p2+24u,x);psx_mod_write_word(p2+28u,y+psx_mod_read_word(s+P2_ANIM_Y));psx_mod_write_word(p2+32u,z);
     psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);psx_mod_write_word(s+P2_GROUND_Y,y);psx_mod_write_word(s+P2_VERTICAL_BASE,y);
     psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);psx_mod_write_word(s+P2_VIEW_VALID,0);
     psx_mod_write_word(s+P2_COMBAT_VALID,0);psx_mod_write_word(s+P2_PREVIOUS_TICK,0);psx_mod_write_word(s+P2_PLATFORM_FIX_TARGET,target+1u);psx_mod_write_word(s+FIX_ANIM_AT,tick);
-    fprintf(stderr,"BTJ_FIXTURE_PLATFORM_NEAR tick=%u id=%u x=%d z=%d floor=%d\n",tick,target,(int32_t)x,(int32_t)z,(int32_t)y);
+    fprintf(stderr,"BTJ_FIXTURE_PLATFORM_NEAR tick=%u id=%u x=%d z=%d floor=%d ground_region=%u\n",tick,target,(int32_t)x,(int32_t)z,(int32_t)y,ground_region);
     return 1;
 }
 static int platform_support_test_place(CPUState *cpu,uint32_t tick) {
@@ -4061,45 +4065,45 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-view",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-region",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-air",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-death",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-support-v36b-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-support-v36c-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-support-v36b",
+        .compatibility_id="btj-native-coop-platform-support-v36c",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

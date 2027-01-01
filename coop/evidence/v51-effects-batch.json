@@ -1,0 +1,25 @@
+{
+  "exit_code": 0,
+  "log_sha256": "97c2819e85d4e45c430877b9a008e93c7d426e43c50648e00a56e90839d9de8b",
+  "native_effects": [
+    "BTJ_NATIVE_PERSONAL_EFFECT tick=0 kind=1 id=1 hp=231 state=58 frame=0 cycles=71 restored=1",
+    "BTJ_NATIVE_PERSONAL_EFFECT tick=0 kind=2 id=0 hp=215 state=57 frame=0 cycles=43 restored=1",
+    "BTJ_NATIVE_PERSONAL_EFFECT tick=0 kind=3 id=0 hp=199 state=57 frame=0 cycles=43 restored=1",
+    "BTJ_NATIVE_PERSONAL_EFFECT tick=0 kind=2 id=0 hp=0 state=57 frame=0 cycles=12 restored=1",
+    "BTJ_NATIVE_STATION_EFFECT tick=0 id=768 contact=1 d2=0 hp=240/248 stock=3/2 cycles=295 restored=1",
+    "BTJ_NATIVE_STATION_EFFECT tick=0 id=768 contact=1 d2=0 hp=248/255 stock=2/1 cycles=170 restored=1",
+    "BTJ_NATIVE_STATION_EFFECT tick=0 id=768 contact=1 d2=0 hp=255/255 stock=1/1 cycles=141 restored=1",
+    "BTJ_NATIVE_STATION_EFFECT tick=0 id=768 contact=1 d2=0 hp=200/200 stock=1/1 cycles=119 restored=1",
+    "BTJ_NATIVE_STATION_EFFECT tick=0 id=768 contact=0 d2=90000 hp=200/200 stock=1/1 cycles=107 restored=1",
+    "BTJ_NATIVE_FATAL_EFFECT tick=0 id=608 death=1 hp=255 state=33 xyz=-25200/9744 cycles=109 restored=1",
+    "BTJ_NATIVE_EFFECT_QUEUED tick=10 kind=1 id=1",
+    "BTJ_NATIVE_EFFECT_QUEUED tick=10 kind=2 id=0",
+    "BTJ_NATIVE_EFFECT_QUEUED tick=10 kind=3 id=1",
+    "BTJ_NATIVE_PERSONAL_EFFECT tick=0 kind=1 id=1 hp=231 state=58 frame=0 cycles=65 restored=1",
+    "BTJ_NATIVE_PERSONAL_EFFECT tick=0 kind=2 id=0 hp=215 state=57 frame=0 cycles=12 restored=1",
+    "BTJ_NATIVE_EFFECT_QUEUED tick=11 kind=4 id=608",
+    "BTJ_NATIVE_FATAL_EFFECT tick=0 id=608 death=1 hp=255 state=33 xyz=-25200/9744 cycles=88 restored=1",
+    "EFFECT_BATCH_PASS actual_original_spans=1 enemy=1 polygon=1 sweep=1 underflow=1 station=5 fatal=1 deferred_queue=1 p1_restored=1"
+  ],
+  "scope": "actual original native effect spans in linked pinned runtime; synthetic actor/stock inputs; bounded queue drain at safe actor boundary"
+}

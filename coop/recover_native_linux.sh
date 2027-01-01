@@ -57,6 +57,12 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
     python "$source_dir/enable_native_pickup_sites.py" "$kit/game.toml"
     python "$source_dir/enable_native_world_sites.py" "$kit/game.toml"
     ;;
+  native-integrated-snapshot)
+    { printf '#define BTJ_COOP_NATIVE_INTEGRATED 1\n#define BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
+    cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$source_dir/btj_native_checkpoint_probe.h" "$source_dir/btj_native_effects.h" "$source_dir/btj_native_snapshot.h" "$source_dir/btj_native_snapshot_reserve.h" "$kit/"
+    python "$source_dir/enable_native_pickup_sites.py" "$kit/game.toml"
+    python "$source_dir/enable_native_world_sites.py" "$kit/game.toml"
+    ;;
   native-world)
     { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PICKUP_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_BATCH_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_WORLD_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
     cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$source_dir/btj_native_checkpoint_probe.h" "$kit/"

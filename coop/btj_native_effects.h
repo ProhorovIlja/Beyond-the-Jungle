@@ -157,14 +157,15 @@ static int native_station_effect(CPUState *cpu,unsigned r,unsigned j,NativeEffec
 }
 static int native_fatal_effect(CPUState *cpu,unsigned r,unsigned j) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick(),p2=psx_mod_read_word(s);
-    if(!effect_scope_ready(cpu)||!ram(cpu->gpr[29],0x358u))return 0;
-    const uint32_t sp=cpu->gpr[29],root1=psx_mod_read_word(ROOT_SLOT);
-    if(psx_mod_read_word(sp+0x298u)!=r||psx_mod_read_word(sp+0x318u)!=j*16u)return 0;
+    if(!effect_scope_ready(cpu)||cpu->gpr[29]<0x358u||!ram(cpu->gpr[29]-0x358u,0x358u))return 0;
+    const uint32_t sp=cpu->gpr[29]-0x358u,root1=psx_mod_read_word(ROOT_SLOT);
+    uint32_t stack[0x358u/4u];for(unsigned k=0;k<0x358u/4u;++k)stack[k]=psx_mod_read_word(sp+4u*k);
     const uint32_t state1=psx_mod_read_word(GP+0x1d0u),frame1=psx_mod_read_word(GP+0x1ccu),
       hp1=psx_mod_read_half(GP+0x2bcu),lock1=psx_mod_read_half(GP+0x27eu),death1=psx_mod_read_byte(GP+0x280u),
       heading1=psx_mod_read_half(GP+0x1b8u),pitch1=psx_mod_read_word(GP+0x744u);
     const uint32_t x0=psx_mod_read_word(p2+24u),z0=psx_mod_read_word(p2+32u);
-    CPUState w=*cpu;DirtyRamLoadDelay delay;dirty_ram_ld_delay_save(&delay);dirty_ram_ld_delay_discard();
+    CPUState w=*cpu;w.gpr[29]=sp;DirtyRamLoadDelay delay;dirty_ram_ld_delay_save(&delay);dirty_ram_ld_delay_discard();
+    psx_mod_write_word(sp+0x298u,r);psx_mod_write_word(sp+0x318u,j*16u);
     psx_mod_write_word(ROOT_SLOT,p2);
     uint64_t cycles=0;uint32_t edge=0;
     int ok=effect_span(&w,0x80044bb8u,0x80044c24u,0,&edge,&cycles);
@@ -178,6 +179,7 @@ static int native_fatal_effect(CPUState *cpu,unsigned r,unsigned j) {
     psx_mod_write_half(GP+0x2bcu,(uint16_t)hp1);psx_mod_write_half(GP+0x27eu,(uint16_t)lock1);
     psx_mod_write_byte(GP+0x280u,(uint8_t)death1);psx_mod_write_half(GP+0x1b8u,(uint16_t)heading1);
     psx_mod_write_word(GP+0x744u,pitch1);
+    for(unsigned k=0;k<0x358u/4u;++k)psx_mod_write_word(sp+4u*k,stack[k]);
     dirty_ram_ld_delay_discard();dirty_ram_ld_delay_restore(&delay);
     ok=ok&&root1==psx_mod_read_word(ROOT_SLOT)&&hp1==psx_mod_read_half(GP+0x2bcu)&&death1==psx_mod_read_byte(GP+0x280u)&&state1==psx_mod_read_word(GP+0x1d0u);
     if(!ok){psx_mod_write_word(p2+24u,x0);psx_mod_write_word(p2+32u,z0);effect_reject(tick,"fatal");return 0;}
@@ -190,4 +192,63 @@ static int native_fatal_effect(CPUState *cpu,unsigned r,unsigned j) {
     if(trace())fprintf(stderr,"BTJ_NATIVE_FATAL_EFFECT tick=%u id=%u death=%u hp=%u state=%u xyz=%d/%d cycles=%llu restored=1\n",
        tick,r*32u+j,death,hp,state,(int32_t)x,(int32_t)z,(unsigned long long)cycles);
     return 1;
+}
+
+
+/* The upstream instruction-hook contract forbids re-entry while branch/load
+ * state is live. Record the original contact at that edge, then run its
+ * original effect at the existing safe actor function-entry boundary.
+ * This is deterministic private RAM, and thus part of the current native
+ * arena snapshot/digest rather than a second transport or host queue. */
+#define EFFECT_QUEUE_COUNT 0x1780u
+#define EFFECT_QUEUE_DATA 0x1788u
+#define EFFECT_QUEUE_CAP 7u
+#define EFFECT_QUEUE_STRIDE 16u
+_Static_assert(EFFECT_QUEUE_DATA+EFFECT_QUEUE_CAP*EFFECT_QUEUE_STRIDE<=ARENA_BYTES,"effect queue bounds");
+static int native_effect_queue(unsigned kind,unsigned id,unsigned flags,uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(!s||psx_mod_read_word(s+INTEGRATED_STATUS)!=1u||kind<1u||kind>4u||
+       id>=(kind==1u?36u*16u:36u*32u))return 0;
+    const uint32_t n=psx_mod_read_word(s+EFFECT_QUEUE_COUNT);
+    if(n>EFFECT_QUEUE_CAP){effect_reject(tick,"queue corrupt");return 0;}
+    for(unsigned i=0;i<n;++i){
+        const uint32_t a=s+EFFECT_QUEUE_DATA+i*EFFECT_QUEUE_STRIDE;
+        if(psx_mod_read_word(a)==kind&&psx_mod_read_word(a+4u)==id&&psx_mod_read_word(a+8u)==tick)return 1;
+    }
+    if(n==EFFECT_QUEUE_CAP){effect_reject(tick,"queue full");return 0;}
+    const uint32_t a=s+EFFECT_QUEUE_DATA+n*EFFECT_QUEUE_STRIDE;
+    psx_mod_write_word(a,kind);psx_mod_write_word(a+4u,id);psx_mod_write_word(a+8u,tick);psx_mod_write_word(a+12u,flags);
+    psx_mod_write_word(s+EFFECT_QUEUE_COUNT,n+1u);
+    if(trace())fprintf(stderr,"BTJ_NATIVE_EFFECT_QUEUED tick=%u kind=%u id=%u\n",tick,kind,id);
+    return 1;
+}
+static void native_effect_drain(CPUState *cpu,uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(!s)return;
+    const uint32_t n=psx_mod_read_word(s+EFFECT_QUEUE_COUNT);
+    if(!n)return;
+    if(n>EFFECT_QUEUE_CAP||!effect_scope_ready(cpu)){effect_reject(tick,"queue boundary");return;}
+    for(unsigned i=0;i<n;++i) {
+        const uint32_t a=s+EFFECT_QUEUE_DATA+i*EFFECT_QUEUE_STRIDE;
+        const unsigned kind=psx_mod_read_word(a),id=psx_mod_read_word(a+4u),flags=psx_mod_read_word(a+12u);
+        if(tick-psx_mod_read_word(a+8u)>12u||kind<1u||kind>4u||id>=(kind==1u?36u*16u:36u*32u)){
+            effect_reject(tick,"queue event");break;
+        }
+        /* Original native hurt-state eligibility prevents duplicate damage;
+         * a native fatal flag owns the next independent life transition. */
+        const uint32_t pose=psx_mod_read_word(s+P2_POSE_STATE);
+        if(!psx_mod_read_word(s+P2_HEALTH)||psx_mod_read_word(s+INTEGRATED_DEATH_PENDING))break;
+        if((kind==1u&&(pose==P2_HURT_STATE||psx_mod_read_byte(ENEMY_STATE+id*2u)==0x22u))||
+           ((kind==2u||kind==3u)&&pose==P2_TRAP_HURT_STATE)||
+           (kind==4u&&pose!=P2_IDLE_STATE&&pose!=P2_DIRECTION_STATE))continue;
+        NativeEffect e={0};
+        const int ok=kind==4u?native_fatal_effect(cpu,id/32u,id%32u):native_damage_effect(cpu,kind,id,&e);
+        if(!ok){effect_reject(tick,"queued scope");break;}
+        if(kind==1u){count_target(P2_COMBAT_HITS);if(flags&1u)count_target(P2_REMOTE_DAMAGE);}
+        else if(kind==4u){count_target(P2_FATAL_HITS);if(flags&4u)count_target(P2_REMOTE_MECH_FATAL);
+            psx_mod_write_word(s+P2_FATAL_LAST_ID,id+1u);psx_mod_write_word(s+P2_FATAL_TICK,tick);}
+        else {count_target(P2_TRAP_HITS);if(kind==3u)count_target(P2_SWEPT_HITS);if(flags&2u)count_target(P2_REMOTE_MOVING_HITS);}
+    }
+    for(unsigned i=0;i<EFFECT_QUEUE_CAP*EFFECT_QUEUE_STRIDE;i+=4u)psx_mod_write_word(s+EFFECT_QUEUE_DATA+i,0);
+    psx_mod_write_word(s+EFFECT_QUEUE_COUNT,0u);
 }

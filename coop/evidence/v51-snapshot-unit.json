@@ -1,0 +1,13 @@
+{
+  "exit_code": 0,
+  "log_sha256": "fc6cffc5444b665934ec39c8d8ee21034c04ac56d632589c0d6d9f8c967519a7",
+  "native_probe_executable_sha256": "b31a85727459fd575a1c278c6b52ef7f8854c46acc9ab50781c19f80847aa4ec",
+  "rollback_enabled": false,
+  "savestates_enabled": false,
+  "scope": "assistant PR3 schema3 pinned runtime registry/MODMEM/MOD_HOST unit and synthetic cold process restore; not an actual saved game",
+  "test_results": [
+    "PASS native snapshot schema/registry/roundtrip/negative/layout/readiness tests",
+    "PASS fresh-process synthetic section write",
+    "PASS fresh-process synthetic section read"
+  ]
+}

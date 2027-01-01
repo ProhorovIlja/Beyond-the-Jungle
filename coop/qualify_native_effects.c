@@ -76,6 +76,24 @@ int main(int argc,char **argv) {
     CHECK(psx_mod_read_word(s+P2_POSE_STATE)==33u&&psx_mod_read_word(s+P2_HEALTH)==255u);
     CHECK(psx_mod_read_word(p2+24u)==fx&&psx_mod_read_word(p2+32u)==fz);
     CHECK(psx_mod_read_word(ROOT_SLOT)==p1&&psx_mod_read_half(GP+0x2bcu)==177u&&psx_mod_read_word(GP+0x1d0u)==8u);
-    puts("EFFECT_BATCH_PASS actual_original_spans=1 enemy=1 polygon=1 sweep=1 underflow=1 station=5 fatal=1 p1_restored=1");
+    /* The actual original instruction-edge queue must not run guest code.
+     * Drain only from the same safe entry used by normal actor update. */
+    psx_mod_write_word(s+INTEGRATED_DEATH_PENDING,0u);psx_mod_write_word(s+INTEGRATED_DEATH_LOCK,0u);
+    psx_mod_write_word(s+P2_HEALTH,255u);psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);
+    psx_mod_write_half(ENEMY_STATE+2u,0xab03u);
+    CHECK(native_effect_queue(1u,1u,0u,10u));CHECK(native_effect_queue(1u,1u,0u,10u));
+    CHECK(native_effect_queue(2u,0u,0u,10u));CHECK(native_effect_queue(3u,1u,0u,10u));
+    CHECK(psx_mod_read_word(s+EFFECT_QUEUE_COUNT)==3u&&psx_mod_read_word(s+P2_HEALTH)==255u);
+    CHECK(psx_mod_read_half(ENEMY_STATE+2u)==0xab03u);
+    native_effect_drain(&cpu,10u);
+    CHECK(psx_mod_read_word(s+EFFECT_QUEUE_COUNT)==0u&&psx_mod_read_word(s+P2_HEALTH)==215u);
+    CHECK(psx_mod_read_word(s+P2_POSE_STATE)==P2_TRAP_HURT_STATE&&psx_mod_read_half(ENEMY_STATE+2u)==0xab1du);
+    CHECK(psx_mod_read_half(GP+0x2bcu)==177u&&psx_mod_read_word(GP+0x1d0u)==8u);
+    psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);
+    CHECK(native_effect_queue(4u,fid,0u,11u));
+    CHECK(psx_mod_read_word(s+INTEGRATED_DEATH_PENDING)==0u);
+    native_effect_drain(&cpu,11u);
+    CHECK(psx_mod_read_word(s+INTEGRATED_DEATH_PENDING)==1u&&psx_mod_read_word(s+EFFECT_QUEUE_COUNT)==0u);
+    puts("EFFECT_BATCH_PASS actual_original_spans=1 enemy=1 polygon=1 sweep=1 underflow=1 station=5 fatal=1 deferred_queue=1 p1_restored=1");
     return 0;
 }

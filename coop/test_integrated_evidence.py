@@ -64,6 +64,13 @@ class IntegratedEvidence(unittest.TestCase):
         logs,*rest=sample()
         changed=[t.replace("delta=1/0","delta=5000/0",1) for t in logs]
         self.assertFalse(summarize(changed,*rest)["full_gate"])
+    def test_unrecovered_original_death_flag_is_not_a_pass(self):
+        logs,*rest=sample()
+        w="\nBTJ_NATIVE_DEATH_WITNESS tick=3 source=actor_collision flag=1 hp=239 state=39 lives=5"
+        logs=[t+w for t in logs]
+        self.assertFalse(summarize(logs,*rest)["full_gate"])
+        logs=[t+"\nBTJ_NATIVE_CP_RESPAWN tick=6 id=0 xyz=1/2/3 hp=255 lives=5/4 p1lives=5/5 p1hp=255/255 native_cycles=246 restored=1" for t in logs]
+        self.assertTrue(summarize(logs,*rest)["native_death_recovered"])
     def test_forbidden_fixture_log(self):
         logs,*rest=sample()
         logs[0]+="\nBTJ_NATIVE_CP_RESPAWN_SEED tick=30"

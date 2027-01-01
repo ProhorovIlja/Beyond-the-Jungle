@@ -75,7 +75,7 @@ def derive(path,r,d,kind):
    if op(w[j])==5 and rt(w[j])==0 and rs(w[j])==rt(q) and j+2<branch(j)<tail:
     if any(op(v)==2 and ((v&0x3ffffff)*4|0x80000000)>=addr(tail-16) and ((v&0x3ffffff)*4|0x80000000)<=addr(tail) for v in w[j+2:branch(j)]):vis.append(j)
  assert len(vis)<=2,(level,kind,'original screen cull',[hex(addr(i)) for i in vis]);visible=vis[0] if vis else None;visible2=vis[1] if len(vis)>1 else None
- return dict(level=level,kind=kind,entry=addr(entry),count=count,types=typebase,positions=pos[0][0],index_reg=pos[0][1],root_reg=rt(w[root]),root_site=addr(x),root_word=w[x],root_sha=sha(x),tail=addr(tail),tail_word=w[tail],tail_sha=sha(tail),ret=addr(ret),ret_word=w[ret],ret_sha=sha(ret),gate=addr(gate),type_reg=rt(w[ty]),visible=addr(visible) if visible is not None else 0,visible_word=w[visible] if visible is not None else 0,visible_reg=rs(w[visible]) if visible is not None else 0,visible_sha=sha(visible) if visible is not None else '',visible2=addr(visible2) if visible2 is not None else 0,visible2_word=w[visible2] if visible2 is not None else 0,visible2_reg=rs(w[visible2]) if visible2 is not None else 0,visible2_sha=sha(visible2) if visible2 is not None else '')
+ return dict(level=level,kind=kind,entry=addr(entry),count=count,types=typebase,positions=pos[0][0],index_reg=pos[0][1],root_reg=rt(w[root]),root_site=addr(x),root_word=w[x],root_sha=sha(x),tail=addr(tail),tail_word=w[tail],tail_sha=sha(tail),ret=addr(ret),ret_word=w[ret],ret_sha=sha(ret),gate=addr(gate),type_reg=rt(w[ty]),visible=addr(visible) if visible is not None else 0,visible_word=w[visible] if visible is not None else 0,visible_reg=rs(w[visible]) if visible is not None else 0,visible_sha=sha(visible) if visible is not None else '',visible2=addr(visible2) if visible2 is not None else 0,visible2_word=w[visible2] if visible2 is not None else 0,visible2_reg=rs(w[visible2]) if visible2 is not None else 0,visible2_sha=sha(visible2) if visible2 is not None else '',entry_word=w[entry],entry_sha=sha(entry),gate_word=w[gate],distance_reg=rt(w[gate]),gate_sha=sha(gate))
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)
@@ -87,9 +87,9 @@ def main():
  for r,d in zip(render,actors):
   for kind in (0,1):rows.append(derive(a.private_exes/f"level{d['level']:02}.exe",r,d,kind))
  print('/* Original mechanism and static region per-object bounds. */\nstatic const NativeMechanismBinding native_mechanism_bindings[][2]={')
- fields='level kind entry count types positions index_reg root_reg root_site root_word tail tail_word ret ret_word visible visible_word visible_reg visible2 visible2_word visible2_reg'.split()
+ fields='level kind entry count types positions index_reg root_reg root_site root_word tail tail_word ret ret_word visible visible_word visible_reg visible2 visible2_word visible2_reg entry_word gate gate_word distance_reg'.split()
  for i in range(0,len(rows),2):
-  print('    {'+','.join('{'+','.join('0x%xu'%v[k] for k in fields)+',"'+v['root_sha']+'","'+v['tail_sha']+'","'+v['ret_sha']+'","'+v['visible_sha']+'","'+v['visible2_sha']+'"}' for v in rows[i:i+2])+'},')
+  print('    {'+','.join('{'+','.join('0x%xu'%v[k] for k in fields)+',"'+v['root_sha']+'","'+v['tail_sha']+'","'+v['ret_sha']+'","'+v['visible_sha']+'","'+v['visible2_sha']+'","'+v['entry_sha']+'","'+v['gate_sha']+'"}' for v in rows[i:i+2])+'},')
  print('};')
  if a.json:a.json.write_text(json.dumps(rows,indent=2)+'\n')
 if __name__=='__main__':main()

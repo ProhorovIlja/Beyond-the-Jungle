@@ -5,8 +5,8 @@
  * logic or stealing P1's existing nearby contact. Both-near simultaneous
  * personal contacts require separate native contact routing. */
 typedef struct {
-    uint32_t level,kind,entry,count,types,positions,index_reg,root_reg,root_site,root_word,tail,tail_word,ret,ret_word,visible,visible_word,visible_reg,visible2,visible2_word,visible2_reg;
-    const char *root_sha,*tail_sha,*ret_sha,*visible_sha,*visible2_sha;
+    uint32_t level,kind,entry,count,types,positions,index_reg,root_reg,root_site,root_word,tail,tail_word,ret,ret_word,visible,visible_word,visible_reg,visible2,visible2_word,visible2_reg,entry_word,gate,gate_word,distance_reg;
+    const char *root_sha,*tail_sha,*ret_sha,*visible_sha,*visible2_sha,*entry_sha,*gate_sha;
 } NativeMechanismBinding;
 #include "btj_native_mechanism_binding_contract.h"
 #define NATIVE_MECHANISM_RADIUS2 65000000u
@@ -16,7 +16,9 @@ static int native_mechanism_identity(const NativeMechanismBinding *b) {
         psx_mod_read_word(b->tail)==b->tail_word&&identity(b->tail,b->tail_sha)&&
         psx_mod_read_word(b->ret)==b->ret_word&&identity(b->ret,b->ret_sha)&&
         (!b->visible||(psx_mod_read_word(b->visible)==b->visible_word&&identity(b->visible,b->visible_sha)))&&
-        (!b->visible2||(psx_mod_read_word(b->visible2)==b->visible2_word&&identity(b->visible2,b->visible2_sha)));
+        (!b->visible2||(psx_mod_read_word(b->visible2)==b->visible2_word&&identity(b->visible2,b->visible2_sha)))&&
+        psx_mod_read_word(b->entry)==b->entry_word&&identity(b->entry,b->entry_sha)&&
+        psx_mod_read_word(b->gate)==b->gate_word&&identity(b->gate,b->gate_sha);
 }
 static int native_mechanism_choose(const NativeMechanismBinding *b,uint32_t p1,uint32_t p2,uint32_t index,unsigned *id) {
     if(!ram(p1,NODE_BYTES)||index>=1152u*16u||(index&15u))return 0;
@@ -27,8 +29,24 @@ static int native_mechanism_choose(const NativeMechanismBinding *b,uint32_t p1,u
      * only replaces the original broad input when P1 cannot reach it. */
     return horizontal_distance(p1,x,z)>NATIVE_MECHANISM_RADIUS2&&horizontal_distance(p2,x,z)<=NATIVE_MECHANISM_RADIUS2;
 }
+/* Both actors in the original broad phase. Exact personal contact remains
+ * exclusively the original native handler's decision. */
+static int native_mechanism_overlap(const NativeMechanismBinding *b,uint32_t p1,uint32_t p2,uint32_t index,unsigned *id) {
+    if(!ram(p1,NODE_BYTES)||index>=1152u*16u||(index&15u))return 0;
+    *id=index/16u;const unsigned count=psx_mod_read_byte(b->count+*id/32u);
+    if(count>32u||*id%32u>=count)return 0;
+    const uint32_t pos=b->positions+index,x=psx_mod_read_word(pos),z=psx_mod_read_word(pos+8u);
+    return horizontal_distance(p1,x,z)<=NATIVE_MECHANISM_RADIUS2&&horizontal_distance(p2,x,z)<=NATIVE_MECHANISM_RADIUS2;
+}
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 static const NativeMechanismBinding *campaign_mechanism_open;
+static const NativeMechanismBinding *campaign_overlap_binding;
+static uint32_t campaign_overlap_p1,campaign_overlap_p2;
+static unsigned campaign_overlap_admitted,campaign_overlap_returned;
+#ifdef BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE
+static const NativeMechanismBinding *campaign_overlap_fixture_witness;
+static unsigned campaign_overlap_fixture_region,campaign_overlap_fixture_tick,campaign_overlap_fixture_p1hp;
+#endif
 static uint32_t campaign_mechanism_id,campaign_mechanism_type,campaign_mechanism_origin,campaign_mechanism_root;
 static int campaign_mechanism_geometry_ready(CPUState *cpu,const NativeActorRuntimeContract *d) {
     const uint32_t s=private_storage,p2=psx_mod_read_word(s),tick=psx_netplay_sim_tick();
@@ -38,6 +56,90 @@ static int campaign_mechanism_geometry_ready(CPUState *cpu,const NativeActorRunt
        psx_mod_read_word(s+P2_COMBAT_ROOT+8u)==psx_mod_read_word(p2+32u))return 1;
     psx_mod_write_word(s+P2_COMBAT_VALID,0u);
     return campaign_enemy_geometry(cpu,d,&native_render_bindings[d->level-1u],tick);
+}
+/* Original mechanism region replay, solely to evaluate P2 personal contact
+ * from the same shared object state before the canonical P1 pass. It runs
+ * the actual source on a temporary CPU/guest transaction. Only native HP/
+ * death reactions and their existing personal actor state can be retained.
+ * Shared animation, world type changes, scores, audio queues, packets and
+ * the original P1 context are rolled back before P1's actual one world tick. */
+static void campaign_overlap_cull(CPUState *cpu,uint32_t address) {
+    const NativeMechanismBinding *b=campaign_overlap_binding;
+    if(!b||address!=b->gate||!identity(address,b->gate_sha))return;
+    unsigned id=0;const NativeHealBinding *h=&native_heal_bindings[b->level-1u];
+    const int eligible=native_mechanism_overlap(b,campaign_overlap_p1,campaign_overlap_p2,cpu->gpr[b->index_reg],&id)&&
+        !(b->kind==0u&&psx_mod_read_byte(b->types+id)==h->heal_type);
+    if(!eligible)cpu->gpr[b->distance_reg]=NATIVE_MECHANISM_RADIUS2+1u;
+    else ++campaign_overlap_admitted;
+}
+static void campaign_mechanism_gate_dispatch(CPUState *cpu,uint32_t address) {
+    if(campaign_overlap_binding){campaign_overlap_cull(cpu,address);return;}
+    campaign_heal_contact(cpu,address);
+}
+static void campaign_mechanism_region_replay(CPUState *cpu,uint32_t address) {
+    const NativeEnemyBinding *current=campaign_enemy_current(cpu);if(!current||campaign_enemy_projection_active||campaign_overlap_binding)return;
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[current->level-1u];
+    const NativeMechanismBinding *b=NULL;for(unsigned i=0;i<2u;++i){const NativeMechanismBinding *v=&native_mechanism_bindings[d->level-1u][i];if(address==v->entry){b=v;break;}}
+    if(!b||!native_mechanism_identity(b)||cpu->gpr[4]>=36u)return;
+    const uint32_t s=private_storage,p1=psx_mod_read_word(d->root),p2=psx_mod_read_word(s),tick=psx_netplay_sim_tick();
+    const unsigned region=cpu->gpr[4],count=psx_mod_read_byte(b->count+region);
+    if(!count||count>32u)return;
+    const NativeHealBinding *h=&native_heal_bindings[b->level-1u];unsigned have=0;
+    for(unsigned j=0;j<count&&!have;++j){unsigned id;if(native_mechanism_overlap(b,p1,p2,16u*(32u*region+j),&id)&&!(b->kind==0u&&psx_mod_read_byte(b->types+id)==h->heal_type))have=1;}
+    if(!have||!campaign_mechanism_geometry_ready(cpu,d)||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
+    const NativeRenderBinding *v=&native_render_bindings[d->level-1u];const uint32_t gpu=btj_snapshot_gpu_arena(),bytes=g_psx_ram_mask+1u;
+    if(!gpu||!ram(v->output,P2_OUTPUT_BYTES))return;
+    uint8_t *before=malloc(bytes);uint32_t *packets=malloc(GPU_BLOCK);if(!before||!packets){free(before);free(packets);return;}
+    memcpy(before,g_psx_ram,bytes);for(unsigned i=0;i<GPU_BLOCK/4u;++i)packets[i]=psx_mod_read_word(gpu+4u*i);
+    uint32_t ext[ARENA_BYTES/4u],scratch[256],bank[NATIVE_ACTOR_BANK_FIELDS];
+    for(unsigned i=0;i<ARENA_BYTES/4u;++i)ext[i]=psx_mod_read_word(s+4u*i);
+    for(unsigned i=0;i<256u;++i)scratch[i]=psx_mod_read_word(0x1f800000u+4u*i);
+    const uint32_t p2hp=psx_mod_read_word(s+P2_HEALTH),p1hp=psx_mod_read_half(d->gp+d->health);
+    const uint32_t origin=psx_mod_read_word(native_world_bindings[d->level-1u].pickup_origin_y),old_y=psx_mod_read_word(p2+28u);
+    if(!campaign_player_scope_begin(d,1u)){free(before);free(packets);return;}
+    psx_mod_write_word(p2+28u,old_y-origin);
+    const uint32_t index=psx_mod_read_word(d->gp+v->ot_index),ot=v->ot+index*OT_BYTES;
+    if(index>=2u||!ram(ot,OT_BYTES)){ /* all scope writes restored below */ }
+    else {psx_mod_write_word(d->gp+v->packet,gpu);for(unsigned i=0;i<OT_BYTES/4u;++i)psx_mod_write_word(ot+4u*i,0x00ffffffu);}
+    CPUState w=*cpu;DirtyRamLoadDelay saved_delay;dirty_ram_ld_delay_save(&saved_delay);dirty_ram_ld_delay_discard();
+    probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
+    probe_private_start=s&0x1fffffffu;probe_private_end=probe_private_start+ARENA_BYTES;probe_gpu_start=gpu&0x1fffffffu;probe_gpu_end=probe_gpu_start+GPU_BLOCK;
+    w.read_word=probe_read_word;w.read_half=probe_read_half;w.read_byte=probe_read_byte;w.write_word=probe_write_word;w.write_half=probe_write_half;w.write_byte=probe_write_byte;
+    campaign_overlap_binding=b;campaign_overlap_p1=p1;campaign_overlap_p2=p2;campaign_overlap_admitted=campaign_overlap_returned=0;native_projection_probe_active=1;
+    int charged=1;uint64_t cycles=0;
+    if(index<2u&&ram(ot,OT_BYTES))(void)psx_mod_call_guest_uncharged_counted(&w,b->entry,cpu->gpr[31],region,cpu->gpr[5],cpu->gpr[6],cpu->gpr[7],4000000u,&charged,&cycles);
+    const unsigned admitted=campaign_overlap_admitted,returned=campaign_overlap_returned,blocked=probe_blocked_reads+probe_blocked_writes;
+    campaign_overlap_binding=NULL;native_projection_probe_active=0;probe_gpu_start=probe_gpu_end=0;dirty_ram_ld_delay_discard();dirty_ram_ld_delay_restore(&saved_delay);
+    const int16_t signed_hp=(int16_t)psx_mod_read_half(d->gp+d->health);const uint32_t hp=signed_hp<0?0u:(uint32_t)signed_hp,death=psx_mod_read_byte(d->gp+d->death),lock=psx_mod_read_half(d->gp+d->lock),lives=native_actor_lives(d),stock=psx_mod_read_word(d->gp+d->stock),cursor=psx_mod_read_word(d->gp+v->packet);
+    const uint32_t px=psx_mod_read_word(p2+24u),py=psx_mod_read_word(p2+28u)+origin,pz=psx_mod_read_word(p2+32u);
+    native_actor_bank_capture(d->level,bank);
+    /* Restore shared native state before publishing any personal result.
+     * Captured native source output is not itself a canonical world tick. */
+    for(uint32_t a=0;a<bytes;a+=4u)if(memcmp(before+a,g_psx_ram+a,4u)){uint32_t value;memcpy(&value,before+a,4u);psx_mod_write_word(0x80000000u+a,value);}
+    for(unsigned i=0;i<256u;++i)if(psx_mod_read_word(0x1f800000u+4u*i)!=scratch[i])psx_mod_write_word(0x1f800000u+4u*i,scratch[i]);
+    for(unsigned i=0;i<ARENA_BYTES/4u;++i)if(psx_mod_read_word(s+4u*i)!=ext[i])psx_mod_write_word(s+4u*i,ext[i]);
+    for(unsigned i=0;i<GPU_BLOCK/4u;++i)if(psx_mod_read_word(gpu+4u*i)!=packets[i])psx_mod_write_word(gpu+4u*i,packets[i]);
+    int restored=!memcmp(before,g_psx_ram,bytes);
+    for(unsigned i=0;i<256u;++i)if(psx_mod_read_word(0x1f800000u+4u*i)!=scratch[i])restored=0;
+    for(unsigned i=0;i<ARENA_BYTES/4u;++i)if(psx_mod_read_word(s+4u*i)!=ext[i])restored=0;
+    for(unsigned i=0;i<GPU_BLOCK/4u;++i)if(psx_mod_read_word(gpu+4u*i)!=packets[i])restored=0;
+    free(before);free(packets);campaign_enemy_output_mask=0;
+    const int personal=hp<p2hp||death;
+    const int valid=restored&&!charged&&!blocked&&cycles&&admitted&&returned&&hp<=255u&&lives==psx_mod_read_word(s+P2_LIVES)&&stock==psx_mod_read_word(s+P2_CRYSTAL_BALANCE)&&cursor>=gpu&&cursor<=gpu+GPU_BLOCK;
+    if(valid&&personal){
+        for(unsigned i=0;i<NATIVE_ACTOR_BANK_FIELDS;++i)psx_mod_write_word(s+CONTEXT_BANK+4u*i,bank[i]);
+        psx_mod_write_word(s+P2_HEALTH,hp);psx_mod_write_word(s+P2_POSE_STATE,bank[2]);psx_mod_write_word(s+P2_POSE_FRAME,bank[1]);
+        psx_mod_write_word(s+P2_HEADING,bank[9]);psx_mod_write_word(s+P2_ANIM_Y,bank[10]);psx_mod_write_word(s+P2_VERTICAL_BASE,bank[11]);psx_mod_write_word(s+INTEGRATED_HUD,bank[34]);
+        psx_mod_write_word(p2+24u,px);psx_mod_write_word(p2+28u,py);psx_mod_write_word(p2+32u,pz);
+        psx_mod_write_word(s+INTEGRATED_RAW_Y,psx_mod_read_word(s+INTEGRATED_RAW_Y)+py-old_y);
+        psx_mod_write_word(s+P2_COMBAT_VALID,0u);
+        if(death){psx_mod_write_word(s+INTEGRATED_DEATH_PENDING,death);psx_mod_write_word(s+INTEGRATED_DEATH_LOCK,lock);}
+    }
+#ifdef BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE
+    campaign_overlap_fixture_witness=b;campaign_overlap_fixture_region=region;campaign_overlap_fixture_tick=tick;campaign_overlap_fixture_p1hp=p1hp;
+#endif
+    if(trace()&&(personal||!valid||tick%24u<3u))
+        fprintf(stderr,"BTJ_CAMPAIGN_OVERLAP_NATIVE level=%u tick=%u kind=%u region=%u slots=%u valid=%d restored=%d charged=%d blocked=%u p2hp=%u/%u death=%u state=%u p1hp=%u/%u cycles=%llu\n",d->level,tick,b->kind,region,admitted,valid,restored,charged,blocked,p2hp,hp,death,bank[2],p1hp,psx_mod_read_half(d->gp+d->health),(unsigned long long)cycles);
 }
 static void campaign_mechanism_root_hook(CPUState *cpu,uint32_t address) {
     const NativeEnemyBinding *current=campaign_enemy_current(cpu);if(!current||campaign_enemy_projection_active)return;
@@ -74,12 +176,21 @@ static void campaign_mechanism_root_hook(CPUState *cpu,uint32_t address) {
  * selected actor's actual nearby world object. Keep the original success
  * branch and all original collision, animation and shared event code. */
 static void campaign_mechanism_visibility(CPUState *cpu,uint32_t address) {
-    const NativeMechanismBinding *b=campaign_mechanism_open;
-    if(campaign_interaction_kind!=2u||!b||campaign_enemy_projection_active!=b->level)return;
+    const NativeMechanismBinding *b=campaign_overlap_binding?campaign_overlap_binding:campaign_mechanism_open;
+    if(!b||(!campaign_overlap_binding&&(campaign_interaction_kind!=2u||campaign_enemy_projection_active!=b->level)))return;
     if(address==b->visible&&identity(address,b->visible_sha))cpu->gpr[b->visible_reg]=1u;
     else if(address==b->visible2&&identity(address,b->visible2_sha))cpu->gpr[b->visible2_reg]=1u;
 }
 static void campaign_mechanism_after(CPUState *cpu,uint32_t address) {
+    if(campaign_overlap_binding){if(address==campaign_overlap_binding->ret)campaign_overlap_returned=1u;return;}
+#ifdef BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE
+    if(campaign_overlap_fixture_witness&&address==campaign_overlap_fixture_witness->ret){
+        const NativeActorRuntimeContract *d=&native_actor_runtimes[campaign_overlap_fixture_witness->level-1u];
+        const unsigned hp=psx_mod_read_half(d->gp+d->health);
+        if(hp!=campaign_overlap_fixture_p1hp)fprintf(stderr,"BTJ_CAMPAIGN_OVERLAP_P1_NATIVE level=%u tick=%u kind=%u region=%u hp=%u/%u\n",d->level,campaign_overlap_fixture_tick,campaign_overlap_fixture_witness->kind,campaign_overlap_fixture_region,campaign_overlap_fixture_p1hp,hp);
+        campaign_overlap_fixture_witness=NULL;
+    }
+#endif
     const NativeMechanismBinding *b=campaign_mechanism_open;const unsigned level=campaign_enemy_projection_active;
     if(campaign_interaction_kind!=2u||!b||level!=b->level||(address!=b->tail&&address!=b->ret))return;
     const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];const uint32_t s=private_storage;
@@ -96,7 +207,30 @@ static void campaign_mechanism_after(CPUState *cpu,uint32_t address) {
         fprintf(stderr,"BTJ_CAMPAIGN_NATIVE_MECHANISM level=%u tick=%u kind=%u id=%u type=%u/%u p2hp=%u/%u death=%u state=%u frame=%u p1hp=%u/%u\n",level,campaign_enemy_tick,b->kind,campaign_mechanism_id,campaign_mechanism_type,after_type,campaign_enemy_hp,result.hp,result.death,result.state,result.frame,campaign_enemy_scope.bank[23],psx_mod_read_half(d->gp+d->health));
     (void)s;
 }
-#ifdef BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE
+#if defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE)
+static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick) {
+    if(level!=2u||tick<169u||campaign_enemy_projection_active||psx_mod_read_word(private_storage+NP_TEST_PLACED))return;
+    const uint32_t s=private_storage,p2=psx_mod_read_word(s);const NativeActorRuntimeContract *d=&native_actor_runtimes[1];
+    const uint32_t p1=psx_mod_read_word(d->root),id=672u;const NativeMechanismBinding *b=&native_mechanism_bindings[1][0];
+    if(id%32u>=psx_mod_read_byte(b->count+id/32u)||psx_mod_read_byte(b->types+id)!=1u||!ram(p1,NODE_BYTES))return;
+    const uint32_t a=b->positions+id*16u,x=psx_mod_read_word(a),y=psx_mod_read_word(a+4u),z=psx_mod_read_word(a+8u);
+    const uint32_t origin_addr=native_world_bindings[1].pickup_origin_y,old_origin=psx_mod_read_word(origin_addr);
+    const uint32_t dx=x-psx_mod_read_word(p1+24u),dy=y-(psx_mod_read_word(p1+28u)+old_origin),dz=z-psx_mod_read_word(p1+32u);
+    /* Controlled original world placement only, preserving original camera
+     * offset and rotation. No health/attack/phase/event writes. */
+    NativeCameraState cam;native_camera_capture(d,&cam);cam.cx+=dx;cam.cz+=dz;cam.ox+=dx;cam.oy+=dy;cam.oz+=dz;native_camera_project(d,&cam);
+    psx_mod_write_word(origin_addr,old_origin+dy);
+    psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+28u,y-(old_origin+dy));psx_mod_write_word(p1+32u,z);
+    native_actor_history_init(d,x,psx_mod_read_word(p1+28u),z);
+    native_stage_write(d,0x290u,y);native_stage_write(d,0x288u,0u);native_stage_write(d,0x1d0u,0u);native_stage_write(d,0x1ccu,0u);
+    psx_mod_write_word(p2+24u,x);psx_mod_write_word(p2+28u,y);psx_mod_write_word(p2+32u,z);
+    psx_mod_write_word(s+P2_VERTICAL_BASE,y);psx_mod_write_word(s+P2_ANIM_Y,0u);psx_mod_write_word(s+INTEGRATED_RAW_Y,y);psx_mod_write_word(s+P2_POSE_STATE,0u);
+    psx_mod_write_word(s+CONTEXT_BANK+11u*4u,y);psx_mod_write_word(s+CONTEXT_BANK+10u*4u,0u);psx_mod_write_word(s+P2_POSE_FRAME,0u);psx_mod_write_word(s+CONTEXT_BANK+4u,0u);psx_mod_write_word(s+CONTEXT_BANK+8u,0u);
+    for(unsigned h=0;h<3u;++h){psx_mod_write_word(s+CONTEXT_BANK+(38u+3u*h)*4u,x);psx_mod_write_word(s+CONTEXT_BANK+(39u+3u*h)*4u,y);psx_mod_write_word(s+CONTEXT_BANK+(40u+3u*h)*4u,z);}
+    psx_mod_write_word(s+NP_TEST_PLACED,1u);psx_mod_write_word(s+P2_COMBAT_VALID,0u);
+    fprintf(stderr,"BTJ_CAMPAIGN_OVERLAP_TEST_PLACE tick=%u id=%u type=1 xyz=%d/%d/%d hp=%u/%u\n",tick,id,(int32_t)x,(int32_t)y,(int32_t)z,psx_mod_read_half(d->gp+d->health),psx_mod_read_word(s+P2_HEALTH));
+}
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE)
 static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick) {
     if(level!=2u||tick<4u||campaign_enemy_projection_active)return;
     const uint32_t s=private_storage,p2=psx_mod_read_word(s);const unsigned seq=psx_mod_read_word(s+NP_TEST_PLACED);

@@ -79,6 +79,33 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_overlap:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source overlap fixture requires Level02')
+            place=re.compile(r'BTJ_CAMPAIGN_OVERLAP_TEST_PLACE tick=(\d+) id=(\d+) type=1 xyz=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+)/(\d+)')
+            replay=re.compile(r'BTJ_CAMPAIGN_OVERLAP_NATIVE level=2 tick=(\d+) kind=(\d+) region=(\d+) slots=(\d+) valid=(\d+) restored=(\d+) charged=(\d+) blocked=(\d+) p2hp=(\d+)/(\d+) death=(\d+) state=(\d+) p1hp=(\d+)/(\d+) cycles=(\d+)')
+            p1hit=re.compile(r'BTJ_CAMPAIGN_OVERLAP_P1_NATIVE level=2 tick=(\d+) kind=(\d+) region=(\d+) hp=(\d+)/(\d+)')
+            def complete():
+                post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                pa=[place.findall(t) for t in post];rr=[replay.findall(t) for t in post];hh=[p1hit.findall(t) for t in post]
+                if not all(pa):return None
+                assert pa[0][0]==pa[1][0]
+                shared=[x for x in rr[0] if x in rr[1]]
+                both=[]
+                for x in shared:
+                    if x[4]!='1' or x[5]!='1' or x[6]!='0' or x[7]!='0' or int(x[9])>=int(x[8]):continue
+                    assert x[12]==x[13],'P1 mutated during disposable P2 native contact'
+                    for y in hh[0]:
+                        if y in hh[1] and x[:3]==y[:3] and int(y[4])<int(y[3]):
+                            both.append((x,y))
+                if not both:return None
+                assert any(x[1:3]==('0','21') and int(x[8])-int(x[9])==16 and int(y[3])-int(y[4])==16 for x,y in both),both
+                a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common)
+                if len(common)<3 or max(common)<max(int(x[0]) for x,y in both):return None
+                return pa[0],both,common
+            pa,both,common=wait(complete,240)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            report={'scope':'Controlled placement of both original players at the same actual Level02 mechanism. Native source personal contact for P2 from restored pre-P1 region, original canonical P1 contact. No synthetic health/phase effects.','placements':pa,'native_both_contacts':both,'canonical_matched_samples':common,'netplay_status':status,'ok':True}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_mechanisms:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source mechanism fixture requires Level02')
             def native_type(i):
@@ -295,6 +322,7 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--require-campaign-overlap',action='store_true',help='Require both native players hit by the same original mechanism')
     p.add_argument('--require-campaign-mechanisms',action='store_true',help='Require actual P2 source mechanism activation/damage')
     p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')

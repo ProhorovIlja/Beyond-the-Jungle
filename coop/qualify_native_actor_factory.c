@@ -220,12 +220,13 @@ int main(int argc,char **argv) {
                     psx_mod_write_byte(mm->types+id,orig_obj[64u+j]);psx_mod_write_word(a,x);psx_mod_write_word(a+4u,u32(orig_obj+100u+16u*j));psx_mod_write_word(a+8u,z);
                     psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(p1+32u,z);psx_mod_write_word(out.root+24u,x);psx_mod_write_word(out.root+32u,z);unsigned chosen_id=UINT32_MAX;
                     int v=native_mechanism_choose(mm,p1,out.root,idx,&chosen_id)&&chosen_id==id;
-                    psx_mod_write_word(p1+24u,x+100u);v=v&&!native_mechanism_choose(mm,p1,out.root,idx,&chosen_id);
-                    psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(out.root+24u,x+9000u);v=v&&!native_mechanism_choose(mm,p1,out.root,idx,&chosen_id);
+                    psx_mod_write_word(p1+24u,x+100u);v=v&&!native_mechanism_choose(mm,p1,out.root,idx,&chosen_id)&&native_mechanism_overlap(mm,p1,out.root,idx,&chosen_id)&&chosen_id==id;
+                    psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(out.root+24u,x+9000u);v=v&&!native_mechanism_choose(mm,p1,out.root,idx,&chosen_id)&&!native_mechanism_overlap(mm,p1,out.root,idx,&chosen_id);
+                    psx_mod_write_word(out.root+24u,x);v=v&&!native_mechanism_overlap(mm,p1,out.root,idx,&chosen_id);
                     ++total;qualified_m+=v;
                 }
             }
-            fclose(f);printf("ORIGINAL_SHARED_MECHANISMS level=%u kind=%u slots=%u/%u identity=%d p1_priority=%d\n",r->level,kind,qualified_m,total,ident,total==qualified_m);
+            fclose(f);printf("ORIGINAL_SHARED_MECHANISMS level=%u kind=%u slots=%u/%u identity=%d p1_priority_and_overlap=%d\n",r->level,kind,qualified_m,total,ident,total==qualified_m);
             mechanismok=mechanismok&&ident&&total==qualified_m;slotsall+=total;qualifiedall+=qualified_m;
         }
         if(mechanismok&&slotsall==qualifiedall&&enemyok&&healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;

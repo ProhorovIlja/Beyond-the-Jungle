@@ -1,0 +1,91 @@
+{
+  "actual_hud_frames": 321,
+  "actual_native_action_states": [
+    0,
+    1,
+    8,
+    9,
+    12,
+    16,
+    17,
+    37,
+    39,
+    47,
+    49,
+    50
+  ],
+  "actual_native_steps": 325,
+  "all_integrated_rows_match": true,
+  "all_native_rows_match": true,
+  "canonical_brackets_witnesses": true,
+  "canonical_match": true,
+  "canonical_range": [
+    0,
+    5696
+  ],
+  "canonical_samples": 144,
+  "continuous_native_step_order": true,
+  "discarded_views": [
+    5459,
+    5462,
+    5465
+  ],
+  "distinct_native_pickups_match": true,
+  "driver_clean_peer_exit": true,
+  "driver_complete_route": true,
+  "driver_exit": 1,
+  "full_gate": false,
+  "hud_reject_frames": 2,
+  "integrated_native_crosslink": true,
+  "integrated_reject": false,
+  "isolated_native_actor": true,
+  "link_evidence": true,
+  "link_profile": null,
+  "link_result": null,
+  "log_sha256": {
+    "driver.log": "391438beeb68e4d5ac78863c375b2980473c215bfd275a12e6f9050c61c41a6d",
+    "peer0.log": "7e82314cca34fe6ac7a376f2a1c76fa111f0f9d736da5a57723896b2058af849",
+    "peer1.log": "b7db7c95de0ee09d3017c2f74721d309d4f80bf6995a2cf56df5201fa89e1ca8",
+    "render-pass-stats.json": "8d550f32b9f4aeacdba1b8faa3cd7a38440028cc186a508ceae192e9e8f2186a"
+  },
+  "native_death_log": [
+    "BTJ_NATIVE_DEATH_WITNESS tick=5453 source=actor_collision flag=1 hp=239 state=39 lives=5",
+    "BTJ_NATIVE_INTEGRATED_DEATH tick=5456 hp=239 native_flag=1 lives=5 away=-39968/35581 checkpoint=-44763/35581",
+    "BTJ_NATIVE_CP_RESPAWN tick=5456 id=4294967295 xyz=-44763/8/35581 hp=255 lives=5/4 p1lives=5/5 p1hp=255/255 native_cycles=246 restored=1"
+  ],
+  "native_death_recovered": true,
+  "native_death_witnesses": [
+    5453
+  ],
+  "native_effect_rows": 0,
+  "native_effect_rows_match": true,
+  "native_effect_witnesses": [],
+  "native_pickup_count": 3,
+  "native_position_continuity": true,
+  "native_respawn_integrity": true,
+  "native_shared_pause": true,
+  "original_binary_sha256": "d304c3eabd0a8f0a0c882da2c64e50d2bf9718df844c6075101bba3c616bd3d2",
+  "original_inputs": {
+    "attack": true,
+    "crouch": true,
+    "direction": true,
+    "jump": true
+  },
+  "original_older_gate": false,
+  "p1_local_views": 0,
+  "p1_native_motion": true,
+  "p2_native_motion": true,
+  "p2_verified_views": 323,
+  "p2_view_attempts": 326,
+  "runtime_view_integrity": false,
+  "scope": "Actual nonfixture Level01 continuous original input, original terrain death flag and independently restored personal state, not full campaign/WAN/Windows",
+  "simultaneous_independent_input": true,
+  "snapshot_probe": false,
+  "snapshot_probe_evidence": null,
+  "unexplained_large_native_displacements": [],
+  "unresolved_native_death_state_ticks": [],
+  "verified_original_respawn_ticks": [
+    5456
+  ],
+  "view_integrity": false
+}

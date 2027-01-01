@@ -92,3 +92,7 @@ if(ENHANCEMENTS_SDL3_INPUT_COMPILE)
   target_compile_definitions(enhancements_sdl3_input_compile PRIVATE ENH_SDL3)
   target_link_libraries(enhancements_sdl3_input_compile PRIVATE enhancements_core SDL3::SDL3)
 endif()
+
+add_executable(enhancements_settings_navigation_test tests/settings_navigation_test.cpp)
+target_link_libraries(enhancements_settings_navigation_test PRIVATE enhancements_core)
+add_test(NAME enhancements_settings_navigation_test COMMAND enhancements_settings_navigation_test)

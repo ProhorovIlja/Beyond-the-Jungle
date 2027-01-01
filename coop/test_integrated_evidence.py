@@ -30,6 +30,16 @@ def sample():
 class IntegratedEvidence(unittest.TestCase):
     def test_complete(self):
         self.assertTrue(summarize(*sample())["full_gate"])
+    def test_exact_terminal_tail_only_after_canonical_interval(self):
+        logs,*rest=sample()
+        final=next(l for l in logs[0].splitlines() if "tick=72 step=24" in l)
+        last=final.replace("tick=72 step=24","tick=99 step=25").replace("position=24/0","position=25/0")
+        self.assertTrue(summarize([logs[0]+"\n"+last,logs[1]],*rest)["full_gate"])
+        self.assertFalse(summarize([logs[0]+"\n"+last.replace("tick=99","tick=90"),logs[1]],*rest)["full_gate"])
+        self.assertFalse(summarize([logs[0]+"\n"+last.replace("restored=1","restored=0"),logs[1]],*rest)["full_gate"])
+        self.assertFalse(summarize([logs[0],logs[1]+"\n"+last.replace("delta=1/0","delta=5000/0")],*rest)["full_gate"])
+        self.assertFalse(summarize([logs[0]+"\n"+last+"\n"+last.replace("99 step=25","102 step=26"),logs[1]],*rest)["full_gate"])
+        self.assertFalse(summarize([logs[0]+"\n"+last,logs[1].replace("position=2/0","position=22/0",1)],*rest)["full_gate"])
     def test_peer_integrated_mismatch(self):
         logs,*rest=sample()
         logs[1]=logs[1].replace("lives=3 camera=1","lives=4 camera=1",1)

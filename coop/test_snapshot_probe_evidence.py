@@ -1,5 +1,5 @@
 import unittest
-from qualify_integrated_session import PROFILE,SNAPSHOT_PROFILE,executable_profile_valid,verify_snapshot_probe
+from qualify_integrated_session import PROFILE,SNAPSHOT_PROFILE,RECOVERY_PROFILE,executable_profile_valid,verify_snapshot_probe
 
 class SnapshotProbeEvidence(unittest.TestCase):
     def setUp(self):
@@ -13,6 +13,12 @@ class SnapshotProbeEvidence(unittest.TestCase):
         self.assertFalse(executable_profile_valid(PROFILE,True))
         self.assertFalse(executable_profile_valid(PROFILE+SNAPSHOT_PROFILE,True))
         self.assertFalse(executable_profile_valid(SNAPSHOT_PROFILE+b"BTJ_FIXTURE_COMPLETE",True))
+    def test_recovery_profile_isolation(self):
+        self.assertTrue(executable_profile_valid(RECOVERY_PROFILE,True,True))
+        self.assertFalse(executable_profile_valid(RECOVERY_PROFILE))
+        self.assertFalse(executable_profile_valid(RECOVERY_PROFILE,True))
+        self.assertFalse(executable_profile_valid(RECOVERY_PROFILE+PROFILE,True,True))
+        self.assertFalse(executable_profile_valid(SNAPSHOT_PROFILE,True,True))
     def test_positive(self):self.assertTrue(verify_snapshot_probe(self.logs))
     def test_reservation_mismatch(self):
         self.assertFalse(verify_snapshot_probe([self.logs[0],self.logs[1].replace("9f000000","9f000010")]))

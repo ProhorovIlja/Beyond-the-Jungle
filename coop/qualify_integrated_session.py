@@ -133,7 +133,9 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
         if first_dual is not None:witnesses.append(first_dual)
     brackets=bool(canonical and r and witnesses and lo<=int(r[0][0]) and hi>=max(witnesses))
     route=driver_route_complete(driver,actions)
-    clean_terminal_tail=bool(overlap_match and terminal_tail==1 and hi is not None and int(max(raw,key=len)[-1][0])>hi and route and canonical and brackets)
+    longer=max(raw,key=len)
+    tail_valid=bool(terminal_tail==1 and overlap_n and int(longer[-1][1])==int(longer[-2][1])+1 and int(longer[-1][0])>int(longer[-2][0]) and max(abs(int(longer[-1][8])),abs(int(longer[-1][9])))<=4096)
+    clean_terminal_tail=bool(overlap_match and tail_valid and hi is not None and int(longer[-1][0])>hi and route and canonical and brackets)
     link_ok=(link_result is None if link_profile is None else verify_link_result(link_result,link_profile))
     probe_ok=not snapshot_probe or verify_snapshot_probe(logs)
     effects=[re.findall(r"BTJ_NATIVE_(?:PERSONAL|STATION|FATAL)_EFFECT [^\n]+",t) for t in logs]

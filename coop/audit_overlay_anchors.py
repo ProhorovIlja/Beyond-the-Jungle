@@ -11,17 +11,21 @@ import hashlib
 import json
 import re
 import struct
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 
 def exe_words(path):
-    raw = Path(path).read_bytes()
+    return exe_words_bytes(Path(path).read_bytes(), str(path))
+
+
+def exe_words_bytes(raw, name):
     if len(raw) < 2048 or raw[:8] != b"PS-X EXE":
-        raise ValueError(f"{path}: not a PS-X EXE")
+        raise ValueError(f"{name}: not a PS-X EXE")
     base, size = struct.unpack_from("<II", raw, 0x18)
     if base & 3 or size & 3 or size > len(raw) - 2048:
-        raise ValueError(f"{path}: invalid load range")
+        raise ValueError(f"{name}: invalid load range")
     payload = raw[2048:2048 + size]
     return base, payload, struct.unpack(f"<{size // 4}I", payload)
 
@@ -59,6 +63,27 @@ def reference_anchors(source, exe):
             i = candidates[0]
             anchors[label] = (base + i*4, data[i*4:i*4+32],
                               tuple(map(shape, words[i:i+8])))
+    # Literal identity(address, digest) checks are equally important, and
+    # their explicit address disambiguates identical instruction sequences.
+    # Require the declared address and exact hash to agree with the reference;
+    # never silently relocate a stale guard in its own reference overlay.
+    literals = set(re.findall(
+        r'identity\(\s*(0x[0-9a-fA-F]+)[uU]?\s*,\s*"([0-9a-f]{64})"\s*\)', source))
+    for raw_pc, digest in sorted(literals):
+        pc = int(raw_pc, 16)
+        name = f"literal_{pc:08x}_{digest[:12]}"
+        off = pc - base
+        if off < 0 or off % 4 or off + 32 > len(data):
+            unmatched.append({"name": name, "reference_pc": f"{pc:08x}",
+                              "reason": "declared address outside reference"})
+            continue
+        chunk = data[off:off+32]
+        if hashlib.sha256(chunk).hexdigest() != digest:
+            unmatched.append({"name": name, "reference_pc": f"{pc:08x}",
+                              "reason": "declared digest differs at reference address"})
+            continue
+        i = off // 4
+        anchors[name] = (pc, chunk, tuple(map(shape, words[i:i+8])))
     return anchors, unmatched
 
 
@@ -94,23 +119,60 @@ def classify(anchors, exe):
     return output
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ingress", type=Path, required=True)
-    parser.add_argument("--reference", type=Path, required=True)
-    parser.add_argument("--overlay", action="append", required=True, metavar="NAME=EXE")
-    args = parser.parse_args()
-    anchors, unmatched = reference_anchors(args.ingress.read_text(), exe_words(args.reference))
+# Original campaign consists of eleven main overlays plus three dedicated
+# boss programs. Only their code identities/locations are reported.
+CAMPAIGN = [(f"level{i:02}", f"PITFALL/LEVEL_{i:02}/PITFALL.EXE") for i in range(1,12)] + [
+    ("gladiator", "PITFALL/GLADLEV/BOSS.EXE"),
+    ("krill", "PITFALL/KRYLLEV/BOSS2.EXE"),
+    ("bakuu", "PITFALL/BAKULEV/BOSS4.EXE"),
+]
+
+
+def audit_images(source, reference, overlays):
+    anchors, unmatched = reference_anchors(source, reference)
     report = {"reference_anchors": len(anchors), "unmatched_reference": unmatched, "overlays": {}}
-    for arg in args.overlay:
-        name, sep, path = arg.partition("=")
-        if not sep or not name or not path or name in report["overlays"]:
-            parser.error("--overlay must be a unique NAME=EXE")
-        hits = classify(anchors, exe_words(path))
+    for name, image in overlays:
+        if not name or name in report["overlays"]:
+            raise ValueError("overlay names must be unique")
+        hits = classify(anchors, image)
         counts = defaultdict(int)
         for value in hits.values():
             counts[value["classification"]] += 1
         report["overlays"][name] = {"counts": dict(counts), "anchors": hits}
+    return report
+
+
+def audit_campaign(source, disc):
+    reference = exe_words_bytes(disc.read(CAMPAIGN[0][1]), CAMPAIGN[0][1])
+    return audit_images(source, reference,
+                        ((name, exe_words_bytes(disc.read(path), path)) for name, path in CAMPAIGN))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ingress", type=Path, required=True)
+    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--overlay", action="append", metavar="NAME=EXE")
+    parser.add_argument("--disc", type=Path, help="audit all eleven retail levels and three bosses directly from owned CUE")
+    parser.add_argument("--framework-tools", type=Path)
+    args = parser.parse_args()
+    source = args.ingress.read_text()
+    if args.disc:
+        if args.reference or args.overlay or not args.framework_tools:
+            parser.error("--disc needs --framework-tools and cannot be combined with --reference/--overlay")
+        sys.path.insert(0,str(args.framework_tools.resolve()))
+        from aot_overlay_pipeline import Disc
+        report = audit_campaign(source, Disc(args.disc))
+    else:
+        if not args.reference or not args.overlay:
+            parser.error("provide both --reference and --overlay, or --disc")
+        overlays=[]
+        for arg in args.overlay:
+            name, sep, path = arg.partition("=")
+            if not sep or not path:
+                parser.error("--overlay must be a unique NAME=EXE")
+            overlays.append((name, exe_words(path)))
+        report = audit_images(source, exe_words(args.reference), overlays)
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

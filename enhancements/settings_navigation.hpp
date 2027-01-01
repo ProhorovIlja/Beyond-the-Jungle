@@ -110,6 +110,7 @@ public:
     void viewport(unsigned width,unsigned rows){width_=std::max(1u,width);row_capacity_=std::max(1u,rows);reveal_tab();reveal_row();}
     void looping(bool enabled){loop_=enabled;}
     void resync(){repeat_=input::NavRepeat{};}
+    void prompt_family(input::Family family){if(input::valid(family))prompts_=family;}
     bool select_page(Id id){
         auto i=std::find_if(pages_.begin(),pages_.end(),[&](const Page& p){return p.id==id;});
         if(i==pages_.end())return false;
@@ -139,7 +140,7 @@ public:
         out.hidden_left=first_>0;out.hidden_right=last<pages_.size();return out;
     }
     Request update(const input::Delta& delta,std::uint64_t time){
-        if(input::valid(delta.prompts))prompts_=delta.prompts;
+        prompt_family(delta.prompts);
         using A=input::Action;
         const auto nav=repeat_.update(delta,time);
         // Back always wins; contradictory commands never change a value.

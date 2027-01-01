@@ -36,22 +36,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-view-pose-v28-fixture-view\x00" if args.view else
-          b"btj-native-coop-view-pose-v28-fixture-region\x00" if args.region else
-          b"btj-native-coop-view-pose-v28-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-view-pose-v28-fixture-air\x00" if args.air else
-          b"btj-native-coop-view-pose-v28-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-view-pose-v28-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-view-pose-v28-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-view-pose-v28-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-view-pose-v28-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-view-pose-v28-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-view-pose-v28-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-view-pose-v28-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-view-pose-v28-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-view-pose-v28-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-view-pose-v28-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-view-pose-v28-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-view-pose-v28-fixture-v5\x00")
+identity=(b"btj-native-coop-view-sequence-v29-fixture-view\x00" if args.view else
+          b"btj-native-coop-view-sequence-v29-fixture-region\x00" if args.region else
+          b"btj-native-coop-view-sequence-v29-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-view-sequence-v29-fixture-air\x00" if args.air else
+          b"btj-native-coop-view-sequence-v29-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-view-sequence-v29-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-view-sequence-v29-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-view-sequence-v29-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-view-sequence-v29-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-view-sequence-v29-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-view-sequence-v29-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-view-sequence-v29-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-view-sequence-v29-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-view-sequence-v29-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-view-sequence-v29-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-view-sequence-v29-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-view-sequence-v29-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -143,11 +143,27 @@ try:
                 last_pass=len(entries[0])-1;log(entries[0][-1])
             if all('BTJ_FIXTURE_COMPLETE' in s for s in txt):
                 if done is None:done=now;log(f'FIXTURE_COMPLETE {f}/{g}')
-                if now>=done+36:break
+                if now>=done+36 and (not args.view or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=20):break
             if now>start+(600 if args.checkpoint_only else 900):log(f'FIXTURE_TIMEOUT {f}/{g}');break
         if f>7000:raise RuntimeError('boot frame bound')
         time.sleep(.045)
     else:raise RuntimeError('deadline')
+    if args.view:
+        stats=[]
+        for i in [0,1]:
+            result=None
+            for _ in range(10):
+                try:
+                    result=q(i,'render_pass_stats')
+                    break
+                except (OSError,ValueError,RuntimeError):time.sleep(.12)
+            if result is None:raise RuntimeError("local-view stats unavailable on peer "+str(i))
+            stats.append(result)
+        (here/'render-pass-stats.json').write_text(json.dumps(stats,indent=2))
+        checks=("verify_mismatch","vram_leaks","watchdog","aborted","nesting_repairs")
+        log(f"GL VIEW STATS peer0={stats[0]['local_views']} peer1={stats[1]['local_views']} verified={stats[1]['verify_checks']} mismatches={stats[1]['verify_mismatch']} leaks={stats[1]['vram_leaks']}")
+        if stats[0]['local_views'] or stats[1]['local_views']!=20 or stats[1]['local_attempts']!=20 or stats[1]['verify_checks']!=20 or stats[1]['local_status']==6 or any(stats[1][k] for k in checks):
+            raise RuntimeError("local view runtime stats failed")
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         futures=[pool.submit(q,i,'quit') for i in (0,1)]
         for i,a in enumerate(futures):
@@ -265,10 +281,21 @@ try:
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
     if args.view:
-        commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=1 digest=([0-9a-f]+)/([0-9a-f]+)",final[1])
-        if "BTJ_LOCAL_VIEW_RESULT" in final[0] or not commits or any(a!=b for _,a,b in commits):
-            raise RuntimeError("local native view did not commit with unchanged canonical private digest")
-        log(f"QUALIFIED {len(commits)} seat2-only native terrain/body view transaction(s), canonical hashes unchanged")
+        commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
+        ticks=[int(t) for t,_,_,_,_ in commits]
+        if "BTJ_LOCAL_VIEW_RESULT" in final[0] or len(commits)!=20 or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or any(m in final[1] for m in ("BTJ_LOCAL_VIEW_STALE","BTJ_LOCAL_VIEW_UNAVAILABLE","BTJ_LOCAL_VIEW_RECT_REJECT")):
+            raise RuntimeError("local native view sequence did not commit with unchanged canonical private digest")
+        if any(b-a!=3 for a,b in zip(ticks,ticks[1:])) or len({rect for *_,rect in commits})!=2:
+            raise RuntimeError("local view sequence skipped a frame or did not alternate both buffers")
+        draws=re.findall(r"BTJ_LOCAL_VIEW_DRAW terrain=(\d+) bodies=(\d+) p2bytes=(\d+) origin=([-\d/]+) hud=(\d+)",final[1])
+        huds=re.findall(r"BTJ_LOCAL_VIEW_HUD hp=(\d+) lives=(\d+) stock=(\d+) packets=(\d+)",final[1])
+        if len(draws)!=len(commits) or len({o for _,_,_,o,_ in draws})<3 or any(int(a)<=0 or int(b)<=0 or int(c)<=0 for a,b,c,_,_ in draws):
+            raise RuntimeError("native terrain/body sequence not qualified")
+        log(f"QUALIFIED {len(commits)} consecutive seat2-only native terrain/body view transactions, both render buffers, canonical hashes unchanged")
+        if len(huds)!=len(commits) or any(int(h)<=0 for *_,h in draws):
+            raise RuntimeError("personal native HUD replay not qualified on every local frame")
+        log(f"QUALIFIED {len(huds)} original personal HUD packet chains")
+
 finally:
     for p in ps:
         if p.poll() is None:p.terminate()

@@ -901,7 +901,7 @@ static int p2_view_update(CPUState *cpu,uint32_t s,uint32_t tick,uint32_t x,uint
     const uint32_t values[]={yaw,pitch,(uint32_t)dist,(uint32_t)cx,(uint32_t)cz,(uint32_t)ox,(uint32_t)oy,(uint32_t)oz,tick};
     for(unsigned i=0;i<sizeof values/sizeof values[0];++i)psx_mod_write_word(s+P2_VIEW_YAW+i*4u,values[i]);
     psx_mod_write_word(s+P2_VIEW_VALID,1u);
-    if(trace()&&(!valid||tick%24u==0u))fprintf(stderr,"BTJ_P2_VIEW_POSE tick=%u yaw=%u pitch=%u dist=%d center=%d/%d origin=%d/%d/%d\n",tick,yaw,pitch,dist,cx,cz,ox,oy,oz);
+    if(trace()&&(!valid||tick%24u<3u))fprintf(stderr,"BTJ_P2_VIEW_POSE tick=%u yaw=%u pitch=%u dist=%d center=%d/%d origin=%d/%d/%d\n",tick,yaw,pitch,dist,cx,cz,ox,oy,oz);
     return 1;
 }
 /* Exact reviewed original action and gravity code anchors, separate from
@@ -2957,6 +2957,13 @@ reject:
 }
 static void activate(void) { psx_mod_counter_add("btj.ingress.profile_active",1); }
 
+typedef struct {uint32_t hp,lives,stock;} PrivateHudValues;
+static inline int private_hud_values(uint32_t s,PrivateHudValues *out) {
+    if(!s||!out||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return 0;
+    PrivateHudValues v={psx_mod_read_word(s+P2_HEALTH),psx_mod_read_word(s+P2_LIVES),psx_mod_read_word(s+P2_CRYSTAL_BALANCE)};
+    if(v.hp>255u||v.lives>99u||v.stock>9999u)return 0;
+    *out=v;return 1;
+}
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
 #include "gpu.h"
 /* Fixture-only rendering experiment. The ordinary executable never
@@ -2964,6 +2971,7 @@ static void activate(void) { psx_mod_counter_add("btj.ingress.profile_active",1)
 #define VIEW_FLIP 0x8002a9a8u
 #define VIEW_TERRAIN_OT 0x800ae898u
 static unsigned local_view_attempts,local_view_commits;
+static uint32_t local_view_last_tick=UINT32_MAX;
 static int local_view_identity(void) {
     return identity(VIEW_FLIP,"3ddc3ee348349415780bfc37e9e1c1680b0f1cc0cccd35f6b0b978e39ee9c6ad")&&
       identity(0x80020da8u,"05491040d2dce0ad930f18b774e6f9c09db04e619c2080d0c837599f6f908ede")&&
@@ -3018,6 +3026,79 @@ static void view_body(CPUState *cpu,uint32_t root,uint32_t ot,uint32_t output,ui
     psx_mod_write_word(GP+0x26cu,1u);
     view_call(cpu,BODY_DRAW,root,DRAW_MATRIX,ot,0x1000u-(yaw&4095u));
     psx_mod_write_word(GP+0x26cu,0u);
+}
+/* The native HUD has its own persistent sprite packet structs, plus
+ * original text primitives allocated from 0x8007C8A8. Follow only the
+ * documented native packet addresses and the local scratch allocation. */
+static int view_hud_identity(void) {
+    return identity(0x800485c8u,"4da357044f7b2ff23e013c1007b02a8ad0587c1e5d37b80df8e82948fd1973ba")&&
+      identity(0x80048698u,"55dddf9b3f3e20eef70cc4b4d17efb50737bee901466b452113aa0b9427d19e6")&&
+      identity(0x8004946cu,"5852c799e34b25fb3a36674c8d88154820a7c754014aaa1c7cec00bf62ce1a61")&&
+      identity(0x800496ecu,"573626939eaac12a74028450d41be1bf3881c07d709b8a0b9cef60b066bdfd33")&&
+      identity(0x80049a4cu,"b99a4ed41522143c9a93cbcdb199bac470f68f5748c1ffb34f44dc2d55fb1ece")&&
+      identity(0x80049c64u,"33d75efd0daa7b34818b4ca2fcef10e23ec738c1f9e09a68129c090311561a41")&&
+      identity(0x8001b1a0u,"075aa5ff9c9553e77f385fb959cdc0525651f4331ef827bc21eceea5a994e9aa")&&
+      identity(0x8001ab18u,"2c038fb5c9c58c87a5beeb9e511d485a4108b52c754eb220a928e0fde77cee99")&&
+      identity(0x8001b01cu,"4fcfced3a1e72ff67f39b3859f1c48cb5594d0033dfa2640a7dc0afb559d9f33");
+}
+static int view_hud_static(uint32_t a,unsigned bytes) {
+    static const uint32_t ranges[][2]={
+      {0x800888a0u,40u},{0x800b3ad4u,40u},{0x800b3b10u,160u},
+      {0x800b44b0u,40u},{0x800b4958u,40u},{0x800c3eb4u,40u},
+      {0x800d2734u,40u},{0x800c68c4u,256u},{0x800d8614u,120u},
+      {0x800d02d0u,40u},{0x800a0c88u,40u},{0x8010ddc0u,40u}
+    };
+    for(unsigned i=0;i<sizeof ranges/sizeof ranges[0];++i)
+      if(a>=ranges[i][0]&&a<ranges[i][0]+ranges[i][1]&&bytes<=ranges[i][0]+ranges[i][1]-a)return 1;
+    return 0;
+}
+static unsigned view_hud_packets(uint32_t ot,uint32_t text,uint32_t text_end,uint32_t extra,uint32_t extra_end) {
+    uint32_t p=(ot+OT_BYTES-4u)&0xffffffu;unsigned packets=0;
+    for(unsigned n=0;n<OT_BYTES/4u+1024u;++n) {
+        if(p==0xffffffu)return packets;
+        if(p&3u)return 0;
+        const uint32_t a=p|0x80000000u;
+        uint32_t h=0;
+        if(a>=ot&&a<ot+OT_BYTES) {h=psx_mod_read_word(a);if(h>>24)return 0;}
+        else {
+            if(!ram(a,4u)&&!(a>=text&&a<text_end)&&!(a>=extra&&a<extra_end))return 0;
+            h=psx_mod_read_word(a);const unsigned words=h>>24,bytes=4u*(words+1u);
+            if(!words||words>32u||
+               !((a>=text&&a<text_end&&bytes<=text_end-a)||(a>=extra&&a<extra_end&&bytes<=extra_end-a)||view_hud_static(a,bytes))) {
+                fprintf(stderr,"BTJ_LOCAL_VIEW_HUD_PACKET_REJECT addr=%08x words=%u\n",a,words);return 0;
+            }
+            ++packets;
+        }
+        p=h&0xffffffu;
+    }
+    return 0;
+}
+static unsigned view_hud_draw(CPUState *cpu,uint32_t s,uint32_t ot,uint32_t cursor,uint32_t end) {
+    PrivateHudValues v;
+    /* Alive ordinary gameplay only, never dispatch the original zero-HP
+     * death/audio path. This is a local native HUD replay, not one more
+     * canonical character update. Shared score remains a separate gate. */
+    if(!private_hud_values(s,&v)||!v.hp||!view_hud_identity()||
+       psx_mod_read_word(GP+0x258u)!=UINT32_MAX||cursor>end||end-cursor<0x20000u)return 0;
+    view_clear_ot(ot);
+    const uint32_t text=cursor,extra=text+0x10000u;
+    psx_mod_write_word(0x8007c8a8u,text);
+    psx_mod_write_word(GP+0x7dcu,extra);
+    psx_mod_write_half(GP+0x2bcu,(uint16_t)v.hp);
+    psx_mod_write_half(GP+0x2c4u,(uint16_t)v.hp);
+    psx_mod_write_byte(GP+0x27cu,(uint8_t)v.lives);
+    psx_mod_write_word(GP+0x380u,v.stock);
+    /* Fixture-specific visibility: show the original native bar at its
+     * ordinary refresh timer, not a newly invented widget. */
+    psx_mod_write_word(GP+0x2fcu,109u);
+    view_call(cpu,0x800485c8u,0,0,0,0);
+    const uint32_t text_end=psx_mod_read_word(0x8007c8a8u),extra_end=psx_mod_read_word(GP+0x7dcu);
+    if(text_end<text||text_end>extra||extra_end<extra||extra_end>end)return 0;
+    const unsigned packets=view_hud_packets(ot,text,text_end,extra,extra_end);
+    if(!packets)return 0;
+    view_call(cpu,0x8005a39cu,ot+OT_BYTES-4u,0,0,0);
+    fprintf(stderr,"BTJ_LOCAL_VIEW_HUD hp=%u lives=%u stock=%u packets=%u textbytes=%u\n",v.hp,v.lives,v.stock,packets,text_end-text);
+    return packets;
 }
 static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
     const PSXModRenderPass *rect=(const PSXModRenderPass*)user;
@@ -3075,16 +3156,25 @@ static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
     if(!bodies)return 0;
     view_call(cpu,0x8005a39cu,VIEW_TERRAIN_OT+OT_BYTES-4u,0,0,0);
     view_call(cpu,0x8005a39cu,ot+OT_BYTES-4u,0,0,0);
-    fprintf(stderr,"BTJ_LOCAL_VIEW_DRAW terrain=%u bodies=%u p2bytes=%u origin=%d/%d/%d\n",terrain,bodies,cursor-p2start,(int32_t)ox,(int32_t)oy,(int32_t)oz);
+    const unsigned hud=view_hud_draw(cpu,s,ot,cursor,end);
+    if(!hud)fprintf(stderr,"BTJ_LOCAL_VIEW_HUD_REJECT\n");
+    fprintf(stderr,"BTJ_LOCAL_VIEW_DRAW terrain=%u bodies=%u p2bytes=%u origin=%d/%d/%d hud=%u\n",terrain,bodies,cursor-p2start,(int32_t)ox,(int32_t)oy,(int32_t)oz,hud);
     return 1;
 }
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(addr!=VIEW_FLIP||!s||!cpu||cpu->gpr[28]!=GP||cpu->gpr[31]!=0x80020db0u||
        psx_netplay_local_slot()!=1||!psx_netplay_active()||!psx_mod_read_word(s+P2_VIEW_VALID)||
-       psx_mod_read_word(s+FIX_STAGE)<31u||local_view_attempts>=3u||local_view_commits||
+       psx_mod_read_word(s+FIX_STAGE)<31u||local_view_attempts>=20u||local_view_last_tick==tick||
        !local_view_identity())return;
-    if(psx_mod_render_local_view_status()!=PSX_MOD_RENDER_PASS_READY)return;
+    local_view_last_tick=tick;
+    if(tick-psx_mod_read_word(s+P2_VIEW_TICK)>6u) {
+        fprintf(stderr,"BTJ_LOCAL_VIEW_STALE tick=%u\n",tick);return;
+    }
+    const unsigned status=psx_mod_render_local_view_status();
+    if(status!=PSX_MOD_RENDER_PASS_READY) {
+        fprintf(stderr,"BTJ_LOCAL_VIEW_UNAVAILABLE tick=%u status=%u\n",tick,status);return;
+    }
     const uint32_t ri=psx_mod_read_word(GP+0x13cu);
     if(ri>1u)return;
     const uint32_t rr=0x8007c640u+ri*8u;
@@ -3109,41 +3199,41 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-view",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-region",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-ledge",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-air",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-traversal",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-fatal",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-trap",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-death",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-enemy",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-view-pose-v28-fixture-v5",
+        .compatibility_id="btj-native-coop-view-sequence-v29-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-view-pose-v28",
+        .compatibility_id="btj-native-coop-view-sequence-v29",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

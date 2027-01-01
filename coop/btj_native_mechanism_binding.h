@@ -75,6 +75,22 @@ static int native_action_select(const NativeActionBinding *a,uint32_t p1state,ui
     return p1state<64u&&p2state<64u&&psx_mod_read_byte(a->table+p1state)!=1u&&
         psx_mod_read_byte(a->table+p2state)==1u;
 }
+typedef struct {
+    uint32_t level,gate,gate_word,compare_reg,distance_reg,threshold,commit,commit_word,mode,type,slot;
+    const char *gate_sha,*commit_sha;
+} NativeExitBinding;
+#include "btj_native_exit_binding_contract.h"
+#define NATIVE_EXIT_BINDING_COUNT (sizeof native_exit_bindings/sizeof native_exit_bindings[0])
+static int native_exit_identity(const NativeExitBinding *e) {
+    return psx_mod_read_word(e->gate)==e->gate_word&&psx_mod_read_word(e->commit)==e->commit_word&&
+        identity(e->gate,e->gate_sha)&&identity(e->commit,e->commit_sha);
+}
+static unsigned native_exit_near_mask(const NativeExitBinding *e,const NativeMechanismBinding *b,uint32_t p1,uint32_t p2) {
+    if(!ram(p1,NODE_BYTES)||!p2||e->slot>=1152u||
+       e->slot%32u>=psx_mod_read_byte(b->count+e->slot/32u)||psx_mod_read_byte(b->types+e->slot)!=e->type)return 0;
+    const uint32_t x=psx_mod_read_word(b->positions+16u*e->slot),z=psx_mod_read_word(b->positions+16u*e->slot+8u);
+    return (horizontal_distance(p1,x,z)<=e->threshold?1u:0u)|(horizontal_distance(p2,x,z)<=e->threshold?2u:0u);
+}
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 static const NativeMechanismBinding *campaign_mechanism_open;
 static const NativeMechanismBinding *campaign_overlap_binding;
@@ -97,6 +113,37 @@ static int campaign_mechanism_geometry_ready(CPUState *cpu,const NativeActorRunt
        psx_mod_read_word(s+P2_COMBAT_ROOT+8u)==psx_mod_read_word(p2+32u))return 1;
     psx_mod_write_word(s+P2_COMBAT_VALID,0u);
     return campaign_enemy_geometry(cpu,d,&native_render_bindings[d->level-1u],tick);
+}
+/* Original end-of-level admission remains in the game's own static
+ * object handler. Only require both native actor positions at its actual
+ * exit radius; leave every original key/lock/result/transition check intact.
+ * Speculative or remote-P2-only object passes must never advance the level. */
+static void campaign_exit_gate(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage;if(!cpu||!s||!psx_netplay_active()||psx_mod_local_view_scope())return;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    if(!level||level>NATIVE_EXIT_BINDING_COUNT)return;
+    const NativeExitBinding *e=&native_exit_bindings[level-1u];
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];
+    const NativeMechanismBinding *b=&native_mechanism_bindings[level-1u][1];
+    if(address!=e->gate||cpu->gpr[28]!=d->gp||!native_exit_identity(e)||cpu->gpr[b->index_reg]!=16u*e->slot)return;
+    const int projected=campaign_overlap_binding||campaign_mechanism_open||native_projection_probe_active||campaign_enemy_projection_active;
+    const uint32_t p1=psx_mod_read_word(d->root),p2=psx_mod_read_word(s);
+    unsigned mask=0;
+    if(!projected&&p2>=private_heap&&p2<=private_end-NODE_BYTES&&psx_mod_read_word(s+P2_READY)==1u&&psx_mod_read_word(s+P2_HEALTH)&&!psx_mod_read_word(s+INTEGRATED_DEATH_PENDING))
+        mask=native_exit_near_mask(e,b,p1,p2);
+    const int admit=mask==3u&&cpu->gpr[e->distance_reg]<=e->threshold;
+    if(!admit)cpu->gpr[e->compare_reg]=UINT32_MAX; /* existing signed SLT rejects */
+    if(trace()&&!projected&&mask)
+        fprintf(stderr,"BTJ_CAMPAIGN_EXIT_GATE level=%u tick=%u slot=%u mask=%u admit=%d distance=%u threshold=%u\n",
+            level,psx_netplay_sim_tick(),e->slot,mask,admit,cpu->gpr[e->distance_reg],e->threshold);
+}
+static void campaign_exit_commit(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage;if(!s||!cpu||!psx_netplay_active()||psx_mod_local_view_scope()||native_projection_probe_active)return;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    if(!level||level>NATIVE_EXIT_BINDING_COUNT)return;
+    const NativeExitBinding *e=&native_exit_bindings[level-1u];
+    if(address==e->commit&&cpu->gpr[28]==native_actor_runtimes[level-1u].gp&&native_exit_identity(e)&&trace())
+        fprintf(stderr,"BTJ_CAMPAIGN_EXIT_COMMIT level=%u tick=%u slot=%u\n",level,psx_netplay_sim_tick(),e->slot);
 }
 static void campaign_action_restore(CPUState *cpu,uint32_t address) {
     const NativeActionBinding *a=campaign_action_open;
@@ -309,7 +356,32 @@ static void campaign_mechanism_after(CPUState *cpu,uint32_t address) {
         fprintf(stderr,"BTJ_CAMPAIGN_NATIVE_MECHANISM level=%u tick=%u kind=%u id=%u type=%u/%u p2hp=%u/%u death=%u state=%u frame=%u p1hp=%u/%u\n",level,campaign_enemy_tick,b->kind,campaign_mechanism_id,campaign_mechanism_type,after_type,campaign_enemy_hp,result.hp,result.death,result.state,result.frame,campaign_enemy_scope.bank[23],psx_mod_read_half(d->gp+d->health));
     (void)s;
 }
-#if defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)
+#if defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
+static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick) {
+    if(level!=2u||tick<4u||campaign_enemy_projection_active)return;
+    const uint32_t s=private_storage,p2=psx_mod_read_word(s);const unsigned seq=psx_mod_read_word(s+NP_TEST_PLACED);
+    if(seq>=2u||(seq==1u&&tick<40u))return;
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[1];const NativeExitBinding *e=&native_exit_bindings[1];
+    const uint32_t p1=psx_mod_read_word(d->root);const NativeMechanismBinding *b=&native_mechanism_bindings[1][1];
+    if(psx_mod_read_byte(b->types+e->slot)!=e->type||!ram(p1,NODE_BYTES))return;
+    const uint32_t a=b->positions+e->slot*16u,x=psx_mod_read_word(a),y=psx_mod_read_word(a+4u),z=psx_mod_read_word(a+8u);
+    const uint32_t origin_addr=native_world_bindings[1].pickup_origin_y,old_origin=psx_mod_read_word(origin_addr);
+    const uint32_t dx=x-psx_mod_read_word(p1+24u),dy=y-(psx_mod_read_word(p1+28u)+old_origin),dz=z-psx_mod_read_word(p1+32u);
+    NativeCameraState cam;native_camera_capture(d,&cam);cam.cx+=dx;cam.cz+=dz;cam.ox+=dx;cam.oy+=dy;cam.oz+=dz;native_camera_project(d,&cam);
+    psx_mod_write_word(origin_addr,old_origin+dy);
+    psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+28u,y-(old_origin+dy));psx_mod_write_word(p1+32u,z);
+    native_actor_history_init(d,x,psx_mod_read_word(p1+28u),z);
+    native_stage_write(d,0x290u,y);native_stage_write(d,0x288u,0u);native_stage_write(d,0x1d0u,0u);native_stage_write(d,0x1ccu,0u);
+    if(seq==1u){
+        psx_mod_write_word(p2+24u,x);psx_mod_write_word(p2+28u,y);psx_mod_write_word(p2+32u,z);
+        psx_mod_write_word(s+P2_VERTICAL_BASE,y);psx_mod_write_word(s+P2_ANIM_Y,0u);psx_mod_write_word(s+INTEGRATED_RAW_Y,y);psx_mod_write_word(s+P2_POSE_STATE,0u);
+        psx_mod_write_word(s+CONTEXT_BANK+11u*4u,y);psx_mod_write_word(s+CONTEXT_BANK+10u*4u,0u);psx_mod_write_word(s+P2_POSE_FRAME,0u);psx_mod_write_word(s+CONTEXT_BANK+4u,0u);psx_mod_write_word(s+CONTEXT_BANK+8u,0u);
+        for(unsigned h=0;h<3u;++h){psx_mod_write_word(s+CONTEXT_BANK+(38u+3u*h)*4u,x);psx_mod_write_word(s+CONTEXT_BANK+(39u+3u*h)*4u,y);psx_mod_write_word(s+CONTEXT_BANK+(40u+3u*h)*4u,z);}
+    }
+    psx_mod_write_word(s+NP_TEST_PLACED,seq+1u);psx_mod_write_word(s+P2_COMBAT_VALID,0u);
+    fprintf(stderr,"BTJ_CAMPAIGN_EXIT_PLACE tick=%u slot=%u phase=%u xyz=%d/%d/%d\n",tick,e->slot,seq+1u,(int32_t)x,(int32_t)y,(int32_t)z);
+}
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)
 static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick) {
     if(level!=2u||tick<4u||campaign_enemy_projection_active||psx_mod_read_word(private_storage+NP_TEST_PLACED))return;
     const uint32_t s=private_storage,p2=psx_mod_read_word(s);const NativeActorRuntimeContract *d=&native_actor_runtimes[1];

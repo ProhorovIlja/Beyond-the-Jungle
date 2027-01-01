@@ -79,6 +79,30 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_exit:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source exit fixture requires Level02')
+            place=re.compile(r'BTJ_CAMPAIGN_EXIT_PLACE tick=(\d+) slot=(\d+) phase=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+            gate=re.compile(r'BTJ_CAMPAIGN_EXIT_GATE level=2 tick=(\d+) slot=(\d+) mask=(\d+) admit=(\d+) distance=(\d+) threshold=(\d+)')
+            commit=re.compile(r'BTJ_CAMPAIGN_EXIT_COMMIT level=2 tick=(\d+) slot=(\d+)')
+            def complete():
+                post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                pa=[place.findall(t) for t in post];gg=[gate.findall(t) for t in post];cc=[commit.findall(t) for t in post]
+                if not all(len(x)>=2 for x in pa):return None
+                assert pa[0][:2]==pa[1][:2]
+                shared=[x for x in gg[0] if x in gg[1]]
+                alone=[x for x in shared if x[1:4]==('655','1','0') and int(x[0])<int(pa[0][1][0]) and int(x[4])<=int(x[5])]
+                both=[x for x in shared if x[1:4]==('655','3','1') and int(x[0])>=int(pa[0][1][0])]
+                if not alone or not both:return None
+                assert not any(int(x[0])<int(pa[0][1][0]) for group in cc for x in group)
+                if not all(cc):return None
+                assert len(cc[0])==len(cc[1])==1 and cc[0]==cc[1] and cc[0][0][:2]==both[0][:2],cc
+                a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common)
+                if len(common)<3 or max(common)<int(both[0][0]):return None
+                return pa[0],alone,both,[x for x in cc[0] if x in cc[1]],common
+            pa,alone,both,commits,common=wait(complete,240)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            report={'scope':'Controlled placement at actual original Level02 exit: one native player rejected, two admitted; all further original prerequisites and the single actual original result commit remain untouched.','placements':pa,'native_alone_rejected':alone,'native_both_admitted':both,'observed_original_commits':commits,'canonical_matched_samples':common,'netplay_status':status,'ok':True}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_action or opt.require_campaign_dual_action:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source action fixture requires Level02')
             def native_type(i):
@@ -373,6 +397,7 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--require-campaign-exit',action='store_true',help='Require actual original one-player reject and both-player exit admission')
     p.add_argument('--require-campaign-dual-action',action='store_true',help='Require two actual attacks and original range priority')
     p.add_argument('--require-campaign-action',action='store_true',help='Require actual P2 input and one native world action with P1 nearby')
     p.add_argument('--require-campaign-overlap',action='store_true',help='Require both native players hit by the same original mechanism')

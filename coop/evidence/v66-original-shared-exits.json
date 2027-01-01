@@ -1,0 +1,414 @@
+{
+  "scope": "All eleven original main-level exit source cases and exact resident slots. Actual Level02 shared result commit only; not full transition/menu/boss qualification.",
+  "original_source_exits": [
+    {
+      "level": 1,
+      "gate": 2147749060,
+      "gate_sha": "0ea67c8e59da05a1d7a66e7f3d6b4aafc94ecb3329572e3e02fe5c87cbebbc75",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147749192,
+      "commit_sha": "42a50c15487a36adf15ea36a1bc708cf3208d6d6f63c5dc0b8cfefe8046123e4",
+      "mode": 600,
+      "type": 23,
+      "slot": 644,
+      "source_case": 2147748860,
+      "source_switch": 2147589272,
+      "reject": 2147752560
+    },
+    {
+      "level": 2,
+      "gate": 2147731132,
+      "gate_sha": "e4aed7b558e74e9f83dd043fee712b90b6d9c966bb9c8b76da711efd1d0d5b8f",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 88163,
+      "commit": 2147731264,
+      "commit_sha": "536f61d170e7a15d07719a1a0520933891f5c19aceb04ced2db2a05513e85214",
+      "mode": 596,
+      "type": 41,
+      "slot": 655,
+      "source_case": 2147730932,
+      "source_switch": 2147585744,
+      "reject": 2147732328
+    },
+    {
+      "level": 3,
+      "gate": 2147732468,
+      "gate_sha": "8bd43180c7be5eecfcd7acaf928bb9bf63787fc44722d31df3ec69ec618cb1a7",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147732600,
+      "commit_sha": "505c1bb85094cbf3806ff34af11b68106cc1b45fc4716d426a83ccbd603bcb3e",
+      "mode": 620,
+      "type": 33,
+      "slot": 956,
+      "source_case": 2147732268,
+      "source_switch": 2147586808,
+      "reject": 2147739224
+    },
+    {
+      "level": 4,
+      "gate": 2147728680,
+      "gate_sha": "c906d0c3a94a0e2e415f15517758a36c4f4cb02cdde8a3a23fe741d50cc79da8",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147728812,
+      "commit_sha": "5a214068fb07dd1613277252c0758cdecf6c454add9b339fe858c0853c53a10b",
+      "mode": 584,
+      "type": 32,
+      "slot": 697,
+      "source_case": 2147728480,
+      "source_switch": 2147586888,
+      "reject": 2147738608
+    },
+    {
+      "level": 5,
+      "gate": 2147767044,
+      "gate_sha": "3e552b83f3529dd458ed9f73b9d24088050ef275987461ac82247a1d03022f16",
+      "compare_reg": 2,
+      "distance_reg": 17,
+      "threshold": 128163,
+      "commit": 2147767148,
+      "commit_sha": "3157dda32500d8ed1c02ca631dbd9e931c19f36a08d8e5e20d05ff6921fc3fcf",
+      "mode": 592,
+      "type": 34,
+      "slot": 477,
+      "source_case": 2147766840,
+      "source_switch": 2147589428,
+      "reject": 2147782904
+    },
+    {
+      "level": 6,
+      "gate": 2147730288,
+      "gate_sha": "44abfc32d8b89bb07b7c85b061631788ee8d4ff8136def964b103ada8c6f47c2",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147730420,
+      "commit_sha": "0d9270042ff09865e826c62a4ebaefbbe10b00eb16d9e31ae73dfa6ce2e9c810",
+      "mode": 604,
+      "type": 32,
+      "slot": 874,
+      "source_case": 2147730088,
+      "source_switch": 2147586868,
+      "reject": 2147744732
+    },
+    {
+      "level": 7,
+      "gate": 2147727964,
+      "gate_sha": "c09076961328f8e6dddd89c5071480595e0092a18227df14c39d74867a5c4774",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147728096,
+      "commit_sha": "3d3ff9cd40a1a1b6c454536ca15659eaacc77bd7aafa21aef7818c44c3a6e6a0",
+      "mode": 608,
+      "type": 36,
+      "slot": 742,
+      "source_case": 2147727768,
+      "source_switch": 2147586912,
+      "reject": 2147744356
+    },
+    {
+      "level": 8,
+      "gate": 2147726736,
+      "gate_sha": "c5ff48423f62449b0746cd75ed61ba39173a180109367cdc8b775c1513456d27",
+      "compare_reg": 2,
+      "distance_reg": 17,
+      "threshold": 128163,
+      "commit": 2147726868,
+      "commit_sha": "ab7e920c5352c4165763764e1cc3e5ffcb815887a3b822ffe5bd1c124153510b",
+      "mode": 612,
+      "type": 39,
+      "slot": 900,
+      "source_case": 2147726536,
+      "source_switch": 2147586928,
+      "reject": 2147741096
+    },
+    {
+      "level": 9,
+      "gate": 2147710228,
+      "gate_sha": "a634126cd2638bdd3dfac6ad44a92d7470af77f38024eb45be5ea4bb7c6b03ed",
+      "compare_reg": 2,
+      "distance_reg": 17,
+      "threshold": 128163,
+      "commit": 2147710360,
+      "commit_sha": "81e5b7e243297d6be71028b6d238be249ba8b6535365ce093fbcb46cb8d2d2ec",
+      "mode": 620,
+      "type": 49,
+      "slot": 721,
+      "source_case": 2147710032,
+      "source_switch": 2147586432,
+      "reject": 2147733232
+    },
+    {
+      "level": 10,
+      "gate": 2147718844,
+      "gate_sha": "b234d5426322da580c961b788e8a129c58d3e1c1b71b16947ba36db366dfc074",
+      "compare_reg": 2,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147718980,
+      "commit_sha": "952d324945894edd6992d21d2ebfa52e3bea7d056d536ade7dabb519681e5925",
+      "mode": 600,
+      "type": 29,
+      "slot": 754,
+      "source_case": 2147718664,
+      "source_switch": 2147586264,
+      "reject": 2147725688
+    },
+    {
+      "level": 11,
+      "gate": 2147709568,
+      "gate_sha": "a10a6cca1dd5333d041a8f89c3143fcbc6884d0d480ac22363f1459e2ebec814",
+      "compare_reg": 4,
+      "distance_reg": 16,
+      "threshold": 128163,
+      "commit": 2147709724,
+      "commit_sha": "8152513c2e33279eeedb799e096fd52c3836d2ceae0b86ba6d669a3de0a47117",
+      "mode": 616,
+      "type": 28,
+      "slot": 492,
+      "source_case": 2147709528,
+      "source_switch": 2147586464,
+      "reject": 2147720168
+    }
+  ],
+  "native_batch": {
+    "levels": 11,
+    "level_type_slot_threshold_identity_and_both": [
+      [
+        1,
+        23,
+        644,
+        128163,
+        1
+      ],
+      [
+        2,
+        41,
+        655,
+        88163,
+        1
+      ],
+      [
+        3,
+        33,
+        956,
+        128163,
+        1
+      ],
+      [
+        4,
+        32,
+        697,
+        128163,
+        1
+      ],
+      [
+        5,
+        34,
+        477,
+        128163,
+        1
+      ],
+      [
+        6,
+        32,
+        874,
+        128163,
+        1
+      ],
+      [
+        7,
+        36,
+        742,
+        128163,
+        1
+      ],
+      [
+        8,
+        39,
+        900,
+        128163,
+        1
+      ],
+      [
+        9,
+        49,
+        721,
+        128163,
+        1
+      ],
+      [
+        10,
+        29,
+        754,
+        128163,
+        1
+      ],
+      [
+        11,
+        28,
+        492,
+        128163,
+        1
+      ]
+    ]
+  },
+  "live": {
+    "canonical_matched_samples": [
+      0,
+      32,
+      64
+    ],
+    "native_alone_rejected": [
+      [
+        "4",
+        "655",
+        "1",
+        "0",
+        "0",
+        "88163"
+      ],
+      [
+        "7",
+        "655",
+        "1",
+        "0",
+        "14400",
+        "88163"
+      ],
+      [
+        "10",
+        "655",
+        "1",
+        "0",
+        "28561",
+        "88163"
+      ],
+      [
+        "13",
+        "655",
+        "1",
+        "0",
+        "39204",
+        "88163"
+      ],
+      [
+        "16",
+        "655",
+        "1",
+        "0",
+        "39601",
+        "88163"
+      ],
+      [
+        "19",
+        "655",
+        "1",
+        "0",
+        "38416",
+        "88163"
+      ],
+      [
+        "22",
+        "655",
+        "1",
+        "0",
+        "30976",
+        "88163"
+      ],
+      [
+        "25",
+        "655",
+        "1",
+        "0",
+        "30976",
+        "88163"
+      ],
+      [
+        "28",
+        "655",
+        "1",
+        "0",
+        "87616",
+        "88163"
+      ]
+    ],
+    "native_both_admitted": [
+      [
+        "40",
+        "655",
+        "3",
+        "1",
+        "0",
+        "88163"
+      ],
+      [
+        "43",
+        "655",
+        "3",
+        "1",
+        "14400",
+        "88163"
+      ]
+    ],
+    "observed_original_commits": [
+      [
+        "40",
+        "655"
+      ]
+    ],
+    "ok": true,
+    "placements": [
+      [
+        "4",
+        "655",
+        "1",
+        "-2560",
+        "-448",
+        "4608"
+      ],
+      [
+        "40",
+        "655",
+        "2",
+        "-2560",
+        "-448",
+        "4608"
+      ]
+    ],
+    "scope": "Controlled placement at actual original Level02 exit: one native player rejected, two admitted; all further original prerequisites and result commit remain untouched."
+  },
+  "normal": {
+    "original_views": [
+      24,
+      24
+    ],
+    "canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "renderer_mismatches": [
+      0,
+      0
+    ]
+  },
+  "python_tests": 88,
+  "binaries_sha256": {
+    "exit-fixture": "4aebaa218e18897b950a97cc3045e557f180bbc0738e4a52b1b67941c94e802c",
+    "normal": "b0a2b447fdb3b74a610a93bdb5d562e24303c9560b19beba4e070e8c320419ae"
+  },
+  "limitations": [
+    "Actual Level02 exit result commit at tick40; no natural level traversal or next-stage load claimed.",
+    "Waiting HUD and two-seat results-menu confirmation not implemented in this stage.",
+    "First attempted diagnostic incorrectly required P2 external native actor arena to be main RAM, corrected using already existing private actor range.",
+    "Bosses, WAN and campaign completion remain unqualified."
+  ]
+}

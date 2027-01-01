@@ -229,6 +229,17 @@ int main(int argc,char **argv) {
             fclose(f);printf("ORIGINAL_SHARED_MECHANISMS level=%u kind=%u slots=%u/%u identity=%d p1_priority_and_overlap=%d\n",r->level,kind,qualified_m,total,ident,total==qualified_m);
             mechanismok=mechanismok&&ident&&total==qualified_m;slotsall+=total;qualifiedall+=qualified_m;
         }
+        {const NativeExitBinding *e=&native_exit_bindings[i];const NativeMechanismBinding *mm=&native_mechanism_bindings[i][1];
+            const uint32_t x=psx_mod_read_word(mm->positions+16u*e->slot),z=psx_mod_read_word(mm->positions+16u*e->slot+8u);
+            const uint32_t p2=out.root;
+            psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+32u,z);psx_mod_write_word(p2+24u,x+9000u);psx_mod_write_word(p2+32u,z);
+            int exitok=native_exit_identity(e)&&native_exit_near_mask(e,mm,p1,p2)==1u;
+            psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(p2+24u,x);exitok=exitok&&native_exit_near_mask(e,mm,p1,p2)==2u;
+            psx_mod_write_word(p1+24u,x);exitok=exitok&&native_exit_near_mask(e,mm,p1,p2)==3u;
+            psx_mod_write_word(p1+24u,x+9000u);psx_mod_write_word(p2+24u,x+9000u);exitok=exitok&&!native_exit_near_mask(e,mm,p1,p2);
+            printf("ORIGINAL_LEVEL_EXIT level=%u type=%u slot=%u threshold=%u identity_and_both=%d\n",e->level,e->type,e->slot,e->threshold,exitok);
+            mechanismok=mechanismok&&exitok;
+        }
         for(unsigned j=0;j<NATIVE_ACTION_BINDING_COUNT;++j){const NativeActionBinding *a=&native_action_bindings[j];
             if(a->level!=r->level)continue;
             const int ok=native_action_identity(a)&&native_action_select(a,0u,12u)&&!native_action_select(a,12u,12u)&&

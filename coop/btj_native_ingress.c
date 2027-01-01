@@ -15,6 +15,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Integrated experimental profile uses the same original-code adapters
+ * already qualified in diagnostics, but never includes test placement hooks. */
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+#define BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY 1
+#define BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY 1
+#define BTJ_COOP_TEST_NATIVE_PICKUP_ONLY 1
+#define BTJ_COOP_TEST_NATIVE_WORLD_ONLY 1
+#endif
 #if defined(BTJ_COOP_TEST_VIEW_ONLY) && !defined(BTJ_COOP_TEST_REGION_ONLY)
 #define BTJ_COOP_TEST_REGION_ONLY 1
 #endif
@@ -540,7 +548,7 @@ static int ctor_attempted, pose_attempted, ctor_failed;
 #define ENEMY_VIEW_SLOTS (36u*16u)
 typedef struct {uint32_t addr,words[NODE_BYTES/4u];} EnemyViewNode;
 typedef struct {uint32_t tick,generation,count,budget,x,y,z,light,reject,bad_node,type,yaw,res_x,res_y,res_z,pose_hash;EnemyViewNode nodes[ENEMY_VIEW_NODES];} EnemyViewPose;
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#if (defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)) || defined(BTJ_COOP_NATIVE_INTEGRATED)
 /* Presentation-only cache, never consulted by simulation. Captured solely
  * on seat2 from the real canonical draw edge, discarded on reset. */
 static EnemyViewPose enemy_view_cache[ENEMY_VIEW_SLOTS];
@@ -550,7 +558,7 @@ static void reset_session(void) {
     generation=0;ctor_tick=UINT32_MAX;ctor_attempted=pose_attempted=ctor_failed=0;
     gpu_storage=0;draw_tick=UINT32_MAX;memset(gpu_used,0,sizeof gpu_used);
     draw_probe_logged=draw_model_reason=draw_model_node=pickup_end_samples=0;
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#if (defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)) || defined(BTJ_COOP_NATIVE_INTEGRATED)
     memset(enemy_view_cache,0,sizeof enemy_view_cache);
 #endif
 }
@@ -775,7 +783,7 @@ static inline uint32_t movement_camera_yaw(uint32_t original,uint32_t private_ya
     return ((valid&&age<=6u)?private_yaw:original)&4095u;
 }
 static uint32_t actor_camera_yaw(uint32_t s,uint32_t tick) {
-#ifdef BTJ_COOP_TEST_PLATFORM_DEPART_ONLY
+#if defined(BTJ_COOP_TEST_PLATFORM_DEPART_ONLY) || defined(BTJ_COOP_NATIVE_INTEGRATED)
     return movement_camera_yaw(psx_mod_read_word(GP+0x740u),psx_mod_read_word(s+P2_VIEW_YAW),
         psx_mod_read_word(s+P2_VIEW_VALID)==1u&&psx_mod_read_word(s+P2_CAMERA_VALID)==1u,
         tick-psx_mod_read_word(s+P2_VIEW_TICK));
@@ -1829,7 +1837,7 @@ static inline int enemy_wrapped_position(uint32_t base_x,uint32_t base_z,
     const int64_t dx=(int64_t)(int32_t)root_x-(int32_t)base_x,dz=(int64_t)(int32_t)root_z-(int32_t)base_z;
     return base_x==res_x&&base_z==res_z&&dx>=-4096&&dx<=4096&&dz>=-4096&&dz<=4096;
 }
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#if (defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)) || defined(BTJ_COOP_NATIVE_INTEGRATED)
 static int enemy_view_identity(void) {
     return identity(0x8001bc08u,"0fa2391ac5280edfc0230573447220730cb3117ea9107f3d5bb0060b51d1511a")&&
       identity(0x8001c614u,"4ec5c52943ccc79bc06b222a4acb3ff5f2ebb39705a97b433b39bebe5845617d")&&
@@ -1918,7 +1926,7 @@ static void enemy_wrapped_capture(CPUState *cpu) {
 }
 #endif
 static void draw_entry(CPUState *cpu,uint32_t address) {
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#if (defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)) || defined(BTJ_COOP_NATIVE_INTEGRATED)
     if(cpu&&address==BODY_DRAW&&cpu->gpr[31]==0x8001c778u){enemy_view_capture(cpu);return;}
     if(cpu&&address==BODY_DRAW&&cpu->gpr[31]==0x80054a5cu){enemy_wrapped_capture(cpu);return;}
 #endif
@@ -4617,7 +4625,7 @@ static void platform_jump_fixture_observe(CPUState *cpu,uint32_t tick,int ground
 }
 #endif
 #endif
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#if (defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)) || defined(BTJ_COOP_NATIVE_INTEGRATED)
 #include "gpu.h"
 /* Fixture-only rendering experiment. The ordinary executable never
  * substitutes an incomplete local image for the actual shared frame. */
@@ -4773,7 +4781,11 @@ static int view_pickup_draw(CPUState *cpu,uint32_t ot,uint32_t px,uint32_t pz,
                            uint32_t ox,uint32_t oy,uint32_t oz,uint32_t end,unsigned *drawn) {
     const uint32_t sp=cpu->gpr[29],stack=0x800755d4u,first=psx_mod_read_word(GP+0x7dcu);
     unsigned candidates=0,visible=0,hidden=0,unsupported=0,target_drawn=0;
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    const uint32_t selected=0u;
+#else
     const uint32_t selected=psx_mod_read_word(private_storage+FIX_VIEW_PICKUP_SELECTED);
+#endif
     const unsigned target=selected?selected-1u:UINT32_MAX;
     *drawn=0;
     if(!pickup_view_identity()||!ram(sp,56u)||!ram(sp-0x2100u,0x2100u)||end<first||end-first<0x20000u)return 0;
@@ -5006,9 +5018,14 @@ static unsigned view_hud_draw(CPUState *cpu,uint32_t s,uint32_t ot,uint32_t curs
     psx_mod_write_half(GP+0x2c4u,(uint16_t)v.hp);
     psx_mod_write_byte(GP+0x27cu,(uint8_t)v.lives);
     psx_mod_write_word(GP+0x380u,v.stock);
+    /* Preserve the original native health HUD refresh; integrated P2 uses its own timer. */
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    psx_mod_write_word(GP+0x2fcu,psx_mod_read_word(s+P2_NATIVE_HELD)&4u?109u:psx_mod_read_word(s+INTEGRATED_HUD));
+#else
     /* Fixture-specific visibility: show the original native bar at its
      * ordinary refresh timer, not a newly invented widget. */
     psx_mod_write_word(GP+0x2fcu,109u);
+#endif
     view_call(cpu,0x800485c8u,0,0,0,0);
     const uint32_t text_end=psx_mod_read_word(0x8007c8a8u),extra_end=psx_mod_read_word(GP+0x7dcu);
     if(text_end<text||text_end>extra||extra_end<extra||extra_end>end)return 0;
@@ -5106,6 +5123,9 @@ static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(addr!=VIEW_FLIP||!s||!cpu||cpu->gpr[28]!=GP||cpu->gpr[31]!=0x80020db0u||
        psx_netplay_local_slot()!=1||!psx_netplay_active()||!psx_mod_read_word(s+P2_VIEW_VALID)||
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+       psx_mod_read_word(GP+0x258u)!=UINT32_MAX||psx_mod_read_word(s+P2_READY)!=1u||
+#else
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
        psx_mod_read_word(s+FIX_STAGE)!=PLATFORM_REMOTE_STAGE||
 #elif defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
@@ -5121,6 +5141,7 @@ static void local_view_flip(CPUState *cpu,uint32_t addr) {
        local_view_attempts>=128u||
 #else
        local_view_attempts>=48u||
+#endif
 #endif
        local_view_last_tick==tick||!local_view_identity())return;
     local_view_last_tick=tick;
@@ -5154,7 +5175,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        .compatibility_id="btj-native-coop-integrated-v49",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)
         .compatibility_id="btj-native-coop-context-v47b-fixture-batch",
@@ -5221,7 +5244,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2
     };
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#if (defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)) || defined(BTJ_COOP_NATIVE_INTEGRATED)
     if(!psx_game_register_netplay_function_entry(VIEW_FLIP,local_view_flip))abort();
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY

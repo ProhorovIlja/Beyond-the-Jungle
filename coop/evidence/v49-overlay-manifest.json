@@ -1,0 +1,3434 @@
+{
+  "overlays": {
+    "level01": {
+      "body_table": "800c6874",
+      "checkpoint": [
+        {
+          "commit_pc": "80045780",
+          "coordinate_copy_pc": "800457a0",
+          "native_base_gp_offset": null,
+          "native_y_mode": "root_local",
+          "root_load_pc": "80045788",
+          "snapshot_xyz": "800888c8"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "800211a0"
+          ],
+          "entry": "800334a4",
+          "native_collision_call": "800334f0",
+          "root_gp_offset": 2036,
+          "root_slot_candidate": "8007c8c0"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "8001f1a8",
+          "entry": "80053cf8",
+          "return": "8001f1b0",
+          "stack": 96
+        }
+      ],
+      "controller": "8002acc0",
+      "controller_calls": [
+        "80021a98"
+      ],
+      "gp": "8007c0cc",
+      "identity_windows_sha256": {
+        "actor": "bc5a23b12f14cf28369a387fb47f8a9760625b5fa7d14e0b5eb5c99bf2a0f042",
+        "collision_wrapper": "f64b5be3b3581260ff5be9041cf03d1f38524eb1d1a4a8e0a0e2c5c3ac31409d",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 176,
+            "gp_offset": 1568
+          }
+        ],
+        "pressed_gp": 1796
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 440,
+          "level01_gp_offset": 440,
+          "status": "semantic",
+          "votes": {
+            "440": 36
+          }
+        },
+        {
+          "candidate": 460,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "460": 409
+          }
+        },
+        {
+          "candidate": 464,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "464": 392
+          }
+        },
+        {
+          "candidate": 572,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "572": 9
+          }
+        },
+        {
+          "candidate": 576,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "576": 90
+          }
+        },
+        {
+          "candidate": 636,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {
+            "636": 9
+          }
+        },
+        {
+          "candidate": 637,
+          "level01_gp_offset": 637,
+          "status": "unique_shape",
+          "votes": {
+            "637": 6
+          }
+        },
+        {
+          "candidate": 638,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "638": 6
+          }
+        },
+        {
+          "candidate": 640,
+          "level01_gp_offset": 640,
+          "status": "unique_shape",
+          "votes": {
+            "640": 6
+          }
+        },
+        {
+          "candidate": 644,
+          "level01_gp_offset": 644,
+          "status": "semantic",
+          "votes": {
+            "644": 193
+          }
+        },
+        {
+          "candidate": 648,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "648": 9
+          }
+        },
+        {
+          "candidate": 656,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "656": 77
+          }
+        },
+        {
+          "candidate": 664,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "668": 179
+          }
+        },
+        {
+          "candidate": 676,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "676": 89
+          }
+        },
+        {
+          "candidate": 680,
+          "level01_gp_offset": 680,
+          "status": "unique_shape",
+          "votes": {
+            "680": 6
+          }
+        },
+        {
+          "candidate": 682,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "682": 6
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 684,
+          "status": "unique_shape",
+          "votes": {
+            "684": 3
+          }
+        },
+        {
+          "candidate": 686,
+          "level01_gp_offset": 686,
+          "status": "unique_shape",
+          "votes": {
+            "686": 3
+          }
+        },
+        {
+          "candidate": 688,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "688": 3
+          }
+        },
+        {
+          "candidate": 690,
+          "level01_gp_offset": 690,
+          "status": "unique_shape",
+          "votes": {
+            "690": 9
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "692": 24
+          }
+        },
+        {
+          "candidate": 696,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "696": 20
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {
+            "700": 6
+          }
+        },
+        {
+          "candidate": 708,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1312,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1344,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1944,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2084,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {
+            "2084": 6
+          }
+        },
+        {
+          "candidate": 2124,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {
+            "2124": 6
+          }
+        },
+        {
+          "candidate": 2128,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2128": 33
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 896,
+          "level01_gp_offset": 896,
+          "status": "semantic",
+          "votes": {
+            "896": 3
+          }
+        },
+        {
+          "candidate": 764,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "764": 3
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80032e90",
+        "fixed_body_table_candidates": [
+          "800c6874"
+        ],
+        "function_candidate": "80053fb0"
+      },
+      "root_slot": "8007c8c0",
+      "status": "candidate",
+      "template_sha256": "6069dd78b85a41a87ad458e5ae7c08ca92e599de4551797a2e32e979c8de98d5",
+      "template_size": 1132
+    },
+    "level02": {
+      "body_table": "800c1974",
+      "checkpoint": [
+        {
+          "commit_pc": "80043de4",
+          "coordinate_copy_pc": "80043e00",
+          "native_base_gp_offset": 660,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80043dec",
+          "snapshot_xyz": "80085368"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "800223d4"
+          ],
+          "entry": "80034368",
+          "native_collision_call": "800343b4",
+          "root_gp_offset": 2008,
+          "root_slot_candidate": "8007d760"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "80020020",
+          "entry": "80055754",
+          "return": "80020028",
+          "stack": 96
+        }
+      ],
+      "controller": "8002b734",
+      "controller_calls": [
+        "80022c38"
+      ],
+      "gp": "8007cf88",
+      "identity_windows_sha256": {
+        "actor": "f5ca0e2dfc42765dba9995f090208eaafe9a217a2e6bd396ff7b77eca269292b",
+        "collision_wrapper": "1d92337ef9b42ffd0ede09aa3fb0abd1928054d575b49b1ebf846612050fcb76",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 178,
+            "gp_offset": 1536
+          }
+        ],
+        "pressed_gp": 1768
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 432,
+          "level01_gp_offset": 440,
+          "status": "semantic",
+          "votes": {
+            "432": 23
+          }
+        },
+        {
+          "candidate": 452,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "452": 113
+          }
+        },
+        {
+          "candidate": 456,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "456": 174
+          }
+        },
+        {
+          "candidate": 560,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "560": 5
+          }
+        },
+        {
+          "candidate": 564,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "564": 51
+          }
+        },
+        {
+          "candidate": 640,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 642,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "642": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 648,
+          "level01_gp_offset": 644,
+          "status": "semantic",
+          "votes": {
+            "648": 146
+          }
+        },
+        {
+          "candidate": 652,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "652": 3
+          }
+        },
+        {
+          "candidate": 660,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "660": 22
+          }
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "672": 120
+          }
+        },
+        {
+          "candidate": 680,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "680": 84
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "684": 1
+          }
+        },
+        {
+          "candidate": 686,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "686": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "690": 1
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "692": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "694": 1
+          }
+        },
+        {
+          "candidate": 696,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "696": 15
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "700": 14
+          }
+        },
+        {
+          "level01_gp_offset": 700,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 708,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1264,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1296,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1912,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2060,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {
+            "2060": 1
+          }
+        },
+        {
+          "candidate": 2104,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {
+            "2104": 2
+          }
+        },
+        {
+          "candidate": 2108,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2108": 27
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 892,
+          "level01_gp_offset": 896,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 768,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "768": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80033ea4",
+        "fixed_body_table_candidates": [
+          "800c1974"
+        ],
+        "function_candidate": "80055a0c"
+      },
+      "root_slot": "8007d760",
+      "status": "candidate",
+      "template_sha256": "92fb095d33561439718274325138a2785d683bdc69532a522d72db492b47ce50",
+      "template_size": 1132
+    },
+    "level03": {
+      "body_table": "800c8f38",
+      "checkpoint": [
+        {
+          "commit_pc": "80047d50",
+          "coordinate_copy_pc": "80047d70",
+          "native_base_gp_offset": 692,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80047d58",
+          "snapshot_xyz": "8008eaac"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "80024d60"
+          ],
+          "entry": "80037c40",
+          "native_collision_call": "80037c8c",
+          "root_gp_offset": 2068,
+          "root_slot_candidate": "80082aa4"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "800226f4",
+          "entry": "800592cc",
+          "return": "800226fc",
+          "stack": 96
+        }
+      ],
+      "controller": "8002f1bc",
+      "controller_calls": [
+        "8002560c"
+      ],
+      "gp": "80082290",
+      "identity_windows_sha256": {
+        "actor": "63e5dde13fe082a8de5b4e65378b1a87616574ce7619b3955d3689fdfbdaac8c",
+        "collision_wrapper": "768ed9be48e68293813afbc56720c342c08ed7133c34b8d291cddf84812dc1ae",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 173,
+            "gp_offset": 1584
+          },
+          {
+            "connected_input_mask_uses": 2,
+            "gp_offset": 1324
+          }
+        ],
+        "pressed_gp": 1828
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 464,
+          "level01_gp_offset": 440,
+          "status": "unique_shape",
+          "votes": {
+            "464": 21
+          }
+        },
+        {
+          "candidate": 484,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "484": 163
+          }
+        },
+        {
+          "candidate": 488,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "488": 224
+          }
+        },
+        {
+          "candidate": 592,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "592": 5
+          }
+        },
+        {
+          "candidate": 596,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "596": 72
+          }
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {
+            "673": 1
+          }
+        },
+        {
+          "candidate": 674,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "674": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 680,
+          "level01_gp_offset": 644,
+          "status": "unique_shape",
+          "votes": {
+            "680": 172
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "684": 2
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "692": 19
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 704,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "704": 152
+          }
+        },
+        {
+          "candidate": 712,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "712": 82
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "716": 1
+          }
+        },
+        {
+          "candidate": 718,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "718": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "722": 1
+          }
+        },
+        {
+          "candidate": 724,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "724": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "726": 1
+          }
+        },
+        {
+          "candidate": 728,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "728": 9
+          }
+        },
+        {
+          "candidate": 732,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "732": 8
+          }
+        },
+        {
+          "candidate": 736,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 744,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1312,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1352,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1976,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2116,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2156,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2160,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2160": 25
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 896,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 800,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "800": 3
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80037524",
+        "fixed_body_table_candidates": [
+          "800c8f38"
+        ],
+        "function_candidate": "80059584"
+      },
+      "root_slot": "80082aa4",
+      "status": "candidate",
+      "template_sha256": "36709ca4a953646f64ac2878f7e6867adf9fdc9864f41b49f7ba2c564966b0d0",
+      "template_size": 1132
+    },
+    "level04": {
+      "body_table": "800df47c",
+      "checkpoint": [
+        {
+          "commit_pc": "800481ec",
+          "coordinate_copy_pc": "8004820c",
+          "native_base_gp_offset": 656,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "800481f4",
+          "snapshot_xyz": "80088f9c"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "80025e64"
+          ],
+          "entry": "800378c0",
+          "native_collision_call": "8003790c",
+          "root_gp_offset": 2032,
+          "root_slot_candidate": "80081398"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "80023644",
+          "entry": "8005955c",
+          "return": "8002364c",
+          "stack": 96
+        }
+      ],
+      "controller": "8002ee60",
+      "controller_calls": [
+        "800267bc"
+      ],
+      "gp": "80080ba8",
+      "identity_windows_sha256": {
+        "actor": "463ce93ad716bd4934b350f0d36c1b89f68d5f911d8bde8eaa26cb447c61a44f",
+        "collision_wrapper": "18ea89a88ca5d3973e2ae5b1e43cf1d4113b11c7ea380d18b36c1d825e195634",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 172,
+            "gp_offset": 1548
+          },
+          {
+            "connected_input_mask_uses": 2,
+            "gp_offset": 1288
+          }
+        ],
+        "pressed_gp": 1784
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 424,
+          "level01_gp_offset": 440,
+          "status": "unique_shape",
+          "votes": {
+            "424": 21
+          }
+        },
+        {
+          "candidate": 444,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "444": 123
+          }
+        },
+        {
+          "candidate": 448,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "448": 161
+          }
+        },
+        {
+          "candidate": 556,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "556": 5
+          }
+        },
+        {
+          "candidate": 560,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "560": 68
+          }
+        },
+        {
+          "candidate": 636,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 638,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "638": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 644,
+          "level01_gp_offset": 644,
+          "status": "unique_shape",
+          "votes": {
+            "644": 158
+          }
+        },
+        {
+          "candidate": 648,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "648": 3
+          }
+        },
+        {
+          "candidate": 656,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "656": 9
+          }
+        },
+        {
+          "candidate": 664,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "668": 141
+          }
+        },
+        {
+          "candidate": 676,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "676": 82
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "680": 1
+          }
+        },
+        {
+          "candidate": 682,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "682": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "686": 1
+          }
+        },
+        {
+          "candidate": 688,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "688": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "690": 1
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "692": 3
+          }
+        },
+        {
+          "candidate": 696,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "696": 5
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 708,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1312,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1308,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1932,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2084,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2128,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2132,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2132": 24
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 888,
+          "level01_gp_offset": 896,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 764,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "764": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "800371c0",
+        "fixed_body_table_candidates": [
+          "800df47c"
+        ],
+        "function_candidate": "80059814"
+      },
+      "root_slot": "80081398",
+      "status": "candidate",
+      "template_sha256": "a8b975a98242bb9d3f765d4649ca967008a287fb06d07ef47c3ccd6b2bffefa0",
+      "template_size": 1132
+    },
+    "level05": {
+      "body_table": "800d1280",
+      "checkpoint": [
+        {
+          "commit_pc": "8005356c",
+          "coordinate_copy_pc": "8005358c",
+          "native_base_gp_offset": null,
+          "native_y_mode": "root_local",
+          "root_load_pc": "80053574",
+          "snapshot_xyz": "80098220"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "800249a4"
+          ],
+          "entry": "80037438",
+          "native_collision_call": "80037484",
+          "root_gp_offset": 1960,
+          "root_slot_candidate": "8008c218"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "80022cf4",
+          "entry": "800629ac",
+          "return": "80022cfc",
+          "stack": 96
+        }
+      ],
+      "controller": "8002e440",
+      "controller_calls": [
+        "80025280"
+      ],
+      "gp": "8008ba70",
+      "identity_windows_sha256": {
+        "actor": "0242e8b4a922b18d75e075781a85aa9961ba6275600df4c0207abd9eec1a5585",
+        "collision_wrapper": "acae079165900b5695b8ebc59441b0236c9ea557d65373b40351c4f5693a60a8",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 189,
+            "gp_offset": 1516
+          },
+          {
+            "connected_input_mask_uses": 2,
+            "gp_offset": 1288
+          }
+        ],
+        "pressed_gp": 1736
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 436,
+          "level01_gp_offset": 440,
+          "status": "unique_shape",
+          "votes": {
+            "436": 16
+          }
+        },
+        {
+          "candidate": 452,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "452": 121
+          }
+        },
+        {
+          "candidate": 456,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "456": 157
+          }
+        },
+        {
+          "candidate": 564,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "564": 5
+          }
+        },
+        {
+          "candidate": 568,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "568": 64
+          }
+        },
+        {
+          "level01_gp_offset": 636,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 630,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "630": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 636,
+          "level01_gp_offset": 644,
+          "status": "unique_shape",
+          "votes": {
+            "636": 151
+          }
+        },
+        {
+          "candidate": 640,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "640": 3
+          }
+        },
+        {
+          "candidate": 648,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "648": 11
+          }
+        },
+        {
+          "candidate": 656,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 660,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "660": 131
+          }
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "668": 82
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "672": 1
+          }
+        },
+        {
+          "candidate": 674,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "674": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "678": 1
+          }
+        },
+        {
+          "candidate": 680,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "680": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "682": 1
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "684": 4
+          }
+        },
+        {
+          "candidate": 688,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "688": 8
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 698,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1284,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1308,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1868,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2008,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2048,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2052,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2052": 21
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 896,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 752,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "752": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80036d24",
+        "fixed_body_table_candidates": [
+          "800d1280"
+        ],
+        "function_candidate": "80062c64"
+      },
+      "root_slot": "8008c218",
+      "status": "candidate",
+      "template_sha256": "d3153699387c2b2b495eefdbf8360f468deea99450be35105e5aeb3a3b43dfbd",
+      "template_size": 1132
+    },
+    "level06": {
+      "body_table": "800c8014",
+      "checkpoint": [
+        {
+          "commit_pc": "80047ed0",
+          "coordinate_copy_pc": "80047ef0",
+          "native_base_gp_offset": 672,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80047ed8",
+          "snapshot_xyz": "8008da70"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "8002592c"
+          ],
+          "entry": "80037c9c",
+          "native_collision_call": "80037ce8",
+          "root_gp_offset": 2004,
+          "root_slot_candidate": "80081a68"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "80023afc",
+          "entry": "80057de0",
+          "return": "80023b04",
+          "stack": 96
+        }
+      ],
+      "controller": "8002ea94",
+      "controller_calls": [
+        "80026200"
+      ],
+      "gp": "80081294",
+      "identity_windows_sha256": {
+        "actor": "669e45ad9907a193bc49233ab2a39091eed144ca19cd04d6ddd97dd95713b913",
+        "collision_wrapper": "cbb71bdcb2ec5b377049f2202f9a29943f6275de1572cd7a1af6c3998e4f6baf",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 187,
+            "gp_offset": 1512
+          }
+        ],
+        "pressed_gp": 1756
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 444,
+          "level01_gp_offset": 440,
+          "status": "semantic",
+          "votes": {
+            "444": 17
+          }
+        },
+        {
+          "candidate": 464,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "464": 122
+          }
+        },
+        {
+          "candidate": 468,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "468": 158
+          }
+        },
+        {
+          "candidate": 576,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "576": 5
+          }
+        },
+        {
+          "candidate": 580,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "580": 63
+          }
+        },
+        {
+          "candidate": 652,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 654,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "654": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 660,
+          "level01_gp_offset": 644,
+          "status": "semantic",
+          "votes": {
+            "660": 156
+          }
+        },
+        {
+          "candidate": 664,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "664": 3
+          }
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "672": 10
+          }
+        },
+        {
+          "candidate": 680,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "684": 134
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "692": 84
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "696": 1
+          }
+        },
+        {
+          "candidate": 698,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "698": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "702": 1
+          }
+        },
+        {
+          "candidate": 704,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "704": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "706": 1
+          }
+        },
+        {
+          "candidate": 708,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "708": 3
+          }
+        },
+        {
+          "candidate": 712,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "712": 6
+          }
+        },
+        {
+          "candidate": 716,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 724,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1260,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1284,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1904,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2052,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {
+            "2052": 1
+          }
+        },
+        {
+          "candidate": 2092,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {
+            "2092": 2
+          }
+        },
+        {
+          "candidate": 2096,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2096": 27
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 896,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 780,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "780": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80037688",
+        "fixed_body_table_candidates": [
+          "800c8014"
+        ],
+        "function_candidate": "80058098"
+      },
+      "root_slot": "80081a68",
+      "status": "candidate",
+      "template_sha256": "0fed6bcda69eba0a8fc74babbfc6f189e5982b57099d0651177b5ded4547e58a",
+      "template_size": 1132
+    },
+    "level07": {
+      "body_table": "800c6698",
+      "checkpoint": [
+        {
+          "commit_pc": "80049b54",
+          "coordinate_copy_pc": "80049b74",
+          "native_base_gp_offset": 676,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80049b5c",
+          "snapshot_xyz": "8008ba74"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "800255c0"
+          ],
+          "entry": "80037400",
+          "native_collision_call": "8003744c",
+          "root_gp_offset": 2008,
+          "root_slot_candidate": "80083e68"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "80023890",
+          "entry": "8005bb88",
+          "return": "80023898",
+          "stack": 96
+        }
+      ],
+      "controller": "8002e840",
+      "controller_calls": [
+        "80025ed4"
+      ],
+      "gp": "80083690",
+      "identity_windows_sha256": {
+        "actor": "35465ac6b84babb003b97224be04a0a308b6d83587889893d9c065bdfc21e798",
+        "collision_wrapper": "1d92337ef9b42ffd0ede09aa3fb0abd1928054d575b49b1ebf846612050fcb76",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 184,
+            "gp_offset": 1516
+          },
+          {
+            "connected_input_mask_uses": 2,
+            "gp_offset": 1268
+          }
+        ],
+        "pressed_gp": 1760
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 444,
+          "level01_gp_offset": 440,
+          "status": "unique_shape",
+          "votes": {
+            "444": 21
+          }
+        },
+        {
+          "candidate": 464,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "464": 130
+          }
+        },
+        {
+          "candidate": 468,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "468": 170
+          }
+        },
+        {
+          "candidate": 580,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "580": 5
+          }
+        },
+        {
+          "candidate": 584,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "584": 72
+          }
+        },
+        {
+          "candidate": 656,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 658,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "658": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 664,
+          "level01_gp_offset": 644,
+          "status": "unique_shape",
+          "votes": {
+            "664": 152
+          }
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "668": 3
+          }
+        },
+        {
+          "candidate": 676,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "676": 12
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 688,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "688": 145
+          }
+        },
+        {
+          "candidate": 696,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "696": 82
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "700": 1
+          }
+        },
+        {
+          "candidate": 702,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "702": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "706": 1
+          }
+        },
+        {
+          "candidate": 708,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "708": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "710": 1
+          }
+        },
+        {
+          "candidate": 712,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "712": 4
+          }
+        },
+        {
+          "candidate": 716,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "716": 8
+          }
+        },
+        {
+          "level01_gp_offset": 700,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 708,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1264,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1288,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1912,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2064,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2108,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2112,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2112": 27
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 896,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 784,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "784": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80036e88",
+        "fixed_body_table_candidates": [
+          "800c6698"
+        ],
+        "function_candidate": "8005be40"
+      },
+      "root_slot": "80083e68",
+      "status": "candidate",
+      "template_sha256": "c79637a4f6a961ab37fa00c71a04515ad95245ae3b00b072213f8dc2db92e3af",
+      "template_size": 1132
+    },
+    "level08": {
+      "body_table": "800c27f4",
+      "checkpoint": [
+        {
+          "commit_pc": "80045808",
+          "coordinate_copy_pc": "80045828",
+          "native_base_gp_offset": 684,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "80045810",
+          "snapshot_xyz": "80085db8"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "800243dc"
+          ],
+          "entry": "80036d08",
+          "native_collision_call": "80036d54",
+          "root_gp_offset": 2048,
+          "root_slot_candidate": "8007e1b0"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "800221f4",
+          "entry": "80056078",
+          "return": "800221fc",
+          "stack": 96
+        }
+      ],
+      "controller": "8002d5ec",
+      "controller_calls": [
+        "80024cb0"
+      ],
+      "gp": "8007d9b0",
+      "identity_windows_sha256": {
+        "actor": "30cfccfb80516d7910f15a134ee4d2eae312e681d9e9e0384c4596dc286d980b",
+        "collision_wrapper": "052d464d2e68a41726425303294479305f19a3d1e333d0d08d15da5056695e92",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 196,
+            "gp_offset": 1564
+          }
+        ],
+        "pressed_gp": 1808
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 444,
+          "level01_gp_offset": 440,
+          "status": "semantic",
+          "votes": {
+            "444": 22
+          }
+        },
+        {
+          "candidate": 464,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "464": 130
+          }
+        },
+        {
+          "candidate": 468,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "468": 165
+          }
+        },
+        {
+          "candidate": 584,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "584": 5
+          }
+        },
+        {
+          "candidate": 588,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "588": 68
+          }
+        },
+        {
+          "candidate": 664,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 666,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "666": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 644,
+          "status": "semantic",
+          "votes": {
+            "672": 158
+          }
+        },
+        {
+          "candidate": 676,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "676": 2
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "684": 9
+          }
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 696,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "696": 142
+          }
+        },
+        {
+          "candidate": 704,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "704": 84
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "708": 1
+          }
+        },
+        {
+          "candidate": 710,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "710": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "714": 1
+          }
+        },
+        {
+          "candidate": 716,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "716": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "718": 1
+          }
+        },
+        {
+          "candidate": 720,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "720": 3
+          }
+        },
+        {
+          "candidate": 724,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "724": 6
+          }
+        },
+        {
+          "level01_gp_offset": 700,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 708,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1288,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1320,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1956,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2100,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {
+            "2100": 1
+          }
+        },
+        {
+          "candidate": 2144,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {
+            "2144": 2
+          }
+        },
+        {
+          "candidate": 2148,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2148": 21
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 920,
+          "level01_gp_offset": 896,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 792,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "792": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "800367b0",
+        "fixed_body_table_candidates": [
+          "800c27f4"
+        ],
+        "function_candidate": "80056330"
+      },
+      "root_slot": "8007e1b0",
+      "status": "candidate",
+      "template_sha256": "5d01da6514a61dd70242bcdce8e888bea7628dbbc3c40c03ca080deda70f355e",
+      "template_size": 1132
+    },
+    "level09": {
+      "body_table": "800c6088",
+      "checkpoint": [
+        {
+          "commit_pc": "80043784",
+          "coordinate_copy_pc": "800437a4",
+          "native_base_gp_offset": 684,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "8004378c",
+          "snapshot_xyz": "8008a2a8"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "8002111c"
+          ],
+          "entry": "80033424",
+          "native_collision_call": "80033470",
+          "root_gp_offset": 2008,
+          "root_slot_candidate": "8007e298"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "8001f490",
+          "entry": "80054fa8",
+          "return": "8001f498",
+          "stack": 96
+        }
+      ],
+      "controller": "8002a214",
+      "controller_calls": [
+        "80021998"
+      ],
+      "gp": "8007dac0",
+      "identity_windows_sha256": {
+        "actor": "3834a324fb9c86cb67033760dfd288c3377c01e859502bba6dcbdf1b16dd07c3",
+        "collision_wrapper": "1d92337ef9b42ffd0ede09aa3fb0abd1928054d575b49b1ebf846612050fcb76",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 186,
+            "gp_offset": 1532
+          }
+        ],
+        "pressed_gp": 1768
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 456,
+          "level01_gp_offset": 440,
+          "status": "semantic",
+          "votes": {
+            "456": 22
+          }
+        },
+        {
+          "candidate": 476,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "476": 135
+          }
+        },
+        {
+          "candidate": 480,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "480": 176
+          }
+        },
+        {
+          "candidate": 592,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "592": 5
+          }
+        },
+        {
+          "candidate": 596,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "596": 76
+          }
+        },
+        {
+          "level01_gp_offset": 636,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "668": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 644,
+          "status": "semantic",
+          "votes": {
+            "672": 160
+          }
+        },
+        {
+          "candidate": 676,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "676": 2
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "684": 8
+          }
+        },
+        {
+          "candidate": 688,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "692": 153
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "700": 84
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "704": 1
+          }
+        },
+        {
+          "candidate": 706,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "706": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "710": 1
+          }
+        },
+        {
+          "candidate": 712,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "712": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "714": 1
+          }
+        },
+        {
+          "candidate": 716,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "716": 3
+          }
+        },
+        {
+          "candidate": 720,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "720": 5
+          }
+        },
+        {
+          "candidate": 724,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 732,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1276,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1308,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1916,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2060,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {
+            "2060": 1
+          }
+        },
+        {
+          "candidate": 2104,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {
+            "2104": 2
+          }
+        },
+        {
+          "candidate": 2108,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2108": 27
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 908,
+          "level01_gp_offset": 896,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 788,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "788": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80032e10",
+        "fixed_body_table_candidates": [
+          "800c6088"
+        ],
+        "function_candidate": "80055260"
+      },
+      "root_slot": "8007e298",
+      "status": "candidate",
+      "template_sha256": "9c4d83f6819ceefb5b5c0c436edeeeeaee9609bb0163eb6389640371e62302c5",
+      "template_size": 1132
+    },
+    "level10": {
+      "body_table": "800ca8a0",
+      "checkpoint": [
+        {
+          "commit_pc": "80040d04",
+          "coordinate_copy_pc": "80040d24",
+          "native_base_gp_offset": null,
+          "native_y_mode": "root_local",
+          "root_load_pc": "80040d0c",
+          "snapshot_xyz": "80085e14"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "80023bfc"
+          ],
+          "entry": "8003556c",
+          "native_collision_call": "800355b8",
+          "root_gp_offset": 2076,
+          "root_slot_candidate": "80079e04"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "80021994",
+          "entry": "80050a00",
+          "return": "8002199c",
+          "stack": 96
+        }
+      ],
+      "controller": "8002c70c",
+      "controller_calls": [
+        "80024470"
+      ],
+      "gp": "800795e8",
+      "identity_windows_sha256": {
+        "actor": "b2c66c853dec833a46e31271a61ccf39947cd79546b37c5899fe4a988e0a7866",
+        "collision_wrapper": "15d2a5ed4e4c0c970a0e491ad1afc1bc4dcee5a94dab37029db2eee266929038",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 181,
+            "gp_offset": 1536
+          },
+          {
+            "connected_input_mask_uses": 2,
+            "gp_offset": 1276
+          }
+        ],
+        "pressed_gp": 1832
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 428,
+          "level01_gp_offset": 440,
+          "status": "unique_shape",
+          "votes": {
+            "428": 17
+          }
+        },
+        {
+          "candidate": 452,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "452": 162
+          }
+        },
+        {
+          "candidate": 456,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "456": 232
+          }
+        },
+        {
+          "candidate": 564,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "564": 7
+          }
+        },
+        {
+          "candidate": 568,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "568": 68
+          }
+        },
+        {
+          "candidate": 644,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {
+            "645": 1
+          }
+        },
+        {
+          "candidate": 646,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "646": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 652,
+          "level01_gp_offset": 644,
+          "status": "unique_shape",
+          "votes": {
+            "652": 171
+          }
+        },
+        {
+          "candidate": 656,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "656": 1
+          }
+        },
+        {
+          "candidate": 664,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "664": 25
+          }
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 676,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "676": 149
+          }
+        },
+        {
+          "candidate": 684,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "684": 82
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "688": 1
+          }
+        },
+        {
+          "candidate": 690,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "690": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "694": 1
+          }
+        },
+        {
+          "candidate": 696,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "696": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "698": 1
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "700": 18
+          }
+        },
+        {
+          "candidate": 704,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "704": 17
+          }
+        },
+        {
+          "candidate": 708,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 716,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1264,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1296,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1984,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2128,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2172,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2176,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2176": 27
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 896,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 772,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "772": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80034e58",
+        "fixed_body_table_candidates": [
+          "800ca8a0"
+        ],
+        "function_candidate": "80050cb8"
+      },
+      "root_slot": "80079e04",
+      "status": "candidate",
+      "template_sha256": "05dbd1351db4c6549247704084e73b931bf11742911fdc811df996585dbf08d1",
+      "template_size": 1132
+    },
+    "level11": {
+      "body_table": "800be3d0",
+      "checkpoint": [
+        {
+          "commit_pc": "8003e76c",
+          "coordinate_copy_pc": "8003e78c",
+          "native_base_gp_offset": 680,
+          "native_y_mode": "base_minus_400",
+          "root_load_pc": "8003e774",
+          "snapshot_xyz": "8007fba4"
+        }
+      ],
+      "collision_wrappers": [
+        {
+          "caller_sites": [
+            "80020e28"
+          ],
+          "entry": "80032f3c",
+          "native_collision_call": "80032f88",
+          "root_gp_offset": 2028,
+          "root_slot_candidate": "80077fa8"
+        }
+      ],
+      "constructor_candidates": [
+        {
+          "call": "8001eb98",
+          "entry": "8004f8e8",
+          "return": "8001eba0",
+          "stack": 96
+        }
+      ],
+      "controller": "80029de0",
+      "controller_calls": [
+        "800217b8"
+      ],
+      "gp": "800777bc",
+      "identity_windows_sha256": {
+        "actor": "c3db4b648abac0fe95b062cadb148277ffa8260bf8361644468b427b0bac98e7",
+        "collision_wrapper": "146938bac32c38f99d0529b4d1bcf18e79bc328ad79bfe4d28d3f7985b96dd0d",
+        "constructor": "f55ed601b40c8eabfc0711ded6f2d11994e4e6de5f4aef9844c6544bbe7f56ef",
+        "pose": "f160dd2e60431f843adfcad758a766e3bd5586d4cdafe5a6eb09d70f23913c10"
+      },
+      "input": {
+        "held_candidates": [
+          {
+            "connected_input_mask_uses": 188,
+            "gp_offset": 1548
+          },
+          {
+            "connected_input_mask_uses": 2,
+            "gp_offset": 1300
+          }
+        ],
+        "pressed_gp": 1784
+      },
+      "personal_gp_candidates": [
+        {
+          "candidate": 432,
+          "level01_gp_offset": 440,
+          "status": "unique_shape",
+          "votes": {
+            "432": 17
+          }
+        },
+        {
+          "candidate": 452,
+          "level01_gp_offset": 460,
+          "status": "semantic",
+          "votes": {
+            "452": 131
+          }
+        },
+        {
+          "candidate": 456,
+          "level01_gp_offset": 464,
+          "status": "semantic",
+          "votes": {
+            "456": 171
+          }
+        },
+        {
+          "candidate": 564,
+          "level01_gp_offset": 572,
+          "status": "unique_shape",
+          "votes": {
+            "564": 5
+          }
+        },
+        {
+          "candidate": 568,
+          "level01_gp_offset": 576,
+          "status": "unique_shape",
+          "votes": {
+            "568": 67
+          }
+        },
+        {
+          "candidate": 660,
+          "level01_gp_offset": 636,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 637,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 662,
+          "level01_gp_offset": 638,
+          "status": "unique_shape",
+          "votes": {
+            "662": 6
+          }
+        },
+        {
+          "level01_gp_offset": 640,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 668,
+          "level01_gp_offset": 644,
+          "status": "unique_shape",
+          "votes": {
+            "668": 155
+          }
+        },
+        {
+          "candidate": 672,
+          "level01_gp_offset": 648,
+          "status": "semantic",
+          "votes": {
+            "672": 3
+          }
+        },
+        {
+          "candidate": 680,
+          "level01_gp_offset": 656,
+          "status": "semantic",
+          "votes": {
+            "680": 12
+          }
+        },
+        {
+          "candidate": 688,
+          "level01_gp_offset": 664,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 692,
+          "level01_gp_offset": 668,
+          "status": "unique_shape",
+          "votes": {
+            "692": 139
+          }
+        },
+        {
+          "candidate": 700,
+          "level01_gp_offset": 676,
+          "status": "unique_shape",
+          "votes": {
+            "700": 82
+          }
+        },
+        {
+          "level01_gp_offset": 680,
+          "status": "unresolved",
+          "votes": {
+            "704": 1
+          }
+        },
+        {
+          "candidate": 706,
+          "level01_gp_offset": 682,
+          "status": "unique_shape",
+          "votes": {
+            "706": 2
+          }
+        },
+        {
+          "level01_gp_offset": 684,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 686,
+          "status": "unresolved",
+          "votes": {
+            "710": 1
+          }
+        },
+        {
+          "candidate": 712,
+          "level01_gp_offset": 688,
+          "status": "unique_shape",
+          "votes": {
+            "712": 2
+          }
+        },
+        {
+          "level01_gp_offset": 690,
+          "status": "unresolved",
+          "votes": {
+            "714": 1
+          }
+        },
+        {
+          "candidate": 716,
+          "level01_gp_offset": 692,
+          "status": "semantic",
+          "votes": {
+            "716": 4
+          }
+        },
+        {
+          "candidate": 720,
+          "level01_gp_offset": 696,
+          "status": "semantic",
+          "votes": {
+            "720": 8
+          }
+        },
+        {
+          "candidate": 724,
+          "level01_gp_offset": 700,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 732,
+          "level01_gp_offset": 708,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1288,
+          "level01_gp_offset": 1312,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 1320,
+          "level01_gp_offset": 1344,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "level01_gp_offset": 1804,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 1936,
+          "level01_gp_offset": 1944,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2076,
+          "level01_gp_offset": 2084,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2116,
+          "level01_gp_offset": 2124,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 2120,
+          "level01_gp_offset": 2128,
+          "status": "unique_shape",
+          "votes": {
+            "2120": 27
+          }
+        },
+        {
+          "level01_gp_offset": 2140,
+          "status": "unresolved",
+          "votes": {}
+        },
+        {
+          "candidate": 912,
+          "level01_gp_offset": 896,
+          "status": "semantic",
+          "votes": {}
+        },
+        {
+          "candidate": 788,
+          "level01_gp_offset": 764,
+          "status": "unique_shape",
+          "votes": {
+            "788": 2
+          }
+        }
+      ],
+      "pose": {
+        "call_site": "80032828",
+        "fixed_body_table_candidates": [
+          "800be3d0"
+        ],
+        "function_candidate": "8004fba0"
+      },
+      "root_slot": "80077fa8",
+      "status": "candidate",
+      "template_sha256": "82b9b959e17497c5d06b1e3da26881b977404bc0240ccc1135bc1e81ad21948d",
+      "template_size": 1132
+    }
+  },
+  "scope": "Original native source-derived adapter identity manifest; candidates, not activated cross-overlay hooks."
+}

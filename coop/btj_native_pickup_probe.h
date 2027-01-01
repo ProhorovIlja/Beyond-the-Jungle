@@ -101,7 +101,12 @@ static void native_pickup_witness(CPUState *cpu,uint32_t address) {
         address==0x80045bd8u?pickup_life_sha:NULL;
     if(!sha||!identity(address,sha))return;
     if(psx_mod_read_byte(s+NP_WITNESSED+id)) {
-        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=duplicate native grant witness id=%u\n",id);return;
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        psx_mod_write_word(s+INTEGRATED_STATUS,2u);fprintf(stderr,"BTJ_NATIVE_INTEGRATED_REJECT reason=duplicate native grant witness id=%u\n",id);
+#else
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=duplicate native grant witness id=%u\n",id);
+#endif
+        return;
     }
     if(!psx_mod_read_word(s+NP_GRANTED))psx_mod_write_word(s+NP_GRANTED,id+1u);
     psx_mod_write_byte(s+NP_WITNESSED+id,1u);
@@ -149,8 +154,16 @@ static void native_pickup_after(uint32_t tick) {
     if(psx_mod_read_word(s+NP_COMPLETE))return;
     if(n!=committed) {
         psx_mod_write_word(s+NP_COMPLETE,2u);
-        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native per-slot witness/commit mismatch %u/%u\n",n,committed);return;
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        psx_mod_write_word(s+INTEGRATED_STATUS,2u);fprintf(stderr,"BTJ_NATIVE_INTEGRATED_REJECT reason=native per-slot witness/commit mismatch %u/%u\n",n,committed);
+#else
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native per-slot witness/commit mismatch %u/%u\n",n,committed);
+#endif
+        return;
     }
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    (void)tick;return;
+#else
     if(psx_mod_read_word(s+CONTEXT_STEPS)!=CONTEXT_LIMIT)return;
     if(!n) {
         psx_mod_write_word(s+NP_COMPLETE,2u);
@@ -182,5 +195,6 @@ static void native_pickup_after(uint32_t tick) {
 #else
     psx_mod_write_word(s+NP_COMPLETE,1u);
     fprintf(stderr,"BTJ_FIXTURE_PASS stage=62 tick=%u native_grants=%u distinct_slots=%u state=2 ledger=3\nBTJ_FIXTURE_COMPLETE\n",tick,n,counted);
+#endif
 #endif
 }

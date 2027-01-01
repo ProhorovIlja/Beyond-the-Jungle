@@ -10,7 +10,11 @@ static void native_checkpoint_region_begin(CPUState *cpu,uint32_t address) {
        psx_mod_read_word(GP+0x804u)!=1u||psx_mod_read_word(GP+0x258u)!=UINT32_MAX||
        psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||psx_mod_read_word(s+CP_REGION_ERROR))return;
     const uint32_t step=psx_mod_read_word(s+CONTEXT_STEPS),root=psx_mod_read_word(s);
-    if(step<120u||root<private_heap||root>private_end-NODE_BYTES||!psx_mod_read_word(s+P2_HEALTH))return;
+    if(root<private_heap||root>private_end-NODE_BYTES||!psx_mod_read_word(s+P2_HEALTH))return;
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    if(!step||psx_mod_read_word(s+INTEGRATED_STATUS)!=1u)return;
+#else
+    if(step<120u)return;
     if(!psx_mod_read_word(s+CP_PLACED)&&step==120u) {
         const uint32_t pos=PICKUP_POS+CP_TARGET*16u;
         const unsigned state=psx_mod_read_byte(PICKUP_STATE+CP_TARGET),timer=psx_mod_read_half(PICKUP_TIMER+CP_TARGET*2u);
@@ -26,7 +30,9 @@ static void native_checkpoint_region_begin(CPUState *cpu,uint32_t address) {
         fprintf(stderr,"BTJ_NATIVE_CP_PLACE tick=%u after_step=120 id=%u xyz=%d/%d/%d state=%u timer=%u\n",
             psx_netplay_sim_tick(),CP_TARGET,(int32_t)x,(int32_t)y,(int32_t)z,state,timer);
     }
-    if(!psx_mod_read_word(s+CP_PLACED)||psx_mod_read_word(s+CP_REGION_ACTIVE))return;
+    if(!psx_mod_read_word(s+CP_PLACED))return;
+#endif
+    if(psx_mod_read_word(s+CP_REGION_ACTIVE))return;
     uint32_t region;unsigned tx,tz;
     if(!terrain_region(psx_mod_read_word(root+24u),psx_mod_read_word(root+32u),&region,&tx,&tz))return;
     const unsigned count=psx_mod_read_byte(REGION_COUNT);
@@ -58,7 +64,13 @@ static void native_checkpoint_region_end(CPUState *cpu,uint32_t address) {
     for(unsigned i=0;i<36u;++i)psx_mod_write_byte(REGION_LIST+i,psx_mod_read_byte(s+CP_REGION_SAVED+i));
     psx_mod_write_byte(REGION_COUNT,(uint8_t)count);psx_mod_write_word(s+CP_REGION_ACTIVE,0u);
     if(!exact) {
-        psx_mod_write_word(s+CP_REGION_ERROR,1u);fprintf(stderr,"BTJ_FIXTURE_FAIL stage=63 reason=original pickup region list changed\n");return;
+        psx_mod_write_word(s+CP_REGION_ERROR,1u);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        psx_mod_write_word(s+INTEGRATED_STATUS,2u);fprintf(stderr,"BTJ_NATIVE_INTEGRATED_REJECT reason=original pickup region list changed\n");
+#else
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=63 reason=original pickup region list changed\n");
+#endif
+        return;
     }
     psx_mod_write_word(s+CP_REGION_RESTORES,psx_mod_read_word(s+CP_REGION_RESTORES)+1u);
     const unsigned timer=psx_mod_read_half(PICKUP_TIMER+CP_TARGET*2u),state=psx_mod_read_byte(PICKUP_STATE+CP_TARGET);
@@ -96,6 +108,9 @@ static void native_checkpoint_witness(CPUState *cpu,uint32_t address) {
        psx_mod_read_word(s+NP_SELECTED)!=id+1u||psx_mod_read_word(s+CP_WITNESSED))return;
     const uint32_t proxy=s+NP_PROXY;
     psx_mod_write_word(s+CP_WITNESSED,id+1u);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    psx_mod_write_word(s+CP_COMMITTED,0u);
+#endif
     psx_mod_write_word(s+CP_EXPECT_X,psx_mod_read_word(proxy+24u));
     psx_mod_write_word(s+CP_EXPECT_Y,psx_mod_read_word(proxy+28u));
     psx_mod_write_word(s+CP_EXPECT_Z,psx_mod_read_word(proxy+32u));
@@ -120,18 +135,32 @@ static int native_checkpoint_after(CPUState *cpu,uint32_t tick) {
     const unsigned id=w-1u;
     if(!psx_mod_read_word(s+CP_COMMITTED)) {
         const uint32_t x=psx_mod_read_word(NATIVE_CHECKPOINT),y=psx_mod_read_word(NATIVE_CHECKPOINT+4u),z=psx_mod_read_word(NATIVE_CHECKPOINT+8u);
-        if(id!=CP_TARGET||psx_mod_read_byte(PICKUP_STATE+id)!=1u||psx_mod_read_half(PICKUP_TIMER+id*2u)!=128u||
+        if(
+#ifndef BTJ_COOP_NATIVE_INTEGRATED
+           id!=CP_TARGET||
+#endif
+           psx_mod_read_byte(PICKUP_STATE+id)!=1u||psx_mod_read_half(PICKUP_TIMER+id*2u)!=128u||
            x!=psx_mod_read_word(s+CP_EXPECT_X)||y!=psx_mod_read_word(s+CP_EXPECT_Y)||z!=psx_mod_read_word(s+CP_EXPECT_Z)) {
-            fprintf(stderr,"BTJ_FIXTURE_FAIL stage=63 reason=original checkpoint snapshot mismatch id=%u\n",id);return 1;
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+            psx_mod_write_word(s+INTEGRATED_STATUS,2u);fprintf(stderr,"BTJ_NATIVE_INTEGRATED_REJECT reason=original checkpoint snapshot mismatch id=%u\n",id);
+#else
+            fprintf(stderr,"BTJ_FIXTURE_FAIL stage=63 reason=original checkpoint snapshot mismatch id=%u\n",id);
+#endif
+            return 1;
         }
         psx_mod_write_word(s+P2_CHECKPOINT_ID,w);psx_mod_write_word(s+CP_COMMITTED,1u);psx_mod_write_word(s+CP_COMMIT_TICK,tick);
         /* Cache an actual ground sample, not the native local-Y payload. */
         uint32_t floor;
         if(native_ground_height(cpu,x,z,&floor))set_p1_checkpoint_cache(x,floor,z);
         fprintf(stderr,"BTJ_NATIVE_CP_COMMIT tick=%u id=%u state=1 timer=128 xyz=%d/%d/%d p1root=%08x\n",tick,id,(int32_t)x,(int32_t)y,(int32_t)z,psx_mod_read_word(ROOT_SLOT));
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        psx_mod_write_word(s+CP_WITNESSED,0u);
+#endif
         return 1;
     }
+#ifndef BTJ_COOP_NATIVE_INTEGRATED
     if(!psx_mod_read_word(s+CP_RESPAWN_DONE)&&!psx_mod_read_word(s+CP_RESPAWN_PENDING)&&tick-psx_mod_read_word(s+CP_COMMIT_TICK)>=12u)
         psx_mod_write_word(s+CP_RESPAWN_PENDING,1u);
+#endif
     return 0;
 }

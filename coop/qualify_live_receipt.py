@@ -277,7 +277,7 @@ def native_persistent_reference(logs,driver):
     rows=[pattern.findall(t) for t in logs]
     peer=bool(rows[0] and rows[0]==rows[1])
     r=rows[0]
-    consecutive=len(r)==24 and all(int(v[1])==i+1 and (i==0 or int(v[0])==int(r[i-1][0])+1) for i,v in enumerate(r))
+    consecutive=len(r)==24 and all(int(v[1])==i+1 and (i==0 or int(v[0])==int(r[i-1][0])+3) for i,v in enumerate(r))
     isolation=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in r))
     continuity=bool(r and all(int(v[6])-int(prev[6])==int(v[8]) and int(v[7])-int(prev[7])==int(v[9]) for prev,v in zip(r,r[1:])))
     native_input=bool(r and int(r[0][5],16)&0x40 and any(int(v[4],16)==0 for v in r[1:]))

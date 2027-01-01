@@ -1496,6 +1496,9 @@ static void fixture_traverse_observe(uint32_t tick,uint32_t x0,uint32_t z0,uint3
 }
 #endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
+#ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
+    (void)cpu;(void)tick;return;
+#endif
 #if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_LEDGE_ONLY) || defined(BTJ_COOP_TEST_REGION_ONLY)
     (void)cpu;(void)tick;return;
 #endif

@@ -157,7 +157,7 @@ class ReceiptTest(unittest.TestCase):
             self.assertFalse(native_context_reference([b,b],driver)["dryrun_pass"])
             self.assertFalse(native_context_reference([a,b],driver)["peer_match"])
     def test_native_persistent_requires_original_calls_isolation_and_continuity(self):
-        rows=[f"BTJ_NATIVE_PERSIST_STEP tick={100+i} step={i+1} state={1 if i<9 else 49} frame={i} input={'1040/1040' if i==0 else '0000/0000'} position={60*(i+1)}/0 delta=60/0 base=4 floor=4 hp=255 p1_body_words=0 blocked=0/0 restored=1 charged=0/0/0 cycles=100/200/300 committed=1" for i in range(24)]
+        rows=[f"BTJ_NATIVE_PERSIST_STEP tick={100+3*i} step={i+1} state={1 if i<9 else 49} frame={i} input={'1040/1040' if i==0 else '0000/0000'} position={60*(i+1)}/0 delta=60/0 base=4 floor=4 hp=255 p1_body_words=0 blocked=0/0 restored=1 charged=0/0/0 cycles=100/200/300 committed=1" for i in range(24)]
         a="\n".join(rows);driver="CONTEXT P2 UP_CROSS_PRESS\nCONTEXT P2 UP_CROSS_RELEASE"
         self.assertTrue(native_persistent_reference([a,a],driver)["persistent_pass"])
         self.assertFalse(native_persistent_reference([a,a],"")["persistent_pass"])

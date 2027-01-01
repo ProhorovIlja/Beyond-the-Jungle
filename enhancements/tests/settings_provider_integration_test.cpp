@@ -6,6 +6,7 @@
 #include <imgui_internal.h>
 #include <iostream>
 #include <map>
+#include <recomp_launcher.h>
 
 using namespace enh::settings;
 using enh::settings::integration::bridge;
@@ -32,6 +33,44 @@ static int enabled(int id){return settings.count(id)!=0;}
 static int set(int id,int v){if(online||!enabled(id))return 0;++writes;settings[id]=v;return id==PSX_MENU_SESSION_PGXP?PSX_MENU_SESSION_AT_RESTART:1;}
 static void video_get(PsxHostVideoSettings* v){*v=video;}
 static unsigned video_apply(const PsxHostVideoSettings* v){++writes;video=*v;return 0;}
+// Host catalog fixture: includes native choices that cannot be represented by
+// the legacy 1x..8x index ABI. The real runtime owns the queued mutation.
+static const auto modes=[]{
+    std::vector<std::string> v{"default"};
+    for(int i=1;i<=32;++i)v.push_back(std::to_string(i)+"x");
+    for(auto x:{"native","720p","1080p","1440p","4k","5k","8k","display","auto"})v.emplace_back(x);
+    return v;
+}();
+static std::string mode="auto",requested;
+static int mod_calls=0,mod_live=1,mod_enabled=1,mod_error=0,mod_disabled=0;
+static int feature_count(void*){return 1;}
+static int feature_get(void*,int i,RecompLauncherCModFeature* f){
+    if(i!=0)return 0;
+    *f={};std::snprintf(f->package_id,sizeof f->package_id,"psx.enhancement.internal-resolution");
+    std::snprintf(f->id,sizeof f->id,"internal-resolution");
+    f->enabled=mod_enabled;f->has_error=mod_error;f->option_count=1;return 1;
+}
+static int option_get(void*,const char*,const char*,int i,RecompLauncherCModOption* o){
+    if(i!=0)return 0;
+    *o={};std::snprintf(o->id,sizeof o->id,"resolution");
+    std::snprintf(o->value,sizeof o->value,"%s",mode.c_str());
+    o->type=RECOMP_MOD_OPTION_CHOICE;o->choice_count=static_cast<int>(modes.size());o->disabled=mod_disabled;return 1;
+}
+static int choice_get(void*,const char*,const char*,const char*,int i,RecompLauncherCModChoice* c){
+    if(i<0||i>=static_cast<int>(modes.size()))return 0;
+    *c={};std::snprintf(c->value,sizeof c->value,"%s",modes[i].c_str());
+    std::snprintf(c->label,sizeof c->label,"%s",modes[i]=="display"?"Match display":modes[i]=="auto"?"Auto":modes[i].c_str());return 1;
+}
+static void game_info(RecompLauncherCGameInfo* gi){
+    static RecompLauncherCModProvider mods{};
+    mods.feature_count=feature_count;mods.feature_get=feature_get;
+    mods.feature_option_get=option_get;mods.feature_choice_get=choice_get;
+    gi->mods=&mods;
+}
+static int mod_set(const char* p,const char* f,const char* o,const char* v){
+    if(std::string(p)!="psx.enhancement.internal-resolution"||std::string(f)!="internal-resolution"||std::string(o)!="resolution"||online)return 0;
+    ++mod_calls;requested=v;return mod_live;
+}
 static ImGuiContext* rendered=nullptr;
 static int frames=0,vertices=0;
 // Deliberate GPU boundary fixture: exact provider, stock model, actual ImGui
@@ -193,6 +232,46 @@ int main(){
     state_allow=0;C(p->is_open(p->ctx));C(!row(RECOMP_RUNTIME_UI_KEY_STATE_SLOT).enabled);
     C(!row(RECOMP_RUNTIME_UI_KEY_LOAD_STATE).enabled);
     p->detach(p->ctx);C(!p->is_open(p->ctx));
+    // Actual stock menu model, with the native resolution catalog present.
+    host.launcher_game_info=game_info;host.mod_set=mod_set;
+    online=0;C(p->attach(p->ctx,w,nullptr,&host));p->set_open(p->ctx,1);C(p->is_open(p->ctx));
+    C(recomp_runtime_ui_open_section(rui_psx::model(),"Graphics"));
+    C(!row("graphics.internal_resolution").item);
+    auto native=row("enh.native_resolution");
+    C(native.item&&native.item->choice_count==42&&std::string(native.value)=="Auto"&&native.enabled);
+    C(choose("enh.native_resolution"));C(press(SDL_SCANCODE_LEFT,SDLK_LEFT));
+    C(mod_calls==1&&requested=="display");C(!row("enh.native_resolution").enabled);
+    C(std::string(row("enh.native_resolution").value)=="Auto");
+    C(std::string(rui_psx::model()->status).find("waiting for catalog")!=std::string::npos);
+    C(press(SDL_SCANCODE_RIGHT,SDLK_RIGHT));C(mod_calls==1);
+    mode=requested;C(p->is_open(p->ctx));C(row("enh.native_resolution").enabled);
+    C(std::string(row("enh.native_resolution").value)=="Match display");
+    online=1;C(!row("enh.native_resolution").enabled);C(press(SDL_SCANCODE_RIGHT,SDLK_RIGHT));C(mod_calls==1);
+    online=0;mod_live=0;C(press(SDL_SCANCODE_RIGHT,SDLK_RIGHT));
+    C(mod_calls==2&&requested=="auto");
+    C(std::string(rui_psx::model()->status).find("not confirmed live")!=std::string::npos);
+    auto prev_restarts=restarts;
+    p->set_open(p->ctx,0);C(restarts==prev_restarts);
+    mode="32x";p->set_open(p->ctx,1);C(p->is_open(p->ctx));
+    C(recomp_runtime_ui_open_section(rui_psx::model(),"Graphics"));
+    C(std::string(row("enh.native_resolution").value)=="32x");
+    C(open_panel());C(draw());
+    C(press(SDL_SCANCODE_PAGEDOWN,SDLK_PAGEDOWN));
+    const auto snap=bridge().mailbox()->snapshot();
+    C(snap.nav.page==static_cast<Id>(Section::graphics));
+    C(std::none_of(snap.rows.begin(),snap.rows.end(),[](const auto& r){
+        return r.id==static_cast<Id>(Setting::internal_resolution);
+    }));
+    p->detach(p->ctx);C(!p->is_open(p->ctx));
+    // Disabled or invalid option must never appear as an editable 1x.
+    mod_enabled=0;C(p->attach(p->ctx,w,nullptr,&host));p->set_open(p->ctx,1);C(p->is_open(p->ctx));
+    C(recomp_runtime_ui_open_section(rui_psx::model(),"Graphics"));
+    C(!row("enh.native_resolution").enabled);C(!row("graphics.internal_resolution").item);
+    p->detach(p->ctx);
+    mod_enabled=1;mod_error=1;C(p->attach(p->ctx,w,nullptr,&host));p->set_open(p->ctx,1);C(p->is_open(p->ctx));
+    C(recomp_runtime_ui_open_section(rui_psx::model(),"Graphics"));
+    C(!row("enh.native_resolution").item&&!row("graphics.internal_resolution").item);
+    p->detach(p->ctx);
     rendered=nullptr;SDL_DestroyWindow(w);SDL_Quit();
     std::cout<<"SETTINGS_PROVIDER_INTEGRATION_PASS checks="<<checks<<" frames="<<frames<<"\n";
 }

@@ -1,0 +1,311 @@
+{
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160
+  ],
+  "fixture_binary_sha256": "4644ee89bd746876e0bfaa7b3b04e1c3028359550d4eb1e00b040abf3a272554",
+  "native_checkpoint": [
+    [
+      "76",
+      "416",
+      "-27104",
+      "-3840",
+      "-6992"
+    ]
+  ],
+  "native_checkpoint_xyz_hex": "2096ffff00f1ffffb0e4ffff",
+  "native_contacts": [
+    [
+      "4",
+      "616",
+      "2",
+      "70493241",
+      "0"
+    ],
+    [
+      "28",
+      "609",
+      "10",
+      "84918445",
+      "0"
+    ],
+    [
+      "52",
+      "653",
+      "9",
+      "391791333",
+      "0"
+    ],
+    [
+      "76",
+      "416",
+      "0",
+      "146567397",
+      "0"
+    ]
+  ],
+  "native_grants": [
+    [
+      "4",
+      "1",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "5",
+      "5",
+      "5",
+      "5"
+    ],
+    [
+      "28",
+      "1",
+      "0",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "5",
+      "6",
+      "5",
+      "6"
+    ],
+    [
+      "52",
+      "1",
+      "5",
+      "0",
+      "1",
+      "6",
+      "1",
+      "6",
+      "6",
+      "6",
+      "6",
+      "6"
+    ]
+  ],
+  "native_heals": [
+    [
+      "106",
+      "840",
+      "231",
+      "239",
+      "6",
+      "5",
+      "255",
+      "255",
+      "6",
+      "6",
+      "64"
+    ],
+    [
+      "118",
+      "840",
+      "239",
+      "247",
+      "5",
+      "4",
+      "255",
+      "255",
+      "6",
+      "6",
+      "64"
+    ],
+    [
+      "130",
+      "840",
+      "247",
+      "255",
+      "4",
+      "3",
+      "255",
+      "255",
+      "6",
+      "6",
+      "85"
+    ]
+  ],
+  "native_state_bytes": [
+    "02",
+    "02",
+    "02",
+    "01"
+  ],
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 3,
+      "resolved_through": 160,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 161
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 1,
+      "resolved_through": 160,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 162
+    }
+  ],
+  "normal_binary_sha256": "4af4817fb1fd60e5f1ccb66a88264492d09eebb92b3c02b82e515c0e54c81eba",
+  "normal_regression": {
+    "campaign_render_frames_per_seat": [
+      24,
+      24
+    ],
+    "postload_canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "postload_native_overlap": 25,
+    "render_verify_mismatches": [
+      0,
+      0
+    ]
+  },
+  "ok": true,
+  "placements": [
+    [
+      "4",
+      "616",
+      "2",
+      "-20880",
+      "-288",
+      "5552",
+      "19",
+      "4"
+    ],
+    [
+      "28",
+      "609",
+      "10",
+      "-20064",
+      "-288",
+      "5472",
+      "19",
+      "4"
+    ],
+    [
+      "52",
+      "653",
+      "9",
+      "-9456",
+      "-384",
+      "5360",
+      "20",
+      "4"
+    ],
+    [
+      "76",
+      "416",
+      "0",
+      "-27104",
+      "-3440",
+      "-6992",
+      "13",
+      "4"
+    ]
+  ],
+  "python_tests": 88,
+  "save_sha256": "af205aeb063835ca70f6407f8e50056b0bffb584e39881e3f7949094bf47afd9",
+  "scope": "Controlled source placements in actual Level02 from a stock co-op save; original pickup and checkpoint routes, plus independently executing the original energy-column HP/stock span for P2 while keeping P1 unchanged. Only the fixture sets initial P2 HP to 231 and places P2; the actual source executes each healing and debit. Not a full traversal or a released build.",
+  "source_span_qualification": [
+    {
+      "independent_fields": true,
+      "level": 1,
+      "native_span": true,
+      "native_type": 1
+    },
+    {
+      "independent_fields": true,
+      "level": 2,
+      "native_span": true,
+      "native_type": 4
+    },
+    {
+      "independent_fields": true,
+      "level": 3,
+      "native_span": true,
+      "native_type": 23
+    },
+    {
+      "independent_fields": true,
+      "level": 4,
+      "native_span": true,
+      "native_type": 13
+    },
+    {
+      "independent_fields": true,
+      "level": 5,
+      "native_span": true,
+      "native_type": 4
+    },
+    {
+      "independent_fields": true,
+      "level": 6,
+      "native_span": true,
+      "native_type": 8
+    },
+    {
+      "independent_fields": true,
+      "level": 7,
+      "native_span": true,
+      "native_type": 6
+    },
+    {
+      "independent_fields": true,
+      "level": 8,
+      "native_span": true,
+      "native_type": 5
+    },
+    {
+      "independent_fields": true,
+      "level": 9,
+      "native_span": true,
+      "native_type": 4
+    },
+    {
+      "independent_fields": true,
+      "level": 10,
+      "native_span": true,
+      "native_type": 1
+    },
+    {
+      "independent_fields": true,
+      "level": 11,
+      "native_span": true,
+      "native_type": 1
+    }
+  ]
+}

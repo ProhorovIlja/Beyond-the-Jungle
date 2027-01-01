@@ -76,6 +76,18 @@ static void campaign_pickup_begin(CPUState *cpu,uint32_t address) {
                 fprintf(stderr,"BTJ_CAMPAIGN_PICKUP_TEST_PLACE tick=%u id=%u type=%u xyz=%d/%d/%d region=%u prior=%u\n",tick,id,psx_mod_read_byte(p->types+id)&127u,(int32_t)x,(int32_t)y,(int32_t)z,selected,prior);
             }
         }
+#ifdef BTJ_COOP_TEST_CAMPAIGN_HEAL_ROUTE
+        if(sequence==4u&&psx_mod_read_word(s+CP_COMMITTED)==1u&&tick-psx_mod_read_word(s+NP_PROBE_TICK)>=24u){
+            const NativeHealBinding *h=&native_heal_bindings[1];const unsigned id=840u;
+            if(id%32u<psx_mod_read_byte(h->count+id/32u)&&psx_mod_read_byte(h->types+id)==h->heal_type){
+                const uint32_t a=h->positions+id*16u,root=psx_mod_read_word(s),x=psx_mod_read_word(a),y=psx_mod_read_word(a+4u),z=psx_mod_read_word(a+8u);
+                psx_mod_write_word(root+24u,x);psx_mod_write_word(root+28u,y);psx_mod_write_word(root+32u,z);psx_mod_write_word(s+P2_VERTICAL_BASE,y);psx_mod_write_word(s+P2_ANIM_Y,0u);psx_mod_write_word(s+INTEGRATED_RAW_Y,y);psx_mod_write_word(s+P2_POSE_STATE,0u);
+                psx_mod_write_word(s+CONTEXT_BANK+11u*4u,y);psx_mod_write_word(s+CONTEXT_BANK+10u*4u,0u);
+                psx_mod_write_word(s+P2_HEALTH,231u);psx_mod_write_word(s+NP_TEST_PLACED,5u);
+                fprintf(stderr,"BTJ_CAMPAIGN_HEAL_TEST_PLACE tick=%u id=%u xyz=%d/%d/%d\n",tick,id,(int32_t)x,(int32_t)y,(int32_t)z);
+            }
+        }
+#endif
     }
 #endif
 }

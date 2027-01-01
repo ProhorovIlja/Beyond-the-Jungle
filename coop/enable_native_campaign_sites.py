@@ -31,3 +31,12 @@ for key,sites in [('mod_function_entry_funcs',entry_sites),('mod_instruction_sit
  lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith(key+' = [')]
  if len(ix)!=1:raise SystemExit('missing original framework config '+key)
  i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]=key+' = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(sites-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Native original energy-column contact site, distinct exact overlay opcode.
+heal=Path(__file__).with_name('btj_native_heal_binding_contract.h');gates=set()
+for line in heal.read_text().splitlines():
+ if line.startswith('    {'):
+  fields=re.findall(r'0x([0-9a-f]+)u',line);gates.add(int(fields[1],16))
+lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
+if len(ix)!=1:raise SystemExit('missing original mechanism instruction hook config')
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))

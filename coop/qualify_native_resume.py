@@ -79,12 +79,13 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
-        if opt.require_campaign_pickups:
+        if opt.require_campaign_pickups or opt.require_campaign_heal:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source pickup qualification requires Level02')
             place=re.compile(r'BTJ_CAMPAIGN_PICKUP_TEST_PLACE tick=(\d+) id=(\d+) type=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) region=(\d+) prior=(\d+)')
             contact=re.compile(r'BTJ_CAMPAIGN_PICKUP_CONTACT level=2 tick=(\d+) id=(\d+) type=(\d+) d1=(\d+) d2=(\d+)')
             grant=re.compile(r'BTJ_CAMPAIGN_PICKUP_GRANT level=2 tick=(\d+) slots=(\d+) stock=(\d+) lives=(\d+) p1stock=(\d+)/(\d+) p2stock=(\d+)/(\d+) p1lives=(\d+)/(\d+) p2lives=(\d+)/(\d+)')
             checkpoint=re.compile(r'BTJ_CAMPAIGN_CHECKPOINT_COMMIT level=2 tick=(\d+) id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) native_state=1 timer=128')
+            heal=re.compile(r'BTJ_CAMPAIGN_NATIVE_HEAL level=2 tick=(\d+) id=(\d+) p2hp=(\d+)/(\d+) p2stock=(\d+)/(\d+) p1hp=(\d+)/(\d+) p1stock=(\d+)/(\d+) cycles=(\d+)')
             ids=[616,609,653,416]
             def fixture_complete():
                 post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
@@ -103,8 +104,15 @@ def run(opt):
                 assert int(cp[0][0][1])==ids[-1], 'wrong checkpoint'
                 a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common), 'canonical digest differs'
                 if len(common)<3 or max(common)<int(cp[0][0][0]):return None
-                return pa[0],co[0],valid,cp[0],common
-            pa,co,gr,cp,common=wait(fixture_complete,180)
+                heals=[heal.findall(t) for t in post]
+                if opt.require_campaign_heal:
+                    if not all(len(x)>=3 for x in heals):return None
+                    assert heals[0][:3]==heals[1][:3]
+                    for i,x in enumerate(heals[0][:3]):
+                        assert tuple(map(int,x[1:10]))==(840,231+8*i,239+8*i,6-i,5-i,255,255,6,6),x
+                    if max(common)<int(heals[0][2][0]):return None
+                return pa[0],co[0],valid,cp[0],common,heals[0]
+            pa,co,gr,cp,common,heals=wait(fixture_complete,180)
             status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
             # Exact original native state bytes (not a synthetic grant ledger).
             native=[]
@@ -112,7 +120,7 @@ def run(opt):
                 states=[q(i,'read_ram',addr=hex(0x800af234+slot),len=1)['hex'] for slot in ids]
                 xyz=q(i,'read_ram',addr='0x80085368',len=12)['hex'];native.append((states,xyz))
             assert native[0]==native[1] and native[0][0][:3]==['02','02','02'] and native[0][0][3]=='01','native world pickup bytes not shared'
-            report={'scope':'Controlled placement beside actual original Level02 items in separate fixture-only build, no synthetic state or award; native two-peer co-op contact, grants and checkpoint commit. Not natural traversal.','placements':pa,'native_contacts':co,'native_grants':gr,'native_checkpoint':cp,'canonical_matched_samples':common,'native_state_bytes':native[0][0],'native_checkpoint_xyz_hex':native[0][1],'netplay_status':status,'ok':True,'save_sha256':hashes[0]}
+            report={'scope':'Controlled placement beside actual original Level02 items in separate fixture-only build, no synthetic state or award; native two-peer co-op contact, grants and checkpoint commit. Not natural traversal.','placements':pa,'native_contacts':co,'native_heals':heals,'native_grants':gr,'native_checkpoint':cp,'canonical_matched_samples':common,'native_state_bytes':native[0][0],'native_checkpoint_xyz_hex':native[0][1],'netplay_status':status,'ok':True,'save_sha256':hashes[0]}
             (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         # Prove normal input advances after restore, not just snapshot ACK.
         q(1,'set_input',port=1,buttons='0xffef')
@@ -171,5 +179,6 @@ if __name__=='__main__':
     p.add_argument('--prior-receipt',type=Path,help='Verified source receipt for the retained private save')
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
+    p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     run(p.parse_args())

@@ -4,6 +4,7 @@
 #include "btj_native_ingress.c"
 #include "btj_native_world_binding.h"
 #include "btj_native_pickup_binding.h"
+#include "btj_native_heal_binding.h"
 #include "psx_cycles.h"
 #include "psx_memory.h"
 #include "psx_bios_backend.h"
@@ -155,7 +156,17 @@ int main(int argc,char **argv) {
             pickupok=pickupok&&valid;route_count+=valid;
         }
         printf("ORIGINAL_SHARED_PICKUP level=%u identity_and_routes=%d routes=%u/%u\n",r->level,pickupok,route_count,pp->route_count);
-        if(pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
+        const NativeHealBinding *hh=&native_heal_bindings[i];uint32_t hh_hp=0,hh_stock=0;uint64_t hh_cycles=0;
+        int healok=identity(hh->gate,hh->gate_sha)&&psx_mod_read_word(hh->gate)==hh->gate_word&&native_heal_span_identity(hh);
+        const uint32_t timer0=psx_mod_read_word(r->gp+hh->timer_offset);psx_mod_write_word(r->gp+hh->timer_offset,0u);
+        const uint32_t hp0=psx_mod_read_half(r->gp+r->health),st0=psx_mod_read_word(r->gp+r->stock);
+        healok=healok&&native_heal_projected(&cpu,r,hh,231u,3u,&hh_hp,&hh_stock,&hh_cycles)&&hh_hp==239u&&hh_stock==2u;
+        hh_cycles=0;healok=healok&&native_heal_projected(&cpu,r,hh,251u,3u,&hh_hp,&hh_stock,&hh_cycles)&&hh_hp==255u&&hh_stock==2u;
+        hh_cycles=0;healok=healok&&native_heal_projected(&cpu,r,hh,255u,3u,&hh_hp,&hh_stock,&hh_cycles)&&hh_hp==255u&&hh_stock==3u;
+        hh_cycles=0;healok=healok&&native_heal_projected(&cpu,r,hh,231u,0u,&hh_hp,&hh_stock,&hh_cycles)&&hh_hp==231u&&!hh_stock;
+        healok=healok&&hp0==psx_mod_read_half(r->gp+r->health)&&st0==psx_mod_read_word(r->gp+r->stock);psx_mod_write_word(r->gp+hh->timer_offset,timer0);
+        printf("ORIGINAL_SHARED_HEAL level=%u type=%u native_span=%d independent_fields=%d\n",r->level,hh->heal_type,healok,healok);
+        if(healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
 
 
     }

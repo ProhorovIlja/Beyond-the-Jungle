@@ -41,22 +41,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-support-v36c-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-support-v36c-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-support-v36c-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-support-v36c-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-support-v36c-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-support-v36c-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-support-v36c-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-support-v36c-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-support-v36c-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-support-v36c-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-support-v36c-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-support-v36c-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-support-v36c-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-support-v36c-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-support-v36c-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-support-v36c-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-support-v36c-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-support-v36c-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-support-v36c-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-remote-v37-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-remote-v37-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-remote-v37-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-remote-v37-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-remote-v37-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-remote-v37-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-remote-v37-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-remote-v37-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-remote-v37-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-remote-v37-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-remote-v37-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-remote-v37-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-remote-v37-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-remote-v37-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-remote-v37-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-remote-v37-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-remote-v37-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-remote-v37-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-remote-v37-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -304,6 +304,14 @@ try:
         if rows[0]!=rows[1] or len(rows[0])<6 or sum(v[4]!="0/0" for v in rows[0])<2:
             raise RuntimeError("native platform support/carry did not qualify")
         log(f"QUALIFIED {len(rows[0])} matching private platform support events, {sum(v[4]!='0/0' for v in rows[0])} native displacement carries")
+        target=int(re.search(r"id=(\d+)",events[0][-1]).group(1))
+        remote=[re.findall(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) id=(\d+) mode=(\d+) phase=(\d+)/(\d+) old=([-\d/]+) new=([-\d/]+) p1dist=(\d+) p2dist=(\d+)",t) for t in final]
+        start=int(re.search(r"tick=(\d+)",events[0][0]).group(1))
+        remote=[[v for v in group if start<int(v[0])<=limit and int(v[1])==target] for group in remote]
+        if remote[0]!=remote[1] or len(remote[0])<2 or any(int(v[7])<=45000000 or int(v[8])>45000000 for v in remote[0]):
+            raise RuntimeError("actual P2-only native platform update not qualified")
+        log(f"QUALIFIED {len(remote[0])} matching native remote-only platform updates")
+
         if args.view:
             target=int(re.search(r"id=(\d+)",events[0][-1]).group(1))
             plat=re.findall(r"BTJ_LOCAL_PLATFORM_ITEM tick=(\d+) id=(\d+) type=(\d+) nodes=(\d+) bytes=(\d+) pos=([-\d/]+) rot=(\d+/\d+/\d+) scale=(\d+)",final[1])

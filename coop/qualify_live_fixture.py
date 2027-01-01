@@ -37,22 +37,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-pickup-view-v31b-fixture-view\x00" if args.view else
-          b"btj-native-coop-pickup-view-v31b-fixture-region\x00" if args.region else
-          b"btj-native-coop-pickup-view-v31b-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-pickup-view-v31b-fixture-air\x00" if args.air else
-          b"btj-native-coop-pickup-view-v31b-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-pickup-view-v31b-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-pickup-view-v31b-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-pickup-view-v31b-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-pickup-view-v31b-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-pickup-view-v31b-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-pickup-view-v31b-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-pickup-view-v31b-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-pickup-view-v31b-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-pickup-view-v31b-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-pickup-view-v31b-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-pickup-view-v31b-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-pickup-view-v31b-fixture-v5\x00")
+identity=(b"btj-native-coop-remote-pickup-v32-fixture-view\x00" if args.view else
+          b"btj-native-coop-remote-pickup-v32-fixture-region\x00" if args.region else
+          b"btj-native-coop-remote-pickup-v32-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-remote-pickup-v32-fixture-air\x00" if args.air else
+          b"btj-native-coop-remote-pickup-v32-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-remote-pickup-v32-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-remote-pickup-v32-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-remote-pickup-v32-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-remote-pickup-v32-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-remote-pickup-v32-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-remote-pickup-v32-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-remote-pickup-v32-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-remote-pickup-v32-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-remote-pickup-v32-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-remote-pickup-v32-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-remote-pickup-v32-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-remote-pickup-v32-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -121,7 +121,7 @@ try:
                         votes=Counter(int(i) for t,i,kind,_ in records if kind in ("0","3") and int(t)>=latest-12)
                         choices=sorted((int(kind),int(i)) for t,i,kind,_ in records if int(t)==latest and kind in ("0","3") and votes[int(i)]>=3)
                         if choices:
-                            _,target=choices[0];held=0x8005|(target<<4)
+                            _,target=next((x for x in choices if x[1]==31*32),choices[0]);held=0x8005|(target<<4)
                             inp(1,(~held)&0xffff);route_phase=4;log(f"P2 PICKUP_TARGET {target} FROM NATIVE VIEWS {f}/{g}")
                 elif args.view and route_phase==4 and all("BTJ_FIXTURE_VIEW_PICKUP_SELECTED" in t for t in txt):
                     inp(1,0xffff);route_phase=5;log(f"P2 PICKUP_SELECTOR_RELEASE {f}/{g}")
@@ -327,6 +327,10 @@ try:
         if active<3 or consumed<3 or any(state!="0" and draw!="0" for *_,i,state,draw in pickups) or any(i==selected_id and int(t)>=death_tick for t,i,_,_ in items):
             raise RuntimeError(f"original target visibility not qualified before/after pickup: {active}/{consumed}")
         log(f"QUALIFIED real shared pickup model visible then consumed and absent: {active}/{consumed} local views")
+        remote=[re.findall(r"BTJ_REMOTE_PICKUP_READY tick=\d+ region=31 slot=0 type=0 timer=1/0",t) for t in final]
+        if len(remote[0])!=1 or remote[0]!=remote[1]:raise RuntimeError("initial remote item transition not qualified")
+        log("QUALIFIED original previously inactive remote region31 item activated once on both peers")
+
 
 
 

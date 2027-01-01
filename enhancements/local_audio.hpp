@@ -10,6 +10,7 @@
 #include <vector>
 
 namespace enh::audio {
+inline constexpr char menu_label[]="Music Player";
 // Independent local host PCM only. No runtime guest/SPU modification, network
 // download, music generation or copyrighted media shipped with this code.
 constexpr unsigned sample_rate=44100;
@@ -191,3 +192,4 @@ public:
     }
 };
 }
+

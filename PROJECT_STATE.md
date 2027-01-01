@@ -266,3 +266,5 @@ v24 native input-only PASS: actual P2 moved 4500 units from spawn (old1024 limit
 ## Online co-op v25 — independent airborne surface transition
 
 Keep native P2 takeoff base independent, use original native movement and gravity, actual candidate terrain floor for falling/landing, airborne steep traversal only when above surface, conservative validated safe-anchor fallback for rejected landing. Original grounded guards unchanged. New fixture chooses actual native lower landing route, one starting placement then actual controller jump and fall. C harness/sanitizers/Python tests pass; live qualification pending.
+
+v25 native jump PASS: actual original lower route start floor -1774, native directional jump through steep triangle with fixed base, actual fall state49 base -2184, natural landing state37 on native new floor -1514 (1450 horizontal, drop260), no rejection/fallback, HP255/255 and no lives lost. 116/116 native sampled hashes, 2 stages, driver/peers exit0. Prior v24 grounded regression running.

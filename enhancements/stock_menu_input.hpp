@@ -78,6 +78,7 @@ public:
     // chord or menu input, and no SDL device ownership.
     void preferred(std::optional<std::uint64_t> id){preferred_=id;owner_=id;for(auto& p:pads_){p.second.direction=0;p.second.blocked=true;}}
     std::optional<std::uint64_t> owner()const{return owner_;}
+    bool claim(std::uint64_t id){if(!focused_||!was_open_||!use(id))return false;owner_=id;return true;}
     template<class Emit> bool handle(Event e,bool open,Emit emit){
         if(open!=was_open_){if(open)opened({});else owner_.reset();was_open_=open;}
         if(e.kind==Kind::focus){focused_=e.down;keys_.clear();menu_keys_.clear();buttons_.clear();owner_.reset();for(auto& p:pads_){p.second.back=false;p.second.stick=false;p.second.direction=0;p.second.blocked=true;}if(!focused_){swallowed_keys_.clear();swallowed_buttons_.clear();}return false;}

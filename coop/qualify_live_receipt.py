@@ -175,10 +175,28 @@ def platform_depart_reference(logs,driver):
     # Strictly distinguish route qualification from exact same-phase parity.
     phase_same=bool(ref and remote) and [v[2] for v in ref]==[v[2] for v in remote]
     heading_same=bool(ref and remote) and [v[15] for v in ref]==[v[15] for v in remote]
-    def offsets(p):return [(int(v[7])-int(p[0][7]),int(v[8])-int(p[0][8]),v[3],v[4],v[5],v[6]) for v in p] if p else []
-    parity=bool(ref and remote) and offsets(ref)==offsets(remote)
-    geometry=bool(peer and landing(ref) and landing(remote) and other and safe and (not (phase_same and heading_same) or parity))
-    return {"peer_match":peer,"original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),"remote_landing":landing(remote),"actual_pad_press_release":inputs,"other_stayed_supported":other,"no_fallback":safe,"native_phase_match":phase_same,"heading_match":heading_same,"trajectory_match":parity,"geometry_pass":geometry,"departure_pass":bool(geometry and inputs)}
+    # The pickup-edge P1 sample is before its original root pose advances;
+    # reconstruct the actual post-pose world coordinates at the guarded
+    # native draw edge. P2's pose has already run at the pickup edge.
+    postpat=re.compile(r"BTJ_PLATFORM_DEPART_POSTPOSE tick=(\d+) path=(\d+) p1=(-?\d+)/(-?\d+) p2=(-?\d+)/(-?\d+)")
+    ticks={(v[0],v[1]) for v in a}
+    posts=[[v for v in postpat.findall(t) if v[:2] in ticks] for t in logs]
+    postmap={(v[0],v[1]):v for v in posts[0]}
+    postvalid=posts[0]==posts[1] and len(posts[0])==len(postmap)==len(a)>0
+    def offsets(p):
+        if not p or not postvalid:return []
+        coords=[tuple(map(int,postmap[v[:2]][2:4] if v[1]=="1" else postmap[v[:2]][4:6])) for v in p]
+        return [(x-coords[0][0],z-coords[0][1],v[3],v[4],v[5],v[6]) for (x,z),v in zip(coords,p)]
+    parity=bool(ref and remote and postvalid) and offsets(ref)==offsets(remote)
+    hostpat=re.compile(r"BTJ_PLATFORM_DEPART_HOST_IDLE tick=(\d+) state=(\d+) held=(\d+) pressed=(\d+) dx=(-?\d+) dz=(-?\d+)")
+    remote_ticks={v[0] for v in remote}
+    hosts=[[v for v in hostpat.findall(t) if v[0] in remote_ticks] for t in logs]
+    hostvalid=bool(remote) and hosts[0]==hosts[1] and len(hosts[0])==len(remote) and all(v[1] in ("0","2","3","35","54") and v[2:4]==("0","0") and int(v[4])**2+int(v[5])**2<=256**2 for v in hosts[0])
+    steerpat=re.compile(r"BTJ_P2_AIR_STEER tick=(\d+) angle=(\d+) speed=16")
+    steers=[[v for v in steerpat.findall(t) if v[0] in remote_ticks] for t in logs]
+    steervalid=bool(steers[0]) and steers[0]==steers[1]
+    geometry=bool(peer and landing(ref) and landing(remote) and other and safe and postvalid and hostvalid and steervalid and (not (phase_same and heading_same) or parity))
+    return {"peer_match":peer,"original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),"remote_landing":landing(remote),"actual_pad_press_release":inputs,"other_stayed_supported":other,"no_fallback":safe,"native_phase_match":phase_same,"heading_match":heading_same,"trajectory_match":parity,"paired_postpose_samples":len(posts[0]),"postpose_match":postvalid,"host_neutral":hostvalid,"original_steering_steps":len(steers[0]),"steering_peer_match":steervalid,"geometry_pass":geometry,"departure_pass":bool(geometry and inputs)}
 
 
 def receipt(logs, driver, stats, exit_code):

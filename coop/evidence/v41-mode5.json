@@ -1,0 +1,146 @@
+{
+  "driver_clean_peer_exit": true,
+  "driver_exit": 1,
+  "fixture_complete": true,
+  "full_pass": false,
+  "local_views": {
+    "attempts": 63,
+    "count": 63,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 63,
+    "verified": true
+  },
+  "mode5_effect_reference": {
+    "comparison_phases": 64,
+    "consumer_counts": [
+      2,
+      2
+    ],
+    "consumer_lifecycle_match": true,
+    "consumer_matches": 0,
+    "consumer_remaining": -1,
+    "effect_counts": [
+      2,
+      2
+    ],
+    "event_fields_match": true,
+    "matched_phases": 64,
+    "native_duration": 0,
+    "one_remote_append": true,
+    "reference_counts": [
+      64,
+      64
+    ],
+    "reference_event_pass": true,
+    "reference_match": true,
+    "remote_counts": [
+      64,
+      64
+    ],
+    "remote_match": true,
+    "single_event_per_path": true
+  },
+  "native_wrap_through_final_stage": {
+    "common": 2,
+    "counts": [
+      2,
+      2
+    ],
+    "first": 5078,
+    "last": 5078,
+    "match": true
+  },
+  "remote_platform": {
+    "common": 150,
+    "counts": [
+      152,
+      150
+    ],
+    "first": 5009,
+    "last": 5231,
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 128,
+    "counts": [
+      128,
+      128
+    ],
+    "first": 5009,
+    "last": 5198,
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 129,
+    "first": 0,
+    "last": 5216,
+    "match": true
+  },
+  "sha256": {
+    "driver": "3a6f032d986e76f315c743a40b49c2867d1ded85a77d89f0b7e2a6961e9e82b7",
+    "fixture": "5c1096aeba82e3b5d8628465f6858d9fe1ecfdfb5c68ca24f427197fb1d33f9a",
+    "peers": [
+      "4231ff6d46cc309a19be92dbd72dd1ba0f87ddd1de042abc6794b78a541910e0",
+      "c3d11eff4dbfa0057dabaf49d8cd41b8219976b38835affd9a280d20ad0d639f"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5006
+      ],
+      [
+        47,
+        5198
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5006
+      ],
+      [
+        47,
+        5198
+      ]
+    ]
+  ],
+  "support": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "support_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "track_cycle": {
+    "counts": [
+      64,
+      64
+    ],
+    "full_cycle": true,
+    "match": true,
+    "period": 64,
+    "phase_xyz_continuous": true,
+    "target": 770,
+    "wraps": 1
+  }
+}

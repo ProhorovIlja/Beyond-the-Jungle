@@ -161,6 +161,26 @@ def platform_jump_reference(logs,driver):
             "reference_jump_pass":bool(exact and landing(ref) and landing(remote) and same and support_same and (not phase_same or xz_same) and inputs and other)}
 
 
+def platform_depart_reference(logs,driver):
+    pat=re.compile(r"BTJ_PLATFORM_DEPART_STEP tick=(\d+) path=(\d+) phase=(\d+) state=(\d+) base=(-?\d+) steps=(\d+) support=(\d+) x=(-?\d+) z=(-?\d+) other_state=(\d+) other_support=(\d+) floor=(-?\d+) attr=(-?\d+) valid=(\d+) yaw=(\d+) heading=(\d+)")
+    rows=[pat.findall(t) for t in logs]
+    a,b=rows
+    peer=bool(a) and a==b
+    ref=[v for v in a if v[1]=="1"];remote=[v for v in a if v[1]=="2"]
+    def landing(p):
+        return bool(p) and p[0][3]=="1" and any(v[3]=="49" and v[6]=="0" for v in p) and p[-1][3] in ("9","37") and p[-1][5:7]==("0","0") and p[-1][4]==p[-1][11] and p[-1][13]=="1" and int(p[-1][12])<-3583 and ((int(p[-1][7])-int(p[0][7]))**2+(int(p[-1][8])-int(p[0][8]))**2)>=700**2
+    inputs=all(driver.count(f"DEPART P{i} {what}")==1 for i in (1,2) for what in ("CROSS_PRESS","CROSS_RELEASE","DIRECTION_RELEASE"))
+    other=bool(ref) and all(v[9:11]==("0","1") for v in ref)
+    safe=not any("BTJ_P2_AIR_ROLLBACK" in t or "BTJ_P2_AIR_REJECT" in t for t in logs)
+    # Strictly distinguish route qualification from exact same-phase parity.
+    phase_same=bool(ref and remote) and [v[2] for v in ref]==[v[2] for v in remote]
+    heading_same=bool(ref and remote) and [v[15] for v in ref]==[v[15] for v in remote]
+    def offsets(p):return [(int(v[7])-int(p[0][7]),int(v[8])-int(p[0][8]),v[3],v[4],v[5],v[6]) for v in p] if p else []
+    parity=bool(ref and remote) and offsets(ref)==offsets(remote)
+    geometry=bool(peer and landing(ref) and landing(remote) and other and safe and (not (phase_same and heading_same) or parity))
+    return {"peer_match":peer,"original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),"remote_landing":landing(remote),"actual_pad_press_release":inputs,"other_stayed_supported":other,"no_fallback":safe,"native_phase_match":phase_same,"heading_match":heading_same,"trajectory_match":parity,"geometry_pass":geometry,"departure_pass":bool(geometry and inputs)}
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -207,6 +227,8 @@ def receipt(logs, driver, stats, exit_code):
             "original_draw_switch_valid":a==b and a<5}
     if any(JUMP_STEP.search(t) for t in logs):
         r["native_platform_jump"]=platform_jump_reference(logs,driver)
+    if any("BTJ_PLATFORM_DEPART_READY" in t or "BTJ_PLATFORM_DEPART_STEP" in t for t in logs):
+        r["native_platform_departure"]=platform_depart_reference(logs,driver)
     if any(MODE5_REFERENCE.search(t) for t in logs) and "mode5_effect_reference" not in r:
         r["mode5_effect_reference"]=mode5_event_reference(logs)
     if any(FALL.search(t) for t in logs):
@@ -227,7 +249,8 @@ def receipt(logs, driver, stats, exit_code):
             r["local_views"]["verified"]=True
         except ValueError:pass
     if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"] or (stats and not r["local_views"]["verified"]) or
-        ("native_platform_jump" in r and not r["native_platform_jump"]["reference_jump_pass"])):
+        ("native_platform_jump" in r and not r["native_platform_jump"]["reference_jump_pass"]) or
+        ("native_platform_departure" in r and not r["native_platform_departure"]["departure_pass"])):
         r["full_pass"]=False
     return r
 

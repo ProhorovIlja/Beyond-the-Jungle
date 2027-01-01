@@ -1,0 +1,1456 @@
+{
+  "overlays": {
+    "bakuu": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "not_found": 13
+      }
+    },
+    "gladiator": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "not_found": 13
+      }
+    },
+    "krill": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "not_found": 13
+      }
+    },
+    "level01": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033bb4",
+            "80034a54"
+          ],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "8002ce44"
+          ],
+          "reference_pc": "8002ce44",
+          "shape_count": 3,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "8002fb64"
+          ],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "8002fb64"
+        },
+        "land_update_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033c84",
+            "80034b24"
+          ],
+          "reference_pc": "80033c84",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033adc",
+            "80033fa8",
+            "8003497c",
+            "80034e48"
+          ],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033a94",
+            "80034934"
+          ],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033f04",
+            "80034da4"
+          ],
+          "reference_pc": "80033f04",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033a60"
+          ],
+          "reference_pc": "80033a60",
+          "shape_count": 1,
+          "unique_shape_pc": "80033a60"
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "800226bc"
+          ],
+          "reference_pc": "800226bc",
+          "shape_count": 1,
+          "unique_shape_pc": "800226bc"
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80022734"
+          ],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "80022734"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "800227a8"
+          ],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "800227a8"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80033c24",
+            "80034ac4"
+          ],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "same_pc_exact",
+          "exact_pcs": [
+            "80021108",
+            "80033b38",
+            "80033c54",
+            "80034004",
+            "800349d8",
+            "80034af4",
+            "80034ea4"
+          ],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "same_pc_exact": 13
+      }
+    },
+    "level02": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80030c10"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "8002381c"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "80023890"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 8,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 6,
+        "not_found": 4,
+        "shape_candidate": 3
+      }
+    },
+    "level03": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 3,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80034220"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "80026078"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "800260ec"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 6,
+        "not_found": 4,
+        "shape_candidate": 3
+      }
+    },
+    "level04": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 3,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80033ea0"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_exact",
+          "exact_pcs": [
+            "80037e6c",
+            "80038be8"
+          ],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "800274b8"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "8002752c"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 8,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_exact": 1,
+        "ambiguous_shape": 4,
+        "not_found": 5,
+        "shape_candidate": 3
+      }
+    },
+    "level05": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 1,
+          "unique_shape_pc": "80036428"
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80033990"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "800261f4"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "80026268"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 5,
+        "not_found": 4,
+        "shape_candidate": 4
+      }
+    },
+    "level06": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "800342fc"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 6,
+        "not_found": 6,
+        "shape_candidate": 1
+      }
+    },
+    "level07": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80033cf8"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 4,
+        "not_found": 8,
+        "shape_candidate": 1
+      }
+    },
+    "level08": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80033398"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "80025a20"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "80025a94"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 8,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 6,
+        "not_found": 4,
+        "shape_candidate": 3
+      }
+    },
+    "level09": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 3,
+          "unique_shape_pc": null
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "8002f9bc"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 6,
+        "not_found": 6,
+        "shape_candidate": 1
+      }
+    },
+    "level10": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 1,
+          "unique_shape_pc": "80034510"
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "80031a50"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 4,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 1,
+          "unique_shape_pc": "80025090"
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 1,
+          "unique_shape_pc": "80025108"
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 1,
+          "unique_shape_pc": "8002517c"
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 5,
+        "not_found": 3,
+        "shape_candidate": 5
+      }
+    },
+    "level11": {
+      "anchors": {
+        "fall_update_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033bb4",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "jump_entry_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002ce44",
+          "shape_count": 1,
+          "unique_shape_pc": "80031eac"
+        },
+        "jump_stand_sha": {
+          "classification": "shape_candidate",
+          "exact_pcs": [],
+          "reference_pc": "8002fb64",
+          "shape_count": 1,
+          "unique_shape_pc": "8002f424"
+        },
+        "land_update_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033c84",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_drift_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033adc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_entry_sha": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033a94",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "ledge_state_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033f04",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "ledge_threshold_sha": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80033a60",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800226bc_7899d12bfbc8": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800226bc",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80022734_c7cfb36a857b": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "80022734",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_800227a8_0c5e4532e0fd": {
+          "classification": "not_found",
+          "exact_pcs": [],
+          "reference_pc": "800227a8",
+          "shape_count": 0,
+          "unique_shape_pc": null
+        },
+        "literal_80033c24_a7452e013c96": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c24",
+          "shape_count": 2,
+          "unique_shape_pc": null
+        },
+        "literal_80033c54_8a8660ccb9e6": {
+          "classification": "ambiguous_shape",
+          "exact_pcs": [],
+          "reference_pc": "80033c54",
+          "shape_count": 7,
+          "unique_shape_pc": null
+        }
+      },
+      "counts": {
+        "ambiguous_shape": 4,
+        "not_found": 7,
+        "shape_candidate": 2
+      }
+    }
+  },
+  "reference_anchors": [
+    "fall_update_sha",
+    "jump_entry_sha",
+    "jump_stand_sha",
+    "land_update_sha",
+    "ledge_drift_sha",
+    "ledge_entry_sha",
+    "ledge_state_sha",
+    "ledge_threshold_sha",
+    "literal_800226bc_7899d12bfbc8",
+    "literal_80022734_c7cfb36a857b",
+    "literal_800227a8_0c5e4532e0fd",
+    "literal_80033c24_a7452e013c96",
+    "literal_80033c54_8a8660ccb9e6"
+  ],
+  "scope": "Static candidate inventory only; no cross-overlay native runtime qualification."
+}

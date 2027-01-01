@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -95,6 +95,21 @@ class ReceiptTest(unittest.TestCase):
         self.assertFalse(r["support_timing_match"])
         self.assertFalse(r["reference_jump_pass"])
 
+    def test_departure_requires_both_actual_ground_landings_and_input(self):
+        rows=[]
+        for path in (1,2):
+            for i,(state,base,steps,support,x) in enumerate(((1,32,0,1,0),(49,-378,1,0,600),(49,-358,2,0,690),(37,5,0,0,900))):
+                rows.append(f"BTJ_PLATFORM_DEPART_STEP tick={i+path*20} path={path} phase={52+i} state={state} base={base} steps={steps} support={support} x={x} z=0 other_state=0 other_support={2-path} floor=5 attr=-4096 valid=1 yaw=3072 heading=1024")
+        a="\n".join(rows)
+        driver="\n".join(f"DEPART P{i} {what}" for i in (1,2) for what in ("CROSS_PRESS","CROSS_RELEASE","DIRECTION_RELEASE"))
+        self.assertTrue(platform_depart_reference([a,a],driver)["departure_pass"])
+        self.assertFalse(platform_depart_reference([a,a],"")["departure_pass"])
+        self.assertFalse(platform_depart_reference([a,a.replace("path=2 phase=55","path=2 phase=56")],driver)["geometry_pass"])
+        b=a[:a.rfind("BTJ_PLATFORM_DEPART_STEP")]
+        self.assertFalse(platform_depart_reference([b,b],driver)["remote_landing"])
+        b=a.replace("path=2 phase=55 state=37 base=5 steps=0 support=0","path=2 phase=55 state=37 base=5 steps=0 support=1")
+        self.assertFalse(platform_depart_reference([b,b],driver)["geometry_pass"])
+        self.assertFalse(platform_depart_reference([a+"\nBTJ_P2_AIR_ROLLBACK",a+"\nBTJ_P2_AIR_ROLLBACK"],driver)["geometry_pass"])
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

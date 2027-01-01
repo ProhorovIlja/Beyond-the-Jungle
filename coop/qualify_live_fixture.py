@@ -33,12 +33,14 @@ modes.add_argument("--ledge",action="store_true")
 modes.add_argument("--region",action="store_true")
 modes.add_argument("--view",action="store_true")
 modes.add_argument("--platform-support",action="store_true",help="test actual native platform polygon support and carry")
+modes.add_argument("--platform-depart",action="store_true",help="actual independent directional jumps from moving platform to native terrain")
 modes.add_argument("--platform-jump",action="store_true",help="actual controller-driven native P1/P2 standing platform jump")
 modes.add_argument("--platform-mode5",action="store_true",help="compare actual native mode5 motion and shared phase-zero effect")
 modes.add_argument("--platform-mode3",action="store_true",help="compare actual native P1/P2 mode3 reference and remote cycles")
 modes.add_argument("--platform-fall",action="store_true",help="compare actual native P1 and P2 platform support-loss fall")
 ap.add_argument("--animated",action="store_true",help="test actual type0/1 native wrapped animated models")
 args=ap.parse_args()
+if args.platform_depart:args.platform_jump=True
 if args.platform_fall or args.platform_mode3 or args.platform_mode5 or args.platform_jump:args.platform_support=True
 if args.platform_support and args.opengl:args.view=True
 if args.view and not args.opengl: ap.error("--view requires --opengl")
@@ -47,22 +49,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-jump-v42c-fixture-platform-jump\x00" if args.platform_jump else b"btj-native-coop-platform-jump-v42c-fixture-platform-mode5\x00" if args.platform_mode5 else b"btj-native-coop-platform-jump-v42c-fixture-platform-mode3\x00" if args.platform_mode3 else b"btj-native-coop-platform-jump-v42c-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-platform-jump-v42c-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-jump-v42c-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-jump-v42c-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-jump-v42c-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-jump-v42c-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-jump-v42c-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-jump-v42c-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-jump-v42c-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-jump-v42c-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-jump-v42c-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-jump-v42c-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-jump-v42c-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-jump-v42c-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-jump-v42c-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-jump-v42c-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-jump-v42c-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-jump-v42c-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-jump-v42c-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-jump-v42c-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-depart-v43-fixture-platform-depart\x00" if args.platform_depart else b"btj-native-coop-platform-depart-v43-fixture-platform-jump\x00" if args.platform_jump else b"btj-native-coop-platform-depart-v43-fixture-platform-mode5\x00" if args.platform_mode5 else b"btj-native-coop-platform-depart-v43-fixture-platform-mode3\x00" if args.platform_mode3 else b"btj-native-coop-platform-depart-v43-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-platform-depart-v43-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-depart-v43-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-depart-v43-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-depart-v43-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-depart-v43-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-depart-v43-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-depart-v43-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-depart-v43-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-depart-v43-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-depart-v43-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-depart-v43-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-depart-v43-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-depart-v43-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-depart-v43-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-depart-v43-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-depart-v43-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-depart-v43-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-depart-v43-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-depart-v43-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -103,7 +105,7 @@ try:
         ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay',headless,'--renderer',renderer,'--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
     schedule=[]
     for f,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:schedule.extend([(f,b),(f+7,65535)])
-    start=None; done=None;ix=0;last_status=-1000;last_pass=-1;attack_at=None;attack_held=False;route_phase=0;air_at=None;deadline=time.monotonic()+1200
+    start=None; done=None;depart_pad=0;ix=0;last_status=-1000;last_pass=-1;attack_at=None;attack_held=False;route_phase=0;air_at=None;deadline=time.monotonic()+1200
     while time.monotonic()<deadline:
         if any(p.poll() is not None for p in ps):raise RuntimeError('peer terminated '+str([p.poll() for p in ps]))
         try:f=frame(0);g=frame(1)
@@ -122,7 +124,23 @@ try:
                     except (OSError,ValueError,RuntimeError,KeyError) as e:
                         log(f"NATIVE_MODE5_EFFECT_CATEGORY_UNAVAILABLE {type(e).__name__}")
         if start is not None:
-            if args.platform_jump:
+            if args.platform_depart:
+                if route_phase in (0,3):
+                    path=1 if route_phase==0 else 2
+                    pat=rf"BTJ_PLATFORM_DEPART_READY tick=\d+ path={path} phase=\d+ pad=(\d+)"
+                    ready=[re.search(pat,t) for t in txt]
+                    if all(ready) and ready[0].group(1)==ready[1].group(1):
+                        depart_pad=int(ready[0].group(1));assert 0<depart_pad<=0xf0
+                        inp(path-1,(~(depart_pad|0x4000))&0xffff);air_at=now;route_phase+=1
+                        log(f"DEPART P{path} CROSS_PRESS {f}/{g} pad={depart_pad}")
+                elif route_phase in (1,4) and now>=air_at+9:
+                    path=1 if route_phase==1 else 2
+                    inp(path-1,(~depart_pad)&0xffff);route_phase+=1;log(f"DEPART P{path} CROSS_RELEASE {f}/{g}")
+                elif route_phase in (2,5):
+                    path=1 if route_phase==2 else 2
+                    if all(re.search(rf"BTJ_PLATFORM_DEPART_STEP tick=\d+ path={path} phase=\d+ state=49 ",t) for t in txt):
+                        inp(path-1,0xffff);route_phase+=1;log(f"DEPART P{path} DIRECTION_RELEASE {f}/{g}")
+            elif args.platform_jump:
                 if route_phase==0 and all(re.search(r"BTJ_PLATFORM_JUMP_READY tick=\d+ path=1 ",t) for t in txt):
                     inp(0,0xbfff);air_at=now;route_phase=1;log(f"ORIGINAL P1 CROSS_PRESS {f}/{g}")
                 elif route_phase==1 and now>=air_at+9:
@@ -318,7 +336,19 @@ try:
         log(f"QUALIFIED remote original mechanic, exact list restoration and {appended} skips per auxiliary handler")
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
-    if args.platform_jump:
+    if args.platform_depart:
+        from qualify_live_receipt import platform_depart_reference
+        result=platform_depart_reference(final, (here/"driver.log").read_text(errors="replace") if (here/"driver.log").exists() else "")
+        # The driver log may be redirected by the caller; actual driver pad route
+        # and peer traces remain separately required.
+        if route_phase!=6 or not result["geometry_pass"]:
+            raise RuntimeError(f"native directional departure not qualified: {result}")
+        commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
+        remote_air=set(re.findall(r"BTJ_PLATFORM_DEPART_STEP tick=(\d+) path=2 phase=\d+ state=(?:1|49) ",final[1]))
+        if len(commits)!=expected_views or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or "BTJ_LOCAL_VIEW_RESULT" in final[0] or len({v[0] for v in commits}&remote_air)<3:
+            raise RuntimeError("actual directional departure camera transactions not qualified")
+        log(f"QUALIFIED actual original P1/P2 platform departures to native ground and {len(commits)} private camera restores")
+    elif args.platform_jump:
         if route_phase!=4:raise RuntimeError("actual P1 and P2 controller press/release not verified")
         pattern=r"BTJ_PLATFORM_JUMP_STEP tick=(\d+) path=(\d+) phase=(\d+) state=(\d+) base=(-?\d+) steps=(\d+) support=(\d+) x=(-?\d+) z=(-?\d+) other_state=(\d+) other_support=(\d+)"
         rows=[re.findall(pattern,t) for t in final]

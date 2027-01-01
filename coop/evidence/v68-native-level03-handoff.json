@@ -1,0 +1,342 @@
+{
+  "scope": "Generalized original source exit fixture, main-level selector and canonical test-only input after actual coordinated load. Actual Level03 to Level04 handoff, not full campaign.",
+  "native_placements": [
+    [
+      "68",
+      "956",
+      "1",
+      "38480",
+      "-7584",
+      "31248"
+    ],
+    [
+      "104",
+      "956",
+      "2",
+      "38480",
+      "-7584",
+      "31248"
+    ]
+  ],
+  "native_exit_gates": [
+    [
+      "71",
+      "956",
+      "1",
+      "0",
+      "1",
+      "128163"
+    ],
+    [
+      "74",
+      "956",
+      "1",
+      "0",
+      "4",
+      "128163"
+    ],
+    [
+      "77",
+      "956",
+      "1",
+      "0",
+      "9",
+      "128163"
+    ],
+    [
+      "80",
+      "956",
+      "1",
+      "0",
+      "16",
+      "128163"
+    ],
+    [
+      "83",
+      "956",
+      "1",
+      "0",
+      "25",
+      "128163"
+    ],
+    [
+      "86",
+      "956",
+      "1",
+      "0",
+      "4936",
+      "128163"
+    ],
+    [
+      "89",
+      "956",
+      "1",
+      "0",
+      "13492",
+      "128163"
+    ],
+    [
+      "92",
+      "956",
+      "1",
+      "0",
+      "17460",
+      "128163"
+    ],
+    [
+      "95",
+      "956",
+      "1",
+      "0",
+      "17725",
+      "128163"
+    ],
+    [
+      "98",
+      "956",
+      "1",
+      "0",
+      "17460",
+      "128163"
+    ],
+    [
+      "101",
+      "956",
+      "1",
+      "0",
+      "17197",
+      "128163"
+    ],
+    [
+      "104",
+      "956",
+      "3",
+      "1",
+      "0",
+      "128163"
+    ],
+    [
+      "107",
+      "956",
+      "3",
+      "1",
+      "49",
+      "128163"
+    ]
+  ],
+  "actual_handoff": {
+    "alone_wait_through": 383,
+    "both_confirmed": [
+      "387",
+      "3",
+      "1",
+      "0",
+      "1"
+    ],
+    "canonical_matched_samples": [
+      0,
+      32,
+      64,
+      96,
+      128,
+      160,
+      192,
+      224,
+      256,
+      288,
+      320,
+      352,
+      384,
+      416,
+      448,
+      480,
+      512,
+      544,
+      576,
+      608,
+      640,
+      672,
+      704,
+      736,
+      768,
+      800,
+      832,
+      864,
+      896,
+      928,
+      960,
+      992,
+      1024,
+      1056,
+      1088,
+      1120,
+      1152,
+      1184,
+      1216,
+      1248,
+      1280,
+      1312,
+      1344,
+      1376,
+      1408,
+      1440,
+      1472,
+      1504,
+      1536,
+      1568,
+      1600,
+      1632,
+      1664,
+      1696,
+      1728,
+      1760
+    ],
+    "exit_commit": [
+      [
+        "104",
+        "956"
+      ]
+    ],
+    "native_handoff": true,
+    "next_bootstrap": [
+      "4",
+      "1736",
+      "-21920",
+      "-1536",
+      "-17280",
+      "255",
+      "5"
+    ],
+    "next_constructor": [
+      "4",
+      "3",
+      "3",
+      "1",
+      "9f000080"
+    ],
+    "next_moved": [
+      "1742",
+      "3",
+      "8",
+      "0",
+      "1000",
+      "0000",
+      "-21920",
+      "-17486",
+      "0",
+      "-90",
+      "-1536",
+      "0",
+      "255",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "501",
+      "1655",
+      "3372",
+      "1"
+    ],
+    "next_render_frames_per_seat": [
+      8,
+      8
+    ],
+    "next_stage_save": {
+      "coordinated_stock_save_tick": 1765,
+      "identical_save": true,
+      "level": 4,
+      "native_actor_saved_step": 10,
+      "native_actor_saved_xy_hp": [
+        -21920,
+        -17576,
+        255
+      ],
+      "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+      "ok": true,
+      "save_bytes": 1815402,
+      "save_sha256": "0102fac3b68a892cd9d896b4cdcf426898ef0675a4e3f5d027c952926b26a177",
+      "scope": "Actual stock coordinated save after original campaign handoff; controlled source exit then original input and loading, no fabricated next-stage state."
+    },
+    "ok": true,
+    "one_confirmed": [
+      "359",
+      "1",
+      "0",
+      "1",
+      "0"
+    ],
+    "original_bonus": [
+      [
+        "135",
+        "0",
+        "5",
+        "5"
+      ]
+    ],
+    "result_open": [
+      "331",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "scope": "Original two-seat results panel: native bonus and independent confirmation through the original Cross gate; actual next-stage loading tracked separately."
+  },
+  "normal_level03": {
+    "original_views": [
+      25,
+      25
+    ],
+    "canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "renderer_mismatches": [
+      0,
+      0
+    ]
+  },
+  "python_tests": 88,
+  "binary_sha256": {
+    "pitfall-v68b-generic": "e7da62602d9f23d4c98c6f441eaf2dcbaa6d061337feaa1795cfc85af2fc4aae",
+    "pitfall-v68b-normal": "14d72709257c75b70bd0de6faf2209057241cc6593c3a3c0e5d019f33ece353c"
+  },
+  "limitations": [
+    "Initial generalized fixture placement ran during coordinated LOAD preparation in one attempt; corrected by canonical test-only chord after actual resume.",
+    "Other main-level handoffs and boss gameplay remain unfinished; all source exit/results bindings exist."
+  ],
+  "cold_level04": {
+    "original_views": [
+      24,
+      24
+    ],
+    "canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "renderer_mismatches": [
+      0,
+      0
+    ],
+    "expected_actor": [
+      -21920,
+      -17576,
+      255
+    ],
+    "restored_actor": [
+      -21920,
+      -17576,
+      255
+    ],
+    "moved_actor": [
+      -21920,
+      -17756,
+      255
+    ]
+  }
+}

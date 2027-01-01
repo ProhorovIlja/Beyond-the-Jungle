@@ -431,14 +431,22 @@ static void campaign_mechanism_after(CPUState *cpu,uint32_t address) {
 }
 #if defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
 static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick) {
-    if(level!=2u||tick<4u||campaign_enemy_projection_active)return;
+    const char *selected=getenv("BTJ_COOP_TEST_EXIT_LEVEL");
+    const unsigned wanted=selected?(unsigned)strtoul(selected,NULL,10):2u;
+    if(level!=wanted||level<2u||level>NATIVE_EXIT_BINDING_COUNT||tick<4u||campaign_enemy_projection_active)return;
     const uint32_t s=private_storage,p2=psx_mod_read_word(s);const unsigned seq=psx_mod_read_word(s+NP_TEST_PLACED);
-    if(seq>=2u||(seq==1u&&tick<40u))return;
-    const NativeActorRuntimeContract *d=&native_actor_runtimes[1];const NativeExitBinding *e=&native_exit_bindings[1];
-    const uint32_t p1=psx_mod_read_word(d->root);const NativeMechanismBinding *b=&native_mechanism_bindings[1][1];
+    if(seq>=2u||(seq==1u&&tick-psx_mod_read_word(s+NP_PROBE_TICK)<36u))return;
+    if(!seq){
+        /* Test-only canonical pad chord arms placement after stock LOAD
+         * has actually resumed. Never mutate the load barrier itself. */
+        PsxNetPad second;
+        if(!psx_netplay_actor_pad_for_port(1,&second)||(((uint32_t)(~second.buttons)&0xffffu)!=5u))return;
+    }
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];const NativeExitBinding *e=&native_exit_bindings[level-1u];
+    const uint32_t p1=psx_mod_read_word(d->root);const NativeMechanismBinding *b=&native_mechanism_bindings[level-1u][1];
     if(psx_mod_read_byte(b->types+e->slot)!=e->type||!ram(p1,NODE_BYTES))return;
     const uint32_t a=b->positions+e->slot*16u,x=psx_mod_read_word(a),y=psx_mod_read_word(a+4u),z=psx_mod_read_word(a+8u);
-    const uint32_t origin_addr=native_world_bindings[1].pickup_origin_y,old_origin=psx_mod_read_word(origin_addr);
+    const uint32_t origin_addr=native_world_bindings[level-1u].pickup_origin_y,old_origin=psx_mod_read_word(origin_addr);
     const uint32_t dx=x-psx_mod_read_word(p1+24u),dy=y-(psx_mod_read_word(p1+28u)+old_origin),dz=z-psx_mod_read_word(p1+32u);
     NativeCameraState cam;native_camera_capture(d,&cam);cam.cx+=dx;cam.cz+=dz;cam.ox+=dx;cam.oy+=dy;cam.oz+=dz;native_camera_project(d,&cam);
     psx_mod_write_word(origin_addr,old_origin+dy);
@@ -451,7 +459,7 @@ static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick) {
         psx_mod_write_word(s+CONTEXT_BANK+11u*4u,y);psx_mod_write_word(s+CONTEXT_BANK+10u*4u,0u);psx_mod_write_word(s+P2_POSE_FRAME,0u);psx_mod_write_word(s+CONTEXT_BANK+4u,0u);psx_mod_write_word(s+CONTEXT_BANK+8u,0u);
         for(unsigned h=0;h<3u;++h){psx_mod_write_word(s+CONTEXT_BANK+(38u+3u*h)*4u,x);psx_mod_write_word(s+CONTEXT_BANK+(39u+3u*h)*4u,y);psx_mod_write_word(s+CONTEXT_BANK+(40u+3u*h)*4u,z);}
     }
-    psx_mod_write_word(s+NP_TEST_PLACED,seq+1u);psx_mod_write_word(s+P2_COMBAT_VALID,0u);
+    psx_mod_write_word(s+NP_TEST_PLACED,seq+1u);psx_mod_write_word(s+NP_PROBE_TICK,tick);psx_mod_write_word(s+P2_COMBAT_VALID,0u);
     fprintf(stderr,"BTJ_CAMPAIGN_EXIT_PLACE tick=%u slot=%u phase=%u xyz=%d/%d/%d\n",tick,e->slot,seq+1u,(int32_t)x,(int32_t)y,(int32_t)z);
 }
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)

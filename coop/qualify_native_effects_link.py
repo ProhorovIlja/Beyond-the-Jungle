@@ -11,11 +11,15 @@ p.add_argument("--build",type=Path,required=True)
 p.add_argument("--output",type=Path,required=True)
 p.add_argument("--level-exe",type=Path)
 p.add_argument("--factory-dir",type=Path,help="private level01..11 .exe/.pft/.mon/.mek/.obj; original constructor and world-source batch")
+p.add_argument("--boss-factory-dir",type=Path,help="private three boss EXE and Harry template pairs")
 p.add_argument("--bios",type=Path,required=True)
 p.add_argument("--mechanic",type=Path)
 opt=p.parse_args()
 build=opt.build.resolve();out=opt.output.resolve()
-if opt.factory_dir:
+if opt.boss_factory_dir:
+    if opt.factory_dir or opt.level_exe or opt.mechanic or not all((opt.boss_factory_dir/n).is_file()for n in ("pitfall_gladlev_boss.exe","pitfall_kryllev_boss2.exe","pitfall_bakulev_boss4.exe","gladlev.pft","kryllev.pft","bakulev.pft")):p.error("private three boss EXE and Harry templates required")
+    source=Path(__file__).resolve().with_name("qualify_native_boss_factory.c")
+elif opt.factory_dir:
     if opt.level_exe or opt.mechanic or not opt.factory_dir.is_dir() or not all((opt.factory_dir/f"level{i:02}.{ext}").is_file() for i in range(1,12) for ext in ("exe","pft","mon","mek","obj")):
         p.error("factory batch needs private eleven EXE/PFT/MON/MEK/OBJ sets, not effect inputs")
     source=Path(__file__).resolve().with_name("qualify_native_actor_factory.c")
@@ -38,7 +42,14 @@ subprocess.run(["objcopy","--redefine-sym","main=btj_unused_original_main",str(b
 link[link.index(main)]=str(original);link[link.index(ingress)]=str(obj)
 link[link.index("-o")+1]=str(exe)
 subprocess.run(link,cwd=build,check=True)
-if opt.factory_dir:
+if opt.boss_factory_dir:
+    passed=0
+    for arena in range(3):
+        try:passed+=subprocess.run([str(exe),str(opt.boss_factory_dir.resolve()),str(opt.bios.resolve()),str(arena)],timeout=10).returncode==0
+        except subprocess.TimeoutExpired:print(f"BOSS_FACTORY_TIMEOUT arena={arena}",flush=True)
+    print(f"BOSS_FACTORY_BATCH {passed}/3")
+    if passed!=3:raise SystemExit(1)
+elif opt.factory_dir:
     passed=0
     for level in range(1,12):
         # One process per overlay, same interpreter and factory. No whole

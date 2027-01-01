@@ -5358,25 +5358,25 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #if defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-exit-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-exit-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_DUAL_ACTION_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-dual-action-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-dual-action-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-action-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-action-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-overlap-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-overlap-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-mechanism-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-mechanism-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ATTACK_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-enemy-attack-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-enemy-attack-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-enemy-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-enemy-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_HEAL_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-pickup-only-fixture",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v67-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v68-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",

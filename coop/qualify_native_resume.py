@@ -61,7 +61,7 @@ def run(opt):
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
-            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
             f=(here/f'peer{i}.log').open('w');files.append(f);ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
@@ -80,18 +80,28 @@ def run(opt):
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
         if opt.require_campaign_exit or opt.require_campaign_result:
-            if opt.campaign_probe!=2:raise RuntimeError('controlled source exit fixture requires Level02')
+            if not opt.campaign_probe:raise RuntimeError('controlled source exit fixture requires a main-level selector')
+            level=str(opt.campaign_probe)
+            original_exits=json.loads(Path(__file__).with_name('evidence').joinpath('v66-original-shared-exits.json').read_text())['original_source_exits']
+            slot=str(next(x['slot'] for x in original_exits if x['level']==opt.campaign_probe))
             place=re.compile(r'BTJ_CAMPAIGN_EXIT_PLACE tick=(\d+) slot=(\d+) phase=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
-            gate=re.compile(r'BTJ_CAMPAIGN_EXIT_GATE level=2 tick=(\d+) slot=(\d+) mask=(\d+) admit=(\d+) distance=(\d+) threshold=(\d+)')
-            commit=re.compile(r'BTJ_CAMPAIGN_EXIT_COMMIT level=2 tick=(\d+) slot=(\d+)')
+            gate=re.compile(rf'BTJ_CAMPAIGN_EXIT_GATE level={level} tick=(\d+) slot=(\d+) mask=(\d+) admit=(\d+) distance=(\d+) threshold=(\d+)')
+            commit=re.compile(rf'BTJ_CAMPAIGN_EXIT_COMMIT level={level} tick=(\d+) slot=(\d+)')
+            # Canonical test-only chord is consumed only by exit fixture
+            # builds. This starts the route after the coordinated LOAD barrier.
+            q(1,'set_input',port=1,buttons='0xfffa')
+            def fixture_armed():
+                rows=[place.findall(t.split('peer ready, resuming lockstep')[-1])for t in logs()]
+                return all(any(x[1:3]==(slot,'1')for x in r)for r in rows)
+            wait(fixture_armed,90);q(1,'set_input',port=1,buttons='0xffff')
             def complete():
                 post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
                 pa=[place.findall(t) for t in post];gg=[gate.findall(t) for t in post];cc=[commit.findall(t) for t in post]
                 if not all(len(x)>=2 for x in pa):return None
                 assert pa[0][:2]==pa[1][:2]
                 shared=[x for x in gg[0] if x in gg[1]]
-                alone=[x for x in shared if x[1:4]==('655','1','0') and int(x[0])<int(pa[0][1][0]) and int(x[4])<=int(x[5])]
-                both=[x for x in shared if x[1:4]==('655','3','1') and int(x[0])>=int(pa[0][1][0])]
+                alone=[x for x in shared if x[1:4]==(slot,'1','0') and int(x[0])<int(pa[0][1][0]) and int(x[4])<=int(x[5])]
+                both=[x for x in shared if x[1:4]==(slot,'3','1') and int(x[0])>=int(pa[0][1][0])]
                 if not alone or not both:return None
                 assert not any(int(x[0])<int(pa[0][1][0]) for group in cc for x in group)
                 if not all(cc):return None
@@ -101,8 +111,8 @@ def run(opt):
                 return pa[0],alone,both,[x for x in cc[0] if x in cc[1]],common
             pa,alone,both,commits,common=wait(complete,240)
             if opt.require_campaign_result:
-                ready=re.compile(r'BTJ_CAMPAIGN_RESULT_READY level=2 tick=(\d+) mask=(\d+) admit=(\d+) p1edge=(\d+) p2held=(\d+)')
-                bonus=re.compile(r'BTJ_CAMPAIGN_RESULT_BONUS level=2 tick=(\d+) delta=(-?\d+) p2lives=(\d+)/(\d+)')
+                ready=re.compile(rf'BTJ_CAMPAIGN_RESULT_READY level={level} tick=(\d+) mask=(\d+) admit=(\d+) p1edge=(\d+) p2held=(\d+)')
+                bonus=re.compile(rf'BTJ_CAMPAIGN_RESULT_BONUS level={level} tick=(\d+) delta=(-?\d+) p2lives=(\d+)/(\d+)')
                 ctor=re.compile(r'BTJ_CAMPAIGN_CONSTRUCTOR level=(\d+) previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
                 boot=re.compile(r'BTJ_CAMPAIGN_BOOTSTRAP level=(\d+) tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
                 def shared(pattern):
@@ -136,7 +146,7 @@ def run(opt):
                 opened=shared(ready)[0]
                 until=int(one[0])+24
                 wait(lambda:q(0,'netplay_status')['tick']>=until,120)
-                assert not any(x[2]=='1' for x in shared(ready)) and not any(x[1]=='2' for x in shared(ctor))
+                assert not any(x[2]=='1' for x in shared(ready)) and not any(x[1]==level for x in shared(ctor))
                 print('ORIGINAL_RESULT_ONE_WAITED',one,'until',until,flush=True)
                 q(1,'set_input',port=1,buttons='0xbfff')
                 admitted=wait(lambda:next((x for x in shared(ready) if x[1:3]==('3','1')),None),90)
@@ -145,9 +155,9 @@ def run(opt):
                 report={'scope':'Original two-seat results panel: native bonus and independent confirmation through the original Cross gate; actual next-stage loading tracked separately.','exit_commit':commits,'result_open':opened,'original_bonus':reward,'one_confirmed':one,'alone_wait_through':until,'both_confirmed':admitted,'native_handoff':False,'ok':True}
                 (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True))
                 def next_actor():
-                    new=[x for x in shared(ctor) if x[1]=='2' and x[0]!='2']
+                    new=[x for x in shared(ctor) if x[1]==level and x[0]!=level]
                     return new[0] if new else None
-                limit=int(admitted[0])+900
+                limit=int(admitted[0])+1400
                 def next_or_timeout():
                     new=next_actor()
                     if new:return ('next',new)
@@ -193,13 +203,13 @@ def run(opt):
                     paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst')) for i in (0,1)]
                     assert all(len(p)==1 for p in paths)
                     hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest() for p in paths];assert hashes[0]==hashes[1]
-                    save_receipt={'scope':'Actual stock coordinated save after original campaign handoff; controlled Level02 exit then original input and loading, no fabricated next-stage state.','level':int(new[0]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'coordinated_stock_save_tick':tick,'native_actor_saved_step':int(at[0][1]),'native_actor_saved_xy_hp':positions(at[0]),'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'ok':True}
+                    save_receipt={'scope':'Actual stock coordinated save after original campaign handoff; controlled source exit then original input and loading, no fabricated next-stage state.','level':int(new[0]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'coordinated_stock_save_tick':tick,'native_actor_saved_step':int(at[0][1]),'native_actor_saved_xy_hp':positions(at[0]),'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'ok':True}
                     (here/'next-stage-save-receipt.json').write_text(json.dumps(save_receipt,indent=2,sort_keys=True))
                     report['next_stage_save']=save_receipt
                     print('ORIGINAL_HANDOFF_SAVED',save_receipt,flush=True)
                 (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
             status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
-            report={'scope':'Controlled placement at actual original Level02 exit: one native player rejected, two admitted; all further original prerequisites and the single actual original result commit remain untouched.','placements':pa,'native_alone_rejected':alone,'native_both_admitted':both,'observed_original_commits':commits,'canonical_matched_samples':common,'netplay_status':status,'ok':True}
+            report={'scope':'Controlled placement at actual original main-level exit: one native player rejected, two admitted; all further original prerequisites and the single actual original result commit remain untouched.','placements':pa,'native_alone_rejected':alone,'native_both_admitted':both,'observed_original_commits':commits,'canonical_matched_samples':common,'netplay_status':status,'ok':True}
             (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_action or opt.require_campaign_dual_action:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source action fixture requires Level02')

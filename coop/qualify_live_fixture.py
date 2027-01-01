@@ -47,22 +47,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-jump-v42-fixture-platform-jump\x00" if args.platform_jump else b"btj-native-coop-platform-jump-v42-fixture-platform-mode5\x00" if args.platform_mode5 else b"btj-native-coop-platform-jump-v42-fixture-platform-mode3\x00" if args.platform_mode3 else b"btj-native-coop-platform-jump-v42-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-platform-jump-v42-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-jump-v42-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-jump-v42-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-jump-v42-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-jump-v42-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-jump-v42-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-jump-v42-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-jump-v42-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-jump-v42-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-jump-v42-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-jump-v42-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-jump-v42-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-jump-v42-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-jump-v42-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-jump-v42-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-jump-v42-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-jump-v42-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-jump-v42-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-jump-v42-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-jump-v42a-fixture-platform-jump\x00" if args.platform_jump else b"btj-native-coop-platform-jump-v42a-fixture-platform-mode5\x00" if args.platform_mode5 else b"btj-native-coop-platform-jump-v42a-fixture-platform-mode3\x00" if args.platform_mode3 else b"btj-native-coop-platform-jump-v42a-fixture-platform-fall\x00" if args.platform_fall else b"btj-native-coop-platform-jump-v42a-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-jump-v42a-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-jump-v42a-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-jump-v42a-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-jump-v42a-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-jump-v42a-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-jump-v42a-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-jump-v42a-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-jump-v42a-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-jump-v42a-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-jump-v42a-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-jump-v42a-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-jump-v42a-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-jump-v42a-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-jump-v42a-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-jump-v42a-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-jump-v42a-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-jump-v42a-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-jump-v42a-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -115,6 +115,12 @@ try:
             if f-last_status>=300:log(f'FRAME {f}/{g}');last_status=f
             if 'BTJ_P2_DRAW tick=' in txt[0]:
                 inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
+                if args.platform_jump:
+                    try:
+                        category=[int.from_bytes(bytes.fromhex(q(i,"read_ram",addr="0x800727d0",len=4)["hex"]),"little") for i in (0,1)]
+                        log(f"NATIVE_MODE5_EFFECT_CATEGORY {category[0]}/{category[1]}")
+                    except (OSError,ValueError,RuntimeError,KeyError) as e:
+                        log(f"NATIVE_MODE5_EFFECT_CATEGORY_UNAVAILABLE {type(e).__name__}")
         if start is not None:
             if args.platform_jump:
                 if route_phase==0 and all(re.search(r"BTJ_PLATFORM_JUMP_READY tick=\d+ path=1 ",t) for t in txt):
@@ -322,7 +328,12 @@ try:
             raise RuntimeError("actual native jump/fall/landing sequence not complete")
         if [(v[3],v[4],v[5]) for v in ref]!=[(v[3],v[4],v[5]) for v in remote]:
             raise RuntimeError("native P1/P2 vertical state/counter trajectories differ")
-        log(f"QUALIFIED {len(ref)} exact original P1/P2 jump/fall/land samples")
+        if [v[6] for v in ref]!=[v[6] for v in remote]:
+            raise RuntimeError("original P1/P2 takeoff and falling contact timing differs")
+        if [v[2] for v in ref]==[v[2] for v in remote]:
+            def offsets(p):return [(int(v[7])-int(p[0][7]),int(v[8])-int(p[0][8])) for v in p]
+            if offsets(ref)!=offsets(remote):raise RuntimeError("same-phase relative X/Z jump motion differs")
+        log(f"QUALIFIED {len(ref)} exact original P1/P2 jump/fall/land base and support samples")
         if args.view:
             commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
             if len(commits)!=expected_views or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or "BTJ_LOCAL_VIEW_RESULT" in final[0]:

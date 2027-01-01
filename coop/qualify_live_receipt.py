@@ -200,6 +200,11 @@ def receipt(logs, driver, stats, exit_code):
                     r["continuous_support"]=native_support_same_ticks(logs,ident,cycle_bounds)
                 if finalstage==47 and any(FALL.search(t) for t in logs):
                     r["original_reference_comparison"]=compare_native_reference(logs,logs,ident,cycle_bounds)
+    category=re.search(r"NATIVE_MODE5_EFFECT_CATEGORY (\d+)/(\d+)",driver)
+    if category:
+        a,b=map(int,category.groups())
+        r["native_mode5_effect_category"]={"peer_values":[a,b],"match":a==b,
+            "original_draw_switch_valid":a==b and a<5}
     if any(JUMP_STEP.search(t) for t in logs):
         r["native_platform_jump"]=platform_jump_reference(logs,driver)
     if any(MODE5_REFERENCE.search(t) for t in logs) and "mode5_effect_reference" not in r:

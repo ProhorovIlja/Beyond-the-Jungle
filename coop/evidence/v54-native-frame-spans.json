@@ -1,0 +1,74 @@
+{
+  "levels": [
+    {
+      "level": 1,
+      "native_cycles": 226,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 2,
+      "native_cycles": 244,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 3,
+      "native_cycles": 231,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 4,
+      "native_cycles": 250,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 5,
+      "native_cycles": 271,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 6,
+      "native_cycles": 242,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 7,
+      "native_cycles": 227,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 8,
+      "native_cycles": 229,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 9,
+      "native_cycles": 229,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 10,
+      "native_cycles": 226,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "level": 11,
+      "native_cycles": 253,
+      "native_timer_and_history": 1,
+      "p1root_preserved": 1
+    }
+  ],
+  "log_sha256": "31bb9d2dec213d54e96e146e235ec25e14e6e66525274fefa8e1f6b532737280",
+  "qualifier_sha256": "fd1feadad16aec34fa726cb52c7dfc6e30be8fce8365cd425a69859d75312303",
+  "scope": "Actual original native frame timer and coordinate history spans from all eleven original overlays; controlled actor state and native body, no level traversal. Exact native instruction execution through pinned original interpreter; L05 two native timer segments separated by unrelated shared calls.",
+  "source_header_sha256": "389ee576bf9d6ef945d564e3ec91feb39ecf7a4baff5ee1bd78a0e8c05c1420d"
+}

@@ -30,6 +30,18 @@ static void native_actor_set_lives(const NativeActorRuntimeContract *d,uint32_t 
     if(d->lives_width==1u)psx_mod_write_byte(d->gp+d->lives,(uint8_t)n);
     else psx_mod_write_half(d->gp+d->lives,(uint16_t)n);
 }
+typedef struct {uint32_t start,stop;const char *sha;} NativeFrameSpan;
+typedef struct {NativeFrameSpan timer_pre,timer,before_collision,after_collision;} NativeFrameSpans;
+#include "btj_native_frame_spans_contract.h"
+static int native_actor_frame_span(CPUState *cpu,const NativeFrameSpan *span,uint64_t *cycles) {
+    if(!span->start)return !span->stop&&!span->sha;
+    PsxCycleFreeze freeze;
+    if(!cpu||!identity(span->start,span->sha)||!psx_cycle_uncharged_begin(&freeze,100000u))return 0;
+    const int ok=dirty_ram_run_span(cpu,span->start,span->stop,256u);
+    *cycles+=psx_cycle_uncharged_counted();
+    const int uncharged=psx_cycle_uncharged_end(&freeze);
+    return ok&&uncharged;
+}
 static int native_actor_life_debit(CPUState *cpu,const NativeActorRuntimeContract *d,uint64_t *cycles) {
     PsxCycleFreeze freeze;
     if(!cpu||cpu->gpr[28]!=d->gp||!identity(d->life_start,d->life_sha)||

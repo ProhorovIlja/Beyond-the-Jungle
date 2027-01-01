@@ -79,7 +79,20 @@ int main(int argc,char **argv) {
         native_actor_bank_project(r->level,original);native_actor_bank_capture(r->level,got);
         const int restored_ok=!memcmp(original,got,sizeof got)&&!memcmp(ram_before,g_psx_ram,g_psx_ram_mask+1u);free(ram_before);
         printf("ORIGINAL_PERSONAL_BANK level=%u fields=%u projected=%d p1_and_world_restored=%d\n",r->level,fields,projected_ok,restored_ok);
-        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok)++passed;
+        /* Execute the real per-frame timer and coordinate history spans in
+         * the same pinned runtime after constructing the original body. */
+        const NativeFrameSpans *frame=&native_frame_spans[i];
+        const NativeActorBankField hurt=native_actor_banks[i][35],camera=native_actor_banks[i][37];
+        native_actor_bank_set(hurt,9u);native_actor_bank_set(camera,10u);
+        psx_mod_write_word(r->root,out.root);
+        psx_mod_write_word(out.root+24u,100u);psx_mod_write_word(out.root+28u,200u);psx_mod_write_word(out.root+32u,300u);
+        uint64_t frame_cycles=0;int frameok=native_actor_frame_span(&cpu,&frame->timer_pre,&frame_cycles)&&native_actor_frame_span(&cpu,&frame->timer,&frame_cycles)&&native_actor_bank_get(hurt)==8u&&native_actor_bank_get(camera)==9u;
+        frameok=frameok&&native_actor_frame_span(&cpu,&frame->before_collision,&frame_cycles)&&psx_mod_read_word(r->history[0])==100u&&psx_mod_read_word(r->history[0]+4u)==200u&&psx_mod_read_word(r->history[0]+8u)==300u&&psx_mod_read_word(r->history[2])==0x1234u&&psx_mod_read_word(r->history[2]+4u)==0x5678u&&psx_mod_read_word(r->history[2]+8u)==0x9abcu;
+        psx_mod_write_word(out.root+24u,101u);psx_mod_write_word(out.root+28u,202u);psx_mod_write_word(out.root+32u,303u);
+        frameok=frameok&&native_actor_frame_span(&cpu,&frame->after_collision,&frame_cycles)&&psx_mod_read_word(r->history[1])==101u&&psx_mod_read_word(r->history[1]+4u)==202u&&psx_mod_read_word(r->history[1]+8u)==303u;
+        psx_mod_write_word(r->root,0x801ef000u);
+        printf("ORIGINAL_FRAME_SPANS level=%u timers_history=%d cycles=%llu p1root_preserved=%d\n",r->level,frameok,(unsigned long long)frame_cycles,psx_mod_read_word(r->root)==0x801ef000u);
+        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok)++passed;
     }
     return passed==1u?0:1;
 }

@@ -359,11 +359,10 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     /* Execute original main-loop coordinate history snapshots at their
      * original relative positions: before collision, then after collision.
      * The isolated CPU is reset to the original caller register context. */
-    int history_ok=identity(0x80020324u,"ccc3512ed21c7bd3841187367f7cacb882d83033087a432b76005521742db00e")&&
-        identity(0x800203b4u,"e19344ed21c4b7c8ec19e693e7159604c1bcd955fb4c1dcaa65cafb7bb7564d0")&&
-        identity(0x80021364u,"e0ee20fe353354a81f7b1cfe019ddf07a1f51d740cfaa037e75b6fce18877324")&&
-        native_cp_span(cpu,0x80020324u,0x80020364u,&history_cycles)&&
-        native_cp_span(cpu,0x800203b4u,0x80020414u,&history_cycles);
+    const NativeFrameSpans *native_frame=&native_frame_spans[native->level-1u];
+    int history_ok=native_actor_frame_span(cpu,&native_frame->timer_pre,&history_cycles)&&
+        native_actor_frame_span(cpu,&native_frame->timer,&history_cycles)&&
+        native_actor_frame_span(cpu,&native_frame->before_collision,&history_cycles);
     *cpu=probe_saved_cpu;
     cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
@@ -391,7 +390,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     (void)psx_mod_call_guest_uncharged_counted(cpu,0x800334a4u,0x800211a8u,0u,0u,0u,0u,1000000u,&collision_charged,&collision_cycles);
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-    history_ok=history_ok&&native_cp_span(cpu,0x80021364u,0x800213a0u,&history_cycles);
+    history_ok=history_ok&&native_actor_frame_span(cpu,&native_frame->after_collision,&history_cycles);
     *cpu=probe_saved_cpu;
     cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;

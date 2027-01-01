@@ -41,22 +41,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-support-v36-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-support-v36-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-support-v36-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-support-v36-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-support-v36-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-support-v36-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-support-v36-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-support-v36-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-support-v36-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-support-v36-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-support-v36-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-support-v36-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-support-v36-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-support-v36-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-support-v36-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-support-v36-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-support-v36-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-support-v36-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-support-v36-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-support-v36b-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-support-v36b-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-support-v36b-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-support-v36b-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-support-v36b-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-support-v36b-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-support-v36b-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-support-v36b-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-support-v36b-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-support-v36b-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-support-v36b-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-support-v36b-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-support-v36b-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-support-v36b-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-support-v36b-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-support-v36b-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-support-v36b-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-support-v36b-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-support-v36b-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)

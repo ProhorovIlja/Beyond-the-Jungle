@@ -1018,7 +1018,9 @@ static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int gro
     if(st==45u) {
         const uint32_t dt=tick-psx_mod_read_word(s+FIX_ANIM_AT);uint64_t visited=0;unsigned count=0;
         if(dt<90u)return;
-        if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<25u))) {
+        const uint32_t target=psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET);
+        if(!target||target>36u*32u){fixture_fail(45u,"invalid actual platform target");return;}
+        if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<((target-1u)/32u)))) {
             if(dt>240u)fixture_fail(45u,"native platform region did not settle");return;
         }
         if(!platform_support_test_place(cpu,tick)){fixture_fail(45u,"native platform support polygon unavailable");return;}

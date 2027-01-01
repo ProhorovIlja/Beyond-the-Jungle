@@ -229,6 +229,15 @@ int main(int argc,char **argv) {
             fclose(f);printf("ORIGINAL_SHARED_MECHANISMS level=%u kind=%u slots=%u/%u identity=%d p1_priority_and_overlap=%d\n",r->level,kind,qualified_m,total,ident,total==qualified_m);
             mechanismok=mechanismok&&ident&&total==qualified_m;slotsall+=total;qualifiedall+=qualified_m;
         }
+        {const NativeResultBinding *rr=&native_result_bindings[i];
+            uint32_t a=native_result_intent(RESULT_ACTIVE,1,0),b=native_result_intent(a,0,1);
+            uint32_t c=native_result_intent(RESULT_ACTIVE,0,1),d2=native_result_intent(c,0,0),e2=native_result_intent(d2,0,1),f2=native_result_intent(e2,1,0);
+            const int resultok=native_result_identity(rr)&&(a&3u)==1u&&!(a&RESULT_DONE)&&(b&3u)==3u&&(b&RESULT_DONE)&&
+                !(c&3u)&&!(d2&3u)&&(e2&3u)==2u&&!(e2&RESULT_DONE)&&(f2&RESULT_DONE)&&
+                native_result_life_bonus(5u,3)==8u&&native_result_life_bonus(98u,3)==99u&&native_result_life_bonus(2u,0)==2u;
+            printf("ORIGINAL_RESULT level=%u identity_and_both=%d personal_bonus=%d\n",rr->level,resultok,native_result_life_bonus(5u,3)==8u);
+            mechanismok=mechanismok&&resultok;
+        }
         {const NativeExitBinding *e=&native_exit_bindings[i];const NativeMechanismBinding *mm=&native_mechanism_bindings[i][1];
             const uint32_t x=psx_mod_read_word(mm->positions+16u*e->slot),z=psx_mod_read_word(mm->positions+16u*e->slot+8u);
             const uint32_t p2=out.root;

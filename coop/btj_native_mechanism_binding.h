@@ -91,7 +91,41 @@ static unsigned native_exit_near_mask(const NativeExitBinding *e,const NativeMec
     const uint32_t x=psx_mod_read_word(b->positions+16u*e->slot),z=psx_mod_read_word(b->positions+16u*e->slot+8u);
     return (horizontal_distance(p1,x,z)<=e->threshold?1u:0u)|(horizontal_distance(p2,x,z)<=e->threshold?2u:0u);
 }
+typedef struct {
+    uint32_t level,latch,gate,gate_word,input_reg,press_bit,bonus,bonus_word,delta_reg,alternate_gate,alternate_word,alternate_reg;
+    const char *gate_sha,*bonus_sha,*alternate_sha;
+} NativeResultBinding;
+#include "btj_native_result_binding_contract.h"
+#define NATIVE_RESULT_BINDING_COUNT (sizeof native_result_bindings/sizeof native_result_bindings[0])
+#define RESULT_ACTIVE 0x10u
+#define RESULT_P2_ARMED 0x20u
+#define RESULT_P2_HELD 0x40u
+#define RESULT_BONUS 0x80u
+#define RESULT_DONE 0x100u
+static int native_result_identity(const NativeResultBinding *r) {
+    return psx_mod_read_word(r->gate)==r->gate_word&&psx_mod_read_word(r->bonus)==r->bonus_word&&
+        identity(r->gate,r->gate_sha)&&identity(r->bonus,r->bonus_sha)&&
+        psx_mod_read_word(r->alternate_gate)==r->alternate_word&&identity(r->alternate_gate,r->alternate_sha);
+}
+static uint32_t native_result_intent(uint32_t state,int p1edge,int p2held) {
+    state|=RESULT_ACTIVE;
+    if(p1edge)state|=1u;
+    if(!p2held)state|=RESULT_P2_ARMED;
+    else if((state&RESULT_P2_ARMED)&&!(state&RESULT_P2_HELD))state|=2u;
+    if(p2held)state|=RESULT_P2_HELD;else state&=~RESULT_P2_HELD;
+    if((state&3u)==3u)state|=RESULT_DONE;
+    return state;
+}
+static uint32_t native_result_life_bonus(uint32_t lives,int32_t delta) {
+    if(lives>99u||delta<=0)return lives;
+    return life_add(lives,(uint32_t)delta>99u?99u:(uint32_t)delta);
+}
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+/* One formerly unused canonical arena word between effect count and data.
+ * Retained by existing MODMEM snapshots; reset only on the original exit
+ * commit/new actor construction. No host-local readiness or clock. */
+#define P2_RESULT_STATE 0x1784u
+_Static_assert(P2_RESULT_STATE==EFFECT_QUEUE_COUNT+4u&&P2_RESULT_STATE+4u==EFFECT_QUEUE_DATA,"result state does not overlap effect queue");
 static const NativeMechanismBinding *campaign_mechanism_open;
 static const NativeMechanismBinding *campaign_overlap_binding;
 static uint32_t campaign_overlap_p1,campaign_overlap_p2;
@@ -142,8 +176,47 @@ static void campaign_exit_commit(CPUState *cpu,uint32_t address) {
     const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
     if(!level||level>NATIVE_EXIT_BINDING_COUNT)return;
     const NativeExitBinding *e=&native_exit_bindings[level-1u];
-    if(address==e->commit&&cpu->gpr[28]==native_actor_runtimes[level-1u].gp&&native_exit_identity(e)&&trace())
-        fprintf(stderr,"BTJ_CAMPAIGN_EXIT_COMMIT level=%u tick=%u slot=%u\n",level,psx_netplay_sim_tick(),e->slot);
+    if(address==e->commit&&cpu->gpr[28]==native_actor_runtimes[level-1u].gp&&native_exit_identity(e)){
+        psx_mod_write_word(s+P2_RESULT_STATE,RESULT_ACTIVE);
+        if(trace())fprintf(stderr,"BTJ_CAMPAIGN_EXIT_COMMIT level=%u tick=%u slot=%u\n",level,psx_netplay_sim_tick(),e->slot);
+    }
+}
+/* The original single-player score panel remains the only result screen.
+ * Its actual native Cross edge is admitted only after both seats confirm.
+ * P2 samples the canonical reserved actor input, not a local UI input. */
+static const NativeResultBinding *campaign_result_current(CPUState *cpu,uint32_t address,unsigned bonus) {
+    const uint32_t s=private_storage;
+    if(!s||!cpu||!psx_netplay_active()||psx_mod_local_view_scope()||native_projection_probe_active||
+       psx_mod_read_word(s+P2_READY)!=1u)return NULL;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    if(!level||level>NATIVE_RESULT_BINDING_COUNT)return NULL;
+    const NativeResultBinding *r=&native_result_bindings[level-1u];
+    if((bonus?address!=r->bonus:(address!=r->gate&&address!=r->alternate_gate))||cpu->gpr[28]!=native_actor_runtimes[level-1u].gp||!native_result_identity(r))return NULL;
+    return r;
+}
+static void campaign_result_confirm(CPUState *cpu,uint32_t address) {
+    const NativeResultBinding *r=campaign_result_current(cpu,address,0u);if(!r)return;
+    const unsigned reg=address==r->alternate_gate?r->alternate_reg:r->input_reg;
+    const uint32_t s=private_storage,prior=psx_mod_read_word(s+P2_RESULT_STATE),input=cpu->gpr[reg];
+    PsxNetPad second;
+    if(!psx_netplay_actor_pad_for_port(1,&second)){cpu->gpr[reg]=input&~r->press_bit;return;}
+    const int held=(native_mask((uint32_t)(~second.buttons)&0xffffu)&r->press_bit)!=0u;
+    const uint32_t state=native_result_intent(prior,(input&r->press_bit)!=0u,held);
+    psx_mod_write_word(s+P2_RESULT_STATE,state);
+    cpu->gpr[reg]=(input&~r->press_bit)|((state&RESULT_DONE)?r->press_bit:0u);
+    if(trace()&&(!(prior&RESULT_P2_ARMED)||(prior&3u)!=(state&3u)||(state&RESULT_DONE)))
+        fprintf(stderr,"BTJ_CAMPAIGN_RESULT_READY level=%u tick=%u mask=%u admit=%u p1edge=%u p2held=%u site=%08x\n",
+            r->level,psx_netplay_sim_tick(),state&3u,(state&RESULT_DONE)!=0u,(input&r->press_bit)!=0u,held,address);
+}
+/* Mirror the original source-calculated bonus, not P1's life total.
+ * The existing independent life cap is the same native 99 limit. */
+static void campaign_result_bonus(CPUState *cpu,uint32_t address) {
+    const NativeResultBinding *r=campaign_result_current(cpu,address,1u);if(!r)return;
+    const uint32_t s=private_storage,state=psx_mod_read_word(s+P2_RESULT_STATE);
+    if(!(state&RESULT_ACTIVE)||(state&RESULT_BONUS))return;
+    const int32_t delta=(int32_t)cpu->gpr[r->delta_reg];const uint32_t before=psx_mod_read_word(s+P2_LIVES),after=native_result_life_bonus(before,delta);
+    psx_mod_write_word(s+P2_LIVES,after);psx_mod_write_word(s+P2_RESULT_STATE,state|RESULT_BONUS);
+    if(trace())fprintf(stderr,"BTJ_CAMPAIGN_RESULT_BONUS level=%u tick=%u delta=%d p2lives=%u/%u\n",r->level,psx_netplay_sim_tick(),delta,before,after);
 }
 static void campaign_action_restore(CPUState *cpu,uint32_t address) {
     const NativeActionBinding *a=campaign_action_open;

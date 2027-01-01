@@ -78,3 +78,12 @@ for line in exit_header.read_text().splitlines():
 lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
 if len(ix)!=1:raise SystemExit('missing original exit instruction-hook config')
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Original results screen native confirmation and source-computed life bonus.
+result=Path(__file__).with_name('btj_native_result_binding_contract.h');gates=set()
+for line in result.read_text().splitlines():
+ if not line.startswith('    {'):continue
+ fields=re.findall(r'0x([0-9a-f]+)u',line.split(',"')[0]);gates.update((int(fields[2],16),int(fields[6],16),int(fields[9],16)))
+lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
+if len(ix)!=1:raise SystemExit('missing original result instruction-hook config')
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))

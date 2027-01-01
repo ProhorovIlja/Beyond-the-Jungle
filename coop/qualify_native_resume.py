@@ -79,7 +79,7 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
-        if opt.require_campaign_exit:
+        if opt.require_campaign_exit or opt.require_campaign_result:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source exit fixture requires Level02')
             place=re.compile(r'BTJ_CAMPAIGN_EXIT_PLACE tick=(\d+) slot=(\d+) phase=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
             gate=re.compile(r'BTJ_CAMPAIGN_EXIT_GATE level=2 tick=(\d+) slot=(\d+) mask=(\d+) admit=(\d+) distance=(\d+) threshold=(\d+)')
@@ -100,6 +100,104 @@ def run(opt):
                 if len(common)<3 or max(common)<int(both[0][0]):return None
                 return pa[0],alone,both,[x for x in cc[0] if x in cc[1]],common
             pa,alone,both,commits,common=wait(complete,240)
+            if opt.require_campaign_result:
+                ready=re.compile(r'BTJ_CAMPAIGN_RESULT_READY level=2 tick=(\d+) mask=(\d+) admit=(\d+) p1edge=(\d+) p2held=(\d+)')
+                bonus=re.compile(r'BTJ_CAMPAIGN_RESULT_BONUS level=2 tick=(\d+) delta=(-?\d+) p2lives=(\d+)/(\d+)')
+                ctor=re.compile(r'BTJ_CAMPAIGN_CONSTRUCTOR level=(\d+) previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
+                boot=re.compile(r'BTJ_CAMPAIGN_BOOTSTRAP level=(\d+) tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
+                def shared(pattern):
+                    a,b=[pattern.findall(t.split('peer ready, resuming lockstep')[-1]) for t in logs()]
+                    return [x for x in a if x in b]
+                reward=wait(lambda:shared(bonus),120)
+                assert len(reward)==1 and int(reward[0][3])==min(99,int(reward[0][2])+max(0,int(reward[0][1])))
+                wait(lambda:q(0,'netplay_status')['tick']>=160,120)
+                print('ORIGINAL_RESULT_NATIVE_BONUS',reward,flush=True)
+                for i in (0,1):
+                    ring=q(i,'present_image_ring_stats')
+                    q(i,'present_image_ring_get',sequence=ring['newest_sequence'],path=str(here/f'result-seat{i}.png'))
+                # Some original panels require a native Cross to skip their
+                # score animation before the final confirmation. Use real
+                # input, never write original menu or result state.
+                one=None
+                for attempt in range(16):
+                    q(0,'set_input',port=1,buttons='0xffff')
+                    start=q(0,'netplay_status')['tick'];wait(lambda:q(0,'netplay_status')['tick']>=start+6,60)
+                    q(0,'set_input',port=1,buttons='0xbfff')
+                    start=q(0,'netplay_status')['tick']
+                    def pulse_done():
+                        nonlocal one
+                        one=next((x for x in shared(ready) if x[1:3]==('1','0')),None)
+                        return one or q(0,'netplay_status')['tick']>=start+18
+                    wait(pulse_done,90)
+                    q(0,'set_input',port=1,buttons='0xffff')
+                    if one:break
+                    regs=q(0,'get_registers');print('NATIVE_RESULT_PULSE',attempt,regs['pc'],regs['gpr'][31],flush=True)
+                assert one,'original results confirmation not reached through native controller'
+                opened=shared(ready)[0]
+                until=int(one[0])+24
+                wait(lambda:q(0,'netplay_status')['tick']>=until,120)
+                assert not any(x[2]=='1' for x in shared(ready)) and not any(x[1]=='2' for x in shared(ctor))
+                print('ORIGINAL_RESULT_ONE_WAITED',one,'until',until,flush=True)
+                q(1,'set_input',port=1,buttons='0xbfff')
+                admitted=wait(lambda:next((x for x in shared(ready) if x[1:3]==('3','1')),None),90)
+                q(1,'set_input',port=1,buttons='0xffff')
+                print('ORIGINAL_RESULT_BOTH_CONFIRMED',admitted,flush=True)
+                report={'scope':'Original two-seat results panel: native bonus and independent confirmation through the original Cross gate; actual next-stage loading tracked separately.','exit_commit':commits,'result_open':opened,'original_bonus':reward,'one_confirmed':one,'alone_wait_through':until,'both_confirmed':admitted,'native_handoff':False,'ok':True}
+                (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True))
+                def next_actor():
+                    new=[x for x in shared(ctor) if x[1]=='2' and x[0]!='2']
+                    return new[0] if new else None
+                limit=int(admitted[0])+900
+                def next_or_timeout():
+                    new=next_actor()
+                    if new:return ('next',new)
+                    st=q(0,'netplay_status')
+                    return ('no_actor',st['tick']) if st['tick']>=limit else None
+                outcome=wait(next_or_timeout,300)
+                if outcome[0]!='next':
+                    r=q(0,'get_registers');ring=q(0,'present_image_ring_stats')
+                    q(0,'present_image_ring_get',sequence=ring['newest_sequence'],path=str(here/'handoff-stopped.png'))
+                    report['handoff_observation']={'tick':outcome[1],'pc':r['pc'],'gp':r['gpr'][28]}
+                    (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('ORIGINAL_HANDOFF_NO_ACTOR',report['handoff_observation'],flush=True);return
+                new=outcome[1];assert new[3]=='1',new
+                print('ORIGINAL_HANDOFF_CONSTRUCTOR',new,flush=True)
+                initialized=wait(lambda:next((x for x in shared(boot) if x[0]==new[0]),None),180)
+                assert initialized[-1]==reward[0][3],(initialized,reward)
+                print('ORIGINAL_HANDOFF_BOOTSTRAP',initialized,flush=True)
+                time0=int(initialized[1]);q(1,'set_input',port=1,buttons='0xffef')
+                def moved_next():
+                    rows=shared(NATIVE_PERSIST_PATTERN)
+                    after=[x for x in rows if int(x[0])>time0 and max(abs(int(x[6])-int(initialized[2])),abs(int(x[7])-int(initialized[4])))>=180 and x[-1]=='1']
+                    return after[-1] if after else None
+                moved=wait(moved_next,120);q(1,'set_input',port=1,buttons='0xffff')
+                def next_digests():
+                    post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                    a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common)
+                    return (post,common) if common and max(common)>=int(moved[0]) else None
+                post,common=wait(next_digests,120)
+                render=re.compile(r'BTJ_CAMPAIGN_RENDER level=(\d+) seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
+                views=[[x for x in render.findall(t) if x[0]==new[0] and int(x[2])>=time0] for t in post]
+                assert all(len(v)>=3 and all(x[3:5]==('1','7') and x[10]==x[11] and x[12]=='1' for x in v) for v in views)
+                report.update({'native_handoff':True,'next_constructor':new,'next_bootstrap':initialized,'next_moved':moved,'canonical_matched_samples':common,'next_render_frames_per_seat':[len(v) for v in views]})
+                if opt.save_next_stage:
+                    baseline=[q(i,'savestate_status') for i in (0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def both_saved():
+                        status=[q(i,'savestate_status') for i in (0,1)]
+                        return status if all(a['generation']>b['generation'] and a['last_ok']==1 and a['last_op']=='save' and a['last_slot']==9 and a['pending']==0 for a,b in zip(status,baseline)) else None
+                    saved=wait(both_saved,120)
+                    ll=logs();targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t) for t in ll]
+                    assert all(targets) and targets[0][-1][1]==targets[1][-1][1]
+                    tick=int(targets[0][-1][1]);rr=[NATIVE_PERSIST_PATTERN.findall(t.split('peer ready, resuming lockstep')[-1]) for t in ll]
+                    at=[next(v for v in reversed(r) if int(v[0])<tick) for r in rr];assert at[0]==at[1]
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst')) for i in (0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest() for p in paths];assert hashes[0]==hashes[1]
+                    save_receipt={'scope':'Actual stock coordinated save after original campaign handoff; controlled Level02 exit then original input and loading, no fabricated next-stage state.','level':int(new[0]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'coordinated_stock_save_tick':tick,'native_actor_saved_step':int(at[0][1]),'native_actor_saved_xy_hp':positions(at[0]),'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'ok':True}
+                    (here/'next-stage-save-receipt.json').write_text(json.dumps(save_receipt,indent=2,sort_keys=True))
+                    report['next_stage_save']=save_receipt
+                    print('ORIGINAL_HANDOFF_SAVED',save_receipt,flush=True)
+                (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
             status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
             report={'scope':'Controlled placement at actual original Level02 exit: one native player rejected, two admitted; all further original prerequisites and the single actual original result commit remain untouched.','placements':pa,'native_alone_rejected':alone,'native_both_admitted':both,'observed_original_commits':commits,'canonical_matched_samples':common,'netplay_status':status,'ok':True}
             (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
@@ -397,6 +495,8 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--save-next-stage',action='store_true',help='Retain authentic coordinated next-stage development save after result test')
+    p.add_argument('--require-campaign-result',action='store_true',help='Require actual original result gate and attempt natural next-stage handoff')
     p.add_argument('--require-campaign-exit',action='store_true',help='Require actual original one-player reject and both-player exit admission')
     p.add_argument('--require-campaign-dual-action',action='store_true',help='Require two actual attacks and original range priority')
     p.add_argument('--require-campaign-action',action='store_true',help='Require actual P2 input and one native world action with P1 nearby')

@@ -1,0 +1,501 @@
+{
+  "scope": "Original two-seat results and real native Level02 to Level03 handoff, not full campaign. All eleven main overlays source-derived.",
+  "source_result_bindings": [
+    {
+      "level": 1,
+      "latch": 612,
+      "entry": 2147625704,
+      "gate": 2147630680,
+      "gate_sha": "800193d75b2cd809d8d47ebf949d79fa8cf3a72b6a79904d25f971f738611419",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147630684,
+      "wait_loop": 2147630340,
+      "cleanup": 2147630696,
+      "bonus": 2147627448,
+      "bonus_sha": "b24f14d5d47f16b6d597e390293ccf20fc426ab071608a66fbb782dc16eb32ad",
+      "delta_reg": 2,
+      "original_life_store": 2147627456,
+      "alternate_gate": 2147630292,
+      "alternate_sha": "ec76508c4a088a17a12013843fbbda55bfc0e793fd49dd616a7c266dcf1baeae",
+      "alternate_reg": 2
+    },
+    {
+      "level": 2,
+      "latch": 608,
+      "entry": 2147630140,
+      "gate": 2147635276,
+      "gate_sha": "5120dd38fec0dd4ff1d45a48f7d5a4057147f81e3090092bbfa2960ff9455690",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147635280,
+      "wait_loop": 2147634916,
+      "cleanup": 2147635292,
+      "bonus": 2147631920,
+      "bonus_sha": "992b1bbcf70335a41ef753c2d1f9556282af1e8616d2c6479c5fd39fafa2ff62",
+      "delta_reg": 2,
+      "original_life_store": 2147631928,
+      "alternate_gate": 2147634880,
+      "alternate_sha": "168c5ac446f43dcf6fc70438a36516f0b204dcc15cdc04c7c19b46ddc2fa2225",
+      "alternate_reg": 2
+    },
+    {
+      "level": 3,
+      "latch": 632,
+      "entry": 2147640908,
+      "gate": 2147646512,
+      "gate_sha": "92ba9b62b57cfe94843a546714d302dc902da3943a9b8af3f28c9775e8273400",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147646516,
+      "wait_loop": 2147646152,
+      "cleanup": 2147646604,
+      "bonus": 2147643104,
+      "bonus_sha": "ebf40b8fdf88b804204e0ca565bf3c1e3c341993b4a0a9016240e17c856105f5",
+      "delta_reg": 2,
+      "original_life_store": 2147643112,
+      "alternate_gate": 2147646116,
+      "alternate_sha": "00a05d8b7bccf27eb2d6de55d16f59f1a91efc0007e4d51c6cc0c531a11018bb",
+      "alternate_reg": 2
+    },
+    {
+      "level": 4,
+      "latch": 596,
+      "entry": 2147646196,
+      "gate": 2147651788,
+      "gate_sha": "c8838fe2d58870ae3366eec855ffacf155ad9d96bd5abaf00c0b048c0062e254",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147651792,
+      "wait_loop": 2147651420,
+      "cleanup": 2147651804,
+      "bonus": 2147648300,
+      "bonus_sha": "ebf40b8fdf88b804204e0ca565bf3c1e3c341993b4a0a9016240e17c856105f5",
+      "delta_reg": 2,
+      "original_life_store": 2147648308,
+      "alternate_gate": 2147651388,
+      "alternate_sha": "7751cc84b2b314ae373fac7ab51f57c8b4677c94b8fd3875bb82dd051c5380eb",
+      "alternate_reg": 2
+    },
+    {
+      "level": 5,
+      "latch": 604,
+      "entry": 2147642996,
+      "gate": 2147648516,
+      "gate_sha": "ad6aeeca754f41cd2611b6fb13eb201f4bce5aa0ddbfdb9bc089a88465f9422d",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147648520,
+      "wait_loop": 2147648140,
+      "cleanup": 2147648532,
+      "bonus": 2147645076,
+      "bonus_sha": "025d8b643593395fee3aa914fb54563e5e7fefd94fe120e3638cd16f33c5a6a3",
+      "delta_reg": 2,
+      "original_life_store": 2147645084,
+      "alternate_gate": 2147648112,
+      "alternate_sha": "e19d8b06f954085fa2eaa07a3f680e195035a20100ac01ec62276f7a38314554",
+      "alternate_reg": 2
+    },
+    {
+      "level": 6,
+      "latch": 616,
+      "entry": 2147644272,
+      "gate": 2147649796,
+      "gate_sha": "130265966bd0f59ee415ca48ddfe66b016cf0e62a74d1aedd018a3bd714c3386",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147649800,
+      "wait_loop": 2147649428,
+      "cleanup": 2147649812,
+      "bonus": 2147646332,
+      "bonus_sha": "b24f14d5d47f16b6d597e390293ccf20fc426ab071608a66fbb782dc16eb32ad",
+      "delta_reg": 2,
+      "original_life_store": 2147646340,
+      "alternate_gate": 2147649400,
+      "alternate_sha": "346465c1cb8df2c660fbc89767d1ba655a1aa53549d8791f13c68c94bc420b93",
+      "alternate_reg": 2
+    },
+    {
+      "level": 7,
+      "latch": 620,
+      "entry": 2147644312,
+      "gate": 2147649752,
+      "gate_sha": "fa796cc1af2c96fc5889da142a5e4a8f880cd0bef3dc367b83d8c3a6cd43fa0e",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147649756,
+      "wait_loop": 2147649384,
+      "cleanup": 2147649768,
+      "bonus": 2147646392,
+      "bonus_sha": "ebf40b8fdf88b804204e0ca565bf3c1e3c341993b4a0a9016240e17c856105f5",
+      "delta_reg": 2,
+      "original_life_store": 2147646400,
+      "alternate_gate": 2147649360,
+      "alternate_sha": "a5657f06df3ec3bead86b340b071f2fa95b6eaffe52c88d8a9ba4f52fe9e253a",
+      "alternate_reg": 2
+    },
+    {
+      "level": 8,
+      "latch": 624,
+      "entry": 2147638816,
+      "gate": 2147644356,
+      "gate_sha": "ad9f9f354d05ef12c39baafeadce8a538574c45eeaf9f6f16e1f137ee0bd3156",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147644360,
+      "wait_loop": 2147643976,
+      "cleanup": 2147644372,
+      "bonus": 2147640872,
+      "bonus_sha": "ebf40b8fdf88b804204e0ca565bf3c1e3c341993b4a0a9016240e17c856105f5",
+      "delta_reg": 2,
+      "original_life_store": 2147640880,
+      "alternate_gate": 2147643952,
+      "alternate_sha": "c8c846485e257160838cdfdd2625ebac981858dbd9f15e685da1b7bc04b5464e",
+      "alternate_reg": 2
+    },
+    {
+      "level": 9,
+      "latch": 632,
+      "entry": 2147625992,
+      "gate": 2147631204,
+      "gate_sha": "a2ceaa950d92eec1dc9528df5cda8d6e0ff80fb41e870ccc50fc0e29c03a4a27",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147631208,
+      "wait_loop": 2147630856,
+      "cleanup": 2147631220,
+      "bonus": 2147627960,
+      "bonus_sha": "992b1bbcf70335a41ef753c2d1f9556282af1e8616d2c6479c5fd39fafa2ff62",
+      "delta_reg": 2,
+      "original_life_store": 2147627968,
+      "alternate_gate": 2147630812,
+      "alternate_sha": "7533180f0ad19d3e8965f8699a2e35620cb43ae927f731aebd2cd2286dacd57a",
+      "alternate_reg": 2
+    },
+    {
+      "level": 10,
+      "latch": 612,
+      "entry": 2147636432,
+      "gate": 2147641280,
+      "gate_sha": "e89cb514f967b2930d388be8de1c0dabc6bae193e8dd9f6be92cac2a1951cba5",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147641284,
+      "wait_loop": 2147640920,
+      "cleanup": 2147641296,
+      "bonus": 2147638036,
+      "bonus_sha": "b24f14d5d47f16b6d597e390293ccf20fc426ab071608a66fbb782dc16eb32ad",
+      "delta_reg": 2,
+      "original_life_store": 2147638044,
+      "alternate_gate": 2147640888,
+      "alternate_sha": "f49c58f88ba4700b185fe90b10014c12936621db54cddbc6613b511f85207246",
+      "alternate_reg": 2
+    },
+    {
+      "level": 11,
+      "latch": 628,
+      "entry": 2147624852,
+      "gate": 2147629420,
+      "gate_sha": "1b20318019af1e49eca56b6980b94248e45637cb19b31630c671c69f82e0d7a1",
+      "input_reg": 2,
+      "original_press_bit": 64,
+      "branch": 2147629424,
+      "wait_loop": 2147629052,
+      "cleanup": 2147629436,
+      "bonus": 2147626212,
+      "bonus_sha": "992b1bbcf70335a41ef753c2d1f9556282af1e8616d2c6479c5fd39fafa2ff62",
+      "delta_reg": 2,
+      "original_life_store": 2147626220,
+      "alternate_gate": 2147629028,
+      "alternate_sha": "6e554b10c1f6454115d593b97ac5e47d0e2592a745a8bad055f509baf18e6a08",
+      "alternate_reg": 2
+    }
+  ],
+  "native_batch": {
+    "levels": 11,
+    "level_identity_and_both_personal_bonus": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        1,
+        1
+      ],
+      [
+        3,
+        1,
+        1
+      ],
+      [
+        4,
+        1,
+        1
+      ],
+      [
+        5,
+        1,
+        1
+      ],
+      [
+        6,
+        1,
+        1
+      ],
+      [
+        7,
+        1,
+        1
+      ],
+      [
+        8,
+        1,
+        1
+      ],
+      [
+        9,
+        1,
+        1
+      ],
+      [
+        10,
+        1,
+        1
+      ],
+      [
+        11,
+        1,
+        1
+      ]
+    ]
+  },
+  "actual_handoff": {
+    "alone_wait_through": 251,
+    "both_confirmed": [
+      "254",
+      "3",
+      "1",
+      "0",
+      "1"
+    ],
+    "canonical_matched_samples": [
+      0,
+      32,
+      64,
+      96,
+      128,
+      160,
+      192,
+      224,
+      256,
+      288,
+      320,
+      352,
+      384,
+      416,
+      448,
+      480,
+      512,
+      544,
+      576,
+      608,
+      640,
+      672,
+      704,
+      736,
+      768,
+      800,
+      832,
+      864,
+      896,
+      928,
+      960,
+      992,
+      1024,
+      1056,
+      1088,
+      1120,
+      1152,
+      1184,
+      1216,
+      1248,
+      1280,
+      1312,
+      1344,
+      1376,
+      1408,
+      1440,
+      1472,
+      1504,
+      1536,
+      1568,
+      1600,
+      1632
+    ],
+    "exit_commit": [
+      [
+        "40",
+        "655"
+      ]
+    ],
+    "native_handoff": true,
+    "next_bootstrap": [
+      "3",
+      "1595",
+      "-35309",
+      "-5279",
+      "-18360",
+      "255",
+      "5"
+    ],
+    "next_constructor": [
+      "3",
+      "2",
+      "2",
+      "1",
+      "9f000080"
+    ],
+    "next_moved": [
+      "1604",
+      "4",
+      "8",
+      "0",
+      "1000",
+      "0000",
+      "-35294",
+      "-18581",
+      "13",
+      "-89",
+      "-5278",
+      "-5278",
+      "255",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "528",
+      "3079",
+      "3456",
+      "1"
+    ],
+    "next_render_frames_per_seat": [
+      12,
+      12
+    ],
+    "next_stage_save": {
+      "coordinated_stock_save_tick": 1637,
+      "identical_save": true,
+      "level": 3,
+      "native_actor_saved_step": 14,
+      "native_actor_saved_xy_hp": [
+        -35277,
+        -18669,
+        255
+      ],
+      "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+      "ok": true,
+      "save_bytes": 1922870,
+      "save_sha256": "09f2467d665d35ee888c830c30f7787d0c31e878b348a0b8c666a99597357583",
+      "scope": "Actual stock coordinated save after original campaign handoff; controlled Level02 exit then original input and loading, no fabricated next-stage state."
+    },
+    "ok": true,
+    "one_confirmed": [
+      "227",
+      "1",
+      "0",
+      "1",
+      "0"
+    ],
+    "original_bonus": [
+      [
+        "73",
+        "0",
+        "5",
+        "5"
+      ]
+    ],
+    "result_open": [
+      "200",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "scope": "Original two-seat results panel: native bonus and independent confirmation through the original Cross gate; actual next-stage loading tracked separately."
+  },
+  "normal_level02": {
+    "original_views": [
+      24,
+      24
+    ],
+    "canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "renderer_mismatches": [
+      0,
+      0
+    ],
+    "expected_actor": [
+      -27523,
+      4506,
+      255
+    ],
+    "restored_actor": [
+      -27523,
+      4506,
+      255
+    ],
+    "moved_actor": [
+      -27343,
+      4486,
+      255
+    ]
+  },
+  "cold_level03": {
+    "original_views": [
+      25,
+      25
+    ],
+    "canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "renderer_mismatches": [
+      0,
+      0
+    ],
+    "expected_actor": [
+      -35277,
+      -18669,
+      255
+    ],
+    "restored_actor": [
+      -35277,
+      -18669,
+      255
+    ],
+    "moved_actor": [
+      -35038,
+      -18795,
+      255
+    ]
+  },
+  "python_tests": 88,
+  "binary_sha256": {
+    "pitfall-v67b-results": "49ca2261a35f300aebc76a242053a02ca09838657c78fd3ce4cbd3604e28b9ed",
+    "pitfall-v67b-normal": "500dfae3f7e84b2ef76225574171cd01b514a7839db1ad8814f6dbac636ce156"
+  },
+  "limitations": [
+    "Actual native source result delta was zero; positive and capped independent bonuses checked in linked batch, not positive live campaign reward.",
+    "Result panel uses the original Cross confirmation; dedicated visual ready count and return-to-main-menu choice still pending.",
+    "Actual next-stage source handoff Level02 to Level03 only; remaining transitions/boss gameplay/WAN not qualified."
+  ]
+}

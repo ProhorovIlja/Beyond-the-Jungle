@@ -116,6 +116,13 @@ class FixtureLink:
         except Exception as e:
             with self.lock:self.error=type(e).__name__+": "+str(e)
 
+    def progress(self):
+        """Read monotonic traffic counters during this one-shot test.
+        Does not inspect or drain the packet queue or alter forwarding."""
+        with self.lock:
+            fields=("impaired_received","impaired_forwarded","dropped")
+            return [{k:c[k] for k in fields} for c in self.stats]
+
     def close(self):
         if self.closed:return
         self.closed=True

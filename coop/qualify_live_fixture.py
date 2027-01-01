@@ -31,30 +31,32 @@ modes.add_argument("--air",action="store_true")
 modes.add_argument("--ledge",action="store_true")
 modes.add_argument("--region",action="store_true")
 modes.add_argument("--view",action="store_true")
+modes.add_argument("--platform-support",action="store_true",help="test actual native platform polygon support and carry")
 ap.add_argument("--animated",action="store_true",help="test actual type0/1 native wrapped animated models")
 args=ap.parse_args()
+if args.platform_support and args.opengl:args.view=True
 if args.view and not args.opengl: ap.error("--view requires --opengl")
 if args.animated and not args.view:ap.error("--animated requires --view")
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-platform-view-v35-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-view-v35-fixture-view\x00" if args.view else
-          b"btj-native-coop-platform-view-v35-fixture-region\x00" if args.region else
-          b"btj-native-coop-platform-view-v35-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-platform-view-v35-fixture-air\x00" if args.air else
-          b"btj-native-coop-platform-view-v35-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-platform-view-v35-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-platform-view-v35-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-platform-view-v35-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-platform-view-v35-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-platform-view-v35-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-platform-view-v35-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-platform-view-v35-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-platform-view-v35-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-platform-view-v35-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-platform-view-v35-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-platform-view-v35-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-view-v35-fixture-v5\x00")
+identity=(b"btj-native-coop-platform-support-v36-fixture-platform\x00" if args.platform_support else b"btj-native-coop-platform-support-v36-fixture-animated\x00" if args.animated else b"btj-native-coop-platform-support-v36-fixture-view\x00" if args.view else
+          b"btj-native-coop-platform-support-v36-fixture-region\x00" if args.region else
+          b"btj-native-coop-platform-support-v36-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-platform-support-v36-fixture-air\x00" if args.air else
+          b"btj-native-coop-platform-support-v36-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-platform-support-v36-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-platform-support-v36-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-platform-support-v36-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-platform-support-v36-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-platform-support-v36-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-platform-support-v36-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-platform-support-v36-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-platform-support-v36-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-platform-support-v36-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-platform-support-v36-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-platform-support-v36-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-platform-support-v36-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -108,7 +110,7 @@ try:
             if 'BTJ_P2_DRAW tick=' in txt[0]:
                 inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
         if start is not None:
-            if args.region or (args.view and not args.animated):
+            if args.region or (args.view and not args.animated and not args.platform_support):
                 if route_phase==0 and all("BTJ_FIXTURE_REGION_READY" in t for t in txt):
                     inp(1,0xffef);route_phase=1;log(f"P2 REGION_UP {f}/{g}")
                 elif route_phase==1 and all("BTJ_FIXTURE_PASS stage=31 " in t for t in txt):
@@ -158,7 +160,7 @@ try:
                 last_pass=len(entries[0])-1;log(entries[0][-1])
             if all('BTJ_FIXTURE_COMPLETE' in s for s in txt):
                 if done is None:done=now;log(f'FIXTURE_COMPLETE {f}/{g}')
-                if now>=done+36 and (not args.view or args.animated or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=48):break
+                if now>=done+36 and (not args.view or args.animated or args.platform_support or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=48):break
             if now>start+(600 if args.checkpoint_only else 900):log(f'FIXTURE_TIMEOUT {f}/{g}');break
         if f>7000:raise RuntimeError('boot frame bound')
         time.sleep(.045)
@@ -176,8 +178,8 @@ try:
             stats.append(result)
         (here/'render-pass-stats.json').write_text(json.dumps(stats,indent=2))
         log(f"GL VIEW STATS peer0={stats[0]['local_views']} peer1={stats[1]['local_views']} verified={stats[1]['verify_checks']} mismatches={stats[1]['verify_mismatch']} leaks={stats[1]['vram_leaks']}")
-        expected_views=len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",(here/"peer1.log").read_text(errors="replace"))) if args.animated else 48
-        if args.animated and expected_views<24:raise RuntimeError("too few animated local views")
+        expected_views=len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",(here/"peer1.log").read_text(errors="replace"))) if args.animated or args.platform_support else 48
+        if (args.animated and expected_views<24) or (args.platform_support and expected_views<6):raise RuntimeError("too few animated local views")
         verify_local_view_stats(stats,expected_views)
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         futures=[pool.submit(q,i,'quit') for i in (0,1)]
@@ -191,11 +193,11 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[40,41,42,43] if args.animated else [30,31,32,33] if args.view else [30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[45,46] if args.platform_support else [40,41,42,43] if args.animated else [30,31,32,33] if args.view else [30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
-    if args.region or (args.view and not args.animated):
+    if args.region or (args.view and not args.animated and not args.platform_support):
         for marker in ("BTJ_FIXTURE_REGION_ROUTE","BTJ_FIXTURE_REGION_READY","BTJ_P2_CAMERA_TARGET","BTJ_P2_VIEW_POSE"):
             records=[re.findall(marker+r'.*',t) for t in final]
             limit=int(re.search(r'tick=(\d+)',events[0][-1]).group(1))
@@ -295,7 +297,21 @@ try:
         log(f"QUALIFIED remote original mechanic, exact list restoration and {appended} skips per auxiliary handler")
     count,first,last=verify_digest_interval(final,events[0])
     log(f'QUALIFIED {count} matching sampled digests over {first}..{last}; {len(events[0])} matching stages')
-    if args.animated:
+    if args.platform_support:
+        rows=[re.findall(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) id=(\d+) from=([-\d/]+) to=([-\d/]+) delta=([-\d/]+) floor=(-?\d+) state=(\d+) p1_unchanged=1", t) for t in final]
+        limit=int(re.search(r"tick=(\d+)",events[0][-1]).group(1))
+        rows=[[v for v in group if int(v[0])<=limit] for group in rows]
+        if rows[0]!=rows[1] or len(rows[0])<6 or sum(v[4]!="0/0" for v in rows[0])<2:
+            raise RuntimeError("native platform support/carry did not qualify")
+        log(f"QUALIFIED {len(rows[0])} matching private platform support events, {sum(v[4]!='0/0' for v in rows[0])} native displacement carries")
+        if args.view:
+            target=int(re.search(r"id=(\d+)",events[0][-1]).group(1))
+            plat=re.findall(r"BTJ_LOCAL_PLATFORM_ITEM tick=(\d+) id=(\d+) type=(\d+) nodes=(\d+) bytes=(\d+) pos=([-\d/]+) rot=(\d+/\d+/\d+) scale=(\d+)",final[1])
+            selected=[v for v in plat if int(v[1])==target and int(v[4])>0]
+            if len({v[0] for v in selected})<3:raise RuntimeError("actual platform contact model not visible in private camera")
+            log(f"QUALIFIED platform ID{target} with {len(selected)} native private-view draws")
+
+    elif args.animated:
         commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
         if len(commits)!=expected_views or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or "BTJ_LOCAL_VIEW_RESULT" in final[0] or len({x[-1] for x in commits})!=2:
             raise RuntimeError("animated native view transactions failed")

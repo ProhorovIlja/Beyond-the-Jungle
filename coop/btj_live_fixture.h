@@ -943,10 +943,11 @@ static int fixture_region_anchor(uint32_t s,uint32_t tick,unsigned r) {
           tick-psx_mod_read_word(s+P2_COMBAT_DRAW)<=6u&&
           terrain_region(psx_mod_read_word(s+P2_COMBAT_ROOT),psx_mod_read_word(s+P2_COMBAT_ROOT+8u),&region,&tx,&tz)&&region==r;
 }
-#ifdef BTJ_COOP_TEST_ANIMATED_VIEW_ONLY
+#if defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY) || defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
 #define FIX_ANIM_AT 0xe94u
 #define FIX_ANIM_TYPE0 (25u*16u)
 #define FIX_ANIM_TYPE1 (14u*16u)
+#ifdef BTJ_COOP_TEST_ANIMATED_VIEW_ONLY
 static int fixture_animated_place(CPUState *cpu,unsigned id,unsigned type,uint32_t tick) {
     const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s),pos=ENEMY_POS+id*16u;
     if(!ram(p1,NODE_BYTES)||p2<private_heap||p2>private_end-NODE_BYTES||id/16u>=36u||id%16u>=psx_mod_read_byte(ENEMY_COUNT+id/16u)||psx_mod_read_byte(ENEMY_TYPE+id)!=type)return 0;
@@ -1002,11 +1003,46 @@ static void fixture_animated_observe(CPUState *cpu,uint32_t tick,int ground) {
     else {psx_mod_write_word(s+FIX_STAGE,44u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");}
 }
 #endif
+#endif
+#ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
+static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int ground) {
+    const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st>=47u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(!ground||tick-first<24u)return;
+        if(!platform_support_test_near(cpu,tick)){fixture_fail(45u,"no actual near-platform ground placement");return;}
+        psx_mod_write_word(s+FIX_STAGE,45u);return;
+    }
+    if(st==45u) {
+        const uint32_t dt=tick-psx_mod_read_word(s+FIX_ANIM_AT);uint64_t visited=0;unsigned count=0;
+        if(dt<90u)return;
+        if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<25u))) {
+            if(dt>240u)fixture_fail(45u,"native platform region did not settle");return;
+        }
+        if(!platform_support_test_place(cpu,tick)){fixture_fail(45u,"native platform support polygon unavailable");return;}
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=45 tick=%u actual_platform=%u\n",tick,psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET)-1u);
+        psx_mod_write_word(s+FIX_STAGE,46u);return;
+    }
+    const uint32_t start=psx_mod_read_word(s+P2_PLATFORM_FIX_START),target=psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET);
+    if(tick-start>=60u&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT)>=6u&&psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT)>=2u&&
+       psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK)==tick&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID)==target&&
+       psx_mod_read_word(s+P2_GROUND_Y)==psx_mod_read_word(s+P2_PLATFORM_SUPPORT_Y)) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u support=%u moving=%u floor=%d hp=%u/%u\n",tick,target-1u,
+          psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT),psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_STAGE,47u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
+    }
+    if(tick-start>180u)fixture_fail(46u,"native platform support or carry not repeated");
+}
+#endif
 static void fixture_region_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,
                                     int ground,int32_t attribute,unsigned reject) {
     const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
     unsigned st=psx_mod_read_word(s+FIX_STAGE);
-#ifdef BTJ_COOP_TEST_ANIMATED_VIEW_ONLY
+#ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
+    fixture_platform_support_observe(cpu,tick,ground);return;
+#elif defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
     fixture_animated_observe(cpu,tick,ground);return;
 #endif
     if(psx_mod_read_word(s+FIX_FAILED)||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||!ground)return;

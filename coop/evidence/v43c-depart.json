@@ -1,0 +1,169 @@
+{
+  "continuous_support": {
+    "drop_counts": [
+      0,
+      0
+    ],
+    "exact_same_ticks": false,
+    "support_counts": [
+      110,
+      110
+    ],
+    "update_counts": [
+      120,
+      120
+    ]
+  },
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "local_views": {
+    "attempts": 15,
+    "count": 15,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 15,
+    "verified": true
+  },
+  "native_mode5_effect_category": {
+    "match": true,
+    "original_draw_switch_valid": false,
+    "peer_values": [
+      488,
+      488
+    ]
+  },
+  "native_platform_departure": {
+    "actual_carry_match": true,
+    "actual_carry_samples": 10,
+    "actual_pad_press_release": true,
+    "departure_pass": true,
+    "geometry_pass": true,
+    "heading_match": true,
+    "host_neutral": true,
+    "native_phase_match": true,
+    "no_fallback": true,
+    "normalized_motion_match": true,
+    "original_landing": true,
+    "original_samples": 15,
+    "original_steering_steps": 8,
+    "other_stayed_supported": true,
+    "paired_postpose_samples": 30,
+    "peer_match": true,
+    "postpose_match": true,
+    "relative_x_delta_before_landing": 0,
+    "relative_x_delta_on_landing": 0,
+    "remote_landing": true,
+    "remote_samples": 15,
+    "steering_peer_match": true,
+    "trajectory_match": true,
+    "vertical_support_match": true
+  },
+  "native_wrap_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_platform": {
+    "common": 132,
+    "counts": [
+      132,
+      132
+    ],
+    "first": 5093,
+    "last": 5486,
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 120,
+    "counts": [
+      120,
+      120
+    ],
+    "first": 5093,
+    "last": 5450,
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 137,
+    "first": 0,
+    "last": 5472,
+    "match": true
+  },
+  "sha256": {
+    "driver": "da00ee0a94cd10280eeff32556aa70b77472a161088adf50540dfd225618f46a",
+    "fixture": "348b0c8eab660588f01d79e527b2cab5ce734165edc923bd4d833a3045f2d3b9",
+    "peers": [
+      "bcd2cef800f0f4efd83e4357801be467024023bbb07aec7a8f04ef185e94ae7a",
+      "ac80206f64a21406749a5eb2c0e4a04f6054d00d1c3d8a17dd759155f2988fd3"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5090
+      ],
+      [
+        47,
+        5450
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5090
+      ],
+      [
+        47,
+        5450
+      ]
+    ]
+  ],
+  "support": {
+    "common": 202,
+    "counts": [
+      202,
+      202
+    ],
+    "first": 4817,
+    "last": 5420,
+    "match": true,
+    "nonzero_carry": 143
+  },
+  "support_through_final_stage": {
+    "common": 202,
+    "counts": [
+      202,
+      202
+    ],
+    "first": 4817,
+    "last": 5420,
+    "match": true,
+    "nonzero_carry": 143
+  },
+  "track_cycle": {
+    "counts": [
+      120,
+      120
+    ],
+    "full_cycle": false,
+    "match": true,
+    "period": 128,
+    "phase_xyz_continuous": true,
+    "target": 583,
+    "wraps": 0
+  }
+}

@@ -185,3 +185,11 @@ if(ENHANCEMENTS_SETTINGS_PROVIDER_TEST)
   add_test(NAME enhancements_settings_provider_pin_test COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_settings_provider_pin.py" --ui-root "${ui}")
 endif()
+
+# E22: thin policy/confirmation adapter, no runtime binary or save files needed.
+if(PSXRECOMP_INCLUDE_DIR)
+  add_executable(enhancements_stock_save_controls_test tests/stock_save_controls_test.cpp)
+  target_include_directories(enhancements_stock_save_controls_test PRIVATE "${PSXRECOMP_INCLUDE_DIR}")
+  target_link_libraries(enhancements_stock_save_controls_test PRIVATE enhancements_core)
+  add_test(NAME enhancements_stock_save_controls_test COMMAND enhancements_stock_save_controls_test)
+endif()

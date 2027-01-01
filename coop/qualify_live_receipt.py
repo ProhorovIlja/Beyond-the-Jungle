@@ -122,16 +122,27 @@ def receipt(logs, driver, stats, exit_code):
         r["remote_through_final_stage"]=common_events(logs,REMOTE,bounds)
         if any(WRAP.search(t) for t in logs):
             r["native_wrap_through_final_stage"]=common_events(logs,WRAP,bounds)
-            target=re.search(r"BTJ_FIXTURE_PASS stage=46 tick=\d+ id=(\d+)",logs[0])
+            # Mode3 has an independently qualified original reference
+            # stage before the remote cycle. Use only its final two stage
+            # markers for remote bounds, not the reference support window.
+            finalstage=stages[0][-1][0]
+            target=re.search(rf"BTJ_FIXTURE_PASS stage={finalstage} tick=\d+ id=(\d+)",logs[0])
             if target:
                 ident=int(target.group(1))
-                r["track_cycle"]=track_cycle(logs,ident,bounds)
-                r["continuous_support"]=native_support_same_ticks(logs,ident,bounds)
+                cycle_bounds=(stages[0][-2][1],stages[0][-1][1]) if len(stages[0])>=2 else bounds
+                r["track_cycle"]=track_cycle(logs,ident,cycle_bounds)
+                r["continuous_support"]=native_support_same_ticks(logs,ident,cycle_bounds)
+                if finalstage==47 and any(FALL.search(t) for t in logs):
+                    r["original_reference_comparison"]=compare_native_reference(logs,logs,ident,cycle_bounds)
     if any(FALL.search(t) for t in logs):
         # Even if the final fixture stage failed, preserve the common
         # actual reference samples, without promoting the whole run.
         window=(stages[0][0][1],stages[0][-1][1]) if len(stages[0])>=2 and stages[0]==stages[1] else None
-        r["native_fall_reference"]=fall_reference(logs,window)
+        if len(stages[0])>=3 and stages[0][-1][0]==47:
+            reference_window=(stages[0][0][1],stages[0][1][1])
+            r["native_standing_reference"]=fall_reference(logs,reference_window)
+        else:
+            r["native_fall_reference"]=fall_reference(logs,window)
         r["private_drop"]=common_events(logs,DROP,window)
     if stats:
         count=stats[1]["local_views"]

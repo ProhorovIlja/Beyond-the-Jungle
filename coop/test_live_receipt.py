@@ -42,6 +42,25 @@ class ReceiptTest(unittest.TestCase):
         self.assertTrue(out["native_phase_64_present"])
         self.assertTrue(out["exact_match"])
         self.assertFalse(compare_native_reference([a,a],[ref.replace("x=5/5","x=6/6")]*2,771,(3,5))["exact_match"])
+    def test_combined_reference_and_remote_receipt_separates_windows(self):
+        rows=["BTJ_FIXTURE_PASS stage=45 tick=3 actual_platform=583"]
+        for i in range(128):
+            phase=(i+1)%128;t=i+4
+            rows.append(f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={phase} support=1/1 state=0/0 base=-47/-47 steps=0/0 x={phase}/{phase} z=0/0 floor=-47 hp=255/255")
+            rows.append(f"BTJ_P2_PLATFORM_SUPPORT tick={t} id=583 from={i}/0 to={phase}/0 delta=1/0 floor=-47 state=0 p1_unchanged=1")
+        rows.append("BTJ_FIXTURE_PASS stage=46 tick=131 id=583 reference=128 wrap=1")
+        for i in range(128):
+            phase=(i+1)%128;t=i+132
+            rows.append(f"BTJ_P2_PLATFORM_REMOTE_UPDATE tick={t} id=583 mode=3 phase={i}/{phase} old={i}/-47/0 new={phase}/-47/0 p1dist=45000001 p2dist=0")
+            rows.append(f"BTJ_P2_PLATFORM_SUPPORT tick={t} id=583 from={i}/0 to={phase}/0 delta=1/0 floor=-47 state=0 p1_unchanged=1")
+        rows.extend(["BTJ_P2_PLATFORM_NATIVE_WRAP tick=259 id=583 mode=3 exact=1 large=0","BTJ_FIXTURE_PASS stage=47 tick=259 id=583 support=128"])
+        a="\n".join(rows)
+        r=receipt([a,a],"RESULT [0, 0]",None,1)
+        self.assertTrue(r["track_cycle"]["full_cycle"])
+        self.assertTrue(r["continuous_support"]["exact_same_ticks"])
+        self.assertEqual(r["continuous_support"]["support_counts"],[128,128])
+        self.assertEqual(r["original_reference_comparison"]["matched_phases"],128)
+        self.assertTrue(r["original_reference_comparison"]["exact_match"])
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

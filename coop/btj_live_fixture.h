@@ -1007,7 +1007,7 @@ static void fixture_animated_observe(CPUState *cpu,uint32_t tick,int ground) {
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
 static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int ground) {
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
-    if(psx_mod_read_word(s+FIX_FAILED)||st>=47u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
+    if(psx_mod_read_word(s+FIX_FAILED)||st>=PLATFORM_REMOTE_STAGE+1u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
     if(!st) {
         const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
         if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
@@ -1023,11 +1023,44 @@ static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int gro
         if(!native_region_mask(&visited,&count)||!(visited&(UINT64_C(1)<<((target-1u)/32u)))) {
             if(dt>240u)fixture_fail(45u,"native platform region did not settle");return;
         }
-        if(!platform_support_test_place(cpu,tick)){fixture_fail(45u,"native platform support polygon unavailable");return;}
+#if defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY) || defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
+        const int both=1;
+#else
+        const int both=0;
+#endif
+        if(!platform_support_test_place(cpu,tick,both)){fixture_fail(45u,"native platform support polygon unavailable");return;}
         fprintf(stderr,"BTJ_FIXTURE_PASS stage=45 tick=%u actual_platform=%u\n",tick,psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET)-1u);
         psx_mod_write_word(s+FIX_STAGE,46u);return;
     }
     const uint32_t start=psx_mod_read_word(s+P2_PLATFORM_FIX_START),target=psx_mod_read_word(s+P2_PLATFORM_FIX_TARGET);
+#ifdef BTJ_COOP_TEST_PLATFORM_MODE3_ONLY
+    if(st==46u) {
+        const uint32_t p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+        const uint32_t phase=psx_mod_read_byte(0x800a2c50u+target-1u),f1=psx_mod_read_byte(GP+0x798u);
+        const uint32_t f2=psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK)==tick&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID)==target;
+        const uint32_t st1=psx_mod_read_word(GP+0x1d0u),st2=psx_mod_read_word(s+P2_POSE_STATE);
+        const uint32_t n1=psx_mod_read_word(GP+0x2b8u),n2=psx_mod_read_word(s+P2_FALL_STEPS);
+        const int32_t b1=(int32_t)psx_mod_read_word(GP+0x290u),b2=(int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE);
+        const int32_t x1=(int32_t)psx_mod_read_word(p1+24u),x2=(int32_t)psx_mod_read_word(p2+24u);
+        const int32_t z1=(int32_t)psx_mod_read_word(p1+32u),z2=(int32_t)psx_mod_read_word(p2+32u);
+        fprintf(stderr,"BTJ_FIXTURE_PLATFORM_FALL tick=%u phase=%u support=%u/%u state=%u/%u base=%d/%d steps=%u/%u x=%d/%d z=%d/%d floor=%d hp=%u/%u\n",
+          tick,phase,f1,f2,st1,st2,b1,b2,n1,n2,x1,x2,z1,z2,(int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+        const uint32_t previous=psx_mod_read_word(s+P2_PLATFORM_FIX_REF_PHASE);
+        if(phase!=(previous+1u)%128u||!f1||!f2||b1!=b2||x1!=x2||z1!=z2||n1||n2) {
+            fixture_fail(46u,"actual native mode3 reference support or phase differs");return;
+        }
+        psx_mod_write_word(s+P2_PLATFORM_FIX_REF_PHASE,phase);
+        count_target(P2_PLATFORM_FIX_REF_COUNT);
+        if(previous==127u&&phase==0u)count_target(P2_PLATFORM_FIX_REF_WRAP);
+        if(psx_mod_read_word(s+P2_PLATFORM_FIX_REF_COUNT)==128u&&psx_mod_read_word(s+P2_PLATFORM_FIX_REF_WRAP)==1u) {
+            if(!platform_support_test_place(cpu,tick,0)){fixture_fail(46u,"original safe P1 spawn unavailable after reference");return;}
+            fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u reference=128 wrap=1\n",tick,target-1u);
+            psx_mod_write_word(s+FIX_STAGE,47u);return;
+        }
+        if(tick-start>480u)fixture_fail(46u,"native mode3 reference timeout");
+        return;
+    }
+#endif
 #ifdef BTJ_COOP_TEST_PLATFORM_FALL_ONLY
     const uint32_t p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
     const uint32_t phase=psx_mod_read_byte(0x800a2c50u+target-1u),f1=psx_mod_read_byte(GP+0x798u);
@@ -1054,13 +1087,13 @@ static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int gro
        psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT)>=128u&&psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT)>=2u&&
        psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK)==tick&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID)==target&&
        psx_mod_read_word(s+P2_GROUND_Y)==psx_mod_read_word(s+P2_PLATFORM_SUPPORT_Y)) {
-        fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u support=%u moving=%u remote=%u track=%u wrap=%u floor=%d hp=%u/%u\n",tick,target-1u,
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=%u tick=%u id=%u support=%u moving=%u remote=%u track=%u wrap=%u floor=%d hp=%u/%u\n",PLATFORM_REMOTE_STAGE,tick,target-1u,
           psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT),psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT),psx_mod_read_word(s+P2_PLATFORM_REMOTE_COUNT),
           psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT),psx_mod_read_word(s+P2_PLATFORM_FIX_WRAP_COUNT),
           (int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
-        psx_mod_write_word(s+FIX_STAGE,47u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
+        psx_mod_write_word(s+FIX_STAGE,PLATFORM_REMOTE_STAGE+1u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
     }
-    if(tick-start>480u)fixture_fail(46u,"native 128-phase platform cycle or continuous support not matched");
+    if(tick-start>480u)fixture_fail(PLATFORM_REMOTE_STAGE,"native 128-phase platform cycle or continuous support not matched");
 #endif
 }
 #endif

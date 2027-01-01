@@ -1,0 +1,39 @@
+{
+  "scope": "real original Level02 via retail password menu, two native LAN processes, actor only (not independent rendered view or full campaign)",
+  "bootstraps": [
+    "BTJ_CAMPAIGN_BOOTSTRAP level=2 tick=6741 p2=-29233/-326/4608 hp=255 lives=5",
+    "BTJ_CAMPAIGN_BOOTSTRAP level=2 tick=6741 p2=-29233/-326/4608 hp=255 lives=5"
+  ],
+  "native_actors_matched_steps_before_save": 88,
+  "native_input_movement_samples": 20,
+  "native_actor_input_start_position": [
+    -29233,
+    4486
+  ],
+  "native_actor_input_end_position": [
+    -27523,
+    4486
+  ],
+  "native_actor_saved_step": 88,
+  "native_actor_saved_xy_hp": [
+    -27523,
+    4506,
+    255
+  ],
+  "canonical_matched_samples_before_save": 191,
+  "coordinated_stock_save_tick": 7003,
+  "save_bytes": 1851301,
+  "save_sha256": "af205aeb063835ca70f6407f8e50056b0bffb584e39881e3f7949094bf47afd9",
+  "identical_save": true,
+  "independent_screen_verified": false,
+  "canonical_matched_level02_samples_before_save": [
+    6752,
+    6784,
+    6816,
+    6848,
+    6880,
+    6912,
+    6944,
+    6976
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "campaign_probe_level": 2,
+  "expected_actor": [
+    -27523,
+    4506,
+    255
+  ],
+  "experimental_binary_sha256": "025f832035cbea3a92c4ed17054be613be936789227fc7095e7b0a2d429a6e5a",
+  "identical_saved_bytes": true,
+  "load_completion": [
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 9,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    },
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 9,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    }
+  ],
+  "moved_actor": [
+    -27343,
+    4486,
+    255
+  ],
+  "moved_step": 113,
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 3,
+      "resolved_through": 0,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 1
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 1,
+      "resolved_through": 0,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 2
+    }
+  ],
+  "ok": true,
+  "ordinary_profile_linked": true,
+  "postload_canonical_samples": [
+    0,
+    32,
+    64
+  ],
+  "postload_lives": 5,
+  "postload_native_overlap": 25,
+  "postload_original_camera_samples": 4,
+  "postload_separate_views": 0,
+  "python_regressions_passed": 87,
+  "restored_actor": [
+    -27523,
+    4506,
+    255
+  ],
+  "restored_step": 89,
+  "retained_save_reused_without_original_logs": true,
+  "save_bytes": 1851301,
+  "save_sha256": "af205aeb063835ca70f6407f8e50056b0bffb584e39881e3f7949094bf47afd9",
+  "save_target_tick": 7003,
+  "saved_step": 88,
+  "scope": "Fresh v57 native LAN peers loaded retained v56 stock save on real Level02; original camera calculations, no independent framebuffer claim"
+}

@@ -5337,13 +5337,13 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-        .compatibility_id="btj-native-coop-integrated-v56-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v57-campaign-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
-        .compatibility_id="btj-native-coop-integrated-v56-recovery-probe",
+        .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
-        .compatibility_id="btj-native-coop-integrated-v56-snapshot-probe-v3",
+        .compatibility_id="btj-native-coop-integrated-v57-snapshot-probe-v3",
 #elif defined(BTJ_COOP_NATIVE_INTEGRATED)
-        .compatibility_id="btj-native-coop-integrated-v56",
+        .compatibility_id="btj-native-coop-integrated-v57",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)

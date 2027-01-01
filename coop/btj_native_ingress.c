@@ -122,6 +122,14 @@ static const char mesh_sha[] = "b53aa2422ef459b89067616516de9eac32eb57d3ce713271
 static const char jump_entry_sha[]="efa3e3df87e9b799a8f75cb140b4d663292b30407bbbd1f4d8171d22793f1162";
 static const char jump_stand_sha[]="1cfd956557a265b57ef2efb9511a19d3dd0cfd04cdf53ceb8623c625e06592ae";
 static const char attack_entry_sha[]="43c7be03d95dea04d1a1e1bbf4cf91ca1fe8a004a10852eecfb3b59754745372";
+static const char view_yaw_sha[]="fd8fc1c9cc5d28b6809f80e09ffa59fdc3591c6cf9a574db084c23cfdfac548f";
+static const char view_distance_sha[]="89a6b399d4a4c72d6e8aadc2d68637d02643252916d75429fb78c9130763b606";
+static const char view_pitch_sha[]="1c57125352b6496612b0931e5cc3ca77714e80562fc38f31ed53a953dc9c7936";
+static const char view_follow_sha[]="6340d1aef1daffe1344e051f83f76a9987186ccdc4a9c453560b87ee9c1b0cf2";
+static const char view_origin_x_sha[]="0e9598164a057df563977f5f3596558a0ff77bbc192e7627d20a0ee07cdc62fc";
+static const char view_origin_y_sha[]="7eba6a40d9ecf9cc1283d22cc716d45ec71a77426ba69e84de252466d20dc24c";
+static const char view_origin_z_sha[]="fdc927ad096a3508a96524fc3f3e45af2a1b7a6c58d96a59cc44b39f28abc61a";
+static const char view_origin_smooth_sha[]="8ef21121ab7949a0b3e65be04f3341b9acd80b6fa39303646eddd141bd43c941";
 static const char camera_loader_sha[]="3f1eb8f4bbf2d036213dcea314c7636b0918abac9885f7c11d159a204d4405bc";
 static const char camera_count_sha[]="4de21297c15cd491ef68cc32fb1db1e4456842319370ab1969c19b2e64fe3bd1";
 static const char camera_entry_sha[]="faa76217771addf7eb65a1d2c5b0c4a432b2fc4f31b5c1ccca9562cd9fa5a333";
@@ -203,7 +211,17 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
-#define ARENA_BYTES 0x1040u
+#define ARENA_BYTES 0x1070u
+#define P2_VIEW_VALID 0x1040u
+#define P2_VIEW_YAW 0x1044u
+#define P2_VIEW_PITCH 0x1048u
+#define P2_VIEW_DISTANCE 0x104cu
+#define P2_VIEW_CENTER_X 0x1050u
+#define P2_VIEW_CENTER_Z 0x1054u
+#define P2_VIEW_ORIGIN_X 0x1058u
+#define P2_VIEW_ORIGIN_Y 0x105cu
+#define P2_VIEW_ORIGIN_Z 0x1060u
+#define P2_VIEW_TICK 0x1064u
 #define P2_CAMERA_CENSUS 0x1018u
 #define P2_CAMERA_REGION 0x101cu
 #define P2_CAMERA_SLOT 0x1020u
@@ -820,6 +838,72 @@ static void p2_camera_target_update(uint32_t s,uint32_t tick,uint32_t x,uint32_t
             psx_mod_read_word(s+P2_CAMERA_DISTANCE),psx_mod_read_word(GP+0x740u),psx_mod_read_word(GP+0x744u),psx_mod_read_word(GP+0x150u));
     }
 }
+/* Original ordinary follow-camera math, independent of P1's root,
+ * motion lead, cinematic or special trigger modes. Retain the native
+ * fixed-point rounding and shortest angular path. No local peer settings
+ * are consulted here: these fields are shared deterministic state. */
+static int64_t floor_shift(int64_t v,unsigned n) {
+    const int64_t scale=INT64_C(1)<<n;
+    return v>=0?v/scale:-((-v+scale-1)/scale);
+}
+static uint32_t view_angle_step(uint32_t current,uint32_t target) {
+    int32_t d=(int32_t)((target-current)&4095u);
+    if(d>=2048)d-=4096;
+    int32_t step=d>32||d<-32?(int32_t)floor_shift(d,5):d>0?1:d<0?-1:0;
+    return (current+(uint32_t)step)&4095u;
+}
+static int32_t view_follow_step(int32_t current,int32_t target) {
+    const int64_t d=(int64_t)target-current;
+    return current+(int32_t)floor_shift(d,d>256||d<-256?3u:4u);
+}
+static int view_identity(void) {
+    return identity(0x80023ff8u,view_yaw_sha)&&identity(0x80024080u,view_distance_sha)&&
+        identity(0x800240b8u,view_pitch_sha)&&identity(0x800242e8u,view_follow_sha)&&
+        identity(0x80024390u,view_origin_x_sha)&&identity(0x80024428u,view_origin_y_sha)&&
+        identity(0x800244c4u,view_origin_z_sha)&&identity(0x80024524u,view_origin_smooth_sha)&&
+        identity(P2_NATIVE_SIN,sine_sha)&&identity(P2_NATIVE_COS,cosine_sha);
+}
+static int view_trig(CPUState *cpu,uint32_t fn,uint32_t a,int32_t *v) {
+    int charged=0;
+    const int32_t raw=(int32_t)psx_mod_call_guest_uncharged(cpu,fn,cpu->gpr[31],a&4095u,0,0,0,200000u,&charged);
+    if(charged||raw<-4096||raw>4096)return 0;
+    *v=raw;return 1;
+}
+static int p2_view_update(CPUState *cpu,uint32_t s,uint32_t tick,uint32_t x,uint32_t z,uint32_t world_y) {
+    if(psx_mod_read_word(s+P2_CAMERA_VALID)!=1u||!view_identity())return 0;
+    const int valid=psx_mod_read_word(s+P2_VIEW_VALID)==1u;
+    const uint32_t target_yaw=psx_mod_read_word(s+P2_CAMERA_YAW)&4095u,
+                   target_pitch=psx_mod_read_word(s+P2_CAMERA_PITCH)&4095u,
+                   target_d=psx_mod_read_word(s+P2_CAMERA_DISTANCE);
+    if(!target_d||target_d>32767u||(int32_t)world_y<-65536||(int32_t)world_y>65536)return 0;
+    const uint32_t yaw=valid?view_angle_step(psx_mod_read_word(s+P2_VIEW_YAW),target_yaw):target_yaw,
+                   pitch=valid?view_angle_step(psx_mod_read_word(s+P2_VIEW_PITCH),target_pitch):target_pitch;
+    const int32_t oldd=(int32_t)psx_mod_read_word(s+P2_VIEW_DISTANCE);
+    if(valid&&(oldd<=0||oldd>32767))return 0;
+    const int32_t dist=valid?oldd+((int32_t)target_d-oldd)/16:(int32_t)target_d;
+    const int32_t cx=valid?view_follow_step((int32_t)psx_mod_read_word(s+P2_VIEW_CENTER_X),(int32_t)x):(int32_t)x,
+                  cz=valid?view_follow_step((int32_t)psx_mod_read_word(s+P2_VIEW_CENTER_Z),(int32_t)z):(int32_t)z;
+    int32_t co=0,si=0,cp=0,sp=0;
+    if(!view_trig(cpu,P2_NATIVE_COS,yaw-1024u,&co)||!view_trig(cpu,P2_NATIVE_SIN,yaw-1024u,&si)||
+       !view_trig(cpu,P2_NATIVE_SIN,1024u-pitch,&cp)||!view_trig(cpu,P2_NATIVE_COS,pitch+1024u,&sp))return 0;
+    int32_t ox=cx+(int32_t)floor_shift(floor_shift((int64_t)dist*co,8)*cp,16),
+            oz=cz+(int32_t)floor_shift(floor_shift((int64_t)dist*si,8)*cp,16),
+            oy=(int32_t)world_y+(int32_t)floor_shift((int64_t)dist*sp,12);
+    if(valid) {
+        const int32_t px=(int32_t)psx_mod_read_word(s+P2_VIEW_ORIGIN_X),
+                      py=(int32_t)psx_mod_read_word(s+P2_VIEW_ORIGIN_Y),
+                      pz=(int32_t)psx_mod_read_word(s+P2_VIEW_ORIGIN_Z);
+        ox=px+(int32_t)floor_shift((int64_t)ox-px,1);
+        oz=pz+(int32_t)floor_shift((int64_t)oz-pz,1);
+        const int64_t dy=(int64_t)py-oy;
+        oy=dy>64||dy<-64?py-(int32_t)floor_shift(dy,1):py;
+    }
+    const uint32_t values[]={yaw,pitch,(uint32_t)dist,(uint32_t)cx,(uint32_t)cz,(uint32_t)ox,(uint32_t)oy,(uint32_t)oz,tick};
+    for(unsigned i=0;i<sizeof values/sizeof values[0];++i)psx_mod_write_word(s+P2_VIEW_YAW+i*4u,values[i]);
+    psx_mod_write_word(s+P2_VIEW_VALID,1u);
+    if(trace()&&(!valid||tick%24u==0u))fprintf(stderr,"BTJ_P2_VIEW_POSE tick=%u yaw=%u pitch=%u dist=%d center=%d/%d origin=%d/%d/%d\n",tick,yaw,pitch,dist,cx,cz,ox,oy,oz);
+    return 1;
+}
 /* Exact reviewed original action and gravity code anchors, separate from
  * the animation asset identity already qualified by the native constructor.
  * This is a bounded action pass, not duplicated world/AI/audio logic. */
@@ -1117,7 +1201,10 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     }
     psx_mod_write_word(s+P2_HEADING,angle);
     psx_mod_write_word(s+P2_POSE_TICK,tick);
-    if(ground&&!dead)p2_camera_target_update(s,tick,x,z);
+    if(ground&&!dead) {
+        p2_camera_target_update(s,tick,x,z);
+        p2_view_update(cpu,s,tick,x,z,psx_mod_read_word(p2+0x1cu));
+    }
     psx_mod_counter_add("btj.ingress.p2_native_motion_pose",1);
     const int moved=x!=x0||z!=z0;
     if(moved)psx_mod_counter_add("btj.ingress.p2_native_root_motion",1);
@@ -2732,7 +2819,7 @@ static void respawn_p2(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);
     psx_mod_write_word(s+P2_FALL_STEPS,0);
     psx_mod_write_word(s+P2_LEDGE_DX,0u);psx_mod_write_word(s+P2_LEDGE_DZ,0u);
-    psx_mod_write_word(s+P2_CAMERA_VALID,0u);psx_mod_write_word(s+P2_CAMERA_TICK,0u);
+    psx_mod_write_word(s+P2_CAMERA_VALID,0u);psx_mod_write_word(s+P2_CAMERA_TICK,0u);psx_mod_write_word(s+P2_VIEW_VALID,0u);psx_mod_write_word(s+P2_VIEW_TICK,0u);
     psx_mod_write_word(s+P2_HEALTH,255);psx_mod_write_word(s+P2_LIVES,lives-1u);
     psx_mod_write_word(s+P2_RESPAWNS,count+1u);
     psx_mod_write_word(s+P2_COMBAT_VALID,0u);psx_mod_write_word(s+P2_PREVIOUS_TICK,0u);psx_mod_write_word(s+P2_SWEEP_TAG,0u);psx_mod_write_word(s+P2_AIR_SAFE_VALID,0u);
@@ -2870,50 +2957,201 @@ reject:
 }
 static void activate(void) { psx_mod_counter_add("btj.ingress.profile_active",1); }
 
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+#include "gpu.h"
+/* Fixture-only rendering experiment. The ordinary executable never
+ * substitutes an incomplete local image for the actual shared frame. */
+#define VIEW_FLIP 0x8002a9a8u
+#define VIEW_TERRAIN_OT 0x800ae898u
+static unsigned local_view_attempts,local_view_commits;
+static int local_view_identity(void) {
+    return identity(VIEW_FLIP,"3ddc3ee348349415780bfc37e9e1c1680b0f1cc0cccd35f6b0b978e39ee9c6ad")&&
+      identity(0x80020da8u,"05491040d2dce0ad930f18b774e6f9c09db04e619c2080d0c837599f6f908ede")&&
+      identity(0x80026c70u,"853b2ead78790be04f7579f8425a9ceb33c3dec554aeed9ffc319776c9325a36")&&
+      identity(0x8002847cu,"77a9389b4df4450915865526136f193aee2bf785da6ecf0123912ba652b7995a")&&
+      identity(0x80060d90u,"c640a464450fb84d5f3ba35f2679e4bbd80e5565868c9bdaf1ae3e41bf47a9aa")&&
+      identity(0x8005fb34u,"391f70344942074e758b60ca564485c477505f7560a360b5d1154e022c220916")&&
+      identity(0x8005fb58u,"b9710b2930338d501709a8b55e048855e326a39c5e6e5d7e88b3224c46622455")&&
+      identity(0x8005fc7cu,"77cc7d2bab09a1b92f20d1b5e034e515144b5a754c7d0132ffc15afae58abb77")&&
+      identity(0x8005fd0cu,"2f228789930df0a6d6db76e145ba3301694d7c01b9df2dbf45d2f48ad7aaee1e")&&
+      identity(0x80054418u,"0160e09b3239cbde6daba02bbdf9e8f443c8a9a8d9a95e3a7a9ab7a41183fc6d")&&
+      identity(0x800548fcu,"591a83960a68f82e1ce3c086cbf0ec0a2a1478138cad2e77d9582f07da427cfa")&&
+      identity(0x8005a39cu,"95c38668152263382e10cadbee34cb049c1c5c7bb2bda1e9e970b6cfa5c8a1a1")&&
+      identity(BODY_DRAW,draw_sha)&&identity(MESH_DRAW,mesh_sha);
+}
+static uint32_t view_call(CPUState *c,uint32_t fn,uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3) {
+    return psx_mod_call_guest(c,fn,0x80020db0u,a0,a1,a2,a3);
+}
+static void view_clear_ot(uint32_t ot) {
+    psx_mod_write_word(ot,0x00ffffffu);
+    for(unsigned i=1;i<OT_BYTES/4u;++i)psx_mod_write_word(ot+i*4u,(ot+(i-1u)*4u)&0xffffffu);
+}
+/* Verify every traversal packet is in the transaction's native packet
+ * storage and chain runs through the cleared ordering table to its end. */
+static unsigned view_ot_packets(uint32_t ot,uint32_t start,uint32_t end) {
+    uint32_t p=(ot+OT_BYTES-4u)&0xffffffu;
+    unsigned packets=0;
+    for(unsigned n=0;n<OT_BYTES/4u+GPU_BLOCK*GPU_BLOCKS/4u;++n) {
+        if(p==0xffffffu)return packets;
+        if(p&3u)return 0;
+        const uint32_t a=p|0x80000000u;
+        uint32_t h=0;
+        if(a>=ot&&a<ot+OT_BYTES) {
+            h=psx_mod_read_word(a);if(h>>24)return 0;
+        } else if(a>=start&&a<end) {
+            h=psx_mod_read_word(a);unsigned words=h>>24;
+            if(!words||words>32u||a+4u*(words+1u)>end)return 0;
+            ++packets;
+        } else return 0;
+        p=h&0xffffffu;
+    }
+    return 0;
+}
+static void view_body(CPUState *cpu,uint32_t root,uint32_t ot,uint32_t output,uint32_t yaw,
+                      uint32_t world_y,uint32_t ox,uint32_t oy,uint32_t oz) {
+    const uint32_t sp=cpu->gpr[29];
+    psx_mod_write_word(root+0x18u,psx_mod_read_word(root+0x18u)-ox);
+    psx_mod_write_word(root+0x1cu,world_y-oy);
+    psx_mod_write_word(root+0x20u,psx_mod_read_word(root+0x20u)-oz);
+    psx_mod_write_word(sp+16u,output);psx_mod_write_word(sp+20u,0u);
+    psx_mod_write_word(sp+24u,0u);psx_mod_write_word(sp+28u,0u);
+    psx_mod_write_word(GP+0x26cu,1u);
+    view_call(cpu,BODY_DRAW,root,DRAW_MATRIX,ot,0x1000u-(yaw&4095u));
+    psx_mod_write_word(GP+0x26cu,0u);
+}
+static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
+    const PSXModRenderPass *rect=(const PSXModRenderPass*)user;
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    const uint32_t ox=psx_mod_read_word(s+P2_VIEW_ORIGIN_X),oy=psx_mod_read_word(s+P2_VIEW_ORIGIN_Y),
+                   oz=psx_mod_read_word(s+P2_VIEW_ORIGIN_Z),yaw=psx_mod_read_word(s+P2_VIEW_YAW),pitch=psx_mod_read_word(s+P2_VIEW_PITCH);
+    (void)alpha;
+    if(!psx_mod_local_view_scope()||!gpu_storage||!ram(p1,NODE_BYTES)||!ram(cpu->gpr[29],32u))return 0;
+    const uint32_t index=psx_mod_read_word(GP+0x148u);
+    if(index>1u)return 0;
+    const uint32_t ot=DRAW_OT_BASE+index*OT_BYTES;
+    const uint32_t end=gpu_storage+GPU_BLOCK*GPU_BLOCKS;
+    /* Native background colour, same current native 320x240 draw rect. */
+    const uint32_t color=psx_mod_read_byte(GP+0x224u)|((uint32_t)psx_mod_read_byte(GP+0x228u)<<8)|
+                         ((uint32_t)psx_mod_read_byte(GP+0x22cu)<<16);
+    gpu_write_gp0(0x02000000u|color);
+    gpu_write_gp0(rect->x|((uint32_t)rect->y<<16));
+    gpu_write_gp0(rect->w|((uint32_t)rect->h<<16));
+    psx_mod_write_word(0x80073944u,ox);psx_mod_write_word(0x80073948u,oy);psx_mod_write_word(0x8007394cu,oz);
+    psx_mod_write_half(GP+0x1a0u,(uint16_t)yaw);psx_mod_write_half(GP+0x1a2u,(uint16_t)pitch);
+    psx_mod_write_half(GP+0x1a4u,0u);psx_mod_write_half(GP+0x1a8u,(uint16_t)pitch);
+    psx_mod_write_half(GP+0x1aau,(uint16_t)yaw);psx_mod_write_half(GP+0x1acu,0u);
+    view_call(cpu,0x80060d90u,GP+0x1a8u,DRAW_MATRIX,0,0);
+    view_call(cpu,0x8005fb34u,DRAW_MATRIX,0x80073954u,0,0);
+    view_call(cpu,0x8005fb58u,DRAW_MATRIX,0x800b6e0cu,0,0);
+    for(unsigned k=0;k<3u;++k){psx_mod_write_word(0x800b6e0cu+k*4u,0x1000u);psx_mod_write_word(DRAW_MATRIX+0x14u+k*4u,0u);}
+    view_call(cpu,0x8005fc7cu,DRAW_MATRIX,0,0,0);
+    view_call(cpu,0x8005fd0cu,DRAW_MATRIX,0,0,0);
+    view_call(cpu,0x80054418u,0u,15u,0u,0u);
+    view_call(cpu,0x800548fcu,13u,0,0,0);
+    psx_mod_write_byte(GP+0x21cu,0u);
+    for(unsigned r=0;r<36u;++r)psx_mod_write_byte(0x80094c04u+r,0u);
+    view_clear_ot(VIEW_TERRAIN_OT);view_clear_ot(ot);
+    psx_mod_write_half(GP+0x568u,0u);
+    psx_mod_write_word(GP+0x7dcu,gpu_storage);
+    view_call(cpu,0x80026c70u,0,0,0,0);
+    uint32_t cursor=psx_mod_read_word(GP+0x7dcu);
+    if(cursor<=gpu_storage||cursor>end-GPU_BLOCK*2u) {fprintf(stderr,"BTJ_LOCAL_VIEW_TERRAIN_REJECT cursor=%08x base=%08x\n",cursor,gpu_storage);return 0;}
+    const unsigned terrain=view_ot_packets(VIEW_TERRAIN_OT,gpu_storage,cursor);
+    if(!terrain){fprintf(stderr,"BTJ_LOCAL_VIEW_TERRAIN_REJECT empty_or_invalid_ot bytes=%u\n",cursor-gpu_storage);return 0;}
+    view_call(cpu,0x800548fcu,psx_mod_read_word(GP+0x188u),0,0,0);
+    const uint32_t p1y=psx_mod_read_word(GP+0x290u)+psx_mod_read_word(GP+0x288u);
+    const uint32_t p2y=psx_mod_read_word(p2+0x1cu);
+    const uint32_t p1start=cursor;
+    view_body(cpu,p1,ot,DRAW_OUTPUT,psx_mod_read_word(GP+0x1b8u)&4095u,p1y,ox,oy,oz);
+    cursor=psx_mod_read_word(GP+0x7dcu);
+    if(cursor<p1start||cursor>end-GPU_BLOCK)return 0;
+    const uint32_t p2start=cursor;
+    psx_mod_write_word(p2+4u,psx_mod_read_word(p1+4u));
+    psx_mod_write_word(p2+0x40u,psx_mod_read_word(p1+0x40u));
+    view_body(cpu,p2,ot,s+P2_OUTPUT_OFFSET,psx_mod_read_word(s+P2_HEADING),p2y,ox,oy,oz);
+    cursor=psx_mod_read_word(GP+0x7dcu);
+    if(cursor<=p2start||cursor>end)return 0;
+    const unsigned bodies=view_ot_packets(ot,p1start,cursor);
+    if(!bodies)return 0;
+    view_call(cpu,0x8005a39cu,VIEW_TERRAIN_OT+OT_BYTES-4u,0,0,0);
+    view_call(cpu,0x8005a39cu,ot+OT_BYTES-4u,0,0,0);
+    fprintf(stderr,"BTJ_LOCAL_VIEW_DRAW terrain=%u bodies=%u p2bytes=%u origin=%d/%d/%d\n",terrain,bodies,cursor-p2start,(int32_t)ox,(int32_t)oy,(int32_t)oz);
+    return 1;
+}
+static void local_view_flip(CPUState *cpu,uint32_t addr) {
+    const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
+    if(addr!=VIEW_FLIP||!s||!cpu||cpu->gpr[28]!=GP||cpu->gpr[31]!=0x80020db0u||
+       psx_netplay_local_slot()!=1||!psx_netplay_active()||!psx_mod_read_word(s+P2_VIEW_VALID)||
+       psx_mod_read_word(s+FIX_STAGE)<31u||local_view_attempts>=3u||local_view_commits||
+       !local_view_identity())return;
+    if(psx_mod_render_local_view_status()!=PSX_MOD_RENDER_PASS_READY)return;
+    const uint32_t ri=psx_mod_read_word(GP+0x13cu);
+    if(ri>1u)return;
+    const uint32_t rr=0x8007c640u+ri*8u;
+    PSXModRenderPass rect={sizeof rect,0,(uint16_t)terrain_s16(rr),(uint16_t)terrain_s16(rr+2u),
+       (uint16_t)terrain_s16(rr+4u),(uint16_t)terrain_s16(rr+6u)};
+    GpuDrawArea area;gpu_get_draw_area(&area);
+    if(rect.w!=320u||rect.h!=240u||rect.x+rect.w>1024u||rect.y+rect.h>512u||
+       area.left>rect.x||area.top>rect.y||area.right+1u<rect.x+rect.w||area.bottom+1u<rect.y+rect.h) {
+        ++local_view_attempts;fprintf(stderr,"BTJ_LOCAL_VIEW_RECT_REJECT tick=%u rect=%u/%u/%u/%u area=%u/%u/%u/%u\n",tick,rect.x,rect.y,rect.w,rect.h,area.left,area.top,area.right,area.bottom);return;
+    }
+    ++local_view_attempts;
+    const uint32_t before=actor_digest();
+    const int ok=psx_mod_render_local_view(cpu,&rect,local_view_draw,&rect);
+    const uint32_t after=actor_digest();
+    if(ok&&before==after)++local_view_commits;
+    fprintf(stderr,"BTJ_LOCAL_VIEW_RESULT tick=%u ok=%d digest=%08x/%08x rect=%u/%u/%u/%u\n",tick,ok,before,after,rect.x,rect.y,rect.w,rect.h);
+}
+#endif
 PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     /* Fail visibly if registration is rejected, do not silently advertise a
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-region",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-view",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-ledge",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-air",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-traversal",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-fatal",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-trap",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-death",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-enemy",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-camera-target-v27-fixture-v5",
+        .compatibility_id="btj-native-coop-view-pose-v28-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-camera-target-v27",
+        .compatibility_id="btj-native-coop-view-pose-v28",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2
     };
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+    if(!psx_game_register_netplay_function_entry(VIEW_FLIP,local_view_flip))abort();
+#endif
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_mod_register_session_reset_plugin(ID,reset_session) ||
         !psx_game_register_netplay_function_entry(OBJECT_CTOR,ctor_entry) ||

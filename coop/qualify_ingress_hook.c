@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-camera-target-v27"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-view-pose-v28"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1345,6 +1345,24 @@ int main(int argc,char **argv) {
         assert(psx_mod_read_word(private_storage+P2_CAMERA_TYPE)==5u&&psx_mod_read_word(private_storage+P2_CAMERA_DISTANCE)==8700u);
         psx_sha256_compute(ram_image,sizeof ram_image,after);assert(!memcmp(before,after,32));
         puts("BTJ v27 owned camera table census, native strict radius/first-match, region boundary, private target persistence, special trigger isolation and no guest world writes");
+        assert(view_identity());
+        assert(view_angle_step(4094u,1u)==4095u&&view_angle_step(1u,4094u)==0u&&
+               view_angle_step(0u,1024u)==32u&&view_angle_step(1024u,0u)==992u&&
+               view_angle_step(0u,4095u)==4095u);
+        assert(view_follow_step(0,256)==16&&view_follow_step(0,257)==32&&view_follow_step(0,-257)==-33);
+        cpu.gpr[31]=0x80032e98u;
+        put(private_storage+P2_VIEW_VALID,0u);
+        assert(p2_view_update(&cpu,private_storage,sim_tick,(uint32_t)-33480,33800u,0u));
+        assert(psx_mod_read_word(private_storage+P2_VIEW_YAW)==3072u&&
+               psx_mod_read_word(private_storage+P2_VIEW_PITCH)==224u&&
+               psx_mod_read_word(private_storage+P2_VIEW_DISTANCE)==8700u);
+        put(private_storage+P2_CAMERA_DISTANCE,8600u);
+        assert(p2_view_update(&cpu,private_storage,sim_tick+3u,(uint32_t)-33000,33800u,0u));
+        assert(psx_mod_read_word(private_storage+P2_VIEW_DISTANCE)==8694u&&
+               (int32_t)psx_mod_read_word(private_storage+P2_VIEW_CENTER_X)==-33420);
+        psx_sha256_compute(ram_image,sizeof ram_image,after);assert(!memcmp(before,after,32));
+        puts("BTJ v28 independent native camera interpolation and private origin, shortest-angle and signed rounding, no original guest RAM changes (native trig mocked)");
+
     }
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;

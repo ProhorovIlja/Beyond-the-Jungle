@@ -8,9 +8,11 @@ from qualify_live_evidence import digest_rows, verify_local_view_stats
 from fixture_link import FixtureLink, PROFILES, verify_link_result
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 
-PROFILE=b"btj-native-coop-integrated-v51\x00"
-PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00",b"btj-native-coop-integrated-v50d\x00")
-SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v51-snapshot-probe-v3\x00"
+PROFILE=b"btj-native-coop-integrated-v52\x00"
+PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v51\x00",b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00",b"btj-native-coop-integrated-v50d\x00")
+SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v52-snapshot-probe-v3\x00"
+PREVIOUS_SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v51-snapshot-probe-v3\x00"
+RECOVERY_PROFILE=b"btj-native-coop-integrated-v52-recovery-probe\x00"
 FORBIDDEN=(b"BTJ_NATIVE_BATCH_PLACE",b"BTJ_NATIVE_CP_PLACE",b"BTJ_NATIVE_CP_RESPAWN_SEED",b"BTJ_FIXTURE_COMPLETE")
 INTEGRATED=re.compile(r"BTJ_NATIVE_INTEGRATED_STEP tick=(\d+) step=(\d+) p1input=([0-9a-f]+) p2input=([0-9a-f]+) p1=(-?\d+)/(-?\d+) x=(-?\d+) z=(-?\d+) hp=(\d+) lives=(\d+) camera=(\d+)")
 VIEWS=re.compile(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+)")
@@ -31,9 +33,10 @@ WORLD_ACTIONS=[(480,1,0xffef,"P2_FORWARD"),(510,1,0xbfef,"P2_FORWARD_JUMP"),
                (765,1,0xffff,"P2_NEUTRAL"),(810,1,0xbfef,"P2_FORWARD_JUMP"),
                (819,1,0xffef,"P2_FORWARD"),(915,1,0xffff,"P2_NEUTRAL"),
                (945,1,0x7fff,"P2_ATTACK_WORLD"),(954,1,0xffff,"P2_NEUTRAL")]
-def executable_profile_valid(data,snapshot_probe=False):
-    wanted,other=(SNAPSHOT_PROFILE,PROFILE) if snapshot_probe else (PROFILE,SNAPSHOT_PROFILE)
-    return (wanted in data or (not snapshot_probe and any(v in data for v in PREVIOUS_PROFILES))) and other not in data and not any(v in data for v in FORBIDDEN) and (not snapshot_probe or not any(v in data for v in PREVIOUS_PROFILES))
+def executable_profile_valid(data,snapshot_probe=False,recovery_probe=False):
+    groups=((PROFILE,)+PREVIOUS_PROFILES,(SNAPSHOT_PROFILE,PREVIOUS_SNAPSHOT_PROFILE),(RECOVERY_PROFILE,))
+    selected=2 if recovery_probe else 1 if snapshot_probe else 0
+    return (sum(v in data for v in groups[selected])==1 and not any(v in data for i,g in enumerate(groups) if i!=selected for v in g) and not any(v in data for v in FORBIDDEN))
 
 def verify_snapshot_probe(logs):
     reservation=re.compile(r"BTJ_SNAPSHOT_RESERVATION actor=([0-9a-f]{8}) gpu=([0-9a-f]{8}) actor_bytes=(\d+) gpu_bytes=(\d+)")
@@ -169,11 +172,14 @@ def main():
     ap.add_argument("--link-seed",type=int,default=1)
     ap.add_argument("--exercise-world",action="store_true",help="extend normal controller route; effect witnesses reported separately")
     ap.add_argument("--snapshot-probe",action="store_true",help="require separately built v51 snapshot-probe-v3 and host view evidence; does not enable saves")
-    opt=ap.parse_args();kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ("kit","exe","disc","bios","output")]
+    ap.add_argument("--recovery-probe",action="store_true",help="isolated v52 recovery profile, use upstream coordinated SAVE/LOAD API")
+    opt=ap.parse_args()
+    if opt.recovery_probe:opt.snapshot_probe=True
+    kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ("kit","exe","disc","bios","output")]
     if not (kit.is_dir() and (kit/"game.toml").is_file() and all(v.is_file() for v in (exe,disc,bios))):
         ap.error("kit, executable, disc and BIOS must exist")
     data=exe.read_bytes()
-    if not executable_profile_valid(data,opt.snapshot_probe):ap.error("refusing fixture or non-integrated executable")
+    if not executable_profile_valid(data,opt.snapshot_probe,opt.recovery_probe):ap.error("refusing fixture or non-integrated executable")
     here.mkdir(parents=True,exist_ok=False)
     ports=[14580,14581];net_ports=[29120,29121];ps=[];files=[];link=None;link_result=None
     def q(i,cmd,**args):
@@ -247,6 +253,13 @@ def main():
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
             stats=list(pool.map(view_stats,[0,1]))
         (here/"render-pass-stats.json").write_text(json.dumps(stats,indent=2))
+        route_logs=[(here/f"peer{i}.log").read_text(errors="replace") for i in [0,1]]
+        recovery=None
+        if opt.recovery_probe:
+            from qualify_native_recovery import exercise_recovery
+            try:recovery=exercise_recovery(q,inp,here,log)
+            except Exception as e:recovery={"ok":False,"error":str(e)};log("RECOVERY_FAILED "+str(e))
+            (here/"recovery-receipt.json").write_text(json.dumps(recovery,indent=2,sort_keys=True))
         lost=[]
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
             jobs=[pool.submit(q,i,"quit") for i in [0,1]]
@@ -269,7 +282,9 @@ def main():
         if link:
             link.close();link_result=link.result()
             log("NET_FAULT_RESULT "+json.dumps(link_result,sort_keys=True))
-        report=summarize(logs,"\n".join(driver_lines),stats,view_counts_before,opt.link_profile,link_result,actions,opt.snapshot_probe)
+        report=summarize(route_logs if opt.recovery_probe else logs,"\n".join(driver_lines),stats,view_counts_before,opt.link_profile,link_result,actions,opt.snapshot_probe)
+        if opt.recovery_probe:
+            report["recovery"]=recovery;report["full_gate"]=bool(report["full_gate"] and recovery and recovery["ok"])
         report["view_counts_before_stats"]=view_counts_before
         report["executable_sha256"]=hashlib.sha256(data).hexdigest()
         (here/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True))

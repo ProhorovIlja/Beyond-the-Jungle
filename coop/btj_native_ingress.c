@@ -5249,10 +5249,12 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
-        .compatibility_id="btj-native-coop-integrated-v51-snapshot-probe-v3",
+#ifdef BTJ_COOP_EXPERIMENTAL_RECOVERY
+        .compatibility_id="btj-native-coop-integrated-v52-recovery-probe",
+#elif defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
+        .compatibility_id="btj-native-coop-integrated-v52-snapshot-probe-v3",
 #elif defined(BTJ_COOP_NATIVE_INTEGRATED)
-        .compatibility_id="btj-native-coop-integrated-v51",
+        .compatibility_id="btj-native-coop-integrated-v52",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)
@@ -5316,7 +5318,15 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #else
         .compatibility_id="btj-native-coop-context-v45",
 #endif
-        .rollback_supported=0, .savestates_supported=0,
+        .rollback_supported=0,
+#ifdef BTJ_COOP_EXPERIMENTAL_RECOVERY
+#ifndef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
+#error "Recovery qualification requires the stock snapshot provider"
+#endif
+        .savestates_supported=1, /* isolated development profile only */
+#else
+        .savestates_supported=0,
+#endif
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,
         .min_players=2, .max_players=2
     };

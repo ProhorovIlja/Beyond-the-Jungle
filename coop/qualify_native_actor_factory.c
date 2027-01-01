@@ -53,7 +53,20 @@ int main(int argc,char **argv) {
         printf("FACTORY level=%u success=%d nodes=%u bytes=%u charged=%d p1root_preserved=%d\n",d->level,ok,out.nodes,
             out.end>=out.heap?out.end-out.heap:0u,out.charged,psx_mod_read_word(d->root)==0x801ef000u);
         fflush(stdout);
-        if(ok)++passed;
+        /* Execute the same exact original life-debit span now used by the
+         * integrated frame, with controlled per-player inputs. This is not
+         * a whole level boot. L09's authentic halfword counter is preserved. */
+        const NativeActorRuntimeContract *r=&native_actor_runtimes[i];
+        uint64_t cycles=0;int lifeok=native_actor_runtime_identity(&cpu,r);
+        psx_mod_write_word(r->debit,1u);native_actor_set_lives(r,5u);
+        const uint32_t p1_lives=native_actor_lives(r);
+        native_actor_set_lives(r,7u);
+        lifeok=lifeok&&native_actor_life_debit(&cpu,r,&cycles)&&native_actor_lives(r)==6u&&cycles;
+        native_actor_set_lives(r,p1_lives);
+        native_actor_history_init(r,0x1234u,0x5678u,0x9abcu);
+        int historyok=1;for(unsigned h=0;h<3u;++h)if(psx_mod_read_word(r->history[h])!=0x1234u||psx_mod_read_word(r->history[h]+4u)!=0x5678u||psx_mod_read_word(r->history[h]+8u)!=0x9abcu)historyok=0;
+        printf("ORIGINAL_FRAME_CONTRACT level=%u identity=%d life=%d width=%u cycles=%llu restored=%d histories=%d\n",r->level,native_actor_runtime_identity(&cpu,r),lifeok,r->lives_width,(unsigned long long)cycles,native_actor_lives(r)==5u,historyok);
+        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok)++passed;
     }
     return passed==1u?0:1;
 }

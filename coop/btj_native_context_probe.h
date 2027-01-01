@@ -93,6 +93,9 @@ static void probe_write_byte(uint32_t a,uint8_t v) {
 _Static_assert(CP_RESPAWN_TICK+4u<=ARENA_BYTES,"native world diagnostic arena");
 #include "dirty_ram_interp.h"
 #include "psx_cycle_freeze.h"
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+#include "btj_native_actor_runtime.h"
+#endif
 #endif
 typedef struct { uint32_t address; unsigned width; } ContextField;
 #define CW(o) {GP+(o),4u}
@@ -144,6 +147,10 @@ static int native_cp_span(CPUState *cpu,uint32_t start,uint32_t stop,uint64_t *c
 #endif
 static void native_context_probe(CPUState *cpu,uint32_t tick) {
     const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    const NativeActorRuntimeContract *native=&native_actor_runtimes[0];
+    if(!native_actor_runtime_identity(cpu,native))return;
+#endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     const uint32_t steps=s?psx_mod_read_word(s+CONTEXT_STEPS):0;
     if(steps>=CONTEXT_LIMIT)return;
@@ -216,8 +223,13 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         }
     }
     const uint32_t native_held=psx_mod_read_word(s+P2_NATIVE_HELD),native_pressed=psx_mod_read_word(s+P2_NATIVE_PRESSED);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    psx_mod_write_word(native->gp+native->held,native_held&CONTEXT_INPUT_MASK);
+    psx_mod_write_word(native->gp+native->pressed,native_pressed&CONTEXT_INPUT_MASK);
+#else
     psx_mod_write_word(GP+0x620u,native_held&CONTEXT_INPUT_MASK);
     psx_mod_write_word(GP+0x704u,native_pressed&CONTEXT_INPUT_MASK);
+#endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     if(steps) {
         for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)context_set(personal_fields[i],psx_mod_read_word(s+CONTEXT_BANK+i*4u));
@@ -244,10 +256,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         const uint32_t y=psx_mod_read_word(p2+28u);
         /* Same original spawn for both; initialize the original two
          * actor-local snapshots, never use P1 history for P2. */
-        const uint32_t history[]={0x800a0c78u,0x800b3aa4u,0x800b3afcu};
-        for(unsigned i=0;i<3u;++i) {
-            psx_mod_write_word(history[i],x);psx_mod_write_word(history[i]+4u,y);psx_mod_write_word(history[i]+8u,z);
-        }
+        native_actor_history_init(native,x,y,z);
         psx_mod_write_word(GP+0x270u,0u);
     }
     psx_mod_write_half(GP+0x2bcu,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
@@ -316,7 +325,11 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
           identity(0x8002235cu,"8b4c6a4e39286f352343f793c83200d8113512ebd7614db78547b55448f6354d")&&
           identity(0x80022898u,"20abafc28a085060d94e6147d6d54fcf86f8a02e85b3c9a8980fea4d5e7e69c6")&&
           identity(0x80022994u,"96cde90cbf463a2ab276bc9e3d77b198249426523e9c4b8ef4fa9e98f404fb66")&&
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+          native_actor_life_debit(cpu,native,&respawn_cycles)&&
+#else
           native_cp_span(cpu,0x8002235cu,0x80022378u,&respawn_cycles)&&
+#endif
           native_cp_span(cpu,0x80022898u,0x80022950u,&respawn_cycles)&&
           native_cp_span(cpu,0x80022994u,0x800229a4u,&respawn_cycles);
         respawn_x=psx_mod_read_word(p2+24u);respawn_y=psx_mod_read_word(p2+28u);respawn_z=psx_mod_read_word(p2+32u);
@@ -352,7 +365,12 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #endif
     /* Same original attribute and terrain collision entrypoints as the
      * original main frame. No duplicate world pass or custom movement. */
-    const uint32_t attr=psx_mod_call_guest_uncharged_counted(cpu,GROUND_ATTRIBUTE,0x80021188u,
+    const uint32_t attr=psx_mod_call_guest_uncharged_counted(cpu,
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        native->attribute,native->attribute_return,
+#else
+        GROUND_ATTRIBUTE,0x80021188u,
+#endif
         region,
 #ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
         respawn?respawn_x:x,respawn?respawn_z:z,
@@ -360,8 +378,13 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         x,z,
 #endif
         0u,1000000u,&attr_charged,&attr_cycles);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    psx_mod_write_word(native->gp+native->attribute_field,(uint32_t)(int32_t)(int16_t)attr);
+    (void)psx_mod_call_guest_uncharged_counted(cpu,native->collision,native->collision_return,0u,0u,0u,0u,1000000u,&collision_charged,&collision_cycles);
+#else
     psx_mod_write_word(GP+0x540u,(uint32_t)(int32_t)(int16_t)attr);
     (void)psx_mod_call_guest_uncharged_counted(cpu,0x800334a4u,0x800211a8u,0u,0u,0u,0u,1000000u,&collision_charged,&collision_cycles);
+#endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
     history_ok=history_ok&&native_cp_span(cpu,0x80021364u,0x800213a0u,&history_cycles);
     *cpu=probe_saved_cpu;
@@ -369,7 +392,12 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
 #endif
 #endif
-    (void)psx_mod_call_guest_uncharged_counted(cpu,ACTOR_UPDATE,UPDATE_CALL+8u,
+    (void)psx_mod_call_guest_uncharged_counted(cpu,
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        native->actor,native->actor_return,
+#else
+        ACTOR_UPDATE,UPDATE_CALL+8u,
+#endif
         probe_saved_cpu.gpr[4],probe_saved_cpu.gpr[5],probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged,&cycles);
     const uint32_t state=psx_mod_read_word(GP+0x1d0u),frame=psx_mod_read_word(GP+0x1ccu);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
@@ -449,6 +477,9 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+INTEGRATED_P1_INPUT,psx_mod_read_word(GP+0x620u));
     /* Existing original-data camera target and original camera smoothing
      * run continuously, with the committed P2 world body coordinates. */
+    /* Original respawn discontinuity: discard only the old personal follow
+     * camera interpolation, exactly as the fresh native placement path. */
+    if(respawn) {psx_mod_write_word(s+P2_VIEW_VALID,0u);psx_mod_write_word(s+P2_CAMERA_VALID,0u);}
     p2_camera_target_update(s,tick,nx,nz);
     p2_view_update(cpu,s,tick,nx,nz,base+anim);
     if(trace()&&(!steps||native_pressed||tick%24u<3u))fprintf(stderr,"BTJ_NATIVE_INTEGRATED_STEP tick=%u step=%u p1input=%04x p2input=%04x p1=%d/%d x=%d z=%d hp=%u lives=%u camera=%u\n",

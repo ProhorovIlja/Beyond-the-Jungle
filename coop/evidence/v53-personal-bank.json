@@ -1,0 +1,74 @@
+{
+  "bank_header_sha256": "8f88d3261193d27a7f8acf2bdf0522044f5ef939b26840a00ca5364065b36ef0",
+  "levels": [
+    {
+      "level": 1,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 2,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 3,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 4,
+      "native_fields": 48,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 5,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 6,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 7,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 8,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 9,
+      "native_fields": 49,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 10,
+      "native_fields": 50,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    },
+    {
+      "level": 11,
+      "native_fields": 49,
+      "p1_and_world_restored": 1,
+      "projected": 1
+    }
+  ],
+  "log_sha256": "2b8b69da2af2856152fb063f280043daebeed0d84712b26d708bdfe08ac2f83d",
+  "qualifier_sha256": "e62281e08f9ee4205e7acbf100bc87143c016a2fa7dd0f000b45f1ea8850877e",
+  "scope": "Width-aware native personal field bank in the actual pinned runtime, actual original EXEs/PFT. Original actor construction/life decrement also executed; controlled context-bank values projected and entire original main RAM restored (not live campaign)."
+}

@@ -66,7 +66,20 @@ int main(int argc,char **argv) {
         native_actor_history_init(r,0x1234u,0x5678u,0x9abcu);
         int historyok=1;for(unsigned h=0;h<3u;++h)if(psx_mod_read_word(r->history[h])!=0x1234u||psx_mod_read_word(r->history[h]+4u)!=0x5678u||psx_mod_read_word(r->history[h]+8u)!=0x9abcu)historyok=0;
         printf("ORIGINAL_FRAME_CONTRACT level=%u identity=%d life=%d width=%u cycles=%llu restored=%d histories=%d\n",r->level,native_actor_runtime_identity(&cpu,r),lifeok,r->lives_width,(unsigned long long)cycles,native_actor_lives(r)==5u,historyok);
-        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok)++passed;
+        uint32_t original[NATIVE_ACTOR_BANK_FIELDS],projected[NATIVE_ACTOR_BANK_FIELDS],got[NATIVE_ACTOR_BANK_FIELDS];
+        uint8_t *ram_before=malloc(g_psx_ram_mask+1u);if(!ram_before)return 1;
+        memcpy(ram_before,g_psx_ram,g_psx_ram_mask+1u);native_actor_bank_capture(r->level,original);
+        unsigned fields=0;for(unsigned f=0;f<NATIVE_ACTOR_BANK_FIELDS;++f){
+            unsigned width=native_actor_banks[i][f].width;fields+=width!=0;
+            const uint32_t mask=width==1?255u:width==2?65535u:width==4?UINT32_MAX:0u;
+            projected[f]=(original[f]^0xa55ac33cu)&mask;
+        }
+        native_actor_bank_project(r->level,projected);native_actor_bank_capture(r->level,got);
+        const int projected_ok=!memcmp(projected,got,sizeof got);
+        native_actor_bank_project(r->level,original);native_actor_bank_capture(r->level,got);
+        const int restored_ok=!memcmp(original,got,sizeof got)&&!memcmp(ram_before,g_psx_ram,g_psx_ram_mask+1u);free(ram_before);
+        printf("ORIGINAL_PERSONAL_BANK level=%u fields=%u projected=%d p1_and_world_restored=%d\n",r->level,fields,projected_ok,restored_ok);
+        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok)++passed;
     }
     return passed==1u?0:1;
 }

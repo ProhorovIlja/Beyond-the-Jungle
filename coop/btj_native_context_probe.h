@@ -95,8 +95,14 @@ _Static_assert(CP_RESPAWN_TICK+4u<=ARENA_BYTES,"native world diagnostic arena");
 #include "psx_cycle_freeze.h"
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
 #include "btj_native_actor_runtime.h"
+#include "btj_native_actor_bank.h"
 #endif
 #endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+#define CONTEXT_FIELD_COUNT NATIVE_ACTOR_BANK_FIELDS
+/* Existing Level01-only pickup/checkpoint adapters use the same bank. */
+#define personal_fields (native_actor_banks[0])
+#else
 typedef struct { uint32_t address; unsigned width; } ContextField;
 #define CW(o) {GP+(o),4u}
 #define CH(o) {GP+(o),2u}
@@ -108,21 +114,13 @@ static const ContextField personal_fields[]={
     CH(0x2acu),CH(0x2aeu),CH(0x2b0u),CH(0x2b2u),CW(0x2b4u),CW(0x2b8u),
     CH(0x2bcu),CH(0x2c4u),CW(0x520u),CW(0x540u),CW(0x70cu),CB(0x798u),
     CW(0x824u),CW(0x84cu),CW(0x850u),CW(0x85cu),
-#ifdef BTJ_COOP_NATIVE_INTEGRATED
-    CW(0x380u),CW(0x2fcu),CW(0x270u),CW(0x278u),CW(0x7ecu),
-    /* Native prior-root/collision history used by all terrain contacts,
-     * including the original same-frame rejection and recovery branches. */
-    {0x800a0c78u,4u},{0x800a0c7cu,4u},{0x800a0c80u,4u},
-    {0x800b3aa4u,4u},{0x800b3aa8u,4u},{0x800b3aacu,4u},
-    {0x800b3afcu,4u},{0x800b3b00u,4u},{0x800b3b04u,4u},
-#endif
+
     {0x80111e7cu,4u},{0x80111e80u,4u},{0x80111e84u,4u}
 };
 #undef CW
 #undef CH
 #undef CB
 #define CONTEXT_FIELD_COUNT (sizeof personal_fields/sizeof personal_fields[0])
-_Static_assert(CONTEXT_BANK+CONTEXT_FIELD_COUNT*4u<=CONTEXT_STEPS&&CONTEXT_START_TICK+4u<=ARENA_BYTES,"context bank bounds");
 static uint32_t context_get(ContextField f) {
     return f.width==1u?psx_mod_read_byte(f.address):f.width==2u?psx_mod_read_half(f.address):psx_mod_read_word(f.address);
 }
@@ -131,6 +129,8 @@ static void context_set(ContextField f,uint32_t v) {
     else if(f.width==2u)psx_mod_write_half(f.address,(uint16_t)v);
     else psx_mod_write_word(f.address,v);
 }
+#endif
+_Static_assert(CONTEXT_BANK+CONTEXT_FIELD_COUNT*4u<=CONTEXT_STEPS&&CONTEXT_START_TICK+4u<=ARENA_BYTES,"context bank bounds");
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
 static int native_cp_span(CPUState *cpu,uint32_t start,uint32_t stop,uint64_t *cycles) {
@@ -232,7 +232,12 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     if(steps) {
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)context_out[i]=psx_mod_read_word(s+CONTEXT_BANK+i*4u);
+        native_actor_bank_project(native->level,context_out);
+#else
         for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)context_set(personal_fields[i],psx_mod_read_word(s+CONTEXT_BANK+i*4u));
+#endif
     } else {
 #endif
     psx_mod_write_word(GP+0x1d0u,psx_mod_read_word(s+P2_POSE_STATE));
@@ -401,7 +406,11 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         probe_saved_cpu.gpr[4],probe_saved_cpu.gpr[5],probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged,&cycles);
     const uint32_t state=psx_mod_read_word(GP+0x1d0u),frame=psx_mod_read_word(GP+0x1ccu);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    native_actor_bank_capture(native->level,context_out);
+#else
     for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)context_out[i]=context_get(personal_fields[i]);
+#endif
     for(unsigned i=0;i<sizeof body_out/4u;++i)body_out[i]=psx_mod_read_word(private_heap+i*4u);
     const uint32_t base=psx_mod_read_word(GP+0x290u),floor=psx_mod_read_word(GP+0x520u),
         anim=psx_mod_read_word(GP+0x288u),heading=psx_mod_read_word(GP+0x284u),
@@ -479,7 +488,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
      * run continuously, with the committed P2 world body coordinates. */
     /* Original respawn discontinuity: discard only the old personal follow
      * camera interpolation, exactly as the fresh native placement path. */
-    if(respawn) {psx_mod_write_word(s+P2_VIEW_VALID,0u);psx_mod_write_word(s+P2_CAMERA_VALID,0u);}
+    if(respawn) psx_mod_write_word(s+P2_VIEW_VALID,0u);
     p2_camera_target_update(s,tick,nx,nz);
     p2_view_update(cpu,s,tick,nx,nz,base+anim);
     if(trace()&&(!steps||native_pressed||tick%24u<3u))fprintf(stderr,"BTJ_NATIVE_INTEGRATED_STEP tick=%u step=%u p1input=%04x p2input=%04x p1=%d/%d x=%d z=%d hp=%u lives=%u camera=%u\n",

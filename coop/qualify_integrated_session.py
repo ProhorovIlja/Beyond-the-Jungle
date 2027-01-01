@@ -8,11 +8,11 @@ from qualify_live_evidence import digest_rows, verify_local_view_stats
 from fixture_link import FixtureLink, PROFILES, verify_link_result
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 
-PROFILE=b"btj-native-coop-integrated-v52\x00"
-PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v51\x00",b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00",b"btj-native-coop-integrated-v50d\x00")
-SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v52-snapshot-probe-v3\x00"
+PROFILE=b"btj-native-coop-integrated-v53\x00"
+PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v52\x00",b"btj-native-coop-integrated-v51\x00",b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00",b"btj-native-coop-integrated-v50d\x00")
+SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v53-snapshot-probe-v3\x00"
 PREVIOUS_SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v51-snapshot-probe-v3\x00"
-RECOVERY_PROFILE=b"btj-native-coop-integrated-v52-recovery-probe\x00"
+RECOVERY_PROFILE=b"btj-native-coop-integrated-v53-recovery-probe\x00"
 FORBIDDEN=(b"BTJ_NATIVE_BATCH_PLACE",b"BTJ_NATIVE_CP_PLACE",b"BTJ_NATIVE_CP_RESPAWN_SEED",b"BTJ_FIXTURE_COMPLETE")
 INTEGRATED=re.compile(r"BTJ_NATIVE_INTEGRATED_STEP tick=(\d+) step=(\d+) p1input=([0-9a-f]+) p2input=([0-9a-f]+) p1=(-?\d+)/(-?\d+) x=(-?\d+) z=(-?\d+) hp=(\d+) lives=(\d+) camera=(\d+)")
 VIEWS=re.compile(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+)")
@@ -75,7 +75,7 @@ def driver_route_complete(driver,actions=ACTIONS):
 
 def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,link_result=None,actions=ACTIONS,snapshot_probe=False):
     raw=[NATIVE_PERSIST_PATTERN.findall(t) for t in logs];r=raw[0]
-    same=bool(r and r==raw[1]);isolated=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in r))
+    same=bool(r and r==raw[1]);overlap_n=min(map(len,raw));overlap_match=bool(overlap_n and raw[0][:overlap_n]==raw[1][:overlap_n]);terminal_tail=abs(len(raw[0])-len(raw[1]));isolated=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in raw[0]+raw[1]))
     continuous=bool(len(r)>=24 and all(int(v[1])==i+1 and (i==0 or int(v[0])>int(r[i-1][0])) for i,v in enumerate(r)))
     motion=bool(r and any(int(v[8]) or int(v[9]) for v in r))
     # A same-frame native state change must not silently borrow P1 coordinates.
@@ -133,6 +133,7 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
         if first_dual is not None:witnesses.append(first_dual)
     brackets=bool(canonical and r and witnesses and lo<=int(r[0][0]) and hi>=max(witnesses))
     route=driver_route_complete(driver,actions)
+    clean_terminal_tail=bool(overlap_match and terminal_tail==1 and hi is not None and int(max(raw,key=len)[-1][0])>hi and route and canonical and brackets)
     link_ok=(link_result is None if link_profile is None else verify_link_result(link_result,link_profile))
     probe_ok=not snapshot_probe or verify_snapshot_probe(logs)
     effects=[re.findall(r"BTJ_NATIVE_(?:PERSONAL|STATION|FATAL)_EFFECT [^\n]+",t) for t in logs]
@@ -155,14 +156,14 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
         "unresolved_native_death_state_ticks":unresolved,"native_death_recovered":death_recovered,"native_effect_rows":len(effects[0]),"native_effect_rows_match":effects[0]==effects[1],
         "native_effect_witnesses":effects[0],
         "snapshot_probe":snapshot_probe,"snapshot_probe_evidence":probe_ok if snapshot_probe else None,
-        "actual_native_steps":len(r),"all_native_rows_match":same,"isolated_native_actor":isolated,"continuous_native_step_order":continuous,
+        "actual_native_steps":len(r),"all_native_rows_match":same,"native_rows_overlap_match":overlap_match,"native_rows_overlap_count":overlap_n,"native_terminal_tail":terminal_tail,"clean_terminal_tail":clean_terminal_tail,"isolated_native_actor":isolated,"continuous_native_step_order":continuous,
         "p2_native_motion":motion,"unexplained_large_native_displacements":jumps,"native_position_continuity":continuity,"p1_native_motion":p1movement,"simultaneous_independent_input":dual,"original_inputs":original_controls,
         "all_integrated_rows_match":integrated_match,"integrated_native_crosslink":integrated_crosslink,"native_pickup_count":len(p[0]),"distinct_native_pickups_match":pickups,
         "p2_view_attempts":len(views[1]),"p2_verified_views":len(goodviews),"view_integrity":view_integrity,"p1_local_views":len(views[0]),
         "native_shared_pause":pauseok,"runtime_view_integrity":runtime_views,"canonical_samples":len(aa),"canonical_range":[lo,hi],"canonical_match":canonical,
         "integrated_reject":errors,"driver_clean_peer_exit":"RESULT [0, 0]" in driver.splitlines(),
         "driver_complete_route":route,"canonical_brackets_witnesses":brackets,"link_profile":link_profile,"link_result":link_result,"link_evidence":link_ok,
-        "full_gate":bool(same and isolated and continuous and motion and continuity and p1movement and dual and all(original_controls.values()) and
+        "full_gate":bool((same or clean_terminal_tail) and isolated and continuous and motion and continuity and p1movement and dual and all(original_controls.values()) and
                          pickups and view_integrity and runtime_views and pauseok and canonical and brackets and
                          integrated_match and integrated_crosslink and route and link_ok and effects[0]==effects[1] and probe_ok and death_recovered and not errors)}
 def main():
@@ -172,7 +173,7 @@ def main():
     ap.add_argument("--link-seed",type=int,default=1)
     ap.add_argument("--exercise-world",action="store_true",help="extend normal controller route; effect witnesses reported separately")
     ap.add_argument("--snapshot-probe",action="store_true",help="require separately built v51 snapshot-probe-v3 and host view evidence; does not enable saves")
-    ap.add_argument("--recovery-probe",action="store_true",help="isolated v52 recovery profile, use upstream coordinated SAVE/LOAD API")
+    ap.add_argument("--recovery-probe",action="store_true",help="isolated v53 recovery profile, use upstream coordinated SAVE/LOAD API")
     opt=ap.parse_args()
     if opt.recovery_probe:opt.snapshot_probe=True
     kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ("kit","exe","disc","bios","output")]

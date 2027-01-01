@@ -1,0 +1,66 @@
+{
+  "actual_hud_frames": 146,
+  "actual_native_steps": 147,
+  "all_integrated_rows_match": true,
+  "all_native_rows_match": true,
+  "canonical_match": true,
+  "canonical_range": [
+    0,
+    5184
+  ],
+  "canonical_samples": 128,
+  "continuous_native_step_order": true,
+  "distinct_native_pickups_match": true,
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "full_gate": true,
+  "hud_reject_frames": 2,
+  "integrated_reject": false,
+  "isolated_native_actor": true,
+  "log_sha256": {
+    "net-integrated-v49b-driver.log": "1a3ffebec1d8659f831ea8c0c804da5aae3e29bb3d034fcd3cbf2e3ad060cca4",
+    "peer0.log": "238d51991b6fce409d0a2462bc90e76cb4f03bf4d6490c48f3eb3b161f1c7548",
+    "peer1.log": "000c76ea06185fa71d53232511f1dad8c01e8a344e70f9532ccf46e4e87a6fab"
+  },
+  "maximum_native_step_displacement": 138,
+  "native_collision_recovery": [
+    {
+      "dx": 41,
+      "dz": 0,
+      "state": 47,
+      "tick": 4961,
+      "x": -40052,
+      "z": 35581
+    }
+  ],
+  "native_pickup_count": 3,
+  "native_position_continuity": true,
+  "native_shared_pause": true,
+  "original_binary_sha256": "d1a2e936044199d34e560fa4bf09e42f6ed7c75763ac01ce73228b5f046aa6b5",
+  "original_inputs": {
+    "attack": true,
+    "crouch": true,
+    "direction": true,
+    "jump": true
+  },
+  "p1_local_views": 0,
+  "p1_native_motion": true,
+  "p2_native_motion": true,
+  "p2_verified_views": 148,
+  "p2_view_attempts": 148,
+  "scope": "Nonfixture continuous integrated original Level01 route; no claim of actual attack effect, bonus consumption, natural death/checkpoint, other levels, bosses, WAN or Windows.",
+  "simultaneous_independent_input": true,
+  "true_native_action_states": [
+    0,
+    1,
+    8,
+    16,
+    17,
+    37,
+    47,
+    49,
+    50
+  ],
+  "unexplained_large_native_displacements": [],
+  "view_integrity": true
+}

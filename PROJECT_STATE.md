@@ -322,3 +322,7 @@ v32 live gameplay/local-render PASS, strict original driver shutdown false rejec
 ## Online co-op v33 — original enemy model pose capture/replay
 
 Fixture-only seat2 capture from real native type2 BODY_DRAW edge0x8001C770, exact original per-enemy slot, root/model/child-tree, XYZ/light/pose snapshot, bounded graph/vertex/face/map validation, no AI/animation/collision step replay or canonical output writes. Native original model replay under independent camera with fresh live resident slot, original light, OT packet/stack guards; host presentation cache reset per session and omitted from ordinary binary. Strict C harness/sanitizers/Python15/15 pass, ordinary fixture refusal verified; live test retains v32 checks and requires actual enemy region25/slot1 native model rendered >=3 views. Live underway; other enemy types, dynamic platform and full campaign remain pending.
+
+Read-only v33 follow-up platform census: all11 original PLATFORM.BIN prefixes valid, 1141 placed slots, native Level01 loader stride964, additional8064 suffix in L01/L10/L11 (unreviewed). Exact native platform draw edge0x80042330 and animated type0/1 enemy wrapped BODY_DRAW edge0x80054A54 mapped for later, no duplicate gameplay/animation. Python18/18. Full dynamic rendering pending.
+
+v33b corrects signed original root address (LUI 0x8009 + signed ADDIU0xC9F0 -24 = 0x8008C9D8), adds actual-owned-instruction address assertion and per-guard diagnostics. Strict C/sanitizers/Python18 pass; corrected live run underway; initial wrong-address fixture cannot qualify enemy capture.

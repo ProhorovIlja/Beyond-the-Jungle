@@ -415,10 +415,10 @@ static unsigned draw_probe_logged,draw_model_reason,draw_model_node,pickup_end_s
 static int ctor_attempted, pose_attempted, ctor_failed;
 #define ENEMY_VIEW_NODES 24u
 #define ENEMY_VIEW_CHILDREN 8u
-#define ENEMY_VIEW_ROOT 0x8009c9d8u
+#define ENEMY_VIEW_ROOT 0x8008c9d8u
 #define ENEMY_VIEW_SLOTS (36u*16u)
 typedef struct {uint32_t addr,words[NODE_BYTES/4u];} EnemyViewNode;
-typedef struct {uint32_t tick,generation,count,budget,x,y,z,light;EnemyViewNode nodes[ENEMY_VIEW_NODES];} EnemyViewPose;
+typedef struct {uint32_t tick,generation,count,budget,x,y,z,light,reject,bad_node;EnemyViewNode nodes[ENEMY_VIEW_NODES];} EnemyViewPose;
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
 /* Presentation-only cache, never consulted by simulation. Captured solely
  * on seat2 from the real canonical draw edge, discarded on reset. */
@@ -1398,32 +1398,34 @@ static inline int static_view_mesh_budget(uint32_t model,uint32_t *bytes);
  * pose after another enemy has overwritten it. Immutable model geometry
  * remains native; validate every pointer and bounded child map first. */
 static inline int enemy_view_tree(uint32_t root,EnemyViewPose *out) {
-    if(!out||!ram(root,NODE_BYTES))return 0;
+    if(!out)return 0;
+    out->reject=1;out->bad_node=0;
+    if(!ram(root,NODE_BYTES))return 0;
     unsigned depth[ENEMY_VIEW_NODES]={0};
     out->count=1;out->budget=0;out->nodes[0].addr=root;
     for(unsigned i=0;i<out->count;++i) {
         const uint32_t n=out->nodes[i].addr,m=psx_mod_read_word(n+8u);
-        uint32_t budget=0;
+        uint32_t budget=0;out->bad_node=i;out->reject=2;
         if(!ram(n,NODE_BYTES)||!ram(m,0x14u)||terrain_s16(m)==14||!static_view_mesh_budget(m,&budget)||
            budget>GPU_BLOCK-out->budget)return 0;
         out->budget+=budget;
         const unsigned verts=(unsigned)terrain_s16(m+2u);
         const uint32_t vertex=psx_mod_read_word(m+8u),kids=psx_mod_read_word(n+0x38u);
-        if(!ram(vertex,verts*8u)||!ram(kids,4u))return 0;
+        out->reject=3;if(!ram(vertex,verts*8u)||!ram(kids,4u))return 0;
         for(unsigned k=0;k<NODE_BYTES/4u;++k)out->nodes[i].words[k]=psx_mod_read_word(n+4u*k);
         unsigned j=0;
         for(;j<=ENEMY_VIEW_CHILDREN;++j) {
-            if(!ram(kids+4u*j,4u))return 0;
+            out->reject=4;if(!ram(kids+4u*j,4u))return 0;
             const uint32_t child=psx_mod_read_word(kids+4u*j);
             if(!child)break;
             if(j==ENEMY_VIEW_CHILDREN||depth[i]>=7u||out->count>=ENEMY_VIEW_NODES||!ram(child,NODE_BYTES))return 0;
             for(unsigned k=0;k<out->count;++k)if(out->nodes[k].addr==child)return 0;
-            const uint32_t anchors=psx_mod_read_word(n+0x3cu),maps=psx_mod_read_word(n+0x44u);
+            out->reject=5;const uint32_t anchors=psx_mod_read_word(n+0x3cu),maps=psx_mod_read_word(n+0x44u);
             if(!ram(anchors+4u*j,4u)||!ram(maps+4u*j,4u)||psx_mod_read_word(anchors+4u*j)>=verts)return 0;
             const uint32_t map=psx_mod_read_word(maps+4u*j),cm=psx_mod_read_word(child+8u);
             if(!ram(cm,0x14u))return 0;
             if(map) {
-                const unsigned links=psx_mod_read_word(child+0xcu),cv=(unsigned)terrain_s16(cm+2u);
+                out->reject=6;const unsigned links=psx_mod_read_word(child+0xcu),cv=(unsigned)terrain_s16(cm+2u);
                 if(links>30u||(links&&!ram(map,links*4u)))return 0;
                 for(unsigned k=0;k<links;++k) {
                     const int a=terrain_s16(map+4u*k),b=terrain_s16(map+4u*k+2u);
@@ -1434,7 +1436,7 @@ static inline int enemy_view_tree(uint32_t root,EnemyViewPose *out) {
         }
         if(j>ENEMY_VIEW_CHILDREN)return 0;
     }
-    return out->budget!=0;
+    out->reject=0;return out->budget!=0;
 }
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
 static int enemy_view_identity(void) {
@@ -1449,13 +1451,17 @@ static int enemy_view_identity(void) {
       identity(BODY_DRAW,draw_sha)&&identity(MESH_DRAW,mesh_sha);
 }
 static void enemy_view_capture(CPUState *cpu) {
-    if(!cpu||!private_storage||!private_table||!psx_netplay_active()||psx_netplay_local_slot()!=1||
-       psx_mod_local_view_scope()||cpu->gpr[28]!=GP||cpu->gpr[4]!=ENEMY_VIEW_ROOT||cpu->gpr[5]!=DRAW_MATRIX||cpu->gpr[7]!=0u||
-       !enemy_view_identity())return;
+    if(!cpu||!private_storage||!private_table||!psx_netplay_active()||psx_netplay_local_slot()!=1||psx_mod_local_view_scope())return;
     const unsigned r=cpu->gpr[19],j=cpu->gpr[20],index=psx_mod_read_word(GP+0x148u);
+    const int diag=trace()&&r==25u&&j==1u&&psx_netplay_sim_tick()%24u<3u;
+    if(cpu->gpr[28]!=GP||cpu->gpr[4]!=ENEMY_VIEW_ROOT||cpu->gpr[5]!=DRAW_MATRIX||cpu->gpr[7]!=0u||!enemy_view_identity()) {
+        if(diag)fprintf(stderr,"BTJ_ENEMY_VIEW_CALL_REJECT gp=%08x root=%08x matrix=%08x yaw=%u\n",cpu->gpr[28],cpu->gpr[4],cpu->gpr[5],cpu->gpr[7]);return;
+    }
     const uint32_t sp=cpu->gpr[29],ot=cpu->gpr[6],output=psx_mod_read_word(ENEMY_CENTER_PTR);
     if(r>=36u||j>=16u||j>=psx_mod_read_byte(ENEMY_COUNT+r)||index>1u||ot!=DRAW_OT_BASE+index*OT_BYTES||
-       !ram(sp,32u)||!ram(output,16u)||psx_mod_read_word(sp+16u)!=output||psx_mod_read_word(sp+20u)||psx_mod_read_word(sp+24u)||psx_mod_read_word(sp+28u))return;
+       !ram(sp,32u)||!ram(output,16u)||psx_mod_read_word(sp+16u)!=output||psx_mod_read_word(sp+20u)||psx_mod_read_word(sp+24u)||psx_mod_read_word(sp+28u)) {
+        if(diag)fprintf(stderr,"BTJ_ENEMY_VIEW_CONTEXT_REJECT index=%u ot=%08x sp=%08x output=%08x\n",index,ot,sp,output);return;
+    }
     const unsigned id=r*16u+j;EnemyViewPose *p=&enemy_view_cache[id];p->count=0;
     const uint16_t flags=(uint16_t)terrain_s16(ENEMY_STATE+2u*id);
     if(psx_mod_read_byte(ENEMY_TYPE+id)!=2u||!(flags&0x8000u)||(flags&255u)>=0x22u)return;
@@ -1463,8 +1469,10 @@ static void enemy_view_capture(CPUState *cpu) {
     const uint32_t x=psx_mod_read_word(pos),y=psx_mod_read_word(pos+4u),z=psx_mod_read_word(pos+8u);
     if(psx_mod_read_word(root+24u)+psx_mod_read_word(0x80073944u)!=x||
        psx_mod_read_word(root+28u)+psx_mod_read_word(0x80073948u)!=y||
-       psx_mod_read_word(root+32u)+psx_mod_read_word(0x8007394cu)!=z)return;
-    if(!enemy_view_tree(root,p)){p->count=0;if(trace()&&r==25u&&j==1u)fprintf(stderr,"BTJ_ENEMY_VIEW_CAPTURE_REJECT tick=%u id=%u model=%08x kids=%08x\n",psx_netplay_sim_tick(),id,psx_mod_read_word(root+8u),psx_mod_read_word(root+0x38u));return;}
+       psx_mod_read_word(root+32u)+psx_mod_read_word(0x8007394cu)!=z) {
+        if(diag)fprintf(stderr,"BTJ_ENEMY_VIEW_POSITION_REJECT id=%u world=%08x/%08x/%08x local=%08x/%08x/%08x\n",id,x,y,z,psx_mod_read_word(root+24u),psx_mod_read_word(root+28u),psx_mod_read_word(root+32u));return;
+    }
+    if(!enemy_view_tree(root,p)){p->count=0;if(diag)fprintf(stderr,"BTJ_ENEMY_VIEW_CAPTURE_REJECT tick=%u id=%u reason=%u node=%u model=%08x kids=%08x\n",psx_netplay_sim_tick(),id,p->reject,p->bad_node,psx_mod_read_word(root+8u),psx_mod_read_word(root+0x38u));return;}
     p->tick=psx_netplay_sim_tick();p->generation=generation;p->x=x;p->y=y;p->z=z;p->light=(flags>>8)&15u;
 }
 #endif
@@ -3586,41 +3594,41 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-view",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-region",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-ledge",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-air",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-traversal",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-remote",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-fatal",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-trap",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-death",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-enemy",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-enemy-view-v33-fixture-v5",
+        .compatibility_id="btj-native-coop-enemy-view-v33b-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-enemy-view-v33",
+        .compatibility_id="btj-native-coop-enemy-view-v33b",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

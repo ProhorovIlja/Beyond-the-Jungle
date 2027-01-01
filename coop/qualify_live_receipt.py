@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Produce a compact non-asset receipt from one completed native fixture run.
+
+The receipt does not assert a failed fixture passed. The driver exit and
+complete stage gates are separate from the strict common-interval evidence.
+It contains only hashes, counts and stage numbers, not paths or original data.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+from qualify_live_evidence import digest_rows, verify_digest_interval, verify_local_view_stats
+
+STAGE = re.compile(r"BTJ_FIXTURE_PASS stage=(\d+) tick=(\d+)(?: |$)", re.M)
+SUPPORT = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) (.+)")
+REMOTE = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) (.+)")
+
+
+def sha(path):
+    h=hashlib.sha256()
+    with Path(path).open('rb') as f:
+        for chunk in iter(lambda:f.read(1024*1024),b''):h.update(chunk)
+    return h.hexdigest()
+
+
+def common_events(logs, pattern):
+    a,b=[[(int(t),v) for t,v in pattern.findall(log)] for log in logs]
+    if not a or not b:
+        return {"counts":[len(a),len(b)],"common":0,"match":not a and not b}
+    first=max(a[0][0],b[0][0]);last=min(a[-1][0],b[-1][0])
+    x,y=[[v for v in group if first<=v[0]<=last] for group in (a,b)]
+    return {"counts":[len(a),len(b)],"common":len(x),"match":bool(x) and x==y,
+            "first":first,"last":last}
+
+
+def receipt(logs, driver, stats, exit_code):
+    if len(logs)!=2:raise ValueError("two logs required")
+    events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
+    stages=[[(int(a),int(b)) for a,b in STAGE.findall(t)] for t in logs]
+    complete=all('BTJ_FIXTURE_COMPLETE' in t and 'BTJ_FIXTURE_FAIL' not in t for t in logs)
+    r={"driver_exit":exit_code,"full_pass":exit_code==0 and complete and bool(stages[0]) and stages[0]==stages[1],
+       "stages":stages,"fixture_complete":complete,"driver_clean_peer_exit":"RESULT [0, 0]" in driver,
+       "support":common_events(logs,SUPPORT),"remote_platform":common_events(logs,REMOTE)}
+    try:
+        # Even a failed placement may have matching boot samples, but only
+        # report qualifying stage-bracketed native evidence if one passed.
+        n,a,b=verify_digest_interval(logs,events[0])
+        r["sampled_canonical"]={"count":n,"first":a,"last":b,"match":True}
+    except ValueError:
+        r["sampled_canonical"]={"match":False,"stage_bracketed":False}
+    if stats:
+        count=stats[1]["local_views"]
+        r["local_views"]={"count":count,"verified":False}
+        try:
+            verify_local_view_stats(stats,count)
+            r["local_views"]["verified"]=True
+        except ValueError:pass
+    if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"]):
+        r["full_pass"]=False
+    return r
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--run-dir',type=Path,required=True)
+    p.add_argument('--driver-log',type=Path,required=True)
+    p.add_argument('--exe',type=Path,required=True)
+    p.add_argument('--exit-code',type=int,required=True)
+    p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args()
+    paths=[a.run_dir/f'peer{i}.log' for i in range(2)]
+    logs=[v.read_text(errors='replace') for v in paths]
+    stats_path=a.run_dir/'render-pass-stats.json'
+    stats=json.loads(stats_path.read_text()) if stats_path.exists() else None
+    r=receipt(logs,a.driver_log.read_text(errors='replace'),stats,a.exit_code)
+    r['sha256']={'peers':[sha(v) for v in paths],'driver':sha(a.driver_log),'fixture':sha(a.exe)}
+    a.output.write_text(json.dumps(r,indent=2,sort_keys=True)+'\n')
+
+if __name__=='__main__':main()

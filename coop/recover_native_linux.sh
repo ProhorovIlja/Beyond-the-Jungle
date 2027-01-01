@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# One-shot developer recovery. Use only a locally authorized retail CUE/BIN and BIOS.
+# Never write into a working installation or export original/generated game data.
+set -Eeuo pipefail
+umask 077
+if [[ $# != 3 ]]; then
+  printf 'Usage: %s NEW_WORK_ROOT OWNED_CUE OWNED_BIOS\n' "$0" >&2
+  exit 2
+fi
+root="$1"; cue="$(realpath "$2")"; bios="$(realpath "$3")"
+[[ -f "$cue" && -f "$bios" ]] || { echo "Owned CUE/BIOS missing" >&2; exit 2; }
+[[ ! -e "$root" ]] || { echo "Choose a new private work directory" >&2; exit 2; }
+for cmd in git python cmake ninja cc c++; do command -v "$cmd" >/dev/null || { echo "Missing tool: $cmd" >&2; exit 2; }; done
+source_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+mkdir -p -- "$root"; root="$(realpath "$root")"
+kit="$root/kit"
+git clone --depth 1 --branch v0.1.2 https://github.com/alexbeavs-ps1-ports/pitfall-3d-beyond-the-jungle-recomp.git "$kit"
+git -C "$kit" submodule update --init --depth 1 psxrecomp recomp-ui
+git -C "$kit/psxrecomp" submodule update --init --depth 1
+[[ "$(git -C "$kit" rev-parse HEAD)" == 83a06efaa803dfcabbfac3c2ff0698998b1504b7 ]]
+[[ "$(git -C "$kit/psxrecomp" rev-parse HEAD)" == 2bd04c41b43ff561c164bbf2810fd2eb58c5f570 ]]
+[[ "$(git -C "$kit/recomp-ui" rev-parse HEAD)" == 11918821052db9d29f741cddce8f70ac43fe5731 ]]
+[[ "$(git -C "$kit/psxrecomp/lib/recomp-net" rev-parse HEAD)" == 7a4d330ecf995b881d167234da3c0b01675fd512 ]]
+[[ "$(git -C "$kit/psxrecomp/lib/retcomm-rbengine" rev-parse HEAD)" == 28a2a472986a7d692d0378a22e756b0936413507 ]]
+for patch in reserved-actor-input netplay-instruction-hooks; do
+  git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-$patch.patch"
+  git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-$patch.patch"
+done
+for patch in two-seat-probe combat-sites p1-respawn-site enemy-target-sites trap-contact-site fatal-trap-sites remote-region-sites remote-mechanic-sites remote-moving-sites remote-swept-sites dual-swept-site local-view-site; do
+  git -C "$kit" apply --check "$source_dir/psxrecomp-$patch.patch"
+  git -C "$kit" apply "$source_dir/psxrecomp-$patch.patch"
+done
+cp "$source_dir/btj_live_fixture.h" "$kit/"
+case "${BTJ_BUILD_MODE:-ordinary}" in
+  ordinary) cp "$source_dir/btj_native_ingress.c" "$kit/" ;;
+  platform-fixture)
+    { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_VIEW_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
+    ;;
+  *) echo "Invalid BTJ_BUILD_MODE" >&2; exit 2 ;;
+esac
+git -C "$kit" diff --check
+git -C "$kit/psxrecomp" diff --check
+# The original project generator enforces its known retail identities.
+(cd "$kit"; python psxrecomp/psxrecomp_cli.py generate --project-root "$kit" --config "$kit/game.toml" --disc "$cue" --bios "$bios" --no-toolchain-download) > "$root/generate.log" 2>&1
+args=(-S "$kit" -B "$root/build" -G Ninja -DCMAKE_BUILD_TYPE=Debug '-DCMAKE_C_FLAGS_DEBUG=-O0 -g0' '-DCMAKE_CXX_FLAGS_DEBUG=-O0 -g0'
+  -DPSXRECOMP_FORCE_SETUP_HOST=OFF -DPSXRECOMP_REQUIRE_GAME_C=ON -DRNET_ENABLE_ICE=OFF -DSDL_UNIX_CONSOLE_BUILD=ON)
+# Optional private Debian GL headers; no system package installation.
+if [[ -n "${BTJ_GL_SYSROOT:-}" ]]; then
+  inc="$(realpath "$BTJ_GL_SYSROOT")/usr/include"
+  [[ -f "$inc/GL/gl.h" && -f "$inc/EGL/egl.h" ]]
+  gl_lib="${BTJ_GL_LIBDIR:-/usr/lib/x86_64-linux-gnu}"
+  args+=("-DCMAKE_C_FLAGS=-I$inc" "-DCMAKE_CXX_FLAGS=-I$inc" "-DOPENGL_INCLUDE_DIR=$inc"
+    "-DOPENGL_gl_LIBRARY=$gl_lib/libGL.so.1" "-DOPENGL_glx_LIBRARY=$gl_lib/libGLX.so.0"
+    "-DOPENGL_egl_LIBRARY=$gl_lib/libEGL.so.1" "-DOPENGL_opengl_LIBRARY=$gl_lib/libOpenGL.so.0")
+fi
+cmake "${args[@]}" > "$root/configure.log" 2>&1
+cmake --build "$root/build" --parallel "${BTJ_BUILD_JOBS:-4}" > "$root/build.log" 2>&1
+sha256sum "$root/build/pitfall_3d_beyond_the_jungle"
+echo "Private native build complete. A linked executable is not gameplay qualification."

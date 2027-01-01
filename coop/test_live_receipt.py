@@ -1,0 +1,26 @@
+import unittest
+from qualify_live_receipt import common_events,receipt,SUPPORT
+from qualify_live_evidence import DIGEST_FIELDS
+
+def log(stage=True,complete=True,fail=False,suffix=''):
+    p=' '.join(k+'=00000000' for k in DIGEST_FIELDS)
+    return f'rb live dig local sim=0 {p}\n'+('BTJ_FIXTURE_PASS stage=45 tick=3\n' if stage else '')+('BTJ_FIXTURE_COMPLETE\n' if complete else '')+('BTJ_FIXTURE_FAIL reason=missing\n' if fail else '')+f'rb live dig local sim=32 {p}\n'+suffix
+
+class ReceiptTest(unittest.TestCase):
+    def test_partial_is_never_pass(self):
+        r=receipt([log(complete=False),log(complete=False)],'RESULT [0, 0]',None,1)
+        self.assertFalse(r['full_pass'])
+        self.assertTrue(r['sampled_canonical']['match'])
+        self.assertEqual(r['sampled_canonical']['count'],2)
+    def test_full_requires_complete_and_clean(self):
+        self.assertTrue(receipt([log(),log()],'RESULT [0, 0]',None,0)['full_pass'])
+        self.assertFalse(receipt([log(),log()],'',None,0)['full_pass'])
+        self.assertFalse(receipt([log(fail=True),log()],'RESULT [0, 0]',None,0)['full_pass'])
+    def test_tail_only_overlap(self):
+        a='BTJ_P2_PLATFORM_SUPPORT tick=3 x\nBTJ_P2_PLATFORM_SUPPORT tick=6 y\n'
+        b='BTJ_P2_PLATFORM_SUPPORT tick=3 x\n'
+        self.assertEqual(common_events([a,b],SUPPORT)['common'],1)
+        self.assertTrue(common_events([a,b],SUPPORT)['match'])
+        self.assertFalse(common_events([a,b.replace(' x',' z')],SUPPORT)['match'])
+
+if __name__=='__main__':unittest.main()

@@ -228,6 +228,36 @@ def platform_depart_reference(logs,driver):
     return {"peer_match":peer,"original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),"remote_landing":landing(remote),"actual_pad_press_release":inputs,"other_stayed_supported":other,"no_fallback":safe,"native_phase_match":phase_same,"heading_match":heading_same,"trajectory_match":parity,"vertical_support_match":vertical_support,"actual_carry_samples":len(carries[0]),"actual_carry_match":carryvalid,"normalized_motion_match":norm_match,"relative_x_delta_before_landing":prelanding_dx,"relative_x_delta_on_landing":landing_dx,"paired_postpose_samples":len(posts[0]),"postpose_match":postvalid,"host_neutral":hostvalid,"original_steering_steps":len(steers[0]),"steering_peer_match":steervalid,"geometry_pass":geometry,"departure_pass":bool(geometry and inputs)}
 
 
+def platform_walk_reference(logs,driver):
+    pat=re.compile(r"BTJ_PLATFORM_WALK_STEP tick=(\d+) phase=(\d+) state=(\d+)/(\d+) support=(\d+)/(\d+) base=(-?\d+)/(-?\d+) steps=(\d+)/(\d+) x=(-?\d+)/(-?\d+) z=(-?\d+)/(-?\d+) terrain=(-?\d+)/(-?\d+) valid=(\d+)/(\d+) drift=(-?\d+)/(-?\d+) private=(-?\d+)/(-?\d+)")
+    rows=[pat.findall(t) for t in logs]
+    a,b=rows
+    peer=bool(a) and a==b
+    ready=[re.findall(r"BTJ_PLATFORM_WALK_READY tick=(\d+) phase=(\d+) pad=(\d+) heading=(\d+) base=(-?\d+)",t) for t in logs]
+    start=int(ready[0][0][4]) if ready[0] and ready[0]==ready[1] else None
+    def actor(i):
+        walk=any(v[2+i]=="8" and v[4+i]=="1" for v in a)
+        fall=[v for v in a if v[2+i]=="33" and v[4+i]=="0" and int(v[8+i])>0]
+        first=fall[:5]
+        recurrence=bool(start is not None and len(first)==5 and [int(v[8+i]) for v in first]==list(range(1,6)))
+        if recurrence:
+            recurrence=all(int(v[6+i])==start+sum(5*n*n for n in range(1,j+1)) for j,v in enumerate(first,1))
+        return walk,fall,recurrence
+    w1,f1,r1=actor(0);w2,f2,r2=actor(1)
+    ticks={v[0] for v in a}
+    posts=[[v for v in re.findall(r"BTJ_PLATFORM_WALK_POSTPOSE tick=(\d+) p1=(-?\d+)/(-?\d+) p2=(-?\d+)/(-?\d+)",t) if v[0] in ticks] for t in logs]
+    postvalid=posts[0]==posts[1] and len(posts[0])==len(ticks)>0
+    sameticks=bool(f1 and f2) and [v[0] for v in f1[:5]]==[v[0] for v in f2[:5]]
+    postmap={v[0]:v for v in posts[0]}
+    parity=bool(sameticks and postvalid) and all(postmap[v[0]][1:3]==postmap[v[0]][3:5] for v in f1[:5])
+    drop=[re.findall(r"BTJ_P2_WALK_DROP tick=(\d+) prior=(-?\d+) floor=(-?\d+) mean=(-?\d+)/(-?\d+)",t) for t in logs]
+    drop_ok=bool(drop[0] and drop[0]==drop[1] and len(drop[0])==1 and int(drop[0][0][2])-int(drop[0][0][1])>256)
+    inputs=all(driver.count(f"WALK P{i} DIRECTION_{what}")==1 for i in (1,2) for what in ("PRESS","RELEASE"))
+    nofallback=not any("BTJ_P2_AIR_ROLLBACK" in t or "BTJ_P2_AIR_REJECT" in t for t in logs)
+    geometry=bool(peer and w1 and w2 and r1 and r2 and drop_ok and postvalid and nofallback and (not sameticks or parity))
+    return {"peer_match":peer,"original_walk":w1,"remote_walk":w2,"original_fall_samples":len(f1),"remote_fall_samples":len(f2),"original_fall_recurrence":r1,"remote_fall_recurrence":r2,"same_fall_ticks":sameticks,"same_tick_postpose_match":parity,"postpose_samples":len(posts[0]),"postpose_match":postvalid,"native_class2_drop":drop_ok,"no_fallback":nofallback,"actual_direction_press_release":inputs,"geometry_pass":geometry,"walk_fall_pass":bool(geometry and inputs)}
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -276,6 +306,8 @@ def receipt(logs, driver, stats, exit_code):
         r["native_platform_jump"]=platform_jump_reference(logs,driver)
     if any("BTJ_PLATFORM_DEPART_READY" in t or "BTJ_PLATFORM_DEPART_STEP" in t for t in logs):
         r["native_platform_departure"]=platform_depart_reference(logs,driver)
+    if any("BTJ_PLATFORM_WALK_READY" in t or "BTJ_PLATFORM_WALK_STEP" in t for t in logs):
+        r["native_platform_walk"]=platform_walk_reference(logs,driver)
     if any(MODE5_REFERENCE.search(t) for t in logs) and "mode5_effect_reference" not in r:
         r["mode5_effect_reference"]=mode5_event_reference(logs)
     if any(FALL.search(t) for t in logs):
@@ -297,7 +329,8 @@ def receipt(logs, driver, stats, exit_code):
         except ValueError:pass
     if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"] or (stats and not r["local_views"]["verified"]) or
         ("native_platform_jump" in r and not r["native_platform_jump"]["reference_jump_pass"]) or
-        ("native_platform_departure" in r and not r["native_platform_departure"]["departure_pass"])):
+        ("native_platform_departure" in r and not r["native_platform_departure"]["departure_pass"]) or
+        ("native_platform_walk" in r and not r["native_platform_walk"]["walk_fall_pass"])):
         r["full_pass"]=False
     return r
 

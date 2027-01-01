@@ -1,6 +1,6 @@
 import struct
 import unittest
-from audit_platform_fall_paths import audit_drop_entries,audit_phase_masks
+from audit_platform_fall_paths import audit_drop_entries,audit_phase_masks,audit_walk_drop_entries
 
 def i(op,rs,rt,imm):return op<<26|rs<<21|rt<<16|(imm&65535)
 def r(rs,rt,rd,fn):return rs<<21|rt<<16|rd<<11|fn
@@ -31,6 +31,19 @@ class DropAuditTest(unittest.TestCase):
         base,b,w=image()
         x=list(w);x[16]=i(43,28,3,0x2b8)
         self.assertEqual(audit_drop_entries((base,b,x)),[])
+
+    def test_walk_class2_threshold_and_counters(self):
+        base=0x80010000;w=[0]*100;j=4
+        w[j-1:j+12]=[r(2,7,2,35),i(10,2,2,-256),i(4,2,0,30),i(13,0,2,2),
+            i(35,28,3,0x1d0),i(15,0,1,0x8001),r(1,3,1,33),i(36,1,4,0x100),0,
+            i(5,4,2,25),i(13,0,2,1),i(43,28,2,0x2b4),i(43,28,2,0x2b8)]
+        b=bytearray(struct.pack("<100I",*w));b[0x108]=2
+        a=audit_walk_drop_entries((base,bytes(b),w))
+        self.assertEqual(len(a),1)
+        self.assertEqual(a[0]["state8_class"],2)
+        self.assertEqual(a[0]["strict_drop_threshold"],256)
+        w[j]=i(10,2,2,-128)
+        self.assertFalse(audit_walk_drop_entries((base,bytes(b),w)))
 
 
 class PhaseAuditTest(unittest.TestCase):

@@ -1,0 +1,683 @@
+{
+  "bakuu": {
+    "candidates": 0,
+    "entries": [],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 0,
+    "walk_drop_entries": []
+  },
+  "gladiator": {
+    "candidates": 0,
+    "entries": [],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 0,
+    "walk_drop_entries": []
+  },
+  "krill": {
+    "candidates": 0,
+    "entries": [],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 0,
+    "walk_drop_entries": []
+  },
+  "level01": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "800739bc",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 464,
+        "threshold_pc": "80033a6c"
+      },
+      {
+        "action_class_table": "800739bc",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 464,
+        "threshold_pc": "8003490c"
+      }
+    ],
+    "phase_mask_candidates": 1,
+    "phases": [
+      {
+        "mode4_5_period": 64,
+        "other_mode_period": 128,
+        "pc": "80041e24",
+        "storage": "branch_delay"
+      }
+    ],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "800739bc",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 464,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80033f3c",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "800739bc",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 464,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80034ddc",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level02": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "8007526c",
+        "fall_counter_gp_offsets": [
+          696,
+          700
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "800348fc"
+      },
+      {
+        "action_class_table": "8007526c",
+        "fall_counter_gp_offsets": [
+          696,
+          700
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "80035678"
+      }
+    ],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "8007526c",
+        "fall_counter_gp_offsets": [
+          696,
+          700
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80034e04",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "8007526c",
+        "fall_counter_gp_offsets": [
+          696,
+          700
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80035b64",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level03": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "80079a2c",
+        "fall_counter_gp_offsets": [
+          728,
+          732
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 488,
+        "threshold_pc": "800381d4"
+      },
+      {
+        "action_class_table": "80079a2c",
+        "fall_counter_gp_offsets": [
+          728,
+          732
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 488,
+        "threshold_pc": "800390a4"
+      }
+    ],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "80079a2c",
+        "fall_counter_gp_offsets": [
+          728,
+          732
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 488,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "800386e4",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "80079a2c",
+        "fall_counter_gp_offsets": [
+          728,
+          732
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 488,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "800395b0",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level04": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "80078eb0",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 448,
+        "threshold_pc": "80037e44"
+      },
+      {
+        "action_class_table": "80078eb0",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 448,
+        "threshold_pc": "80038bc0"
+      }
+    ],
+    "phase_mask_candidates": 2,
+    "phases": [
+      {
+        "mode4_5_period": 64,
+        "other_mode_period": 128,
+        "pc": "8003e7a0",
+        "storage": "branch_delay"
+      },
+      {
+        "mode4_5_period": 64,
+        "other_mode_period": 128,
+        "pc": "8003ec50",
+        "storage": "branch_delay"
+      }
+    ],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "80078eb0",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 448,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80038338",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "80078eb0",
+        "fall_counter_gp_offsets": [
+          692,
+          696
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 448,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "800390b0",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level05": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "80083238",
+        "fall_counter_gp_offsets": [
+          684,
+          688
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "800379cc"
+      },
+      {
+        "action_class_table": "80083238",
+        "fall_counter_gp_offsets": [
+          684,
+          688
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "80038750"
+      }
+    ],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "80083238",
+        "fall_counter_gp_offsets": [
+          684,
+          688
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80037eac",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "80083238",
+        "fall_counter_gp_offsets": [
+          684,
+          688
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80038c2c",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level06": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "80078a08",
+        "fall_counter_gp_offsets": [
+          708,
+          712
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 468,
+        "threshold_pc": "80038230"
+      },
+      {
+        "action_class_table": "80078a08",
+        "fall_counter_gp_offsets": [
+          708,
+          712
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 468,
+        "threshold_pc": "80038fe4"
+      }
+    ],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "80078a08",
+        "fall_counter_gp_offsets": [
+          708,
+          712
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 468,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "8003872c",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "80078a08",
+        "fall_counter_gp_offsets": [
+          708,
+          712
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 468,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "800394dc",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level07": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "8007b9a8",
+        "fall_counter_gp_offsets": [
+          712,
+          716
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 468,
+        "threshold_pc": "80037994"
+      },
+      {
+        "action_class_table": "8007b9a8",
+        "fall_counter_gp_offsets": [
+          712,
+          716
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 468,
+        "threshold_pc": "80038818"
+      }
+    ],
+    "phase_mask_candidates": 1,
+    "phases": [
+      {
+        "mode4_5_period": 64,
+        "other_mode_period": 128,
+        "pc": "80040858",
+        "storage": "direct"
+      }
+    ],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "8007b9a8",
+        "fall_counter_gp_offsets": [
+          712,
+          716
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 468,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80037e88",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "8007b9a8",
+        "fall_counter_gp_offsets": [
+          712,
+          716
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 468,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80038d08",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level08": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "80075c1c",
+        "fall_counter_gp_offsets": [
+          720,
+          724
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 468,
+        "threshold_pc": "8003729c"
+      },
+      {
+        "action_class_table": "80075c1c",
+        "fall_counter_gp_offsets": [
+          720,
+          724
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 468,
+        "threshold_pc": "80038028"
+      }
+    ],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "80075c1c",
+        "fall_counter_gp_offsets": [
+          720,
+          724
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 468,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80037784",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "80075c1c",
+        "fall_counter_gp_offsets": [
+          720,
+          724
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 468,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "8003850c",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level09": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "800751d0",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 480,
+        "threshold_pc": "800339b8"
+      },
+      {
+        "action_class_table": "800751d0",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 480,
+        "threshold_pc": "80034754"
+      }
+    ],
+    "phase_mask_candidates": 0,
+    "phases": [],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "800751d0",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 480,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80033eb0",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "800751d0",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 480,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80034c48",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level10": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "80070e08",
+        "fall_counter_gp_offsets": [
+          700,
+          704
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "80035b04"
+      },
+      {
+        "action_class_table": "80070e08",
+        "fall_counter_gp_offsets": [
+          700,
+          704
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "8003685c"
+      }
+    ],
+    "phase_mask_candidates": 1,
+    "phases": [
+      {
+        "mode4_5_period": 64,
+        "other_mode_period": 128,
+        "pc": "8003b794",
+        "storage": "branch_delay"
+      }
+    ],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "80070e08",
+        "fall_counter_gp_offsets": [
+          700,
+          704
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80035fe4",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "80070e08",
+        "fall_counter_gp_offsets": [
+          700,
+          704
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80036d38",
+        "walk_action_class": 2
+      }
+    ]
+  },
+  "level11": {
+    "candidates": 2,
+    "entries": [
+      {
+        "action_class_table": "8006fb88",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "800334c4"
+      },
+      {
+        "action_class_table": "8006fb88",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "idle_class": 0,
+        "ledge_fall_class": 1,
+        "state_gp_offset": 456,
+        "threshold_pc": "8003425c"
+      }
+    ],
+    "phase_mask_candidates": 1,
+    "phases": [
+      {
+        "mode4_5_period": 64,
+        "other_mode_period": 128,
+        "pc": "8003a174",
+        "storage": "direct"
+      }
+    ],
+    "walk_drop_candidates": 2,
+    "walk_drop_entries": [
+      {
+        "action_class_table": "8006fb88",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "80033998",
+        "walk_action_class": 2
+      },
+      {
+        "action_class_table": "8006fb88",
+        "fall_counter_gp_offsets": [
+          716,
+          720
+        ],
+        "state8_class": 2,
+        "state_gp_offset": 456,
+        "strict_drop_threshold": 256,
+        "threshold_pc": "8003472c",
+        "walk_action_class": 2
+      }
+    ]
+  }
+}

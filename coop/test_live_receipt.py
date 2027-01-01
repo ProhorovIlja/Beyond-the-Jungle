@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -127,6 +127,26 @@ class ReceiptTest(unittest.TestCase):
         b=a.replace("path=2 phase=55 state=37 base=5 steps=0 support=0","path=2 phase=55 state=37 base=5 steps=0 support=1")
         self.assertFalse(platform_depart_reference([b,b],driver)["geometry_pass"])
         self.assertFalse(platform_depart_reference([a+"\nBTJ_P2_AIR_ROLLBACK",a+"\nBTJ_P2_AIR_ROLLBACK"],driver)["geometry_pass"])
+    def test_walk_fall_receipt_requires_actual_class2_drop_and_five_steps(self):
+        rows=["BTJ_PLATFORM_WALK_READY tick=1 phase=1 pad=16 heading=1024 base=32",
+              "BTJ_P2_WALK_DROP tick=4 prior=32 floor=600 mean=20/0"]
+        for i in range(6):
+            t=3+i;state=8 if not i else 33;support=1 if not i else 0
+            base=32+sum(5*n*n for n in range(1,i+1))
+            rows.append(f"BTJ_PLATFORM_WALK_STEP tick={t} phase={t} state={state}/{state} support={support}/{support} base={base}/{base} steps={i}/{i} x={i}/{i} z=0/0 terrain=600/600 valid=1/1 drift=20/0 private=20/0")
+            rows.append(f"BTJ_PLATFORM_WALK_POSTPOSE tick={t} p1={i}/0 p2={i}/0")
+        a="\n".join(rows)
+        drv="\n".join(f"WALK P{i} DIRECTION_{v}" for i in (1,2) for v in ("PRESS","RELEASE"))
+        r=platform_walk_reference([a,a],drv)
+        self.assertTrue(r["walk_fall_pass"])
+        self.assertFalse(platform_walk_reference([a,a],"")["walk_fall_pass"])
+        bad=a.replace("prior=32 floor=600","prior=32 floor=288")
+        self.assertFalse(platform_walk_reference([bad,bad],drv)["native_class2_drop"])
+        bad=a.replace("base=307/307","base=307/306")
+        self.assertFalse(platform_walk_reference([bad,bad],drv)["walk_fall_pass"])
+        bad=a.replace("p1=5/0 p2=5/0","p1=5/0 p2=6/0")
+        self.assertFalse(platform_walk_reference([bad,bad],drv)["same_tick_postpose_match"])
+        self.assertFalse(platform_walk_reference([bad,bad],drv)["walk_fall_pass"])
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

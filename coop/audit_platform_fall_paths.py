@@ -53,6 +53,34 @@ def audit_drop_entries(image):
                         "action_class_table":f"{table:08x}","idle_class":0,"ledge_fall_class":1})
     return results
 
+def audit_walk_drop_entries(image):
+    """Match original class2 strict -256 support loss, not idle -128.
+    The connected class-table lookup and consecutive counter stores prove
+    the candidate's semantics; actual runtime installation is separate.
+    """
+    base,data,w=image;results=[]
+    for j in range(1,len(w)-12):
+        threshold=w[j]
+        if op(threshold)!=10 or imm(threshold)!=0xff00 or not r_is(w[j-1],35) or rd(w[j-1])!=rs(threshold):continue
+        if not branch_zero(w[j+1],4,rt(threshold),j+1,len(w)) or not const(w[j+2],2):continue
+        state,lui,add,load,delay,bne,c1,store1,store2=w[j+3:j+12]
+        if not gp_mem(state,35) or op(lui)!=15 or rs(lui)!=0 or rt(lui)==0:continue
+        table_reg=rt(lui);state_reg=rt(state)
+        if not r_is(add,33) or rd(add)!=table_reg or {rs(add),rt(add)}!={table_reg,state_reg}:continue
+        if op(load)!=36 or rs(load)!=table_reg or delay!=0 or op(bne)!=5:continue
+        if {rs(bne),rt(bne)}!={rt(load),rt(w[j+2])}:continue
+        if not const(c1,1) or not gp_mem(store1,43) or not gp_mem(store2,43):continue
+        if rt(store1)!=rt(c1) or rt(store2)!=rt(c1) or signed(imm(store2))-signed(imm(store1))!=4:continue
+        table=((imm(lui)<<16)+signed(imm(load)))&0xffffffff
+        off=table-base
+        if not 0<=off<=len(data)-34 or data[off]!=0:continue
+        results.append({"threshold_pc":f"{base+j*4:08x}","state_gp_offset":signed(imm(state)),
+                        "fall_counter_gp_offsets":[signed(imm(store1)),signed(imm(store2))],
+                        "action_class_table":f"{table:08x}","walk_action_class":2,
+                        "state8_class":data[off+8],"strict_drop_threshold":256})
+    return results
+
+
 def audit_phase_masks(image):
     """Reviewable native branch-delay mask candidates, not universal mode rules.
 
@@ -78,8 +106,9 @@ def audit_campaign(disc):
     out={}
     for name,path in CAMPAIGN:
         image=exe_words_bytes(disc.read(path),path)
-        r=audit_drop_entries(image);phases=audit_phase_masks(image)
-        out[name]={"candidates":len(r),"entries":r,"phase_mask_candidates":len(phases),"phases":phases}
+        r=audit_drop_entries(image);phases=audit_phase_masks(image);walk=audit_walk_drop_entries(image)
+        out[name]={"candidates":len(r),"entries":r,"phase_mask_candidates":len(phases),"phases":phases,
+                   "walk_drop_candidates":len(walk),"walk_drop_entries":walk}
     return out
 
 def main():

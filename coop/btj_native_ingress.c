@@ -1927,8 +1927,17 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                 const uint32_t pressed=held&~old;
                 psx_mod_write_word(private_storage+P2_HELD,held);
                 psx_mod_write_word(private_storage+P2_PRESSED,pressed);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
+                /* Test-only target selection through the same canonical P2
+                 * input stream; do not turn the selector into gameplay. */
+                const unsigned fixture_stage=psx_mod_read_word(private_storage+0xde0u);
+                const int fixture_selector=fixture_stage>=33u&&(held&0x800fu)==0x8005u;
+                psx_mod_write_word(private_storage+P2_NATIVE_HELD,fixture_selector?0u:native_mask(held));
+                psx_mod_write_word(private_storage+P2_NATIVE_PRESSED,fixture_selector?0u:native_mask(pressed));
+#else
                 psx_mod_write_word(private_storage+P2_NATIVE_HELD,native_mask(held));
                 psx_mod_write_word(private_storage+P2_NATIVE_PRESSED,native_mask(pressed));
+#endif
                 psx_mod_write_word(private_storage+P2_TICK,tick);
                 /* The first instruction of the exact native actor update
                  * reads GP+704 and tests GP+108; GP+258 == -1 takes the
@@ -3158,6 +3167,8 @@ static int view_pickup_draw(CPUState *cpu,uint32_t ot,uint32_t px,uint32_t pz,
                            uint32_t ox,uint32_t oy,uint32_t oz,uint32_t end,unsigned *drawn) {
     const uint32_t sp=cpu->gpr[29],stack=0x800755d4u,first=psx_mod_read_word(GP+0x7dcu);
     unsigned candidates=0,visible=0,hidden=0,unsupported=0,target_drawn=0;
+    const uint32_t selected=psx_mod_read_word(private_storage+FIX_VIEW_PICKUP_SELECTED);
+    const unsigned target=selected?selected-1u:UINT32_MAX;
     *drawn=0;
     if(!pickup_view_identity()||!ram(sp,56u)||!ram(sp-0x2100u,0x2100u)||end<first||end-first<0x20000u)return 0;
     const uint32_t depth=psx_mod_read_word(stack),light=psx_mod_read_word(GP+0x188u);
@@ -3194,12 +3205,14 @@ static int view_pickup_draw(CPUState *cpu,uint32_t ot,uint32_t px,uint32_t pz,
             if(after<cur||after-cur>budget||(after&3u)||newdepth<depth||newdepth>depth+32u)return 0;
             if(newdepth==depth+32u)view_call(cpu,0x800605ccu,0,0,0,0);
             if(psx_mod_read_word(stack)!=depth)return 0;
-            if(after>cur){++*drawn;if(id==FIX_VIEW_PICKUP_ID)target_drawn=1;}
+            if(after>cur){++*drawn;if(id==target)target_drawn=1;
+                fprintf(stderr,"BTJ_LOCAL_PICKUP_ITEM tick=%u id=%u type=%u bytes=%u\n",psx_netplay_sim_tick(),id,type,after-cur);
+            }
             view_call(cpu,0x8005fc7cu,DRAW_MATRIX,0,0,0);view_call(cpu,0x8005fd0cu,DRAW_MATRIX,0,0,0);
         }
     }
     view_call(cpu,0x800548fcu,light,0,0,0);
-    fprintf(stderr,"BTJ_LOCAL_PICKUP candidates=%u visible=%u drawn=%u bytes=%u hidden=%u unsupported=%u target=%u/%u\n",candidates,visible,*drawn,psx_mod_read_word(GP+0x7dcu)-first,hidden,unsupported,psx_mod_read_byte(PICKUP_STATE+FIX_VIEW_PICKUP_ID),target_drawn);
+    fprintf(stderr,"BTJ_LOCAL_PICKUP candidates=%u visible=%u drawn=%u bytes=%u hidden=%u unsupported=%u target=%u/%u/%u\n",candidates,visible,*drawn,psx_mod_read_word(GP+0x7dcu)-first,hidden,unsupported,target,target<PICKUP_REGIONS*PICKUP_SLOTS?psx_mod_read_byte(PICKUP_STATE+target):255u,target_drawn);
     return 1;
 }
 /* The native HUD has its own persistent sprite packet structs, plus
@@ -3353,7 +3366,7 @@ static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(addr!=VIEW_FLIP||!s||!cpu||cpu->gpr[28]!=GP||cpu->gpr[31]!=0x80020db0u||
        psx_netplay_local_slot()!=1||!psx_netplay_active()||!psx_mod_read_word(s+P2_VIEW_VALID)||
-       psx_mod_read_word(s+FIX_STAGE)<31u||local_view_attempts>=32u||local_view_last_tick==tick||
+       psx_mod_read_word(s+FIX_STAGE)<31u||local_view_attempts>=48u||local_view_last_tick==tick||
        !local_view_identity())return;
     local_view_last_tick=tick;
     if(tick-psx_mod_read_word(s+P2_VIEW_TICK)>6u) {
@@ -3387,41 +3400,41 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-view",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-region",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-ledge",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-air",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-traversal",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-remote",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-fatal",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-trap",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-death",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-enemy",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-pickup-view-v31-fixture-v5",
+        .compatibility_id="btj-native-coop-pickup-view-v31b-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-pickup-view-v31",
+        .compatibility_id="btj-native-coop-pickup-view-v31b",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

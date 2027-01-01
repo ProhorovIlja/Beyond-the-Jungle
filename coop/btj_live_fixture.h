@@ -930,7 +930,7 @@ static void fixture_remote_after(uint32_t tick) {
 #define FIX_REGION_CAMERA_P2 0xe8cu
 #define FIX_REGION_CROSSED_X 0xe90u
 #ifdef BTJ_COOP_TEST_VIEW_ONLY
-#define FIX_VIEW_PICKUP_ID (31u*32u)
+#define FIX_VIEW_PICKUP_SELECTED 0xed0u
 #define FIX_VIEW_PICKUP_AT 0xe94u
 #define FIX_VIEW_PICKUP_STOCK1 0xe98u
 #define FIX_VIEW_PICKUP_STOCK2 0xe9cu
@@ -952,23 +952,28 @@ static void fixture_region_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32
     if(st>=35u)return;
     if(st==33u) {
         if(tick-psx_mod_read_word(s+FIX_VIEW_PICKUP_AT)<12u)return;
-        if(psx_mod_read_byte(PICKUP_COUNT+31u)<1u||psx_mod_read_byte(PICKUP_STATE+FIX_VIEW_PICKUP_ID)!=0u||pickup_units(FIX_VIEW_PICKUP_ID)!=1u) {
-            fixture_fail(st,"expected active original region31 pickup");return;
+        const uint32_t held=psx_mod_read_word(s+P2_HELD);
+        if((held&0x800fu)!=0x8005u)return;
+        const unsigned id=(held>>4)&0x7ffu,r=id/PICKUP_SLOTS,j=id%PICKUP_SLOTS;
+        if(r>=PICKUP_REGIONS||j>=psx_mod_read_byte(PICKUP_COUNT+r)||psx_mod_read_byte(PICKUP_STATE+id)!=0u||!pickup_units(id)) {
+            fixture_fail(st,"selected original pickup not active or not collectible stock");return;
         }
+        psx_mod_write_word(s+FIX_VIEW_PICKUP_SELECTED,id+1u);
         psx_mod_write_word(s+FIX_VIEW_PICKUP_STOCK1,psx_mod_read_word(GP+0x380u));
         psx_mod_write_word(s+FIX_VIEW_PICKUP_STOCK2,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
         psx_mod_write_word(s+FIX_VIEW_PICKUP_SHARED,psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS));
-        if(!fixture_place(cpu,PICKUP_POS+FIX_VIEW_PICKUP_ID*16u,0)) {fixture_fail(st,"original pickup test placement");return;}
-        psx_mod_write_word(s+FIX_STAGE,34u);return;
+        if(!fixture_place(cpu,PICKUP_POS+id*16u,0)) {fixture_fail(st,"original pickup test placement");return;}
+        psx_mod_write_word(s+FIX_STAGE,34u);fprintf(stderr,"BTJ_FIXTURE_VIEW_PICKUP_SELECTED tick=%u id=%u units=%u\n",tick,id,pickup_units(id));return;
     }
     if(st==34u) {
-        if(psx_mod_read_byte(PICKUP_STATE+FIX_VIEW_PICKUP_ID)!=2u)return;
-        if(psx_mod_read_word(GP+0x380u)!=psx_mod_read_word(s+FIX_VIEW_PICKUP_STOCK1)+1u||
-           psx_mod_read_word(s+P2_CRYSTAL_BALANCE)!=psx_mod_read_word(s+FIX_VIEW_PICKUP_STOCK2)+1u||
-           psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)!=psx_mod_read_word(s+FIX_VIEW_PICKUP_SHARED)+1u) {
+        const unsigned id=psx_mod_read_word(s+FIX_VIEW_PICKUP_SELECTED)-1u,units=pickup_units(id);
+        if(psx_mod_read_byte(PICKUP_STATE+id)!=2u)return;
+        if(!units||psx_mod_read_word(GP+0x380u)!=psx_mod_read_word(s+FIX_VIEW_PICKUP_STOCK1)+units||
+           psx_mod_read_word(s+P2_CRYSTAL_BALANCE)!=psx_mod_read_word(s+FIX_VIEW_PICKUP_STOCK2)+units||
+           psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS)!=psx_mod_read_word(s+FIX_VIEW_PICKUP_SHARED)+units) {
             fixture_fail(st,"original shared pickup grant mismatch");return;
         }
-        fprintf(stderr,"BTJ_FIXTURE_PASS stage=33 tick=%u pickup=%u state=2 stock=%u/%u shared=%u\n",tick,FIX_VIEW_PICKUP_ID,psx_mod_read_word(GP+0x380u),psx_mod_read_word(s+P2_CRYSTAL_BALANCE),psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS));
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=33 tick=%u pickup=%u state=2 stock=%u/%u shared=%u\n",tick,id,psx_mod_read_word(GP+0x380u),psx_mod_read_word(s+P2_CRYSTAL_BALANCE),psx_mod_read_word(s+P2_SHARED_CRYSTAL_UNITS));
         psx_mod_write_word(s+FIX_STAGE,35u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
     }
 #else

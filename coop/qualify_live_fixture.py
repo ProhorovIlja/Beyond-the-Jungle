@@ -4,6 +4,7 @@ Supply a disposable fixture executable, original local CUE and BIOS. Never
 write or distribute original inputs. Refuses an existing output directory.
 """
 import argparse,os,time,json,socket,subprocess,re,concurrent.futures
+from collections import Counter
 from pathlib import Path
 from qualify_live_evidence import verify_digest_interval
 ap=argparse.ArgumentParser(description=__doc__)
@@ -36,22 +37,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-pickup-view-v31-fixture-view\x00" if args.view else
-          b"btj-native-coop-pickup-view-v31-fixture-region\x00" if args.region else
-          b"btj-native-coop-pickup-view-v31-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-pickup-view-v31-fixture-air\x00" if args.air else
-          b"btj-native-coop-pickup-view-v31-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-pickup-view-v31-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-pickup-view-v31-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-pickup-view-v31-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-pickup-view-v31-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-pickup-view-v31-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-pickup-view-v31-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-pickup-view-v31-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-pickup-view-v31-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-pickup-view-v31-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-pickup-view-v31-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-pickup-view-v31-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-pickup-view-v31-fixture-v5\x00")
+identity=(b"btj-native-coop-pickup-view-v31b-fixture-view\x00" if args.view else
+          b"btj-native-coop-pickup-view-v31b-fixture-region\x00" if args.region else
+          b"btj-native-coop-pickup-view-v31b-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-pickup-view-v31b-fixture-air\x00" if args.air else
+          b"btj-native-coop-pickup-view-v31b-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-pickup-view-v31b-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-pickup-view-v31b-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-pickup-view-v31b-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-pickup-view-v31b-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-pickup-view-v31b-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-pickup-view-v31b-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-pickup-view-v31b-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-pickup-view-v31b-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-pickup-view-v31b-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-pickup-view-v31b-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-pickup-view-v31b-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-pickup-view-v31b-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -112,6 +113,18 @@ try:
                     inp(1,0xffbf);route_phase=2;log(f"P2 REGION_REVERSE {f}/{g}")
                 elif route_phase==2 and all(("BTJ_FIXTURE_PASS stage=32 " if args.view else "BTJ_FIXTURE_COMPLETE") in t for t in txt):
                     inp(1,0xffff);route_phase=3;log(f"P2 REGION_RELEASE {f}/{g}")
+                elif args.view and route_phase==3:
+                    records=re.findall(r"BTJ_LOCAL_PICKUP_ITEM tick=(\d+) id=(\d+) type=(\d+) bytes=(\d+)",txt[1])
+                    # Observe the actual native model, not an assumed active slot.
+                    if records:
+                        latest=max(int(t) for t,_,_,_ in records)
+                        votes=Counter(int(i) for t,i,kind,_ in records if kind in ("0","3") and int(t)>=latest-12)
+                        choices=sorted((int(kind),int(i)) for t,i,kind,_ in records if int(t)==latest and kind in ("0","3") and votes[int(i)]>=3)
+                        if choices:
+                            _,target=choices[0];held=0x8005|(target<<4)
+                            inp(1,(~held)&0xffff);route_phase=4;log(f"P2 PICKUP_TARGET {target} FROM NATIVE VIEWS {f}/{g}")
+                elif args.view and route_phase==4 and all("BTJ_FIXTURE_VIEW_PICKUP_SELECTED" in t for t in txt):
+                    inp(1,0xffff);route_phase=5;log(f"P2 PICKUP_SELECTOR_RELEASE {f}/{g}")
             if args.ledge:
                 if route_phase==0 and all("BTJ_FIXTURE_LEDGE_READY" in t for t in txt):
                     inp(1,0xffcf);route_phase=1;log(f"P2 LEDGE_WALK {f}/{g}")
@@ -143,7 +156,7 @@ try:
                 last_pass=len(entries[0])-1;log(entries[0][-1])
             if all('BTJ_FIXTURE_COMPLETE' in s for s in txt):
                 if done is None:done=now;log(f'FIXTURE_COMPLETE {f}/{g}')
-                if now>=done+36 and (not args.view or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=32):break
+                if now>=done+36 and (not args.view or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=48):break
             if now>start+(600 if args.checkpoint_only else 900):log(f'FIXTURE_TIMEOUT {f}/{g}');break
         if f>7000:raise RuntimeError('boot frame bound')
         time.sleep(.045)
@@ -162,7 +175,7 @@ try:
         (here/'render-pass-stats.json').write_text(json.dumps(stats,indent=2))
         checks=("verify_mismatch","vram_leaks","watchdog","aborted","nesting_repairs")
         log(f"GL VIEW STATS peer0={stats[0]['local_views']} peer1={stats[1]['local_views']} verified={stats[1]['verify_checks']} mismatches={stats[1]['verify_mismatch']} leaks={stats[1]['vram_leaks']}")
-        if stats[0]['local_views'] or stats[1]['local_views']!=32 or stats[1]['local_attempts']!=32 or stats[1]['verify_checks']!=32 or stats[1]['local_status']==6 or any(stats[1][k] for k in checks):
+        if stats[0]['local_views'] or stats[1]['local_views']!=48 or stats[1]['local_attempts']!=48 or stats[1]['verify_checks']!=48 or stats[1]['local_status']==6 or any(stats[1][k] for k in checks):
             raise RuntimeError("local view runtime stats failed")
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         futures=[pool.submit(q,i,'quit') for i in (0,1)]
@@ -283,7 +296,7 @@ try:
     if args.view:
         commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
         ticks=[int(t) for t,_,_,_,_ in commits]
-        if "BTJ_LOCAL_VIEW_RESULT" in final[0] or len(commits)!=32 or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or any(m in final[1] for m in ("BTJ_LOCAL_VIEW_STALE","BTJ_LOCAL_VIEW_UNAVAILABLE","BTJ_LOCAL_VIEW_RECT_REJECT")):
+        if "BTJ_LOCAL_VIEW_RESULT" in final[0] or len(commits)!=48 or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or any(m in final[1] for m in ("BTJ_LOCAL_VIEW_STALE","BTJ_LOCAL_VIEW_UNAVAILABLE","BTJ_LOCAL_VIEW_RECT_REJECT")):
             raise RuntimeError("local native view sequence did not commit with unchanged canonical private digest")
         if any(b-a!=3 for a,b in zip(ticks,ticks[1:])) or len({rect for *_,rect in commits})!=2:
             raise RuntimeError("local view sequence skipped a frame or did not alternate both buffers")
@@ -300,13 +313,18 @@ try:
         if len(props)!=len(commits) or len(meshes)!=len(commits) or any(int(a)<int(b) or int(b)<int(c) for a,b,c,_,_ in props) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_) in zip(meshes,props)) or sum(int(c)>0 for _,_,c,_,_ in props)<12:
             raise RuntimeError("original static draw-only models not qualified")
         log(f"QUALIFIED static native object meshes on {sum(int(c)>0 for _,_,c,_,_ in props)} views, {sum(int(c) for _,_,c,_,_ in props)} original model instances drawn")
-        pickups=re.findall(r"BTJ_LOCAL_PICKUP candidates=(\d+) visible=(\d+) drawn=(\d+) bytes=(\d+) hidden=(\d+) unsupported=(\d+) target=(\d+)/(\d+)",final[1])
+        pickups=re.findall(r"BTJ_LOCAL_PICKUP candidates=(\d+) visible=(\d+) drawn=(\d+) bytes=(\d+) hidden=(\d+) unsupported=(\d+) target=(\d+)/(\d+)/(\d+)",final[1])
         pkmeshes=re.findall(r"BTJ_LOCAL_VIEW_DRAW .* pickup=(\d+)/(\d+)",final[1])
-        if len(pickups)!=len(commits) or len(pkmeshes)!=len(commits) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_,_,_,_) in zip(pkmeshes,pickups)):
+        if len(pickups)!=len(commits) or len(pkmeshes)!=len(commits) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_,_,_,_,_) in zip(pkmeshes,pickups)):
             raise RuntimeError("pickup view packet chain evidence incomplete")
-        active=sum(state=="0" and draw=="1" for *_,state,draw in pickups)
-        consumed=sum(state=="2" and draw=="0" for *_,state,draw in pickups)
-        if active<3 or consumed<3 or any(state!="0" and draw!="0" for *_,state,draw in pickups):
+        sel=[re.findall(r"BTJ_FIXTURE_VIEW_PICKUP_SELECTED tick=(\d+) id=(\d+) units=(\d+)",t) for t in final]
+        if len(sel[0])!=1 or sel[0]!=sel[1]:raise RuntimeError("canonical selection mismatch")
+        selected_tick,selected_id,_=sel[0][0]
+        items=re.findall(r"BTJ_LOCAL_PICKUP_ITEM tick=(\d+) id=(\d+) type=(\d+) bytes=(\d+)",final[1])
+        active=len({t for t,i,_,_ in items if i==selected_id and int(t)<int(selected_tick)})
+        consumed=sum(i==selected_id and state=="2" and draw=="0" for *_,i,state,draw in pickups)
+        death_tick=int(re.search(r"stage=33 tick=(\d+)",events[0][-1])[1])
+        if active<3 or consumed<3 or any(state!="0" and draw!="0" for *_,i,state,draw in pickups) or any(i==selected_id and int(t)>=death_tick for t,i,_,_ in items):
             raise RuntimeError(f"original target visibility not qualified before/after pickup: {active}/{consumed}")
         log(f"QUALIFIED real shared pickup model visible then consumed and absent: {active}/{consumed} local views")
 

@@ -130,3 +130,23 @@ if(ENHANCEMENTS_STOCK_MENU_SDL3_COMPILE)
   target_compile_definitions(enhancements_stock_menu_sdl3_compile PRIVATE ENH_STOCK_MENU_SDL3)
   target_link_libraries(enhancements_stock_menu_sdl3_compile PRIVATE enhancements_core SDL3::SDL3)
 endif()
+
+# CPU-only frontend test against the existing (pinned) ImGui source directory.
+# Does not fetch dependencies or register the panel in the runtime.
+set(RECOMP_UI_IMGUI_DIR "" CACHE PATH "Existing recomp-ui src/third_party/imgui directory")
+option(ENHANCEMENTS_IMGUI_PANEL_TEST "Build explicit settings panel renderer test" OFF)
+if(ENHANCEMENTS_IMGUI_PANEL_TEST)
+  if(NOT PSXRECOMP_INCLUDE_DIR OR NOT EXISTS "${RECOMP_UI_IMGUI_DIR}/imgui.h")
+    message(FATAL_ERROR "Existing PSXRecomp and recomp-ui ImGui SDK inputs required")
+  endif()
+  add_executable(enhancements_settings_panel_imgui_test
+    tests/settings_panel_imgui_test.cpp
+    "${RECOMP_UI_IMGUI_DIR}/imgui.cpp"
+    "${RECOMP_UI_IMGUI_DIR}/imgui_draw.cpp"
+    "${RECOMP_UI_IMGUI_DIR}/imgui_tables.cpp"
+    "${RECOMP_UI_IMGUI_DIR}/imgui_widgets.cpp")
+  target_include_directories(enhancements_settings_panel_imgui_test PRIVATE
+    "${PSXRECOMP_INCLUDE_DIR}" "${RECOMP_UI_IMGUI_DIR}")
+  target_link_libraries(enhancements_settings_panel_imgui_test PRIVATE enhancements_core Threads::Threads)
+  add_test(NAME enhancements_settings_panel_imgui_test COMMAND enhancements_settings_panel_imgui_test)
+endif()

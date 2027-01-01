@@ -53,11 +53,33 @@ def audit_drop_entries(image):
                         "action_class_table":f"{table:08x}","idle_class":0,"ledge_fall_class":1})
     return results
 
+def audit_phase_masks(image):
+    """Reviewable native branch-delay mask candidates, not universal mode rules.
+
+    The conditional branch deliberately executes mask63 in its delay
+    slot. If mode is not4/5 it falls through to mask127 before the store.
+    Accept both the direct byte store and branch-delay byte store variants.
+    """
+    base,data,w=image
+    results=[]
+    for j in range(len(w)-6):
+        sub,cmp,branch,delay,fallthrough,following,nextword=w[j:j+7]
+        if op(sub)!=9 or imm(sub)!=0xfffc or op(cmp)!=11 or imm(cmp)!=2 or rs(cmp)!=rt(sub):continue
+        if not branch_zero(branch,5,rt(cmp),j+2,len(w)) or signed(imm(branch))!=2:continue
+        if op(delay)!=12 or imm(delay)!=63 or op(fallthrough)!=12 or imm(fallthrough)!=127:continue
+        if rs(delay)!=rs(fallthrough) or rt(delay)!=rt(fallthrough):continue
+        store=following if op(following)==40 else nextword if op(following) in (4,5) else 0
+        if op(store)!=40 or rt(store)!=rt(delay):continue
+        results.append({"pc":f"{base+j*4:08x}","mode4_5_period":64,"other_mode_period":128,
+                        "storage":"direct" if op(following)==40 else "branch_delay"})
+    return results
+
 def audit_campaign(disc):
     out={}
     for name,path in CAMPAIGN:
-        r=audit_drop_entries(exe_words_bytes(disc.read(path),path))
-        out[name]={"candidates":len(r),"entries":r}
+        image=exe_words_bytes(disc.read(path),path)
+        r=audit_drop_entries(image);phases=audit_phase_masks(image)
+        out[name]={"candidates":len(r),"entries":r,"phase_mask_candidates":len(phases),"phases":phases}
     return out
 
 def main():

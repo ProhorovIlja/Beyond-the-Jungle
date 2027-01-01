@@ -75,6 +75,15 @@ def fall_reference(logs,bounds=None):
         "first_step_and_recurrence":recurrence,"fall_reference_pass":bool(match and len(prior)>=3 and len(fall)>=6 and recurrence)}
 
 
+def native_support_same_ticks(logs,target,bounds):
+    updates=[[int(v[0]) for v in TRACK.findall(t) if int(v[1])==target and bounds[0]<int(v[0])<=bounds[1]] for t in logs]
+    contacts=[[int(v[0]) for v in SUPPORT_DETAIL.findall(t) if int(v[1])==target and bounds[0]<int(v[0])<=bounds[1]] for t in logs]
+    drop_counts=[sum(bounds[0]<int(tick)<=bounds[1] for tick,_ in DROP.findall(t)) for t in logs]
+    return {"update_counts":list(map(len,updates)),"support_counts":list(map(len,contacts)),
+            "exact_same_ticks":bool(updates[0]) and updates[0]==updates[1]==contacts[0]==contacts[1],
+            "drop_counts":drop_counts}
+
+
 def compare_native_reference(logs,reference,target,bounds):
     """Compare only independently matching live original P1 reference
     samples to matching canonical P2-only samples at the same native phase."""
@@ -114,7 +123,10 @@ def receipt(logs, driver, stats, exit_code):
         if any(WRAP.search(t) for t in logs):
             r["native_wrap_through_final_stage"]=common_events(logs,WRAP,bounds)
             target=re.search(r"BTJ_FIXTURE_PASS stage=46 tick=\d+ id=(\d+)",logs[0])
-            if target:r["track_cycle"]=track_cycle(logs,int(target.group(1)),bounds)
+            if target:
+                ident=int(target.group(1))
+                r["track_cycle"]=track_cycle(logs,ident,bounds)
+                r["continuous_support"]=native_support_same_ticks(logs,ident,bounds)
     if any(FALL.search(t) for t in logs):
         # Even if the final fixture stage failed, preserve the common
         # actual reference samples, without promoting the whole run.

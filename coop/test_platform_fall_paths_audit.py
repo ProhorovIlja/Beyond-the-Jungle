@@ -1,6 +1,6 @@
 import struct
 import unittest
-from audit_platform_fall_paths import audit_drop_entries
+from audit_platform_fall_paths import audit_drop_entries,audit_phase_masks
 
 def i(op,rs,rt,imm):return op<<26|rs<<21|rt<<16|(imm&65535)
 def r(rs,rt,rd,fn):return rs<<21|rt<<16|rd<<11|fn
@@ -31,3 +31,19 @@ class DropAuditTest(unittest.TestCase):
         base,b,w=image()
         x=list(w);x[16]=i(43,28,3,0x2b8)
         self.assertEqual(audit_drop_entries((base,b,x)),[])
+
+
+class PhaseAuditTest(unittest.TestCase):
+    def test_delay_slot_masks_are_not_reversed(self):
+        w=[i(9,2,2,-4),i(11,2,2,2),i(5,2,0,2),
+           i(12,3,2,63),i(12,3,2,127),i(5,16,0,4),i(40,5,2,0)]+[0]*10
+        b=struct.pack(f"<{len(w)}I",*w)
+        rows=audit_phase_masks((0x80010000,b,w))
+        self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]["mode4_5_period"],rows[0]["other_mode_period"]),(64,128))
+        w[3],w[4]=w[4],w[3]
+        self.assertEqual(audit_phase_masks((0x80010000,b,w)),[])
+    def test_direct_store_variant(self):
+        w=[i(9,2,2,-4),i(11,2,2,2),i(5,2,0,2),i(12,3,2,63),i(12,3,2,127),i(40,5,2,0)]+[0]*10
+        b=struct.pack(f"<{len(w)}I",*w)
+        self.assertEqual(audit_phase_masks((0x80010000,b,w))[0]["storage"],"direct")

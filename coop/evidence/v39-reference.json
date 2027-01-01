@@ -1,0 +1,117 @@
+{
+  "driver_clean_peer_exit": true,
+  "driver_exit": 1,
+  "fixture_complete": false,
+  "full_pass": false,
+  "local_views": {
+    "attempts": 48,
+    "count": 48,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 48,
+    "verified": true
+  },
+  "native_fall_reference": {
+    "common": 93,
+    "counts": [
+      93,
+      94
+    ],
+    "fall_per_player": [
+      0,
+      0
+    ],
+    "fall_reference_pass": false,
+    "first_step_and_recurrence": false,
+    "match": true,
+    "matched_fall_steps": 0,
+    "support_per_player": [
+      93,
+      93
+    ],
+    "supported_both": 68
+  },
+  "original_native_cycle_discovery": {
+    "common_samples": 93,
+    "fall_observed": false,
+    "matching_xyz_floor": 93,
+    "native_period": 128,
+    "phase_continuous": true,
+    "phase_first": 41,
+    "phase_last": 5,
+    "phase_max": 127,
+    "supersedes_v38_assumed_64_phase_cycle": true,
+    "support_both": 93
+  },
+  "private_drop": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_platform": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 125,
+    "first": 0,
+    "last": 5088,
+    "match": true
+  },
+  "sha256": {
+    "driver": "76b739136b613e21ca5f9cd58a88f1f360fb542f816a147c4d2902a9c84bb383",
+    "fixture": "8c9036c542e82eec7c6a08a6d6e40644195b78b0f15a0abdf71b2dd07895ffd2",
+    "peers": [
+      "55fd0b563b019ce9911e9997c532693f79ea94d236244c3bc8741e670db158ea",
+      "a2f5064a89897491e28952bfaaa8a727e01d5b92f8fe51f4ae09b0f851f353b6"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ]
+    ]
+  ],
+  "support": {
+    "common": 93,
+    "counts": [
+      93,
+      94
+    ],
+    "first": 4817,
+    "last": 5093,
+    "match": true,
+    "nonzero_carry": 58
+  },
+  "support_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  }
+}

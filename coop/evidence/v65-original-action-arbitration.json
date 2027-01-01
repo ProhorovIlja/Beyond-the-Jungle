@@ -1,0 +1,188 @@
+{
+  "scope": "Original bounded shared action arbitration, not a complete campaign. All eleven private source overlays inspected; three source branches have the exact proven bounded shape.",
+  "original_source_branches": [
+    {
+      "level": 2,
+      "kind": 0,
+      "entry": 2147750064,
+      "merge": 2147750576,
+      "table": 2147963560,
+      "output": 2148321236,
+      "range_end": 2147750244,
+      "reject_reg": 3,
+      "range_sha": "58f2602583f9cab3bf62666560973a351982c692cff12d7fbcabba1b53d96554",
+      "entry_sha": "2e4f6ccfc5fc44d800f5e42139fa94a66edbbbd6f603246054f0abafdae8fb7a",
+      "merge_sha": "cb7443f105ad275811c1bce67907fd1bdd42526b2f4d9a4680df24bd268a8f75",
+      "table_sha": "575ca9f5c11dabbec771a879bb1b0f18c98293d1fc94a56bdac5e1f331f71c2f",
+      "table2_sha": "8727adfdee77bc4712f11e00373f8c67fc32d33a982fffeaf8909f36dc5c7d2a",
+      "span_words": 128,
+      "uses_y": true
+    },
+    {
+      "level": 8,
+      "kind": 0,
+      "entry": 2147763656,
+      "merge": 2147764272,
+      "table": 2147966044,
+      "output": 2148326624,
+      "range_end": 2147763784,
+      "reject_reg": 2,
+      "range_sha": "07c96f38c863ef3708e8e4c61a151ab0380352daf9ab9d1cfc3614a81c291c6e",
+      "entry_sha": "af2c13ea86d694030c602995ea97ba60fcebedc0f877d8f60df205d18506f280",
+      "merge_sha": "0980739960f89287b23927187a7f56ef2d5ed7246970c185b556ebd6c66327b4",
+      "table_sha": "575ca9f5c11dabbec771a879bb1b0f18c98293d1fc94a56bdac5e1f331f71c2f",
+      "table2_sha": "7dd6fa61f571820ef303109fde49ccb1332c23246efed01ae1895b5ba45433dd",
+      "span_words": 154,
+      "uses_y": false
+    },
+    {
+      "level": 9,
+      "kind": 0,
+      "entry": 2147748320,
+      "merge": 2147748932,
+      "table": 2147963408,
+      "output": 2148340328,
+      "range_end": 2147748448,
+      "reject_reg": 2,
+      "range_sha": "a345ce3b64cb44bdb48e169b5b5dc0dff626c1b0fc1aaa2f891241a46d1c822d",
+      "entry_sha": "3a46e42d122ec5859c25aa1de5275feff5b344315bc17cb029318ff9d1c9619c",
+      "merge_sha": "303fe007b819d2f265f161f1b941d60b6ee53315914bd952d0ca52141f58d999",
+      "table_sha": "575ca9f5c11dabbec771a879bb1b0f18c98293d1fc94a56bdac5e1f331f71c2f",
+      "table2_sha": "7dd6fa61f571820ef303109fde49ccb1332c23246efed01ae1895b5ba45433dd",
+      "span_words": 153,
+      "uses_y": false
+    }
+  ],
+  "native_batch": {
+    "levels": 11,
+    "identities_and_priority_and_actual_range_near_far": [
+      [
+        2,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        8,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        9,
+        1,
+        1,
+        1,
+        0
+      ]
+    ]
+  },
+  "live": {
+    "action": {
+      "canonical_matched_samples": [
+        0,
+        32,
+        64,
+        96
+      ],
+      "native_action": [
+        [
+          "79",
+          "0",
+          "449",
+          "3",
+          "7",
+          "0",
+          "1",
+          "0"
+        ]
+      ],
+      "native_type_after": [
+        7,
+        7
+      ],
+      "native_type_before": [
+        3,
+        3
+      ],
+      "ok": true,
+      "placements": [
+        [
+          "4",
+          "449",
+          "-1664",
+          "-400",
+          "-5120"
+        ]
+      ],
+      "scope": "Controlled placement of both players in the same original mechanism radius; real second-player Square input; original bounded action branch once, first-player context restored at original merge."
+    },
+    "dual": {
+      "canonical_matched_samples": [
+        0,
+        32,
+        64,
+        96
+      ],
+      "native_action": [
+        [
+          "85",
+          "0",
+          "449",
+          "3",
+          "7",
+          "12",
+          "1",
+          "1"
+        ]
+      ],
+      "native_type_after": [
+        7,
+        7
+      ],
+      "native_type_before": [
+        3,
+        3
+      ],
+      "ok": true,
+      "placements": [
+        [
+          "4",
+          "449",
+          "-1664",
+          "-400",
+          "-5120"
+        ]
+      ],
+      "scope": "Controlled placement of both players in the same original mechanism radius; real second-player Square input; original bounded action branch once, first-player context restored at original merge."
+    }
+  },
+  "normal": {
+    "original_views": [
+      24,
+      24
+    ],
+    "canonical_samples": [
+      0,
+      32,
+      64
+    ],
+    "renderer_mismatches": [
+      0,
+      0
+    ]
+  },
+  "python_tests": 88,
+  "binaries_sha256": {
+    "action": "0ea8d85f05776599fa722e3da9387bd9d18146e42f76a56219280c9b78cc0c50",
+    "dual": "752dfa14afd644d5ecc0c3d1e77ec9ba7f294e4900d6d9da72102fb5c3fc3d97",
+    "normal": "961597a824c6607aca58decfe1148728adc1fa972e2b45f5096e1f023cdc9672"
+  },
+  "limitations": [
+    "Other source action shapes refused, not falsely generalized; actual live Level02 only.",
+    "Initial dual fixture put P1 in an unsuitable position: P1 native state47 instead of active state12; corrected controlled placement and real original P1 attack wait.",
+    "Campaign transitions, bosses and WAN remain unqualified."
+  ]
+}

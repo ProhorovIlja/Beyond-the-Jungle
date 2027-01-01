@@ -28,7 +28,7 @@ static int native_world_region_union(const NativeWorldBinding *w,uint32_t x,uint
     return 1;
 }
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE) || defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE)
+#if defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE) || defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE) || defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)
 static void campaign_mechanism_fixture_place(uint32_t level,uint32_t tick);
 #endif
 static void campaign_world_region_gate(CPUState *cpu,uint32_t address) {
@@ -39,7 +39,7 @@ static void campaign_world_region_gate(CPUState *cpu,uint32_t address) {
     const NativeWorldBinding *w=&native_world_bindings[level-1u];const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];
     if(address!=w->gate||cpu->gpr[28]!=w->gp||native_stage_read(d,0x258u)!=UINT32_MAX||!identity(w->gate,w->gate_sha))return;
     const uint32_t root=psx_mod_read_word(s);if(root<private_heap||root>private_end-NODE_BYTES)return;
-#if defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE) || defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE)
+#if defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE) || defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE) || defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)
     campaign_mechanism_fixture_place(level,tick);
 #endif
     unsigned selected=0,prior=0;const int added=native_world_region_union(w,psx_mod_read_word(root+24u),psx_mod_read_word(root+32u),&selected,&prior);

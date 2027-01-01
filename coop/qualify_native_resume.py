@@ -79,6 +79,57 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_action or opt.require_campaign_dual_action:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source action fixture requires Level02')
+            def native_type(i):
+                return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(0x800854ec+449),len=1)['hex']),'little')
+            before=[native_type(i) for i in (0,1)];assert before==[3,3],before
+            if opt.require_campaign_dual_action:
+                wait(lambda:q(0,'netplay_status')['tick']>=55,100)
+            final=None
+            for _ in range(7):
+                if opt.require_campaign_dual_action:q(0,'set_input',port=1,buttons='0xffff')
+                q(1,'set_input',port=1,buttons='0xffff')
+                def edge():return q(1,'netplay_status')['tick']
+                start=edge();wait(lambda:edge()>=start+6,30)
+                if opt.require_campaign_dual_action:
+                    q(0,'set_input',port=1,buttons='0x7fff')
+                    def p1_attack():
+                        state=int.from_bytes(bytes.fromhex(q(0,'read_ram',addr=hex(0x8007cf88+0x1c8),len=4)['hex']),'little')
+                        return state==12
+                    wait(p1_attack,60)
+
+                q(1,'set_input',port=1,buttons='0x7fff')
+                attack_start=edge()
+                def result():
+                    nonlocal final
+                    vals=[native_type(i) for i in (0,1)]
+                    if vals==[7,7]:final=vals;return True
+                    return edge()>=attack_start+40
+                wait(result,70)
+                if final:break
+            q(1,'set_input',port=1,buttons='0xffff')
+            if opt.require_campaign_dual_action:q(0,'set_input',port=1,buttons='0xffff')
+            if not final:raise AssertionError(('native overlap mechanism not activated',before,[native_type(i) for i in (0,1)]))
+            place=re.compile(r'BTJ_CAMPAIGN_ACTION_PLACE tick=(\d+) id=(\d+) type=3 xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+            action=re.compile(r'BTJ_CAMPAIGN_ORIGINAL_ACTION level=2 tick=(\d+) kind=(\d+) id=(\d+) type=(\d+)/(\d+) p1state=(\d+) restored=(\d+) dual=(\d+)')
+            def complete():
+                post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                assert not any('BTJ_CAMPAIGN_ACTION_UNEXPECTED_EDGE' in t for t in post)
+                pa=[place.findall(t) for t in post];rr=[action.findall(t) for t in post]
+                if not all(pa) or not all(rr):return None
+                assert pa[0]==pa[1]
+                target=[[x for x in r if x[1:5]==('0','449','3','7')] for r in rr]
+                assert len(target[0])==len(target[1])==1 and target[0]==target[1],target
+                assert target[0][0][-2]=='1'
+                if opt.require_campaign_dual_action:assert target[0][0][-1]=='1',target
+                a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common)
+                if len(common)<3 or max(common)<int(target[0][0][0]):return None
+                return pa[0],target[0],common
+            pa,actions,common=wait(complete,240)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            report={'scope':'Controlled placement of both players in the same original mechanism radius; real second-player Square input; original bounded action branch once, first-player context restored at original merge.','placements':pa,'native_action':actions,'canonical_matched_samples':common,'native_type_before':before,'native_type_after':final,'netplay_status':status,'ok':True}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_overlap:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source overlap fixture requires Level02')
             place=re.compile(r'BTJ_CAMPAIGN_OVERLAP_TEST_PLACE tick=(\d+) id=(\d+) type=1 xyz=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+)/(\d+)')
@@ -322,6 +373,8 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--require-campaign-dual-action',action='store_true',help='Require two actual attacks and original range priority')
+    p.add_argument('--require-campaign-action',action='store_true',help='Require actual P2 input and one native world action with P1 nearby')
     p.add_argument('--require-campaign-overlap',action='store_true',help='Require both native players hit by the same original mechanism')
     p.add_argument('--require-campaign-mechanisms',action='store_true',help='Require actual P2 source mechanism activation/damage')
     p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')

@@ -229,6 +229,25 @@ int main(int argc,char **argv) {
             fclose(f);printf("ORIGINAL_SHARED_MECHANISMS level=%u kind=%u slots=%u/%u identity=%d p1_priority_and_overlap=%d\n",r->level,kind,qualified_m,total,ident,total==qualified_m);
             mechanismok=mechanismok&&ident&&total==qualified_m;slotsall+=total;qualifiedall+=qualified_m;
         }
+        for(unsigned j=0;j<NATIVE_ACTION_BINDING_COUNT;++j){const NativeActionBinding *a=&native_action_bindings[j];
+            if(a->level!=r->level)continue;
+            const int ok=native_action_identity(a)&&native_action_select(a,0u,12u)&&!native_action_select(a,12u,12u)&&
+                !native_action_select(a,12u,0u)&&!native_action_select(a,64u,12u)&&!native_action_select(a,0u,64u);
+            const NativeMechanismBinding *mm=&native_mechanism_bindings[i][a->kind];
+            const NativeCameraBinding *cb=&native_camera_bindings[i];
+            unsigned id=0;while(id/32u<36u&&!psx_mod_read_byte(mm->count+id/32u))id+=32u;
+            if(id>=1152u)return 1;
+            const uint32_t oldstate=psx_mod_read_word(r->gp+r->state);uint32_t oldanchor[3],pos[3];
+            for(unsigned k=0;k<3u;++k){oldanchor[k]=psx_mod_read_word(a->output+0xb0u+4u*k);
+                pos[k]=psx_mod_read_word(mm->positions+id*16u+4u*k)-psx_mod_read_word(cb->origin+4u*k);
+                psx_mod_write_word(a->output+0xb0u+4u*k,pos[k]);}
+            psx_mod_write_word(r->gp+r->state,12u);CPUState ac=cpu;ac.gpr[mm->index_reg]=id*16u;
+            int near=0,far=1;int range=native_action_range(&ac,a,&near)&&near;
+            psx_mod_write_word(a->output+0xb0u,pos[0]+10000u);range=range&&native_action_range(&ac,a,&far)&&!far;
+            for(unsigned k=0;k<3u;++k)psx_mod_write_word(a->output+0xb0u+4u*k,oldanchor[k]);
+            psx_mod_write_word(r->gp+r->state,oldstate);
+            printf("ORIGINAL_BOUNDED_ACTION level=%u identity_and_priority=%d exact_range=%d near=%d far=%d\n",r->level,ok,range,near,far);mechanismok=mechanismok&&ok&&range;
+        }
         if(mechanismok&&slotsall==qualifiedall&&enemyok&&healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
 
 

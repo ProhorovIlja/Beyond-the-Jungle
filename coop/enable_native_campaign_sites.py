@@ -60,3 +60,12 @@ for line in mechanism.read_text().splitlines():
 lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
 if len(ix)!=1:raise SystemExit('missing original mechanism instruction-hook config')
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Verified bounded original action-only spans. No extra world dispatch.
+action=Path(__file__).with_name('btj_native_action_binding_contract.h');gates=set()
+for line in action.read_text().splitlines():
+ if not line.startswith('    {'):continue
+ fields=re.findall(r'0x([0-9a-f]+)u',line.split(',"')[0]);gates.update((int(fields[2],16),int(fields[3],16)))
+lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
+if len(ix)!=1:raise SystemExit('missing original action instruction-hook config')
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))

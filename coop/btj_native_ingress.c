@@ -5357,20 +5357,24 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-overlap-fixture",
+#if defined(BTJ_COOP_TEST_CAMPAIGN_DUAL_ACTION_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-dual-action-fixture",
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_ACTION_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-action-fixture",
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_OVERLAP_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-overlap-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_MECHANISM_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-mechanism-fixture",
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-mechanism-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ATTACK_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-enemy-attack-fixture",
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-enemy-attack-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-enemy-fixture",
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-enemy-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_HEAL_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-fixture",
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-pickup-only-fixture",
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v64-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v65-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5481,6 +5485,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         if(!psx_game_register_netplay_instruction(b->entry,b->entry_word,campaign_mechanism_region_replay)||(j&&!psx_game_register_netplay_instruction(b->gate,b->gate_word,campaign_mechanism_gate_dispatch))||!psx_game_register_netplay_instruction(b->root_site,b->root_word,campaign_mechanism_root_hook)||!psx_game_register_netplay_instruction(b->tail,b->tail_word,campaign_mechanism_after)||!psx_game_register_netplay_instruction(b->ret,b->ret_word,campaign_mechanism_after)||
            (b->visible&&!psx_game_register_netplay_instruction(b->visible,b->visible_word,campaign_mechanism_visibility))||
            (b->visible2&&!psx_game_register_netplay_instruction(b->visible2,b->visible2_word,campaign_mechanism_visibility)))abort();
+    }
+    for(unsigned j=0;j<NATIVE_ACTION_BINDING_COUNT;++j){const NativeActionBinding *a=&native_action_bindings[j];
+        if(!psx_game_register_netplay_instruction(a->entry,a->entry_word,campaign_action_begin)||
+           !psx_game_register_netplay_instruction(a->merge,a->merge_word,campaign_action_restore))abort();
     }
     for(unsigned i=1;i<NATIVE_ACTOR_RUNTIME_COUNT;++i){const NativeEnemyBinding *b=&native_enemy_bindings[i];
         if(!psx_game_register_netplay_instruction(b->region_gate,b->region_word,campaign_enemy_region_gate)||!psx_game_register_netplay_instruction(b->root_site,b->root_word,campaign_enemy_root))abort();

@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -77,6 +77,24 @@ class ReceiptTest(unittest.TestCase):
         self.assertFalse(mode5_event_reference([dup,dup],(67,131))["single_event_per_path"])
         self.assertTrue(track_cycle([a,a],770,(67,131),64)["full_cycle"])
         self.assertFalse(track_cycle([a,a],770,(67,131),128)["full_cycle"])
+    def test_jump_reference_requires_real_input_and_complete_matching_landing(self):
+        rows=[]
+        for path in (1,2):
+            for i,(state,base,steps,support) in enumerate(((14,-47,0,1),(48,-685,1,0),(48,-665,2,0),(28,-47,0,1))):
+                rows.append(f"BTJ_PLATFORM_JUMP_STEP tick={i+path*10} path={path} phase={52+i} state={state} base={base} steps={steps} support={support} x=0 z=0 other_state=0 other_support=1")
+        a="\n".join(rows)
+        driver="ORIGINAL P1 CROSS_PRESS\nORIGINAL P1 CROSS_RELEASE\nREMOTE P2 CROSS_PRESS\nREMOTE P2 CROSS_RELEASE"
+        self.assertTrue(platform_jump_reference([a,a],driver)["reference_jump_pass"])
+        self.assertFalse(platform_jump_reference([a,a],"")["reference_jump_pass"])
+        self.assertFalse(platform_jump_reference([a[:a.rfind("BTJ_PLATFORM_JUMP_STEP")]]*2,driver)["remote_landing"])
+        b=a.replace("path=2 phase=54 state=48 base=-665","path=2 phase=54 state=48 base=-664")
+        self.assertFalse(platform_jump_reference([b,b],driver)["vertical_state_counter_match"])
+        b=a.replace("path=2 phase=52 state=14 base=-47 steps=0 support=1","path=2 phase=52 state=14 base=-47 steps=0 support=0")
+        r=platform_jump_reference([b,b],driver)
+        self.assertTrue(r["vertical_state_counter_match"])
+        self.assertFalse(r["support_timing_match"])
+        self.assertFalse(r["reference_jump_pass"])
+
     def test_native_fall_reference_requires_first_step_and_recurrence(self):
         def row(t,support,state,base,n):
             return f"BTJ_FIXTURE_PLATFORM_FALL tick={t} phase={t%64} support={support}/{support} state={state}/{state} base={base}/{base} steps={n}/{n} x=0/0 z=0/0 floor=2900 hp=255/255"

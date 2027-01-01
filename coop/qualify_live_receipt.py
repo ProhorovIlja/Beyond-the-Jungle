@@ -23,6 +23,7 @@ SUPPORT_DETAIL = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) id=(\d+) from=(
 MODE5_REFERENCE = re.compile(r"BTJ_MODE5_REFERENCE tick=(\d+) phase=(\d+) pos=([-\d/]+) hp=(\d+)/(\d+)")
 MODE5_EFFECT = re.compile(r"BTJ_PLATFORM_EFFECT tick=(\d+) path=(\d+) id=770 type=11 duration=(\d+) rotation=(\d+) pos=([-\d/]+) region=(\d+) before=(\d+) after=(\d+) flag=(\d+)")
 MODE5_CONSUMER = re.compile(r"BTJ_PLATFORM_EFFECT_CONSUMER tick=(\d+) path=(\d+) id=770 duration=(\d+) remaining=(-?\d+) matches=(\d+) count=(\d+)")
+JUMP_STEP = re.compile(r"BTJ_PLATFORM_JUMP_STEP tick=(\d+) path=(\d+) phase=(\d+) state=(\d+) base=(-?\d+) steps=(\d+) support=(\d+) x=(-?\d+) z=(-?\d+) other_state=(\d+) other_support=(\d+)")
 
 
 
@@ -133,6 +134,33 @@ def mode5_event_reference(logs,bounds=None):
     return out
 
 
+def platform_jump_reference(logs,driver):
+    """Preserve native reference/remote jump evidence without inventing
+    a matched landing when one actor failed or a camera gate failed."""
+    rows=[JUMP_STEP.findall(t) for t in logs]
+    a,b=rows
+    common=min(len(a),len(b))
+    exact=common>0 and a[:common]==b[:common]
+    ref=[v for v in a[:common] if v[1]=="1"];remote=[v for v in a[:common] if v[1]=="2"]
+    def landing(p):
+        return bool(p) and p[0][3]=="14" and any(v[3]=="48" for v in p) and p[-1][3]=="28" and p[-1][5:7]==("0","1") and p[-1][4]==p[0][4]
+    def trajectory(p):return [(v[3],v[4],v[5]) for v in p]
+    same=bool(ref and remote) and trajectory(ref)==trajectory(remote)
+    support_same=bool(ref and remote) and [v[6] for v in ref]==[v[6] for v in remote]
+    phase_same=bool(ref and remote) and [v[2] for v in ref]==[v[2] for v in remote]
+    def relative_xz(p):
+        return [(int(v[7])-int(p[0][7]),int(v[8])-int(p[0][8])) for v in p] if p else []
+    xz_same=bool(ref and remote) and relative_xz(ref)==relative_xz(remote)
+    inputs=all(driver.count(x)==1 for x in ("ORIGINAL P1 CROSS_PRESS","ORIGINAL P1 CROSS_RELEASE","REMOTE P2 CROSS_PRESS","REMOTE P2 CROSS_RELEASE"))
+    other=bool(ref) and all(v[9:11]==("0","1") for v in ref)
+    return {"peer_record_counts":[len(a),len(b)],"common":common,"peer_match":exact,
+            "original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),
+            "remote_landing":landing(remote),"vertical_state_counter_match":same,"actual_pad_press_release":inputs,
+            "support_timing_match":support_same,"native_phase_match":phase_same,"relative_xz_match":xz_same,
+            "other_player_standing_during_reference":other,
+            "reference_jump_pass":bool(exact and landing(ref) and landing(remote) and same and support_same and (not phase_same or xz_same) and inputs and other)}
+
+
 def receipt(logs, driver, stats, exit_code):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
@@ -172,6 +200,8 @@ def receipt(logs, driver, stats, exit_code):
                     r["continuous_support"]=native_support_same_ticks(logs,ident,cycle_bounds)
                 if finalstage==47 and any(FALL.search(t) for t in logs):
                     r["original_reference_comparison"]=compare_native_reference(logs,logs,ident,cycle_bounds)
+    if any(JUMP_STEP.search(t) for t in logs):
+        r["native_platform_jump"]=platform_jump_reference(logs,driver)
     if any(MODE5_REFERENCE.search(t) for t in logs) and "mode5_effect_reference" not in r:
         r["mode5_effect_reference"]=mode5_event_reference(logs)
     if any(FALL.search(t) for t in logs):
@@ -191,7 +221,8 @@ def receipt(logs, driver, stats, exit_code):
             verify_local_view_stats(stats,count)
             r["local_views"]["verified"]=True
         except ValueError:pass
-    if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"] or (stats and not r["local_views"]["verified"])):
+    if r["full_pass"] and (not r["sampled_canonical"]["match"] or not r["driver_clean_peer_exit"] or (stats and not r["local_views"]["verified"]) or
+        ("native_platform_jump" in r and not r["native_platform_jump"]["reference_jump_pass"])):
         r["full_pass"]=False
     return r
 

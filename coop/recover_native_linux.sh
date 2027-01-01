@@ -42,6 +42,9 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
   platform-mode5)
     { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_VIEW_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_MODE5_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
     ;;
+  platform-jump)
+    { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_VIEW_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY 1\n#define BTJ_COOP_TEST_PLATFORM_JUMP_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
+    ;;
   *) echo "Invalid BTJ_BUILD_MODE" >&2; exit 2 ;;
 esac
 git -C "$kit" diff --check

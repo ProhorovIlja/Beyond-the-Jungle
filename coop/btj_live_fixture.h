@@ -1006,6 +1006,9 @@ static void fixture_animated_observe(CPUState *cpu,uint32_t tick,int ground) {
 #endif
 #ifdef BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY
 static void fixture_platform_support_observe(CPUState *cpu,uint32_t tick,int ground) {
+#ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
+    platform_jump_fixture_observe(cpu,tick,ground);return;
+#endif
 #ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
     platform_effect_fixture_observe(cpu,tick,ground);return;
 #endif

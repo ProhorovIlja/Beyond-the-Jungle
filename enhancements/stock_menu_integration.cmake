@@ -1,0 +1,26 @@
+# Consumer includes this from its existing CMake after defining its runtime
+# target. No fetching, installation or replacement of any existing source.
+function(enh_add_stock_menu_input target runtime_include ui_include sdl_major)
+  if(NOT TARGET "${target}")
+    message(FATAL_ERROR "Existing authorized runtime target required")
+  endif()
+  if(NOT EXISTS "${runtime_include}/psx_menu_host.h" OR
+     NOT EXISTS "${ui_include}/recomp_ui_psx_menu.h" OR
+     NOT EXISTS "${ui_include}/recomp_runtime_ui.h")
+    message(FATAL_ERROR "Pinned runtime and recomp-ui public headers required")
+  endif()
+  if(NOT sdl_major STREQUAL "2" AND NOT sdl_major STREQUAL "3")
+    message(FATAL_ERROR "SDL major must match existing runtime (2 or 3)")
+  endif()
+  get_target_property(already "${target}" ENH_STOCK_MENU_INPUT_ADDED)
+  if(already)
+    return()
+  endif()
+  target_sources("${target}" PRIVATE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/stock_menu_sdl_install.cpp")
+  target_include_directories("${target}" PRIVATE "${runtime_include}" "${ui_include}")
+  target_compile_features("${target}" PRIVATE cxx_std_17)
+  if(sdl_major STREQUAL "3")
+    target_compile_definitions("${target}" PRIVATE ENH_STOCK_MENU_SDL3)
+  endif()
+  set_target_properties("${target}" PROPERTIES ENH_STOCK_MENU_INPUT_ADDED TRUE)
+endfunction()

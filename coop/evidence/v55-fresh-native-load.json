@@ -1,0 +1,105 @@
+{
+  "executable_sha256": "6415fa81c7e6c6bda846531cf9b32144243b9bc4e7aacd63ebf307d0c02e56b9",
+  "expected_actor": [
+    -41140,
+    35581,
+    255
+  ],
+  "identical_saved_bytes": true,
+  "load_completion": [
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 9,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    },
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 9,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    }
+  ],
+  "loaded_profile": "v55-recovery-probe",
+  "log_sha256": {
+    "peer0.log": "ee48e2556b50d43d2522daf55f00a900035f6554aa216b4333788971af65c294",
+    "peer1.log": "49244291448ae3b56ec1deb0c2aec44837177f3b33507434618cc73245826a0a"
+  },
+  "moved_actor": [
+    -40960,
+    35581,
+    255
+  ],
+  "moved_step": 351,
+  "native_normal_build_sha256": "e8dd1d915d31601504adf5aa80da97d3adc40cbadd386ee382724a9437c9ab83",
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 2,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 3
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 2,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 3
+    }
+  ],
+  "ok": true,
+  "postload_canonical_samples": [
+    0,
+    32,
+    64
+  ],
+  "postload_lives": 4,
+  "postload_native_overlap": 25,
+  "postload_separate_views": 24,
+  "restored_actor": [
+    -41140,
+    35581,
+    255
+  ],
+  "restored_step": 327,
+  "save_bytes": 1844157,
+  "save_sha256": "9f5ade7aa6a7ef7ba86a1f65b0829088366cb058af7d6857f9984146cc16ffb6",
+  "save_target_tick": 5726,
+  "saved_step": 326,
+  "scope": "Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport.",
+  "source_compatibility": "Upstream stock compatibility accepted; no overrides",
+  "source_save_profile": "v53-recovery-probe"
+}

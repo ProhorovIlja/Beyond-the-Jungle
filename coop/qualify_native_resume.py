@@ -72,9 +72,12 @@ def run(opt):
             rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()];cand=[v for v in rr[0] if v in rr[1] and int(v[1])>int(state[1]) and max(abs(positions(v)[j]-positions(state)[j]) for j in (0,1))>=180]
             return cand[-1] if cand else None
         m=wait(moved,45);q(1,'set_input',port=1,buttons='0xffff');print('FRESH_NATIVE_ACTOR_MOVED',m[:13],flush=True)
-        post=[x.split('peer ready, resuming lockstep')[-1] for x in logs()]
-        a,b=map(digest_rows,post);common=sorted(set(a)&set(b))
-        if len(common)<3 or any(a[t]!=b[t] for t in common):raise RuntimeError('restored canonical digest mismatch or missing samples')
+        def post_digests():
+            post=[x.split('peer ready, resuming lockstep')[-1] for x in logs()]
+            a,b=map(digest_rows,post);common=sorted(set(a)&set(b))
+            if any(a[t]!=b[t] for t in common):raise RuntimeError('restored canonical digest mismatch')
+            return (post,common) if len(common)>=3 else None
+        post,common=wait(post_digests,45)
         rr=[NATIVE_PERSIST_PATTERN.findall(t) for t in post];overlap=min(map(len,rr))
         if not overlap or rr[0][:overlap]!=rr[1][:overlap]:raise RuntimeError('restored native actor mismatch')
         views=VIEWS.findall(post[1]);integrated=INTEGRATED.findall(post[1])

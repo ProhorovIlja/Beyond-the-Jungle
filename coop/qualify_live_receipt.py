@@ -16,6 +16,8 @@ STAGE = re.compile(r"BTJ_FIXTURE_PASS stage=(\d+) tick=(\d+)(?: |$)", re.M)
 SUPPORT = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) (.+)")
 REMOTE = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) (.+)")
 WRAP = re.compile(r"BTJ_P2_PLATFORM_NATIVE_WRAP tick=(\d+) (.+)")
+TRACK = re.compile(r"BTJ_P2_PLATFORM_REMOTE_UPDATE tick=(\d+) id=(\d+) mode=(\d+) phase=(\d+)/(\d+) old=([-\d/]+) new=([-\d/]+) p1dist=(\d+) p2dist=(\d+)")
+
 
 
 def sha(path):
@@ -36,6 +38,18 @@ def common_events(logs, pattern, bounds=None):
     if pattern is SUPPORT and result["match"]:
         result["nonzero_carry"]=sum(bool(re.search(r"delta=(?!0/0(?: |$))[-\d/]+",v)) for _,v in x)
     return result
+
+
+def track_cycle(logs,target,bounds):
+    rows=[[v for v in TRACK.findall(t) if bounds[0]<int(v[0])<=bounds[1] and int(v[1])==target] for t in logs]
+    a,b=rows
+    match=bool(a) and a==b
+    continuous=match and all(int(v[2]) in (2,3) and (int(v[3])+1)%64==int(v[4]) and
+        int(v[7])>45000000 and int(v[8])<=45000000 for v in a) and all(
+        int(x[0])<int(y[0]) and x[2]==y[2] and x[4]==y[3] and x[6]==y[5] for x,y in zip(a,a[1:]))
+    wraps=sum(v[3:5]==("63","0") for v in a)
+    return {"target":target,"counts":[len(a),len(b)],"match":match,"phase_xyz_continuous":continuous,
+        "wraps":wraps,"full_cycle":bool(continuous and len(a)>=64 and wraps)}
 
 
 def receipt(logs, driver, stats, exit_code):
@@ -59,6 +73,8 @@ def receipt(logs, driver, stats, exit_code):
         r["remote_through_final_stage"]=common_events(logs,REMOTE,bounds)
         if any(WRAP.search(t) for t in logs):
             r["native_wrap_through_final_stage"]=common_events(logs,WRAP,bounds)
+            target=re.search(r"BTJ_FIXTURE_PASS stage=46 tick=\d+ id=(\d+)",logs[0])
+            if target:r["track_cycle"]=track_cycle(logs,int(target.group(1)),bounds)
     if stats:
         count=stats[1]["local_views"]
         r["local_views"]={"count":count,"attempts":stats[1]["local_attempts"],"restores":stats[1]["verify_checks"],"mismatches":stats[1]["verify_mismatch"],"leaks":stats[1]["vram_leaks"],"verified":False}

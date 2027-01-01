@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -22,6 +22,15 @@ class ReceiptTest(unittest.TestCase):
         self.assertEqual(common_events([a,b],WRAP,(3,10))['common'],1)
         self.assertTrue(common_events([a,b],WRAP,(3,10))['match'])
         self.assertFalse(common_events([a,a.replace('large=1','large=0')],WRAP,(3,10))['match'])
+    def test_track_cycle_proves_continuity_even_if_renderer_fails(self):
+        rows=[f"BTJ_P2_PLATFORM_REMOTE_UPDATE tick={i+4} id=771 mode=2 phase={i%64}/{(i+1)%64} old={i%64}/0/0 new={(i+1)%64}/0/0 p1dist=45000001 p2dist=0" for i in range(64)]
+        a="\n".join(rows)
+        self.assertTrue(track_cycle([a,a],771,(3,67))["full_cycle"])
+        x=a.replace("phase=63/0","phase=63/1")
+        self.assertFalse(track_cycle([x,x],771,(3,67))["full_cycle"])
+        x=a.replace("old=31/0/0","old=30/0/0")
+        self.assertFalse(track_cycle([x,x],771,(3,67))["full_cycle"])
+        self.assertFalse(track_cycle([a,x],771,(3,67))["match"])
     def test_tail_only_overlap(self):
         a='BTJ_P2_PLATFORM_SUPPORT tick=3 x\nBTJ_P2_PLATFORM_SUPPORT tick=6 y\n'
         b='BTJ_P2_PLATFORM_SUPPORT tick=3 x\n'

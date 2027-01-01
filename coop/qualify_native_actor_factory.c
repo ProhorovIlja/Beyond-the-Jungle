@@ -92,7 +92,19 @@ int main(int argc,char **argv) {
         frameok=frameok&&native_actor_frame_span(&cpu,&frame->after_collision,&frame_cycles)&&psx_mod_read_word(r->history[1])==101u&&psx_mod_read_word(r->history[1]+4u)==202u&&psx_mod_read_word(r->history[1]+8u)==303u;
         psx_mod_write_word(r->root,0x801ef000u);
         printf("ORIGINAL_FRAME_SPANS level=%u timers_history=%d cycles=%llu p1root_preserved=%d\n",r->level,frameok,(unsigned long long)frame_cycles,psx_mod_read_word(r->root)==0x801ef000u);
-        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok)++passed;
+        /* Original native checkpoint XYZ, HP, death flag and animation
+         * restore spans, using the same actual body and checkpoint memory. */
+        const NativeRespawnSpans *reset=&native_respawn_spans[i];
+        psx_mod_write_word(r->root,out.root);
+        psx_mod_write_word(r->checkpoint,123u);psx_mod_write_word(r->checkpoint+4u,456u);psx_mod_write_word(r->checkpoint+8u,789u);
+        psx_mod_write_half(r->gp+r->health,17u);psx_mod_write_half(r->gp+r->health_display,19u);
+        psx_mod_write_byte(r->gp+r->death,1u);psx_mod_write_half(r->gp+r->lock,7u);
+        psx_mod_write_word(r->gp+r->state,39u);psx_mod_write_word(r->gp+r->frame,12u);
+        uint64_t reset_cycles=0;int resetok=native_actor_frame_span(&cpu,&reset->restore,&reset_cycles)&&native_actor_frame_span(&cpu,&reset->state,&reset_cycles);
+        resetok=resetok&&psx_mod_read_word(out.root+24u)==123u&&psx_mod_read_word(out.root+28u)==456u&&psx_mod_read_word(out.root+32u)==789u&&psx_mod_read_half(r->gp+r->health)==255u&&psx_mod_read_half(r->gp+r->health_display)==255u&&psx_mod_read_byte(r->gp+r->death)==0u&&psx_mod_read_word(r->gp+r->state)==0u&&psx_mod_read_word(r->gp+r->frame)==0u;
+        psx_mod_write_word(r->root,0x801ef000u);
+        printf("ORIGINAL_CHECKPOINT_RESTORE level=%u xyz_hp_state=%d cycles=%llu ground_wrapper=%u p1root_preserved=%d\n",r->level,resetok,(unsigned long long)reset_cycles,reset->ground!=0,psx_mod_read_word(r->root)==0x801ef000u);
+        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok)++passed;
     }
     return passed==1u?0:1;
 }

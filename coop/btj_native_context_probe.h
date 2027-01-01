@@ -323,20 +323,25 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #else
         fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN_SEED tick=%u hp=0 lives=%u away=%d/%d checkpoint=%d/%d\n",tick,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
 #endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        const NativeRespawnSpans *native_reset=&native_respawn_spans[native->level-1u];
+#endif
         respawn_ok=p2_lives_before>1u&&p2_lives_before<=99u&&
 #ifndef BTJ_COOP_NATIVE_INTEGRATED
           (seedx!=psx_mod_read_word(NATIVE_CHECKPOINT)||seedz!=psx_mod_read_word(NATIVE_CHECKPOINT+8u))&&
 #endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+          native_actor_life_debit(cpu,native,&respawn_cycles)&&
+          native_actor_frame_span(cpu,&native_reset->restore,&respawn_cycles)&&
+          native_actor_frame_span(cpu,&native_reset->state,&respawn_cycles);
+#else
           identity(0x8002235cu,"8b4c6a4e39286f352343f793c83200d8113512ebd7614db78547b55448f6354d")&&
           identity(0x80022898u,"20abafc28a085060d94e6147d6d54fcf86f8a02e85b3c9a8980fea4d5e7e69c6")&&
           identity(0x80022994u,"96cde90cbf463a2ab276bc9e3d77b198249426523e9c4b8ef4fa9e98f404fb66")&&
-#ifdef BTJ_COOP_NATIVE_INTEGRATED
-          native_actor_life_debit(cpu,native,&respawn_cycles)&&
-#else
           native_cp_span(cpu,0x8002235cu,0x80022378u,&respawn_cycles)&&
-#endif
           native_cp_span(cpu,0x80022898u,0x80022950u,&respawn_cycles)&&
           native_cp_span(cpu,0x80022994u,0x800229a4u,&respawn_cycles);
+#endif
         respawn_x=psx_mod_read_word(p2+24u);respawn_y=psx_mod_read_word(p2+28u);respawn_z=psx_mod_read_word(p2+32u);
         respawn_hp=psx_mod_read_half(GP+0x2bcu);respawn_lives=psx_mod_read_byte(GP+0x27cu);
         respawn_ok=respawn_ok&&respawn_x==psx_mod_read_word(NATIVE_CHECKPOINT)&&respawn_y==psx_mod_read_word(NATIVE_CHECKPOINT+4u)&&
@@ -348,7 +353,12 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
         cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
         int ground_charged=0;uint64_t ground_cycles=0;
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        if(native_reset->ground&&identity(native_reset->ground,native_reset->ground_sha))
+            (void)psx_mod_call_guest_uncharged_counted(cpu,native_reset->ground,native_reset->ground_return,0u,0u,0u,0u,1000000u,&ground_charged,&ground_cycles);
+#else
         (void)psx_mod_call_guest_uncharged_counted(cpu,0x80033508u,0x8002298cu,0u,0u,0u,0u,1000000u,&ground_charged,&ground_cycles);
+#endif
         respawn_ok=respawn_ok&&!ground_charged&&ground_cycles&&terrain_region(respawn_x,respawn_z,&region,&tx,&tz);
     }
 #endif

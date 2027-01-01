@@ -1,0 +1,85 @@
+{
+  "levels": [
+    {
+      "direct_ground_wrapper_identified": 1,
+      "level": 1,
+      "native_cycles": 210,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 1,
+      "level": 2,
+      "native_cycles": 214,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 3,
+      "native_cycles": 260,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 4,
+      "native_cycles": 236,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 1,
+      "level": 5,
+      "native_cycles": 195,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 6,
+      "native_cycles": 236,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 7,
+      "native_cycles": 252,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 8,
+      "native_cycles": 239,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 9,
+      "native_cycles": 236,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 10,
+      "native_cycles": 208,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    },
+    {
+      "direct_ground_wrapper_identified": 0,
+      "level": 11,
+      "native_cycles": 243,
+      "original_xyz_hp_state": 1,
+      "p1root_preserved": 1
+    }
+  ],
+  "log_sha256": "a834bc543ccbc3dc5800d9f6d7073428de4b64f0abe7526e9dccf279325dab60",
+  "qualifier_sha256": "ea2d19ae6c988eceb26d158fc90126c9aef6ac4ff8974af1a0f31fca2cc135f2",
+  "scope": "Actual original checkpoint restore data and state instructions from all eleven original overlays. Controlled body/HP/flag/XYZ inputs, original native code. Original life-debit covered by preceding batch; post-restore terrain calls not executed in this batch; full live checkpoint and campaign not qualified.",
+  "source_header_sha256": "036eac4ae6c10bcd86c2d0afa3d6f04e5bb99aaf3e9ad88a8275e72aa19e27d2"
+}

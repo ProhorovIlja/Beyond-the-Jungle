@@ -1198,3 +1198,7 @@ Experimental isolated build `BTJ_BUILD_MODE=native-integrated-recovery` uses the
 ## v54: original frame maintenance shared across the campaign
 
 `generate_native_frame_spans.py` derives the genuine native hurt/camera countdown and pre/post-collision history spans for the 11 original main levels. Integrated frame uses those exact native spans, including the original separated Level05 timer update (no duplicated unrelated shared calls). The actual pinned runtime batch executed all eleven with independently projected body/context values and verified the original timers and history copies. `coop/evidence/v54-native-frame-spans.json`. This does not yet activate all stages or qualify full campaign co-op.
+
+## v55: source-bound original checkpoint restore
+
+One generated original restore descriptor per main overlay, including native XYZ copy, health reset, death flag, animation reset and original ground wrapper where explicitly identified. The actual original-code batch passed 11/11 for native XYZ/HP/state reset with independent controlled body and checkpoint memory. `coop/evidence/v55-native-respawn.json`. Terrain follow-up and world/view hooks are still gated outside Level01. All gameplay uses original code, not a second game implementation.

@@ -33,6 +33,8 @@ static void native_actor_set_lives(const NativeActorRuntimeContract *d,uint32_t 
 typedef struct {uint32_t start,stop;const char *sha;} NativeFrameSpan;
 typedef struct {NativeFrameSpan timer_pre,timer,before_collision,after_collision;} NativeFrameSpans;
 #include "btj_native_frame_spans_contract.h"
+typedef struct {NativeFrameSpan restore,state;uint32_t ground,ground_return;const char *ground_sha;} NativeRespawnSpans;
+#include "btj_native_respawn_contract.h"
 static int native_actor_frame_span(CPUState *cpu,const NativeFrameSpan *span,uint64_t *cycles) {
     if(!span->start)return !span->stop&&!span->sha;
     PsxCycleFreeze freeze;

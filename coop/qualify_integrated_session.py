@@ -8,11 +8,11 @@ from qualify_live_evidence import digest_rows, verify_local_view_stats
 from fixture_link import FixtureLink, PROFILES, verify_link_result
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 
-PROFILE=b"btj-native-coop-integrated-v54\x00"
-PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v53\x00",b"btj-native-coop-integrated-v52\x00",b"btj-native-coop-integrated-v51\x00",b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00",b"btj-native-coop-integrated-v50d\x00")
-SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v54-snapshot-probe-v3\x00"
+PROFILE=b"btj-native-coop-integrated-v55\x00"
+PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v54\x00",b"btj-native-coop-integrated-v53\x00",b"btj-native-coop-integrated-v52\x00",b"btj-native-coop-integrated-v51\x00",b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00",b"btj-native-coop-integrated-v50d\x00")
+SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v55-snapshot-probe-v3\x00"
 PREVIOUS_SNAPSHOT_PROFILE=b"btj-native-coop-integrated-v51-snapshot-probe-v3\x00"
-RECOVERY_PROFILE=b"btj-native-coop-integrated-v54-recovery-probe\x00"
+RECOVERY_PROFILE=b"btj-native-coop-integrated-v55-recovery-probe\x00"
 FORBIDDEN=(b"BTJ_NATIVE_BATCH_PLACE",b"BTJ_NATIVE_CP_PLACE",b"BTJ_NATIVE_CP_RESPAWN_SEED",b"BTJ_FIXTURE_COMPLETE")
 INTEGRATED=re.compile(r"BTJ_NATIVE_INTEGRATED_STEP tick=(\d+) step=(\d+) p1input=([0-9a-f]+) p2input=([0-9a-f]+) p1=(-?\d+)/(-?\d+) x=(-?\d+) z=(-?\d+) hp=(\d+) lives=(\d+) camera=(\d+)")
 VIEWS=re.compile(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+)")
@@ -34,7 +34,7 @@ WORLD_ACTIONS=[(480,1,0xffef,"P2_FORWARD"),(510,1,0xbfef,"P2_FORWARD_JUMP"),
                (819,1,0xffef,"P2_FORWARD"),(915,1,0xffff,"P2_NEUTRAL"),
                (945,1,0x7fff,"P2_ATTACK_WORLD"),(954,1,0xffff,"P2_NEUTRAL")]
 def executable_profile_valid(data,snapshot_probe=False,recovery_probe=False):
-    groups=((PROFILE,)+PREVIOUS_PROFILES,(SNAPSHOT_PROFILE,PREVIOUS_SNAPSHOT_PROFILE,b"btj-native-coop-integrated-v52-snapshot-probe-v3\x00",b"btj-native-coop-integrated-v53-snapshot-probe-v3\x00"),(RECOVERY_PROFILE,b"btj-native-coop-integrated-v53-recovery-probe\x00",b"btj-native-coop-integrated-v52-recovery-probe\x00"))
+    groups=((PROFILE,)+PREVIOUS_PROFILES,(SNAPSHOT_PROFILE,PREVIOUS_SNAPSHOT_PROFILE,b"btj-native-coop-integrated-v52-snapshot-probe-v3\x00",b"btj-native-coop-integrated-v53-snapshot-probe-v3\x00",b"btj-native-coop-integrated-v54-snapshot-probe-v3\x00"),(RECOVERY_PROFILE,b"btj-native-coop-integrated-v54-recovery-probe\x00",b"btj-native-coop-integrated-v53-recovery-probe\x00",b"btj-native-coop-integrated-v52-recovery-probe\x00"))
     selected=2 if recovery_probe else 1 if snapshot_probe else 0
     return (sum(v in data for v in groups[selected])==1 and not any(v in data for i,g in enumerate(groups) if i!=selected for v in g) and not any(v in data for v in FORBIDDEN))
 
@@ -175,7 +175,7 @@ def main():
     ap.add_argument("--link-seed",type=int,default=1)
     ap.add_argument("--exercise-world",action="store_true",help="extend normal controller route; effect witnesses reported separately")
     ap.add_argument("--snapshot-probe",action="store_true",help="require separately built v51 snapshot-probe-v3 and host view evidence; does not enable saves")
-    ap.add_argument("--recovery-probe",action="store_true",help="isolated v54 recovery profile, use upstream coordinated SAVE/LOAD API")
+    ap.add_argument("--recovery-probe",action="store_true",help="isolated v55 recovery profile, use upstream coordinated SAVE/LOAD API")
     opt=ap.parse_args()
     if opt.recovery_probe:opt.snapshot_probe=True
     kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ("kit","exe","disc","bios","output")]

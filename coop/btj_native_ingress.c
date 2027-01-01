@@ -185,10 +185,16 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 #define P2_MOVE_REJECT_HEIGHT 4u
 #define P2_MOVE_REJECT_ATTRIBUTE 5u
 #define P2_MOVE_REJECT_SLOPE 6u
+#define P2_MOVE_REJECT_AIR_WALL 7u
+#define P2_MOVE_REJECT_LANDING 8u
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
-#define ARENA_BYTES 4096u
+#define ARENA_BYTES 0x1010u
+#define P2_AIR_SAFE_X 0x1000u
+#define P2_AIR_SAFE_Z 0x1004u
+#define P2_AIR_SAFE_Y 0x1008u
+#define P2_AIR_SAFE_VALID 0x100cu
 #define P2_HELD 80u
 #define P2_PRESSED 84u
 #define P2_TICK 88u
@@ -712,6 +718,12 @@ static int native_fall_travel(CPUState *cpu,uint32_t angle,uint32_t *x,uint32_t 
     *x+=(uint32_t)shift12(90*si);*z+=(uint32_t)shift12(-90*co);return 1;
 }
 static int is_fall(uint32_t state) {return state==P2_FALL_STAND||state==P2_FALL_FORWARD;}
+static int is_jump(uint32_t state) {return state==P2_JUMP_STAND||state==P2_JUMP_FORWARD;}
+static int is_air(uint32_t state) {return is_jump(state)||is_fall(state);}
+static int is_land(uint32_t state) {return state==P2_LAND_STAND||state==P2_LAND_FORWARD||state==P2_LAND_MOVING;}
+static uint32_t landing_state(uint32_t fall,int directional,uint32_t dir_angle,uint32_t heading) {
+    return fall==P2_FALL_STAND?P2_LAND_STAND:((directional&&dir_angle==heading)?P2_LAND_MOVING:P2_LAND_FORWARD);
+}
 /* Original state 14 applies 11 frames then shifts world base -638 into
  * state 48. State 1 advances nine frames then shifts -410 into state 49.
  * The reviewed collision fall update increments its counter, adds
@@ -725,17 +737,16 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
         const unsigned n=action_clip_length(old);
         a.state=old;a.index=next;a.angle=heading;a.base=base;a.fall_steps=fall_steps;
         if(old==P2_JUMP_STAND&&next>=11u) {
-            a.state=P2_FALL_STAND;a.index=0;a.base=floor-638;a.fall_steps=1;return a;
+            a.state=P2_FALL_STAND;a.index=0;a.base=base-638;a.fall_steps=1;return a;
         }
         if(old==P2_JUMP_FORWARD&&next>=9u) {
-            a.state=P2_FALL_FORWARD;a.index=0;a.base=floor-410;a.fall_steps=1;return a;
+            a.state=P2_FALL_FORWARD;a.index=0;a.base=base-410;a.fall_steps=1;return a;
         }
         if(is_fall(old)) {
             if(fall_steps<64u)++a.fall_steps;
             const int64_t after=(int64_t)base+5*(int64_t)a.fall_steps*a.fall_steps;
             if(after>floor||fall_steps>=64u) {
-                a.state=old==P2_FALL_STAND?P2_LAND_STAND:
-                    ((directional&&dir_angle==heading)?P2_LAND_MOVING:P2_LAND_FORWARD);
+                a.state=landing_state(old,directional,dir_angle,heading);
                 a.index=1;a.base=floor;a.fall_steps=0;return a;
             }
             a.base=(int32_t)after;if(a.index>=n)a.index=n-1;return a;
@@ -744,7 +755,7 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
             /* Native standing/directional takeoff and attack own the pose
              * until completion; later mid-air steering/attack needs its
              * own original world collision and damage qualification. */
-            a.base=floor;a.fall_steps=0;return a;
+            a.base=is_jump(old)?base:floor;a.fall_steps=0;return a;
         }
         a=(ActionStep){directional?P2_DIRECTION_STATE:P2_IDLE_STATE,0,directional?dir_angle:heading,0,floor};
     }
@@ -759,6 +770,10 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
  * obstacle solver, slopes and independent camera remain future work. */
 static void respawn_p2(CPUState *cpu,uint32_t tick);
 static void cache_p1_checkpoint(CPUState *cpu);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
+static void fixture_air_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,
+                                int ground,int32_t attribute,unsigned reject,unsigned rollback,uint32_t mask);
+#endif
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
 static void fixture_traverse_observe(uint32_t tick,uint32_t x0,uint32_t z0,uint32_t x,uint32_t z,
                                      int ground,int32_t attribute,unsigned reject,uint32_t mask);
@@ -792,11 +807,23 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     uint32_t dir_angle=heading;
     const int directional=native_heading(mask,psx_mod_read_word(GP+0x740),&dir_angle);
     const int actions=!dead&&ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&native_actions_ready();
+    /* Original forward falling travel precedes native floor contact.
+     * Sample the prospective actual native position for the landing
+     * decision instead of using the previous triangle's floor. */
+    uint32_t fall_x=psx_mod_read_word(p2+0x18u),fall_z=psx_mod_read_word(p2+0x20u),candidate_floor=psx_mod_read_word(s+P2_GROUND_Y);
+    int fall_step_valid=0;
+    if(actions&&oldstate==P2_FALL_FORWARD) {
+        const uint32_t fx0=fall_x,fz0=fall_z;
+        if(native_fall_travel(cpu,heading,&fall_x,&fall_z)&&!traversal_candidate(fx0,fz0,fall_x,fall_z)&&
+           native_ground_height(cpu,fall_x,fall_z,&candidate_floor))fall_step_valid=1;
+        else {fall_x=fx0;fall_z=fz0;candidate_floor=psx_mod_read_word(s+P2_GROUND_Y);}
+    }
     ActionStep act=action_step(oldstate,ready?psx_mod_read_word(s+P2_POSE_FRAME):0,
           heading,dir_angle,directional,psx_mod_read_word(s+P2_NATIVE_PRESSED),actions,
-          (int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),
+          (int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE),(int32_t)candidate_floor,
           psx_mod_read_word(s+P2_FALL_STEPS));
-    const uint32_t state=act.state,angle=act.angle,index=act.index;
+    uint32_t state=act.state;const uint32_t angle=act.angle,index=act.index;
+    const int landing_from_air=is_fall(oldstate)&&is_land(state);
     uint32_t length=0,frame=frame_for(state,index,&length);
     if(!frame||!frame_valid(frame,NULL)) {
         psx_mod_counter_add("btj.ingress.p2_motion_frame_reject",1);
@@ -810,7 +837,17 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         psx_mod_write_word(s+P2_READY,1);
     }
     const uint32_t x0=psx_mod_read_word(p2+0x18),z0=psx_mod_read_word(p2+0x20);
-    if(state==P2_FALL_FORWARD) {
+    if(is_jump(state)&&!is_air(oldstate)) {
+        int32_t at=0;uint32_t y=0;
+        psx_mod_write_word(s+P2_AIR_SAFE_VALID,0u);
+        if(native_ground_height(cpu,x0,z0,&y)&&native_ground_attribute(cpu,x0,z0,&at)&&at<P2_SURFACE_NORMAL_LIMIT) {
+            psx_mod_write_word(s+P2_AIR_SAFE_X,x0);psx_mod_write_word(s+P2_AIR_SAFE_Z,z0);
+            psx_mod_write_word(s+P2_AIR_SAFE_Y,y);psx_mod_write_word(s+P2_AIR_SAFE_VALID,1u);
+        }
+    }
+    if(oldstate==P2_FALL_FORWARD&&fall_step_valid&&(state==P2_FALL_FORWARD||landing_from_air)) {
+        psx_mod_write_word(p2+0x18,fall_x);psx_mod_write_word(p2+0x20,fall_z);
+    } else if(state==P2_FALL_FORWARD&&oldstate!=P2_FALL_FORWARD) {
         uint32_t x=x0,z=z0;
         if(!native_fall_travel(cpu,angle,&x,&z))return;
         psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
@@ -830,18 +867,27 @@ static void online_pose(CPUState *cpu,uint32_t address) {
                             private_table,frame,angle,0,200000u,&charged);
     uint32_t x=psx_mod_read_word(p2+0x18),z=psx_mod_read_word(p2+0x20);
     const int proposed=x!=x0||z!=z0;
-    unsigned reject=proposed?traversal_candidate(x0,z0,x,z):0u;
+    unsigned reject=proposed?traversal_candidate(x0,z0,x,z):0u,rollback=0u;
     uint32_t floor_y=0;int32_t attribute=INT32_MAX;
     int ground=0;
     if(!reject) {
         ground=native_ground_height(cpu,x,z,&floor_y);
-        if(proposed) {
+        if(proposed||is_air(state)||landing_from_air) {
             if(!ground)reject=P2_MOVE_REJECT_GROUND;
-            else {
+            else if(!native_ground_attribute(cpu,x,z,&attribute))reject=P2_MOVE_REJECT_ATTRIBUTE;
+            else if(is_air(state)) {
+                /* Up is negative Y. Never admit a takeoff/fall step
+                 * through terrain above the independent airborne base.
+                 * Steep triangles are traversable only above them. */
+                if((int64_t)act.base>(int32_t)floor_y)reject=P2_MOVE_REJECT_AIR_WALL;
+            } else if(landing_from_air) {
+                if(attribute>=P2_SURFACE_NORMAL_LIMIT)reject=P2_MOVE_REJECT_LANDING;
+                else if((int64_t)act.base-(int32_t)floor_y>P2_STEP_GUARD||
+                        (int64_t)(int32_t)floor_y-act.base>P2_STEP_GUARD)reject=P2_MOVE_REJECT_LANDING;
+            } else {
                 const int64_t delta=(int64_t)(int32_t)floor_y-(int32_t)psx_mod_read_word(s+P2_GROUND_Y);
                 if(ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&(delta>P2_STEP_GUARD||delta<-P2_STEP_GUARD))
                     reject=P2_MOVE_REJECT_HEIGHT;
-                else if(!native_ground_attribute(cpu,x,z,&attribute))reject=P2_MOVE_REJECT_ATTRIBUTE;
                 else if(attribute>=P2_SURFACE_NORMAL_LIMIT)reject=P2_MOVE_REJECT_SLOPE;
             }
         }
@@ -849,6 +895,31 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     if(reject&&proposed) {
         x=x0;z=z0;psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
         ground=native_ground_height(cpu,x,z,&floor_y);
+        if((is_air(state)||landing_from_air)&&ground&&!native_ground_attribute(cpu,x,z,&attribute))attribute=INT32_MAX;
+    }
+    /* A missed prospective sample or a second animation translation may
+     * move the actual collision surface. Clamp at the actual floor,
+     * not the stale preceding one, without running a second native pose. */
+    int late_land=is_fall(state)&&ground&&(int64_t)act.base>(int32_t)floor_y;
+    if(landing_from_air||late_land) {
+        if(!ground||attribute>=P2_SURFACE_NORMAL_LIMIT||reject==P2_MOVE_REJECT_LANDING) {
+            const uint32_t sx=psx_mod_read_word(s+P2_AIR_SAFE_X),sz=psx_mod_read_word(s+P2_AIR_SAFE_Z);
+            uint32_t sy=0;int32_t sa=0;
+            if(psx_mod_read_word(s+P2_AIR_SAFE_VALID)!=1u||!native_ground_height(cpu,sx,sz,&sy)||
+               sy!=psx_mod_read_word(s+P2_AIR_SAFE_Y)||!native_ground_attribute(cpu,sx,sz,&sa)||sa>=P2_SURFACE_NORMAL_LIMIT) {
+                /* Do not invent a safe landing or a native death. */
+                psx_mod_write_word(p2+0x18,x0);psx_mod_write_word(p2+0x20,z0);
+                psx_mod_write_word(s+P2_READY,2u);
+                if(trace())fprintf(stderr,"BTJ_P2_AIR_REJECT tick=%u invalid takeoff fallback\n",tick);
+                return;
+            }
+            x=sx;z=sz;floor_y=sy;attribute=sa;ground=1;rollback=1;
+            psx_mod_write_word(p2+0x18,x);psx_mod_write_word(p2+0x20,z);
+            if(trace())fprintf(stderr,"BTJ_P2_AIR_ROLLBACK tick=%u x=%d z=%d floor=%d\n",tick,(int32_t)x,(int32_t)z,(int32_t)floor_y);
+        }
+        if(late_land)state=landing_state(state,directional,dir_angle,heading);
+        act.base=(int32_t)floor_y;act.fall_steps=0u;
+        psx_mod_write_word(s+P2_AIR_SAFE_VALID,0u);
     }
     const int limited=reject!=0u;
     const int intact=psx_mod_read_word(ROOT_SLOT)==p1&&body_table_same(p1_table,P1_TABLE)&&
@@ -864,7 +935,7 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         psx_mod_write_word(s+P2_GROUND_VALID,1u);
         psx_mod_write_word(s+P2_GROUND_Y,floor_y);
         psx_mod_write_word(s+P2_ANIM_Y,anim_y);
-        const uint32_t base=is_fall(state)?(uint32_t)act.base:floor_y;
+        const uint32_t base=is_air(state)?(uint32_t)act.base:floor_y;
         psx_mod_write_word(s+P2_VERTICAL_BASE,base);
         psx_mod_write_word(s+P2_FALL_STEPS,act.fall_steps);
         psx_mod_write_word(p2+0x1cu,base+anim_y);
@@ -876,7 +947,7 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         fprintf(stderr,"BTJ_P2_GROUND tick=%u valid=%d floor=%08x anim=%08x p1floor=%08x\n",
                   (unsigned)tick,ground,floor_y,anim_y,psx_mod_read_word(GP+0x290u));
     psx_mod_write_word(s+P2_POSE_STATE,state);
-    psx_mod_write_word(s+P2_POSE_FRAME,action_clip_length(state)?index+step:(index+step)%length);
+    psx_mod_write_word(s+P2_POSE_FRAME,late_land?0u:action_clip_length(state)?index+step:(index+step)%length);
     if(action_clip_length(state)) {
         psx_mod_counter_add("btj.ingress.p2_native_action_pose",1);
         if(trace())fprintf(stderr,"BTJ_P2_ACTION tick=%u state=%u frame=%u floor=%08x base=%08x anim=%08x fall=%u x=%08x z=%08x valid=%d\n",
@@ -890,6 +961,12 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     if(moved)psx_mod_counter_add("btj.ingress.p2_native_root_motion",1);
     if(trace()&&proposed)fprintf(stderr,"BTJ_P2_TRAVERSE tick=%u from=%d/%d to=%d/%d floor=%d attr=%d reject=%u native=%04x\n",
        tick,(int32_t)x0,(int32_t)z0,(int32_t)x,(int32_t)z,(int32_t)floor_y,attribute,reject,mask);
+    if(trace()&&(is_air(state)||landing_from_air||late_land))
+        fprintf(stderr,"BTJ_P2_AIR_SURFACE tick=%u state=%u x=%d z=%d base=%d floor=%d attr=%d reject=%u rollback=%u\n",
+             tick,state,(int32_t)x,(int32_t)z,(int32_t)act.base,(int32_t)floor_y,attribute,reject,rollback);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
+    fixture_air_observe(cpu,tick,x,z,state,ground,attribute,reject,rollback,mask);
+#endif
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
     fixture_traverse_observe(tick,x0,z0,x,z,ground,attribute,reject,mask);
 #endif
@@ -2486,7 +2563,7 @@ static void respawn_p2(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_FALL_STEPS,0);
     psx_mod_write_word(s+P2_HEALTH,255);psx_mod_write_word(s+P2_LIVES,lives-1u);
     psx_mod_write_word(s+P2_RESPAWNS,count+1u);
-    psx_mod_write_word(s+P2_COMBAT_VALID,0u);psx_mod_write_word(s+P2_PREVIOUS_TICK,0u);psx_mod_write_word(s+P2_SWEEP_TAG,0u);
+    psx_mod_write_word(s+P2_COMBAT_VALID,0u);psx_mod_write_word(s+P2_PREVIOUS_TICK,0u);psx_mod_write_word(s+P2_SWEEP_TAG,0u);psx_mod_write_word(s+P2_AIR_SAFE_VALID,0u);
     psx_mod_counter_add("btj.ingress.p2_checkpoint_respawn",1);
     if(trace())fprintf(stderr,"BTJ_P2_RESPAWN tick=%u checkpoint=%u lives=%u/%u xyz=%08x/%08x/%08x\n",
        (unsigned)tick,(unsigned)psx_mod_read_word(s+P2_CHECKPOINT_ID),lives,lives-1u,x,y,z);
@@ -2626,34 +2703,36 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-traversal",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
+        .compatibility_id="btj-native-coop-air-v25-fixture-air",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
+        .compatibility_id="btj-native-coop-air-v25-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-air-v25-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-air-v25-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-air-v25-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-air-v25-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-air-v25-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-remote",
+        .compatibility_id="btj-native-coop-air-v25-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-fatal",
+        .compatibility_id="btj-native-coop-air-v25-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-trap",
+        .compatibility_id="btj-native-coop-air-v25-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-death",
+        .compatibility_id="btj-native-coop-air-v25-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-enemy",
+        .compatibility_id="btj-native-coop-air-v25-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-air-v25-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-traversal-v24-fixture-v5",
+        .compatibility_id="btj-native-coop-air-v25-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-traversal-v24",
+        .compatibility_id="btj-native-coop-air-v25",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

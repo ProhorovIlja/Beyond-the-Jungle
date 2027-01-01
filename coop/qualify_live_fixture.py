@@ -25,23 +25,25 @@ modes.add_argument("--remote-swept",action="store_true")
 modes.add_argument("--shared-moving",action="store_true")
 modes.add_argument("--dual-moving",action="store_true")
 modes.add_argument("--traversal",action="store_true")
+modes.add_argument("--air",action="store_true")
 args=ap.parse_args()
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-traversal-v24-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-traversal-v24-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-traversal-v24-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-traversal-v24-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-traversal-v24-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-traversal-v24-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-traversal-v24-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-traversal-v24-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-traversal-v24-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-traversal-v24-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-traversal-v24-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-traversal-v24-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-traversal-v24-fixture-v5\x00")
+identity=(b"btj-native-coop-air-v25-fixture-air\x00" if args.air else
+          b"btj-native-coop-air-v25-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-air-v25-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-air-v25-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-air-v25-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-air-v25-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-air-v25-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-air-v25-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-air-v25-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-air-v25-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-air-v25-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-air-v25-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-air-v25-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-air-v25-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -74,7 +76,7 @@ try:
         ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless','--renderer','software','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
     schedule=[]
     for f,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:schedule.extend([(f,b),(f+7,65535)])
-    start=None; done=None;ix=0;last_status=-1000;last_pass=-1;attack_at=None;attack_held=False;route_phase=0;deadline=time.monotonic()+1200
+    start=None; done=None;ix=0;last_status=-1000;last_pass=-1;attack_at=None;attack_held=False;route_phase=0;air_at=None;deadline=time.monotonic()+1200
     while time.monotonic()<deadline:
         if any(p.poll() is not None for p in ps):raise RuntimeError('peer terminated '+str([p.poll() for p in ps]))
         try:f=frame(0);g=frame(1)
@@ -87,6 +89,13 @@ try:
             if 'BTJ_P2_DRAW tick=' in txt[0]:
                 inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
         if start is not None:
+            if args.air:
+                if route_phase==0 and all("BTJ_FIXTURE_AIR_READY" in t for t in txt):
+                    inp(1,0xbfef);air_at=now;route_phase=1;log(f"P2 AIR_JUMP {f}/{g}")
+                elif route_phase==1 and now>=air_at+8:
+                    inp(1,0xffef);route_phase=2;log(f"P2 AIR_RELEASE_CROSS {f}/{g}")
+                elif route_phase==2 and all(re.search(r"BTJ_P2_AIR_SURFACE.*state=49 ",t) for t in txt):
+                    inp(1,0xffff);route_phase=3;log(f"P2 AIR_RELEASE_DIRECTION {f}/{g}")
             if args.traversal:
                 if route_phase==0 and all("BTJ_FIXTURE_TRAVERSE_READY" in t for t in txt):
                     inp(1,0xffef);route_phase=1;log(f"P2 ROUTE_UP {f}/{g}")
@@ -123,10 +132,20 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
+    if args.air:
+        for marker in ("BTJ_FIXTURE_AIR_ROUTE","BTJ_FIXTURE_AIR_READY","BTJ_P2_AIR_SURFACE"):
+            records=[re.findall(marker+r'.*',t) for t in final]
+            limit=int(re.search(r'tick=(\d+)',events[0][-1]).group(1))
+            records=[[r for r in rows if int(re.search(r'tick=(\d+)',r).group(1))<=limit] for rows in records]
+            if not records[0] or records[0]!=records[1]:
+                raise RuntimeError(f'missing/mismatched {marker}')
+        if any("BTJ_P2_AIR_ROLLBACK" in t or "BTJ_P2_AIR_REJECT" in t for t in final):
+            raise RuntimeError("air landing required conservative fallback")
+        log("QUALIFIED original independent jump over a non-walkable surface and lower landing")
     if args.traversal:
         for marker in ("BTJ_FIXTURE_TRAVERSE_READY","BTJ_P2_TRAVERSE"):
             records=[re.findall(marker+r'.*',t) for t in final]

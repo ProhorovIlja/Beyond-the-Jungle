@@ -4,11 +4,12 @@
 #include <assert.h>
 #include "btj_native_ingress.c"
 
-static uint8_t ram_image[0x200000], expansion[4096], dma_arena[GPU_BLOCK*GPU_BLOCKS];
+static uint8_t ram_image[0x200000], expansion[ARENA_BYTES], dma_arena[GPU_BLOCK*GPU_BLOCKS];
 static unsigned allocation_count, call_count, private_ok, pose_calls, pose_ok, pose_changed, motion_calls, dma_allocs, draw_calls;
 static int corrupt_draw;
 static unsigned ground_calls,pause_edges,attr_calls;
-static uint32_t steep_attr_from=UINT32_MAX;
+static uint32_t steep_attr_from=UINT32_MAX,steep_attr_until=UINT32_MAX;
+static int mock_air_route;
 static int corrupt_ground;
 static uint32_t steep_from=UINT32_MAX;
 static uint32_t respawn_x,respawn_z,respawn_region;
@@ -88,7 +89,7 @@ int psx_mod_register_netplay_profile(const PSXModNetplayProfile *p) {
     profile=p;++registration;return 1;
 }
 uint8_t psx_mod_read_byte(uint32_t a) {
-    if(a>=0x9f000000u && a<0x9f001000u)return expansion[a-0x9f000000u];
+    if(a>=0x9f000000u && a<0x9f000000u+ARENA_BYTES)return expansion[a-0x9f000000u];
     if(a>=GPU_BASE_MIN&&a<GPU_BASE_MIN+sizeof dma_arena)return dma_arena[a-GPU_BASE_MIN];
     assert(a>=0x80000000u && a<0x80200000u);
     return ram_image[a-0x80000000u];
@@ -116,7 +117,7 @@ void psx_mod_counter_add(const char *name,uint32_t d) {
 }
 static void put(uint32_t addr,uint32_t v) {
     uint8_t *dest;
-    if(addr>=0x9f000000u && addr<=0x9f000ffcu)dest=expansion+addr-0x9f000000u;
+    if(addr>=0x9f000000u && addr<=0x9f000000u+ARENA_BYTES-4u)dest=expansion+addr-0x9f000000u;
     else if(addr>=GPU_BASE_MIN&&addr<=GPU_BASE_MIN+sizeof dma_arena-4u)dest=dma_arena+addr-GPU_BASE_MIN;
     else {assert(addr>=0x80000000 && addr<=0x801ffffc);dest=ram_image+addr-0x80000000u;}
     for(unsigned i=0;i<4;i++)dest[i]=(uint8_t)(v>>(i*8));
@@ -128,7 +129,7 @@ void psx_mod_write_byte(uint32_t addr,uint8_t v){
     put(base,(psx_mod_read_word(base)&~(0xffu<<shift))|((uint32_t)v<<shift));
 }
 uint32_t psx_mod_alloc_guest_memory(uint32_t size,uint32_t alignment){
-    assert(size==4096 && alignment==16);++allocation_count;return 0x9f000000u;
+    assert(size==ARENA_BYTES && alignment==16);++allocation_count;return 0x9f000000u;
 }
 uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size,uint32_t alignment){
     assert(size==sizeof dma_arena&&alignment==16);++dma_allocs;return GPU_BASE_MIN;
@@ -152,7 +153,7 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
         ++attr_calls;
         assert(ra==0x80032e98u&&a0==28u&&a1>=0x5000u&&a1<0x5800u&&a2==0x6000u&&a3==0);
         assert(budget==200000u);c->gte_data[0]=0x1234;c->gte_ctrl[7]=0x2468;
-        *charged=0;return a1>=steep_attr_from?(uint32_t)(int32_t)-3000:(uint32_t)(int32_t)-4096;
+        *charged=0;return a1>=steep_attr_from&&a1<steep_attr_until?(uint32_t)(int32_t)-3000:(uint32_t)(int32_t)-4096;
     }
     if(fn==P2_NATIVE_SIN||fn==P2_NATIVE_COS) {
         assert(ra==0x80032e98u&&a0<=0xfffu&&a1==0&&a2==0&&a3==0);
@@ -187,7 +188,10 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                 unsigned index=((a1-0x8011a000u)%0x100u)/8u;
                 assert(action_clip_length(state)&&index<action_clip_length(state));
                 put(node+0x10,a2);*charged=0;
-                if(state==P2_JUMP_STAND||state==P2_JUMP_FORWARD)return (uint32_t)(-400-(int)index*50);
+                if(state==P2_JUMP_STAND||state==P2_JUMP_FORWARD){
+                    if(state==P2_JUMP_FORWARD&&mock_air_route)put(node+0x18u,psx_mod_read_word(node+0x18u)+90u);
+                    return (uint32_t)(-400-(int)index*50);
+                }
                 if(state==P2_FALL_STAND||state==P2_FALL_FORWARD)return (uint32_t)-420;
                 return (uint32_t)-383;
             }
@@ -220,7 +224,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-traversal-v24"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-air-v25"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -478,6 +482,40 @@ int main(int argc,char **argv) {
     assert(shift12(-1)==-1&&shift12(-368640)==-90&&shift12(368640)==90);
     uint32_t xx=0x5000u,zz=0x6000u;assert(native_fall_travel(&cpu,0x400u,&xx,&zz)&&xx==0x505au&&zz==0x6000u);
     puts("BTJ v7 original action boundary verified: standing jump and gravity landing, pause in air, held-edge attack, directional phase and native travel routing");
+    /* Actual native helper contracts with synthetic lower-surface route:
+     * takeoff base stays fixed while terrain samples change, then use
+     * independent gravity and land on the newly sampled lower floor. */
+    put(root+0x18u,0x5000u);buttons=0xffffu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    const uint32_t air_floor=psx_mod_read_word(private_storage+P2_GROUND_Y);
+    mock_air_route=1;steep_from=0x5001u;steep_attr_from=0x5001u;steep_attr_until=0x5300u;
+    buttons=0xbfefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_JUMP_FORWARD&&psx_mod_read_word(root+0x18u)==0x505au&&
+           psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==air_floor&&psx_mod_read_word(private_storage+P2_GROUND_Y)>air_floor&&
+           psx_mod_read_word(private_storage+P2_AIR_SAFE_VALID)==1u);
+    buttons=0xffefu;
+    for(unsigned i=1;i<9u;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+        assert(psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==air_floor);}
+    ++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_FALL_FORWARD&&psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==air_floor-410u);
+    buttons=0xffffu;
+    for(unsigned i=0;i<16u&&!is_land(psx_mod_read_word(private_storage+P2_POSE_STATE));++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(is_land(psx_mod_read_word(private_storage+P2_POSE_STATE))&&psx_mod_read_word(root+0x18u)>0x5400u&&
+           psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==psx_mod_read_word(private_storage+P2_GROUND_Y)&&
+           psx_mod_read_word(private_storage+P2_GROUND_Y)>air_floor+128u&&!psx_mod_read_word(private_storage+P2_AIR_SAFE_VALID));
+    mock_air_route=0;steep_from=steep_attr_from=steep_attr_until=UINT32_MAX;
+    for(unsigned i=0;i<10u;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    put(root+0x18u,0x5000u);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    /* Unsafe landing on a still-steep triangle returns to the
+     * verified takeoff anchor, without changing P1/HP/lives. */
+    mock_air_route=1;steep_from=0x5001u;steep_attr_from=0x5001u;steep_attr_until=UINT32_MAX;
+    buttons=0xbfefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    buttons=0xffefu;
+    for(unsigned i=0;i<30u&&!is_land(psx_mod_read_word(private_storage+P2_POSE_STATE));++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    assert(is_land(psx_mod_read_word(private_storage+P2_POSE_STATE))&&psx_mod_read_word(root+0x18u)==0x5000u&&
+           psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==air_floor&&!psx_mod_read_word(private_storage+P2_AIR_SAFE_VALID));
+    mock_air_route=0;steep_from=steep_attr_from=steep_attr_until=UINT32_MAX;buttons=0xffffu;
+    for(unsigned i=0;i<10u;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    puts("BTJ v25 independent takeoff base, actual candidate lower floor, airborne steep traversal, private landing clamp and unsafe landing fallback (geometry/native call mocked)");
     /* Synthetic resident model pointers and a 15-node tree. The actual
      * stock mesh renderer is NOT executed by this harness. */
     const uint32_t model=0x80119400u,list=0x80119500u;

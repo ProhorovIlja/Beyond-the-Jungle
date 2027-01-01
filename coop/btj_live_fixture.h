@@ -916,6 +916,103 @@ static void fixture_remote_after(uint32_t tick) {
     }
 }
 #endif
+#ifdef BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY
+#define FIX_AIR_X 0xe40u
+#define FIX_AIR_Z 0xe44u
+#define FIX_AIR_Y 0xe48u
+#define FIX_AIR_P1_X 0xe4cu
+#define FIX_AIR_P1_Z 0xe50u
+#define FIX_AIR_P1_HP 0xe54u
+#define FIX_AIR_P2_HP 0xe58u
+#define FIX_AIR_P1_LIVES 0xe80u
+#define FIX_AIR_P2_LIVES 0xe84u
+#define FIX_AIR_JUMPED 0xe88u
+#define FIX_AIR_FELL 0xe8cu
+#define FIX_AIR_STEEP 0xe90u
+#define FIX_AIR_GROUND_CHANGED 0xe94u
+static void fixture_air_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,
+                                int ground,int32_t attribute,unsigned reject,unsigned rollback,uint32_t mask) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    unsigned st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st==26u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||!ground)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        uint32_t heading=0;
+        if(!native_heading(0x1000u,psx_mod_read_word(GP+0x740u),&heading)||heading!=0x400u){
+            fixture_fail(24u,"original camera heading for native slope route");return;
+        }
+        /* Candidate coordinates were selected from the owned original
+         * GROUND.BIN triangles, then independently query actual native
+         * resident terrain to verify the start, steep section and landing. */
+        static const int32_t pts[][2]={{-46020,39016},{-36300,39528},{-36210,39656},{-36030,39784},{-36390,39400}};
+        uint32_t sx=0,sz=0,sy=0;int found=0;
+        for(unsigned n=0;n<sizeof pts/sizeof pts[0]&&!found;++n) {
+            uint32_t y=0,ey=0;int32_t at=0;int steep=0,valid=1;
+            const uint32_t px=(uint32_t)pts[n][0],pz=(uint32_t)pts[n][1];
+            if(!native_ground_height(cpu,px,pz,&y)||!native_ground_attribute(cpu,px,pz,&at)||at>=P2_SURFACE_NORMAL_LIMIT)continue;
+            for(unsigned k=1;k<=18u;++k) {
+                uint32_t yy=0;int32_t aa=0;
+                if(!native_ground_height(cpu,px+k*90u,pz,&yy)||!native_ground_attribute(cpu,px+k*90u,pz,&aa)||
+                   (int32_t)yy<(int32_t)y||(k>=13u&&(aa>=P2_SURFACE_NORMAL_LIMIT||(int64_t)(int32_t)yy-(int32_t)y<128))) {valid=0;break;}
+                if(aa>=P2_SURFACE_NORMAL_LIMIT)steep=1;
+                ey=yy;
+            }
+            if(valid&&steep){sx=px;sz=pz;sy=y;found=1;
+                fprintf(stderr,"BTJ_FIXTURE_AIR_ROUTE tick=%u x=%d z=%d startfloor=%d endfloor=%d\n",
+                    tick,(int32_t)sx,(int32_t)sz,(int32_t)sy,(int32_t)ey);}
+        }
+        if(!found){fixture_fail(24u,"no actual native lower landing route among audited terrain points");return;}
+        psx_mod_write_word(s+FIX_AIR_X,sx);psx_mod_write_word(s+FIX_AIR_Z,sz);psx_mod_write_word(s+FIX_AIR_Y,sy);
+        psx_mod_write_word(s+FIX_AIR_P1_X,psx_mod_read_word(p1+0x18u));psx_mod_write_word(s+FIX_AIR_P1_Z,psx_mod_read_word(p1+0x20u));
+        psx_mod_write_word(s+FIX_AIR_P1_HP,fixture_hp1());psx_mod_write_word(s+FIX_AIR_P2_HP,psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_AIR_P1_LIVES,psx_mod_read_byte(GP+0x27cu));psx_mod_write_word(s+FIX_AIR_P2_LIVES,psx_mod_read_word(s+P2_LIVES));
+        /* One diagnostic starting position only; wait for its normal
+         * actual terrain/pose sample before sending any jump input. */
+        psx_mod_write_word(p2+0x18u,sx);psx_mod_write_word(p2+0x20u,sz);
+        psx_mod_write_word(s+P2_SPAWN_X,sx);psx_mod_write_word(s+P2_SPAWN_Z,sz);
+        psx_mod_write_word(s+FIX_STAGE,23u);return;
+    }
+    const uint32_t startx=psx_mod_read_word(s+FIX_AIR_X),startz=psx_mod_read_word(s+FIX_AIR_Z);
+    const int32_t startfloor=(int32_t)psx_mod_read_word(s+FIX_AIR_Y),floor=(int32_t)psx_mod_read_word(s+P2_GROUND_Y),
+                  base=(int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE);
+    if(fixture_hp1()!=psx_mod_read_word(s+FIX_AIR_P1_HP)||psx_mod_read_word(s+P2_HEALTH)!=psx_mod_read_word(s+FIX_AIR_P2_HP)||
+       psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_AIR_P1_LIVES)||psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_AIR_P2_LIVES)||
+       horizontal_distance(p1,psx_mod_read_word(s+FIX_AIR_P1_X),psx_mod_read_word(s+FIX_AIR_P1_Z))>16384u||rollback) {
+        fixture_fail(st,"air route changed P1, personal health/lives or rolled back");return;
+    }
+    if(st==23u) {
+        if(x==startx&&z==startz&&floor==startfloor&&state==P2_IDLE_STATE) {
+            psx_mod_write_word(s+FIX_STAGE,24u);
+            fprintf(stderr,"BTJ_FIXTURE_AIR_READY tick=%u x=%d z=%d floor=%d\n",tick,(int32_t)x,(int32_t)z,floor);
+        }
+        return;
+    }
+    if(is_jump(state)) {
+        if(base!=startfloor){fixture_fail(st,"takeoff base followed lower terrain");return;}
+        psx_mod_write_word(s+FIX_AIR_JUMPED,1u);
+    }
+    if(is_fall(state))psx_mod_write_word(s+FIX_AIR_FELL,1u);
+    if(is_air(state)&&!reject&&attribute>=P2_SURFACE_NORMAL_LIMIT&&attribute!=INT32_MAX&&base<=floor&&x!=startx)
+        psx_mod_write_word(s+FIX_AIR_STEEP,1u);
+    if(is_air(state)&&floor!=startfloor)psx_mod_write_word(s+FIX_AIR_GROUND_CHANGED,1u);
+    if(st==24u&&psx_mod_read_word(s+FIX_AIR_JUMPED)&&psx_mod_read_word(s+FIX_AIR_STEEP)&&psx_mod_read_word(s+FIX_AIR_GROUND_CHANGED)) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=24 tick=%u x=%d z=%d base=%d floor=%d attr=%d\n",
+             tick,(int32_t)x,(int32_t)z,base,floor,attribute);
+        psx_mod_write_word(s+FIX_STAGE,25u);st=25u;
+    }
+    if(st==25u&&is_land(state)&&psx_mod_read_word(s+FIX_AIR_FELL)) {
+        if(floor-startfloor<128||base!=floor||attribute>=P2_SURFACE_NORMAL_LIMIT||horizontal_distance(p2,startx,startz)<900u*900u) {
+            fixture_fail(st,"no lower native safe landing");return;
+        }
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=25 tick=%u x=%d z=%d base=%d floor=%d drop=%d attr=%d hp=%u/%u\n",
+             tick,(int32_t)x,(int32_t)z,base,floor,floor-startfloor,attribute,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_STAGE,26u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+    }
+    (void)mask;
+}
+#endif
 #ifdef BTJ_COOP_TEST_TRAVERSAL_ONLY
 #define FIX_ROUTE_X 0xe40u
 #define FIX_ROUTE_Z 0xe44u
@@ -1002,7 +1099,7 @@ static void fixture_traverse_observe(uint32_t tick,uint32_t x0,uint32_t z0,uint3
 }
 #endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
-#ifdef BTJ_COOP_TEST_TRAVERSAL_ONLY
+#if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
     (void)cpu;(void)tick;return;
 #endif
 #ifdef BTJ_COOP_TEST_REMOTE_ONLY
@@ -1123,7 +1220,7 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
-#ifdef BTJ_COOP_TEST_TRAVERSAL_ONLY
+#if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
     (void)cpu;(void)tick;return;
 #endif
 #ifdef BTJ_COOP_TEST_REMOTE_ONLY

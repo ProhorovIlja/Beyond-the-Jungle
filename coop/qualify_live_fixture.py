@@ -36,22 +36,22 @@ kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-static-view-v30-fixture-view\x00" if args.view else
-          b"btj-native-coop-static-view-v30-fixture-region\x00" if args.region else
-          b"btj-native-coop-static-view-v30-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-static-view-v30-fixture-air\x00" if args.air else
-          b"btj-native-coop-static-view-v30-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-static-view-v30-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-static-view-v30-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-static-view-v30-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-static-view-v30-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-static-view-v30-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-static-view-v30-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-static-view-v30-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-static-view-v30-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-static-view-v30-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-static-view-v30-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-static-view-v30-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-static-view-v30-fixture-v5\x00")
+identity=(b"btj-native-coop-pickup-view-v31-fixture-view\x00" if args.view else
+          b"btj-native-coop-pickup-view-v31-fixture-region\x00" if args.region else
+          b"btj-native-coop-pickup-view-v31-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-pickup-view-v31-fixture-air\x00" if args.air else
+          b"btj-native-coop-pickup-view-v31-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-pickup-view-v31-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-pickup-view-v31-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-pickup-view-v31-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-pickup-view-v31-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-pickup-view-v31-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-pickup-view-v31-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-pickup-view-v31-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-pickup-view-v31-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-pickup-view-v31-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-pickup-view-v31-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-pickup-view-v31-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-pickup-view-v31-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -110,7 +110,7 @@ try:
                     inp(1,0xffef);route_phase=1;log(f"P2 REGION_UP {f}/{g}")
                 elif route_phase==1 and all("BTJ_FIXTURE_PASS stage=31 " in t for t in txt):
                     inp(1,0xffbf);route_phase=2;log(f"P2 REGION_REVERSE {f}/{g}")
-                elif route_phase==2 and all("BTJ_FIXTURE_COMPLETE" in t for t in txt):
+                elif route_phase==2 and all(("BTJ_FIXTURE_PASS stage=32 " if args.view else "BTJ_FIXTURE_COMPLETE") in t for t in txt):
                     inp(1,0xffff);route_phase=3;log(f"P2 REGION_RELEASE {f}/{g}")
             if args.ledge:
                 if route_phase==0 and all("BTJ_FIXTURE_LEDGE_READY" in t for t in txt):
@@ -143,7 +143,7 @@ try:
                 last_pass=len(entries[0])-1;log(entries[0][-1])
             if all('BTJ_FIXTURE_COMPLETE' in s for s in txt):
                 if done is None:done=now;log(f'FIXTURE_COMPLETE {f}/{g}')
-                if now>=done+36 and (not args.view or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=20):break
+                if now>=done+36 and (not args.view or len(re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=",txt[1]))>=32):break
             if now>start+(600 if args.checkpoint_only else 900):log(f'FIXTURE_TIMEOUT {f}/{g}');break
         if f>7000:raise RuntimeError('boot frame bound')
         time.sleep(.045)
@@ -162,7 +162,7 @@ try:
         (here/'render-pass-stats.json').write_text(json.dumps(stats,indent=2))
         checks=("verify_mismatch","vram_leaks","watchdog","aborted","nesting_repairs")
         log(f"GL VIEW STATS peer0={stats[0]['local_views']} peer1={stats[1]['local_views']} verified={stats[1]['verify_checks']} mismatches={stats[1]['verify_mismatch']} leaks={stats[1]['vram_leaks']}")
-        if stats[0]['local_views'] or stats[1]['local_views']!=20 or stats[1]['local_attempts']!=20 or stats[1]['verify_checks']!=20 or stats[1]['local_status']==6 or any(stats[1][k] for k in checks):
+        if stats[0]['local_views'] or stats[1]['local_views']!=32 or stats[1]['local_attempts']!=32 or stats[1]['verify_checks']!=32 or stats[1]['local_status']==6 or any(stats[1][k] for k in checks):
             raise RuntimeError("local view runtime stats failed")
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         futures=[pool.submit(q,i,'quit') for i in (0,1)]
@@ -176,7 +176,7 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[30,31,32] if (args.region or args.view) else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[30,31,32,33] if args.view else [30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
@@ -283,7 +283,7 @@ try:
     if args.view:
         commits=re.findall(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+) rect=(\d+/\d+/320/240)",final[1])
         ticks=[int(t) for t,_,_,_,_ in commits]
-        if "BTJ_LOCAL_VIEW_RESULT" in final[0] or len(commits)!=20 or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or any(m in final[1] for m in ("BTJ_LOCAL_VIEW_STALE","BTJ_LOCAL_VIEW_UNAVAILABLE","BTJ_LOCAL_VIEW_RECT_REJECT")):
+        if "BTJ_LOCAL_VIEW_RESULT" in final[0] or len(commits)!=32 or any(ok!="1" or a!=b for _,ok,a,b,_ in commits) or any(m in final[1] for m in ("BTJ_LOCAL_VIEW_STALE","BTJ_LOCAL_VIEW_UNAVAILABLE","BTJ_LOCAL_VIEW_RECT_REJECT")):
             raise RuntimeError("local native view sequence did not commit with unchanged canonical private digest")
         if any(b-a!=3 for a,b in zip(ticks,ticks[1:])) or len({rect for *_,rect in commits})!=2:
             raise RuntimeError("local view sequence skipped a frame or did not alternate both buffers")
@@ -300,6 +300,16 @@ try:
         if len(props)!=len(commits) or len(meshes)!=len(commits) or any(int(a)<int(b) or int(b)<int(c) for a,b,c,_,_ in props) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_) in zip(meshes,props)) or sum(int(c)>0 for _,_,c,_,_ in props)<12:
             raise RuntimeError("original static draw-only models not qualified")
         log(f"QUALIFIED static native object meshes on {sum(int(c)>0 for _,_,c,_,_ in props)} views, {sum(int(c) for _,_,c,_,_ in props)} original model instances drawn")
+        pickups=re.findall(r"BTJ_LOCAL_PICKUP candidates=(\d+) visible=(\d+) drawn=(\d+) bytes=(\d+) hidden=(\d+) unsupported=(\d+) target=(\d+)/(\d+)",final[1])
+        pkmeshes=re.findall(r"BTJ_LOCAL_VIEW_DRAW .* pickup=(\d+)/(\d+)",final[1])
+        if len(pickups)!=len(commits) or len(pkmeshes)!=len(commits) or any(int(a)!=int(c) or bool(int(b))!=bool(int(d)) for (a,b),(_,_,c,d,_,_,_,_) in zip(pkmeshes,pickups)):
+            raise RuntimeError("pickup view packet chain evidence incomplete")
+        active=sum(state=="0" and draw=="1" for *_,state,draw in pickups)
+        consumed=sum(state=="2" and draw=="0" for *_,state,draw in pickups)
+        if active<3 or consumed<3 or any(state!="0" and draw!="0" for *_,state,draw in pickups):
+            raise RuntimeError(f"original target visibility not qualified before/after pickup: {active}/{consumed}")
+        log(f"QUALIFIED real shared pickup model visible then consumed and absent: {active}/{consumed} local views")
+
 
 
 finally:

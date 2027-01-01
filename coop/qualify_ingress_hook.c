@@ -225,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-static-view-v30"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-pickup-view-v31"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -1381,6 +1381,15 @@ int main(int argc,char **argv) {
         assert(static_view_mesh_budget(fake_model,&mesh_budget)&&mesh_budget==40u);
         put(fake_model+0x10u,0x80200000u);assert(!static_view_mesh_budget(fake_model,&mesh_budget));
         puts("BTJ v30 original draw-only dispatch, native planar radius and bounded mesh-budget guard");
+        const unsigned pid=31u*32u;const uint32_t node=0x80010100u,kids=0x80010200u;
+        psx_mod_write_byte(PICKUP_TYPE+pid,0);psx_mod_write_byte(PICKUP_STATE+pid,0);
+        assert(pickup_view_active(pid));psx_mod_write_byte(PICKUP_STATE+pid,2);assert(!pickup_view_active(pid));
+        psx_mod_write_byte(PICKUP_STATE+pid,1);assert(!pickup_view_active(pid));
+        put(fake_model+0x10u,fake_list);put(node+8u,fake_model);put(node+0x38u,kids);put(kids,0);
+        assert(pickup_view_leaf_budget(node,&mesh_budget)&&mesh_budget==40u);
+        put(kids,node);assert(!pickup_view_leaf_budget(node,&mesh_budget));
+        puts("BTJ v31 canonical consumed/cooldown visibility gate and pickup leaf-model bound");
+
 
 
 

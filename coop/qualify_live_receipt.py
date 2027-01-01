@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 from qualify_live_evidence import digest_rows, verify_digest_interval, verify_local_view_stats
+from fixture_link import PROFILES, verify_link_result
 
 STAGE = re.compile(r"BTJ_FIXTURE_PASS stage=(\d+) tick=(\d+)(?: |$)", re.M)
 SUPPORT = re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) (.+)")
@@ -451,7 +452,24 @@ def native_profile_gate(logs, driver, events, stages, parsed, requested=None):
             "profile_explicit":selected is not None,"errors":errors}
 
 
-def receipt(logs, driver, stats, exit_code, native_profile=None):
+def link_profile_gate(driver,requested=None):
+    if requested is not None and requested not in PROFILES:
+        raise ValueError("unknown fixture link profile")
+    declared=[line.split(maxsplit=1)[-1] for line in driver.splitlines() if
+              line=="NET_FAULT_PROFILE" or line.startswith("NET_FAULT_PROFILE ")]
+    results=[line[len("NET_FAULT_RESULT "):] for line in driver.splitlines() if line.startswith("NET_FAULT_RESULT ")]
+    if not declared and not results and requested is None:return None
+    if len(declared)!=1 or declared[0] not in PROFILES or (requested and declared[0]!=requested):
+        return {"pass":False,"profile":requested,"error":"missing_or_mismatched_link_declaration"}
+    if len(results)!=1:
+        return {"pass":False,"profile":declared[0],"error":"missing_or_duplicate_link_result"}
+    try:result=json.loads(results[0])
+    except ValueError:
+        return {"pass":False,"profile":declared[0],"error":"malformed_link_result"}
+    return {"pass":verify_link_result(result,declared[0]),"profile":declared[0],"result":result}
+
+
+def receipt(logs, driver, stats, exit_code, native_profile=None, link_profile=None):
     if len(logs)!=2:raise ValueError("two logs required")
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in logs]
     stages=[[(int(a),int(b)) for a,b in STAGE.findall(t)] for t in logs]
@@ -545,6 +563,10 @@ def receipt(logs, driver, stats, exit_code, native_profile=None):
     if gate is not None:
         r["native_profile_gate"]=gate
         if not gate["pass"]:r["full_pass"]=False
+    link=link_profile_gate(driver,link_profile)
+    if link is not None:
+        r["link_profile_gate"]=link
+        if not link["pass"]:r["full_pass"]=False
     return r
 
 
@@ -556,13 +578,14 @@ def main():
     p.add_argument('--exit-code',type=int,required=True)
     p.add_argument('--reference-run-dir',type=Path,help='optional actual original P1 comparison logs')
     p.add_argument('--native-profile',choices=tuple(NATIVE_PROFILES),help='expected focused native profile; use explicitly for stage 62 batch vs pickup')
+    p.add_argument('--link-profile',choices=tuple(PROFILES),help='require evidence for a specific loopback WAN fault profile')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     paths=[a.run_dir/f'peer{i}.log' for i in range(2)]
     logs=[v.read_text(errors='replace') for v in paths]
     stats_path=a.run_dir/'render-pass-stats.json'
     stats=json.loads(stats_path.read_text()) if stats_path.exists() else None
-    r=receipt(logs,a.driver_log.read_text(errors='replace'),stats,a.exit_code,a.native_profile)
+    r=receipt(logs,a.driver_log.read_text(errors='replace'),stats,a.exit_code,a.native_profile,a.link_profile)
     r['sha256']={'peers':[sha(v) for v in paths],'driver':sha(a.driver_log),'fixture':sha(a.exe)}
     if a.reference_run_dir:
         refpaths=[a.reference_run_dir/f"peer{i}.log" for i in range(2)]

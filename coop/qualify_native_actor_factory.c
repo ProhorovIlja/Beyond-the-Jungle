@@ -104,7 +104,36 @@ int main(int argc,char **argv) {
         resetok=resetok&&psx_mod_read_word(out.root+24u)==123u&&psx_mod_read_word(out.root+28u)==456u&&psx_mod_read_word(out.root+32u)==789u&&psx_mod_read_half(r->gp+r->health)==255u&&psx_mod_read_half(r->gp+r->health_display)==255u&&psx_mod_read_byte(r->gp+r->death)==0u&&psx_mod_read_word(r->gp+r->state)==0u&&psx_mod_read_word(r->gp+r->frame)==0u;
         psx_mod_write_word(r->root,0x801ef000u);
         printf("ORIGINAL_CHECKPOINT_RESTORE level=%u xyz_hp_state=%d cycles=%llu ground_wrapper=%u p1root_preserved=%d\n",r->level,resetok,(unsigned long long)reset_cycles,reset->ground!=0,psx_mod_read_word(r->root)==0x801ef000u);
-        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok)++passed;
+        /* Real native P1 constructor alongside the original private P2
+         * instance, then the actual shared stage dispatch and scene spawn
+         * copy logic. No synthetic P1 model/tree. */
+        const uint32_t src_ref=0x801eff00u,p1_alloc=0x801d0000u;
+        psx_mod_write_word(r->gp,p1_alloc);psx_mod_write_word(r->gp+4u,p1_alloc);
+        psx_mod_write_word(src_ref,source);psx_mod_write_word(sp+16u,d->count);psx_mod_write_word(d->count,0u);
+        cpu.gpr[31]=d->ret;int native_charged=0;
+        uint32_t p1result=psx_mod_call_guest_uncharged(&cpu,d->entry,d->ret,d->root,src_ref,d->table,0u,200000u,&native_charged);
+        const uint32_t p1=psx_mod_read_word(d->root);private_storage=storage;private_table=out.table;private_heap=out.heap;private_end=out.end;
+        uint8_t before_body[BODY_PARTS*NODE_BYTES],after_body[BODY_PARTS*NODE_BYTES];
+        int poseok=p1result&&!native_charged&&p1!=out.root&&body_snapshot(d->table,0,before_body);
+        if(poseok){psx_mod_write_word(p1+24u,987u);psx_mod_write_word(p1+28u,345u);psx_mod_write_word(p1+32u,654u);poseok=body_snapshot(d->table,0,before_body);}
+        poseok=poseok&&campaign_copy_native_pose(r,storage)&&body_snapshot(d->table,0,after_body)&&!memcmp(before_body,after_body,sizeof before_body)&&
+            psx_mod_read_word(out.root+24u)==987u&&psx_mod_read_word(out.root+28u)==345u&&psx_mod_read_word(out.root+32u)==654u;
+        cpu.gpr[31]=r->actor_return;int dispatch=native_stage_actor(&cpu,r->actor)==r;
+        cpu.gpr[31]+=4u;dispatch=dispatch&&native_stage_actor(&cpu,r->actor)==NULL;cpu.gpr[31]-=4u;
+        const uint32_t oldgp=cpu.gpr[28];cpu.gpr[28]^=4u;dispatch=dispatch&&native_stage_actor(&cpu,r->actor)==NULL;cpu.gpr[28]=oldgp;
+        native_stage_write(r,0x27cu,5u);
+        printf("ORIGINAL_STAGE_DISPATCH level=%u selector=%d native_pose_copy=%d p1_preserved=%d\n",r->level,dispatch,poseok,poseok);
+        /* Original camera target/follow executed on actual native code,
+         * controlled ordinary camera parameters and native actor body. */
+        native_stage_write(r,0x1d0u,0u);native_stage_write(r,0x280u,0u);native_stage_write(r,0x7ecu,40u);native_stage_write(r,0x298u,0u);
+        native_stage_write(r,0x290u,0u);native_stage_write(r,0x288u,0u);
+        NativeCameraState cam_seed={3072u,224u,8600u,3000u,200u,8000u,987u,654u,987u,(uint32_t)-2000,654u,0u};native_camera_project(r,&cam_seed);
+        uint64_t camcy=0;NativeCameraState camout={0};int camok=native_camera_original(&cpu,r,&camout,&camcy);
+        printf("ORIGINAL_CAMERA level=%u success=%d yaw=%u pitch=%u distance=%u origin=%d/%d/%d cycles=%llu\n",r->level,camok,camout.yaw,camout.pitch,camout.distance,(int32_t)camout.ox,(int32_t)camout.oy,(int32_t)camout.oz,(unsigned long long)camcy);
+        camok=camok&&camout.yaw==3002u&&camout.pitch==201u&&camout.distance==8037u;
+        if(ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
+
+
     }
     return passed==1u?0:1;
 }

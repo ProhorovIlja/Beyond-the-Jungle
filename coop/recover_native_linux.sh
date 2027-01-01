@@ -30,7 +30,7 @@ for patch in two-seat-probe combat-sites p1-respawn-site enemy-target-sites trap
   git -C "$kit" apply --check "$source_dir/psxrecomp-$patch.patch"
   git -C "$kit" apply "$source_dir/psxrecomp-$patch.patch"
 done
-cp "$source_dir/btj_live_fixture.h" "$source_dir/btj_native_actor_factory.h" "$source_dir/btj_native_actor_factory_contract.h" "$source_dir/btj_native_actor_runtime.h" "$source_dir/btj_native_actor_runtime_contract.h" "$source_dir/btj_native_frame_spans_contract.h" "$source_dir/btj_native_respawn_contract.h" "$source_dir/btj_native_actor_bank.h" "$source_dir/btj_native_actor_bank_contract.h" "$kit/"
+cp "$source_dir/btj_live_fixture.h" "$source_dir/btj_native_actor_factory.h" "$source_dir/btj_native_actor_factory_contract.h" "$source_dir/btj_native_actor_runtime.h" "$source_dir/btj_native_actor_runtime_contract.h" "$source_dir/btj_native_frame_spans_contract.h" "$source_dir/btj_native_respawn_contract.h" "$source_dir/btj_native_actor_bank.h" "$source_dir/btj_native_actor_bank_contract.h" "$source_dir/btj_native_stage_binding.h" "$source_dir/btj_native_stage_binding_contract.h" "$source_dir/btj_native_camera_binding.h" "$source_dir/btj_native_camera_binding_contract.h" "$kit/"
 case "${BTJ_BUILD_MODE:-ordinary}" in
   ordinary) cp "$source_dir/btj_native_ingress.c" "$kit/" ;;
   platform-fixture)
@@ -57,11 +57,12 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
     python "$source_dir/enable_native_pickup_sites.py" "$kit/game.toml"
     python "$source_dir/enable_native_world_sites.py" "$kit/game.toml"
     ;;
-  native-integrated-snapshot|native-integrated-recovery)
-    { if [[ "${BTJ_BUILD_MODE}" == native-integrated-recovery ]]; then printf '#define BTJ_COOP_EXPERIMENTAL_RECOVERY 1\n'; fi; printf '#define BTJ_COOP_NATIVE_INTEGRATED 1\n#define BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
+  native-integrated-snapshot|native-integrated-recovery|native-campaign-probe)
+    { if [[ "${BTJ_BUILD_MODE}" == native-campaign-probe ]]; then printf '#define BTJ_COOP_EXPERIMENTAL_CAMPAIGN 1\n'; fi; if [[ "${BTJ_BUILD_MODE}" == native-integrated-recovery || "${BTJ_BUILD_MODE}" == native-campaign-probe ]]; then printf '#define BTJ_COOP_EXPERIMENTAL_RECOVERY 1\n'; fi; printf '#define BTJ_COOP_NATIVE_INTEGRATED 1\n#define BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"
     cp "$source_dir/btj_native_context_probe.h" "$source_dir/btj_native_pickup_probe.h" "$source_dir/btj_native_checkpoint_probe.h" "$source_dir/btj_native_effects.h" "$source_dir/btj_native_snapshot.h" "$source_dir/btj_native_snapshot_reserve.h" "$kit/"
     python "$source_dir/enable_native_pickup_sites.py" "$kit/game.toml"
     python "$source_dir/enable_native_world_sites.py" "$kit/game.toml"
+    if [[ "${BTJ_BUILD_MODE}" == native-campaign-probe ]]; then python "$source_dir/enable_native_campaign_sites.py" "$kit/game.toml"; fi
     ;;
   native-world)
     { printf '#define BTJ_COOP_TEST_FIXTURE 1\n#define BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_PICKUP_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_BATCH_ONLY 1\n#define BTJ_COOP_TEST_NATIVE_WORLD_ONLY 1\n'; cat "$source_dir/btj_native_ingress.c"; } > "$kit/btj_native_ingress.c"

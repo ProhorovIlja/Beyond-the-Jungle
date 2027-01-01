@@ -513,6 +513,11 @@ _Static_assert(P2_TRAP_HITS+4u<=ARENA_BYTES,"trap state bounds");
 #define P2_SWEEP_OLD 0xff4u
 #define P2_SWEEP_NEW 0xff8u
 #define P2_SWEEP_TAG 0xffcu
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+#define P2_CAMPAIGN_LEVEL 0x17fcu
+#define P2_NATIVE_CAMERA_MODE 0x17f8u
+_Static_assert(P2_CAMPAIGN_LEVEL+4u<=ARENA_BYTES,"canonical level identity");
+#endif
 #define SWEEP_POSE_GATE 0x80043510u
 #define SWEEP_OLD_GATE 0x800436ccu
 #define SWEEP_NEW_GATE 0x80043850u
@@ -626,15 +631,20 @@ static int guard(CPUState *cpu, uint32_t address, uint32_t expected,
  * Isolated body only, no registration in the world's original tables.
  * Allocator words and fifth argument are restored after ordinary return. */
 #include "btj_native_actor_factory.h"
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+#include "btj_native_actor_runtime.h"
+#include "btj_native_actor_bank.h"
+#include "btj_native_stage_binding.h"
+#include "btj_native_camera_binding.h"
+#endif
 static void try_private_constructor(CPUState *cpu, uint32_t source,
-                                    uint32_t caller_sp) {
+                                    uint32_t caller_sp,const NativeActorFactoryContract *d) {
     const int online=psx_netplay_active();
     const char *opt=getenv("BTJ_COOP_ALLOCATE_P2");
     const uint32_t tick=online?psx_netplay_sim_tick():UINT32_MAX;
     if(!online && (!opt || strcmp(opt,"1"))) return;
     if(ctor_attempted && (!online || ctor_tick==tick)) return;
     if (!ram(source,1132u) || !ram(caller_sp,20u)) return;
-    const NativeActorFactoryContract *d=&native_actor_factories[0];
     if(!factory_template_identity(source,d->template_sha)) {
         psx_mod_counter_add("btj.ingress.p2_template_reject",1);return;
     }
@@ -645,7 +655,7 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     const uint32_t ra=cpu->gpr[31];
     /* Called only on the exact original player-constructor edge, whose return
      * address is the instruction following the JAL delay slot. */
-    if(ra!=0x8001f1b0u) {
+    if(ra!=d->ret) {
         psx_mod_counter_add("btj.ingress.p2_return_reject",1);return;
     }
     ctor_attempted=1;ctor_tick=tick;ctor_failed=1;
@@ -663,6 +673,13 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
         private_storage=candidate;
     }
     const uint32_t storage=private_storage;
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    const unsigned prior_level=psx_mod_read_word(storage+P2_CAMPAIGN_LEVEL);
+    const int carry=psx_mod_read_word(storage+P2_READY)==1u&&psx_mod_read_word(storage+P2_PICKUP_INIT)==1u;
+    const uint32_t old_lives=carry?psx_mod_read_word(storage+P2_LIVES):0u;
+    const uint32_t old_stock=carry?psx_mod_read_word(storage+P2_CRYSTAL_BALANCE):0u;
+    const uint32_t old_continues=carry?psx_mod_read_word(storage+P2_CONTINUES):0u;
+#endif
     /* A later guarded construction edge reuses this session's arena rather
      * than growing the heap. Reset host mirrors when the framework resets
      * the session's Expansion-1 storage. */
@@ -673,35 +690,37 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     psx_mod_write_word(storage+P2_PICKUP_END_TICK,UINT32_MAX);
     NativeActorFactoryResult out;
     const int valid=native_actor_factory(cpu,d,source,caller_sp,storage,&out);
-    if(valid){private_table=out.table;private_heap=out.heap;private_end=out.end;++generation;ctor_failed=0;}
+    if(valid){private_table=out.table;private_heap=out.heap;private_end=out.end;++generation;ctor_failed=0;
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+        psx_mod_write_word(storage+P2_CAMPAIGN_LEVEL,d->level);
+        if(carry){psx_mod_write_word(storage+P2_LIVES,old_lives);psx_mod_write_word(storage+P2_CRYSTAL_BALANCE,old_stock);psx_mod_write_word(storage+P2_CONTINUES,old_continues);psx_mod_write_word(storage+P2_PICKUP_INIT,1u);}
+        fprintf(stderr,"BTJ_CAMPAIGN_CONSTRUCTOR level=%u previous=%u generation=%u carry=%d root=%08x\n",d->level,prior_level,generation,carry,out.root);
+        memset(enemy_view_cache,0,sizeof enemy_view_cache);
+#endif
+    }
     psx_mod_counter_add(valid?"btj.ingress.p2_native_ctor_ok":"btj.ingress.p2_native_ctor_reject",1);
     if(trace())fprintf(stderr,"BTJ_P2_CTOR valid=%u root=%08x nodes=%u bytes=%u charged=%d\n",
                   valid,out.root,out.nodes,out.end>=out.heap?out.end-out.heap:0u,out.charged);
 }
 
-static void ctor_entry(CPUState *cpu, uint32_t address) {
-    if (!cpu || cpu->gpr[4]!=ROOT_SLOT) return; /* only original player's destination */
-    if (!guard(cpu,address,OBJECT_CTOR,ctor_sha,INIT_CALL,init_sha)) {
-        psx_mod_counter_add("btj.ingress.ctor_guard_reject",1); return;
-    }
-    const uint32_t template_ref=cpu->gpr[5], table=cpu->gpr[6], sp=cpu->gpr[29];
-    if (!ram(template_ref,4) || table!=P1_TABLE || !ram(table,BODY_PARTS*4u) || !ram(sp,20)) {
-        psx_mod_counter_add("btj.ingress.ctor_pointer_reject",1);return;
-    }
-    const uint32_t src=psx_mod_read_word(template_ref);
-    const uint32_t count_ref=psx_mod_read_word(sp+16);
-    if (!ram(src,0x44) || count_ref!=0x8007c2b4u || !ram(count_ref,4)) {
-        psx_mod_counter_add("btj.ingress.ctor_template_reject",1);return;
-    }
-    const uint32_t index=psx_mod_read_word(src)&0xffffu;
-    const uint32_t children=psx_mod_read_word(src+0x30);
+static void ctor_entry(CPUState *cpu,uint32_t address) {
+    if(!cpu)return;
+    const NativeActorFactoryContract *d=NULL;
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    for(unsigned i=0;i<NATIVE_ACTOR_FACTORY_COUNT;++i){const NativeActorFactoryContract *q=&native_actor_factories[i];
+        if(cpu->gpr[28]==q->gp&&address==q->entry&&cpu->gpr[31]==q->ret&&cpu->gpr[4]==q->root&&identity(q->entry,q->entry_sha)&&identity(q->call,q->call_sha)){d=q;break;}}
+#else
+    if(cpu->gpr[4]!=ROOT_SLOT||!guard(cpu,address,OBJECT_CTOR,ctor_sha,INIT_CALL,init_sha))return;
+    d=&native_actor_factories[0];
+#endif
+    if(!d)return;
+    const uint32_t template_ref=cpu->gpr[5],table=cpu->gpr[6],sp=cpu->gpr[29];
+    if(!ram(template_ref,4)||table!=d->table||!ram(table,BODY_PARTS*4u)||!ram(sp,20))return;
+    const uint32_t src=psx_mod_read_word(template_ref),count_ref=psx_mod_read_word(sp+16u);
+    if(!ram(src,0x44)||count_ref!=d->count||!ram(count_ref,4))return;
     psx_mod_counter_add("btj.ingress.harry_constructor",1);
-    /* The original P1 constructor still runs after the private call. */
-    if (trace())
-        fprintf(stderr,"BTJ_ACTOR_CTOR template=%08x index=%u child_count=%u table=%08x count_ref=%08x count=%u\n",
-                src,(unsigned)index,(unsigned)children,table,count_ref,
-                (unsigned)psx_mod_read_word(count_ref));
-    try_private_constructor(cpu,src,sp);
+    if(trace())fprintf(stderr,"BTJ_ACTOR_CTOR template=%08x index=%u child_count=%u table=%08x count_ref=%08x count=%u\n",src,psx_mod_read_word(src)&0xffffu,psx_mod_read_word(src+0x30u),table,count_ref,psx_mod_read_word(count_ref));
+    try_private_constructor(cpu,src,sp,d);
 }
 /* The original animation routine takes an explicit table of object parts.
  * Its initial Level 01 call has a zero fourth argument (relative pose).
@@ -2454,24 +2473,81 @@ static void enemy_damage_gate(CPUState *cpu,uint32_t address) {
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
 #include "btj_native_effects.h"
 #endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+static int campaign_copy_native_pose(const NativeActorRuntimeContract *d,uint32_t s) {
+    uint32_t a[BODY_PARTS],b[BODY_PARTS],ac[BODY_PARTS],bc[BODY_PARTS],candidate[BODY_PARTS][NODE_BYTES/4u];
+    for(unsigned i=0;i<BODY_PARTS;++i){
+        a[i]=psx_mod_read_word(d->table+i*4u);b[i]=psx_mod_read_word(private_table+i*4u);
+        if(!ram(a[i],NODE_BYTES)||b[i]<private_heap||b[i]>private_end-NODE_BYTES||
+           (psx_mod_read_word(a[i])&0xffffu)!=i||(psx_mod_read_word(b[i])&0xffffu)!=i)return 0;
+        ac[i]=psx_mod_read_word(a[i]+0x38u);bc[i]=psx_mod_read_word(b[i]+0x38u);
+        if(psx_mod_read_word(a[i]+8u)!=psx_mod_read_word(b[i]+8u))return 0;
+    }
+    if(a[0]!=psx_mod_read_word(d->root)||b[0]!=psx_mod_read_word(s))return 0;
+    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned j=0;j<NODE_BYTES/4u;++j){
+        uint32_t v=psx_mod_read_word(a[i]+j*4u);
+        for(unsigned n=0;n<BODY_PARTS;++n){if(v>=a[n]&&v-a[n]<NODE_BYTES){v=b[n]+v-a[n];break;}if(ac[n]&&v==ac[n]){v=bc[n];break;}}
+        candidate[i][j]=v;
+    }
+    for(unsigned i=0;i<BODY_PARTS;++i){
+        if(candidate[i][0x38u/4u]!=bc[i])return 0;
+        for(unsigned j=0;j<NODE_BYTES/4u;++j)psx_mod_write_word(b[i]+j*4u,candidate[i][j]);
+    }
+    return 1;
+}
+#endif
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+static int campaign_bootstrap(const NativeActorRuntimeContract *d,uint32_t tick) {
+    const uint32_t s=private_storage;
+    if(!s||!private_table||ctor_failed||psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=d->level)return 0;
+    if(psx_mod_read_word(s+P2_READY)==1u)return 1;
+    if(native_stage_read(d,0x804u)!=1u||native_stage_read(d,0x258u)!=UINT32_MAX||!campaign_copy_native_pose(d,s))return 0;
+    const uint32_t p2=psx_mod_read_word(s),x=psx_mod_read_word(p2+24u),z=psx_mod_read_word(p2+32u),base=native_stage_read(d,0x290u),anim=native_stage_read(d,0x288u);
+    const uint32_t hp=native_stage_read(d,0x2bcu),lives=native_actor_lives(d);
+    if(!hp||hp>255u||!lives||lives>99u)return 0;
+    psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
+    psx_mod_write_word(s+P2_VERTICAL_BASE,base);psx_mod_write_word(s+P2_GROUND_Y,base);
+    psx_mod_write_word(s+P2_ANIM_Y,anim);psx_mod_write_word(s+P2_HEADING,native_stage_read(d,0x284u)&4095u);
+    psx_mod_write_word(s+P2_POSE_STATE,native_stage_read(d,0x1d0u));psx_mod_write_word(s+P2_POSE_FRAME,native_stage_read(d,0x1ccu));
+    psx_mod_write_word(s+P2_HEALTH,hp);psx_mod_write_word(s+INTEGRATED_RAW_Y,psx_mod_read_word(p2+28u));
+    if(!psx_mod_read_word(s+P2_PICKUP_INIT)){psx_mod_write_word(s+P2_LIVES,lives);psx_mod_write_word(s+P2_CRYSTAL_BALANCE,native_stage_read(d,0x380u));}
+    psx_mod_write_word(s+P2_PICKUP_INIT,1u);psx_mod_write_word(s+P2_READY,1u);
+    psx_mod_write_word(s+P2_GROUND_VALID,1u);psx_mod_write_word(s+P2_GROUND_SAMPLE_OK,1u);
+    fprintf(stderr,"BTJ_CAMPAIGN_BOOTSTRAP level=%u tick=%u p2=%d/%d/%d hp=%u lives=%u\n",d->level,tick,(int32_t)x,(int32_t)base,(int32_t)z,hp,psx_mod_read_word(s+P2_LIVES));
+    return 1;
+}
+#endif
 static void update_entry(CPUState *cpu, uint32_t address) {
 #ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
     if(native_projection_probe_active)return;
 #endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    const NativeActorRuntimeContract *d=native_stage_actor(cpu,address);
+    if(!d)return;
+#ifndef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    if(d->level!=1u)return;
+#endif
+    const uint32_t original_root=d->root;
+#else
     if (!guard(cpu,address,ACTOR_UPDATE,update_sha,UPDATE_CALL,call_sha)) {
         psx_mod_counter_add("btj.ingress.update_guard_reject",1);return;
     }
+    const uint32_t original_root=ROOT_SLOT;
+#endif
 #ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
     if(private_storage&&psx_netplay_active())platform_effect_consumer_observe(psx_netplay_sim_tick());
 #endif
-    const uint32_t object=psx_mod_read_word(ROOT_SLOT);
+    const uint32_t object=psx_mod_read_word(original_root);
     if (!ram(object,0x4c)) {
         psx_mod_counter_add("btj.ingress.update_pointer_reject",1); return;
     }
     const uint32_t position_x=psx_mod_read_word(object+0x18);
     const uint32_t position_z=psx_mod_read_word(object+0x20);
-    const uint32_t animation=psx_mod_read_word(GP+0x1d0);
-    const uint32_t frame=psx_mod_read_word(GP+0x1cc);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    const uint32_t animation=native_stage_read(d,0x1d0u),frame=native_stage_read(d,0x1ccu);
+#else
+    const uint32_t animation=psx_mod_read_word(GP+0x1d0),frame=psx_mod_read_word(GP+0x1cc);
+#endif
     psx_mod_counter_add("btj.ingress.harry_update",1);
     PsxNetPad second;
     if (psx_netplay_actor_pad_for_port(1,&second)) {
@@ -2481,6 +2557,9 @@ static void update_entry(CPUState *cpu, uint32_t address) {
         if (second.buttons!=0xffffu) psx_mod_counter_add("btj.ingress.p2_actor_pressed",1);
         if(private_table && psx_netplay_active()) {
             const uint32_t tick=psx_netplay_sim_tick();
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+            if(d->level!=1u&&!campaign_bootstrap(d,tick))return;
+#endif
             const uint32_t last=psx_mod_read_word(private_storage+P2_TICK);
             if(last!=tick) {
                 const uint32_t old=psx_mod_read_word(private_storage+P2_HELD);
@@ -2501,7 +2580,7 @@ static void update_entry(CPUState *cpu, uint32_t address) {
 #endif
                 psx_mod_write_word(private_storage+P2_TICK,tick);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-                native_effect_drain(cpu,tick);
+                if(d->level==1u)native_effect_drain(cpu,tick);
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
                 native_context_probe(cpu,tick);
@@ -2512,6 +2591,13 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                  * rising Start edge through that native path, not gameplay
                  * buttons or legacy editor. Simultaneous Starts are one bit
                  * and one native toggle, never two. Closed outside play. */
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+                if((pressed&WIRE_START)&&native_stage_read(d,0x108u)==NATIVE_START&&native_stage_read(d,0x258u)==UINT32_MAX){
+                    const uint32_t p1_pressed=native_stage_read(d,0x704u);
+                    native_stage_write(d,0x704u,p1_pressed|NATIVE_START);
+                    if(trace())fprintf(stderr,"BTJ_SHARED_PAUSE tick=%u p1=%d p2=1 old=%u\n",tick,(p1_pressed&NATIVE_START)!=0,native_stage_read(d,0x244u));
+                }
+#else
                 if((pressed&WIRE_START)&&cpu->gpr[31]==UPDATE_CALL+8u&&
                    psx_mod_read_word(GP+0x108u)==NATIVE_START&&
                    psx_mod_read_word(GP+0x258u)==UINT32_MAX) {
@@ -2521,6 +2607,7 @@ static void update_entry(CPUState *cpu, uint32_t address) {
                     if(trace())fprintf(stderr,"BTJ_SHARED_PAUSE tick=%u p1=%d p2=1 old=%u\n",
                       (unsigned)tick,(p1_pressed&NATIVE_START)!=0,(unsigned)psx_mod_read_word(GP+0x244u));
                 }
+ #endif
                 if(trace() && (old!=held || last==UINT32_MAX))
                     fprintf(stderr,"BTJ_P2_ACTOR_INPUT tick=%u held=%04x pressed=%04x root=%08x\n",
                             (unsigned)tick,(unsigned)held,(unsigned)pressed,
@@ -5249,12 +5336,14 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#ifdef BTJ_COOP_EXPERIMENTAL_RECOVERY
-        .compatibility_id="btj-native-coop-integrated-v55-recovery-probe",
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+        .compatibility_id="btj-native-coop-integrated-v56-campaign-probe",
+#elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
+        .compatibility_id="btj-native-coop-integrated-v56-recovery-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
-        .compatibility_id="btj-native-coop-integrated-v55-snapshot-probe-v3",
+        .compatibility_id="btj-native-coop-integrated-v56-snapshot-probe-v3",
 #elif defined(BTJ_COOP_NATIVE_INTEGRATED)
-        .compatibility_id="btj-native-coop-integrated-v55",
+        .compatibility_id="btj-native-coop-integrated-v56",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)
@@ -5350,6 +5439,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
        !psx_game_register_netplay_instruction(0x8004567cu,0x10620162u,native_checkpoint_eligibility)||
        !psx_game_register_netplay_instruction(0x80045780u,0x34020001u,native_checkpoint_witness)||
        !psx_game_register_netplay_instruction(0x800457a0u,0x8c620018u,native_checkpoint_copy))abort();
+#endif
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry))abort();
 #endif
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_mod_register_session_reset_plugin(ID,reset_session) ||

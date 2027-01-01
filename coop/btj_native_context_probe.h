@@ -146,11 +146,38 @@ static int native_cp_span(CPUState *cpu,uint32_t start,uint32_t stop,uint64_t *c
 #define CONTEXT_INPUT_MASK 0xf0c0u
 #endif
 static void native_context_probe(CPUState *cpu,uint32_t tick) {
-    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-    const NativeActorRuntimeContract *native=&native_actor_runtimes[0];
-    if(!native_actor_runtime_identity(cpu,native))return;
+    const NativeActorRuntimeContract *native=NULL;
+    /* The framework entry callback supplies the original actor PC via the
+     * registration; some native backends leave CPU.pc on the caller. */
+    if(!native){for(unsigned n=0;n<NATIVE_ACTOR_RUNTIME_COUNT;++n){const NativeActorRuntimeContract *d=&native_actor_runtimes[n];if(cpu&&cpu->gpr[28]==d->gp&&cpu->gpr[31]==d->actor_return&&native_actor_runtime_identity(cpu,d)){native=d;break;}}}
+    if(!native)return;
+#ifndef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    if(native->level!=1u)return;
 #endif
+#define CTX_ROOT (native->root)
+#define CTX_TABLE (native->table)
+#define CTX_GP (native->gp)
+#define CTX_CP (native->checkpoint)
+#define CTX_RW(k) native_stage_read(native,k)
+#define CTX_RH(k) native_stage_read(native,k)
+#define CTX_RB(k) native_stage_read(native,k)
+#define CTX_WW(k,v) native_stage_write(native,k,v)
+#define CTX_WH(k,v) native_stage_write(native,k,v)
+#define CTX_WB(k,v) native_stage_write(native,k,v)
+#else
+#define CTX_ROOT ROOT_SLOT
+#define CTX_TABLE P1_TABLE
+#define CTX_GP GP
+#define CTX_CP NATIVE_CHECKPOINT
+#define CTX_RW(k) psx_mod_read_word(GP+(k))
+#define CTX_RH(k) psx_mod_read_half(GP+(k))
+#define CTX_RB(k) psx_mod_read_byte(GP+(k))
+#define CTX_WW(k,v) psx_mod_write_word(GP+(k),v)
+#define CTX_WH(k,v) psx_mod_write_half(GP+(k),v)
+#define CTX_WB(k,v) psx_mod_write_byte(GP+(k),v)
+#endif
+    const uint32_t s=private_storage,p1=psx_mod_read_word(CTX_ROOT),p2=psx_mod_read_word(s);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     const uint32_t steps=s?psx_mod_read_word(s+CONTEXT_STEPS):0;
     if(steps>=CONTEXT_LIMIT)return;
@@ -159,10 +186,10 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #endif
     if(!s||native_projection_probe_active||
        psx_mod_read_word(s+P2_READY)!=1u||!ram(p1,NODE_BYTES)||
-       p2<private_heap||p2>private_end-NODE_BYTES||psx_mod_read_word(P1_TABLE)!=p1||
-       psx_mod_read_word(GP+0x804u)!=1u||psx_mod_read_word(GP+0x258u)!=UINT32_MAX
+       p2<private_heap||p2>private_end-NODE_BYTES||psx_mod_read_word(CTX_TABLE)!=p1||
+       CTX_RW(0x804u)!=1u||CTX_RW(0x258u)!=UINT32_MAX
 #ifndef BTJ_COOP_NATIVE_INTEGRATED
-       ||(psx_mod_read_word(GP+0x620u)&CONTEXT_INPUT_MASK)
+       ||(CTX_RW(0x620u)&CONTEXT_INPUT_MASK)
 #else
        ||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||psx_mod_read_word(s+INTEGRATED_STATUS)==2u
 #endif
@@ -171,7 +198,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     if(!steps)
 #endif
-    if(psx_mod_read_word(GP+0x1d0u)!=P2_IDLE_STATE||psx_mod_read_word(s+P2_POSE_STATE)!=P2_IDLE_STATE||
+    if(CTX_RW(0x1d0u)!=P2_IDLE_STATE||psx_mod_read_word(s+P2_POSE_STATE)!=P2_IDLE_STATE||
        !(psx_mod_read_word(s+P2_NATIVE_PRESSED)&0x40u))return;
 #else
     /* Initial original body is constructed and initialized by the shared
@@ -182,10 +209,12 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     }
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
+#ifndef BTJ_COOP_NATIVE_INTEGRATED
     if(!identity(0x800334a4u,"f64b5be3b3581260ff5be9041cf03d1f38524eb1d1a4a8e0a0e2c5c3ac31409d")||
        !identity(0x800211a0u,"4792826bb55aa99556c9eab86ad0a42ed20958bcc1626cd8e78161b493933736")||
        !identity(0x800335a0u,"76382eece47644b021498314547aea8bba2266c91c0983a925496fde7791cfe8")||
        !identity(GROUND_ATTRIBUTE,ground_attr_sha))return;
+#endif
     uint32_t region,context_out[CONTEXT_FIELD_COUNT],body_out[1424u/4u];
     unsigned tx,tz;
     if(private_end-private_heap!=sizeof body_out)return;
@@ -206,7 +235,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     uint32_t ext[ARENA_BYTES/4u],scratch[256],p1table[BODY_PARTS];
     for(unsigned i=0;i<ARENA_BYTES/4u;++i)ext[i]=psx_mod_read_word(s+i*4u);
     for(unsigned i=0;i<256u;++i)scratch[i]=psx_mod_read_word(0x1f800000u+i*4u);
-    for(unsigned i=0;i<BODY_PARTS;++i)p1table[i]=psx_mod_read_word(P1_TABLE+i*4u);
+    for(unsigned i=0;i<BODY_PARTS;++i)p1table[i]=psx_mod_read_word(CTX_TABLE+i*4u);
     memcpy(before,g_psx_ram,bytes);
     probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
     probe_private_start=s&0x1fffffffu;probe_private_end=probe_private_start+ARENA_BYTES;
@@ -214,12 +243,12 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     /* Project native actor pointers, personal native fields and confirmed P2
      * input. This first dry-run starts with an actual original idle context,
      * so unclassified original fields are not claimed as private ownership. */
-    psx_mod_write_word(ROOT_SLOT,p2);
-    for(unsigned i=0;i<BODY_PARTS;++i)psx_mod_write_word(P1_TABLE+i*4u,psx_mod_read_word(private_table+i*4u));
+    psx_mod_write_word(CTX_ROOT,p2);
+    for(unsigned i=0;i<BODY_PARTS;++i)psx_mod_write_word(CTX_TABLE+i*4u,psx_mod_read_word(private_table+i*4u));
     for(unsigned off=0;off<0x900u;off+=4u) {
-        const uint32_t value=psx_mod_read_word(GP+off);
+        const uint32_t value=psx_mod_read_word(CTX_GP+off);
         for(unsigned i=0;i<BODY_PARTS;++i)if(value==p1table[i]) {
-            psx_mod_write_word(GP+off,psx_mod_read_word(private_table+i*4u));break;
+            psx_mod_write_word(CTX_GP+off,psx_mod_read_word(private_table+i*4u));break;
         }
     }
     const uint32_t native_held=psx_mod_read_word(s+P2_NATIVE_HELD),native_pressed=psx_mod_read_word(s+P2_NATIVE_PRESSED);
@@ -227,8 +256,8 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(native->gp+native->held,native_held&CONTEXT_INPUT_MASK);
     psx_mod_write_word(native->gp+native->pressed,native_pressed&CONTEXT_INPUT_MASK);
 #else
-    psx_mod_write_word(GP+0x620u,native_held&CONTEXT_INPUT_MASK);
-    psx_mod_write_word(GP+0x704u,native_pressed&CONTEXT_INPUT_MASK);
+    CTX_WW(0x620u,native_held&CONTEXT_INPUT_MASK);
+    CTX_WW(0x704u,native_pressed&CONTEXT_INPUT_MASK);
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     if(steps) {
@@ -240,39 +269,39 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #endif
     } else {
 #endif
-    psx_mod_write_word(GP+0x1d0u,psx_mod_read_word(s+P2_POSE_STATE));
-    psx_mod_write_word(GP+0x1ccu,0u);
-    psx_mod_write_word(GP+0x284u,psx_mod_read_word(s+P2_HEADING));
-    psx_mod_write_word(GP+0x290u,psx_mod_read_word(s+P2_VERTICAL_BASE));
-    psx_mod_write_word(GP+0x288u,psx_mod_read_word(s+P2_ANIM_Y));
-    psx_mod_write_word(GP+0x2b4u,0u);psx_mod_write_word(GP+0x2b8u,0u);
+    CTX_WW(0x1d0u,psx_mod_read_word(s+P2_POSE_STATE));
+    CTX_WW(0x1ccu,0u);
+    CTX_WW(0x284u,psx_mod_read_word(s+P2_HEADING));
+    CTX_WW(0x290u,psx_mod_read_word(s+P2_VERTICAL_BASE));
+    CTX_WW(0x288u,psx_mod_read_word(s+P2_ANIM_Y));
+    CTX_WW(0x2b4u,0u);CTX_WW(0x2b8u,0u);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
-        psx_mod_write_byte(GP+0x798u,0u); /* initial original ground-only fixture */
-        psx_mod_write_half(GP+0x2bcu,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
-        psx_mod_write_half(GP+0x2c4u,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
+        CTX_WB(0x798u,0u); /* initial original ground-only fixture */
+        CTX_WH(0x2bcu,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
+        CTX_WH(0x2c4u,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
     }
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-    psx_mod_write_word(GP+0x1d0u,psx_mod_read_word(s+P2_POSE_STATE));
+    CTX_WW(0x1d0u,psx_mod_read_word(s+P2_POSE_STATE));
     if(steps) {
-        psx_mod_write_word(GP+0x1ccu,psx_mod_read_word(s+P2_POSE_FRAME));
+        CTX_WW(0x1ccu,psx_mod_read_word(s+P2_POSE_FRAME));
         psx_mod_write_word(p2+28u,psx_mod_read_word(s+INTEGRATED_RAW_Y));
     } else {
         const uint32_t y=psx_mod_read_word(p2+28u);
         /* Same original spawn for both; initialize the original two
          * actor-local snapshots, never use P1 history for P2. */
         native_actor_history_init(native,x,y,z);
-        psx_mod_write_word(GP+0x270u,0u);
+        CTX_WW(0x270u,0u);
     }
-    psx_mod_write_half(GP+0x2bcu,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
-    psx_mod_write_half(GP+0x2c4u,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
-    psx_mod_write_byte(GP+0x27cu,(uint8_t)psx_mod_read_word(s+P2_LIVES));
-    psx_mod_write_word(GP+0x380u,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
-    psx_mod_write_word(GP+0x2fcu,psx_mod_read_word(s+INTEGRATED_HUD));
+    CTX_WH(0x2bcu,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
+    CTX_WH(0x2c4u,(uint16_t)psx_mod_read_word(s+P2_HEALTH));
+    CTX_WB(0x27cu,psx_mod_read_word(s+P2_LIVES));
+    CTX_WW(0x380u,psx_mod_read_word(s+P2_CRYSTAL_BALANCE));
+    CTX_WW(0x2fcu,psx_mod_read_word(s+INTEGRATED_HUD));
     if(psx_mod_read_word(s+P2_VIEW_VALID)&&tick-psx_mod_read_word(s+P2_VIEW_TICK)<=6u) {
-        psx_mod_write_word(GP+0x740u,psx_mod_read_word(s+P2_VIEW_YAW));
-        psx_mod_write_word(GP+0x744u,psx_mod_read_word(s+P2_VIEW_PITCH));
-        psx_mod_write_word(GP+0x150u,psx_mod_read_word(s+P2_VIEW_DISTANCE));
+        CTX_WW(0x740u,psx_mod_read_word(s+P2_VIEW_YAW));
+        CTX_WW(0x744u,psx_mod_read_word(s+P2_VIEW_PITCH));
+        CTX_WW(0x150u,psx_mod_read_word(s+P2_VIEW_DISTANCE));
     }
 #endif
     memcpy(projected_ram,g_psx_ram,bytes);
@@ -293,8 +322,14 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     int respawn_ok=1;uint64_t respawn_cycles=0;
     uint32_t respawn_x=0,respawn_y=0,respawn_z=0,respawn_hp=0,respawn_lives=0;
     const unsigned p2_lives_before=psx_mod_read_word(s+P2_LIVES);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    uint16_t p1_lives_before=0,p1_hp_before=0;
+    memcpy(&p1_lives_before,before+((native->gp+native->lives)&g_psx_ram_mask),native->lives_width);
+    memcpy(&p1_hp_before,before+((native->gp+native->health)&g_psx_ram_mask),2u);
+#else
     const unsigned p1_lives_before=before[(GP+0x27cu)&g_psx_ram_mask];
     uint16_t p1_hp_before;memcpy(&p1_hp_before,before+((GP+0x2bcu)&g_psx_ram_mask),2u);
+#endif
     if(respawn) {
         /* Diagnostic death stimulus and away position only. The original
          * life debit, checkpoint copy and HP reset instructions perform
@@ -305,30 +340,30 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         const uint32_t seedx=psx_mod_read_word(s+P2_SPAWN_X),seedz=psx_mod_read_word(s+P2_SPAWN_Z);
         psx_mod_write_word(p2+24u,seedx);psx_mod_write_word(p2+32u,seedz);
 #endif
-        psx_mod_write_byte(GP+0x27cu,(uint8_t)p2_lives_before);
+        CTX_WB(0x27cu,p2_lives_before);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
         if(native_death_request) {
-            psx_mod_write_byte(GP+0x280u,(uint8_t)native_death_request);
-            psx_mod_write_half(GP+0x27eu,(uint16_t)psx_mod_read_word(s+INTEGRATED_DEATH_LOCK));
+            CTX_WB(0x280u,(uint8_t)native_death_request);
+            CTX_WH(0x27eu,(uint16_t)psx_mod_read_word(s+INTEGRATED_DEATH_LOCK));
         } else {
-            psx_mod_write_half(GP+0x2bcu,0u);psx_mod_write_half(GP+0x2c4u,0u);
-            psx_mod_write_byte(GP+0x280u,1u);
+            CTX_WH(0x2bcu,0u);CTX_WH(0x2c4u,0u);
+            CTX_WB(0x280u,1u);
         }
 #else
-        psx_mod_write_half(GP+0x2bcu,0u);psx_mod_write_half(GP+0x2c4u,0u);
-        psx_mod_write_byte(GP+0x280u,1u);
+        CTX_WH(0x2bcu,0u);CTX_WH(0x2c4u,0u);
+        CTX_WB(0x280u,1u);
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-        fprintf(stderr,"BTJ_NATIVE_INTEGRATED_DEATH tick=%u hp=%u native_flag=%u lives=%u away=%d/%d checkpoint=%d/%d\n",tick,psx_mod_read_half(GP+0x2bcu),native_death_request,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
+        fprintf(stderr,"BTJ_NATIVE_INTEGRATED_DEATH tick=%u hp=%u native_flag=%u lives=%u away=%d/%d checkpoint=%d/%d\n",tick,CTX_RH(0x2bcu),native_death_request,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(CTX_CP),(int32_t)psx_mod_read_word(CTX_CP+8u));
 #else
-        fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN_SEED tick=%u hp=0 lives=%u away=%d/%d checkpoint=%d/%d\n",tick,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
+        fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN_SEED tick=%u hp=0 lives=%u away=%d/%d checkpoint=%d/%d\n",tick,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(CTX_CP),(int32_t)psx_mod_read_word(CTX_CP+8u));
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
         const NativeRespawnSpans *native_reset=&native_respawn_spans[native->level-1u];
 #endif
         respawn_ok=p2_lives_before>1u&&p2_lives_before<=99u&&
 #ifndef BTJ_COOP_NATIVE_INTEGRATED
-          (seedx!=psx_mod_read_word(NATIVE_CHECKPOINT)||seedz!=psx_mod_read_word(NATIVE_CHECKPOINT+8u))&&
+          (seedx!=psx_mod_read_word(CTX_CP)||seedz!=psx_mod_read_word(CTX_CP+8u))&&
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
           native_actor_life_debit(cpu,native,&respawn_cycles)&&
@@ -343,10 +378,10 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
           native_cp_span(cpu,0x80022994u,0x800229a4u,&respawn_cycles);
 #endif
         respawn_x=psx_mod_read_word(p2+24u);respawn_y=psx_mod_read_word(p2+28u);respawn_z=psx_mod_read_word(p2+32u);
-        respawn_hp=psx_mod_read_half(GP+0x2bcu);respawn_lives=psx_mod_read_byte(GP+0x27cu);
-        respawn_ok=respawn_ok&&respawn_x==psx_mod_read_word(NATIVE_CHECKPOINT)&&respawn_y==psx_mod_read_word(NATIVE_CHECKPOINT+4u)&&
-            respawn_z==psx_mod_read_word(NATIVE_CHECKPOINT+8u)&&respawn_hp==255u&&respawn_lives+1u==p2_lives_before&&
-            psx_mod_read_word(GP+0x1d0u)==0u&&psx_mod_read_word(GP+0x1ccu)==0u;
+        respawn_hp=CTX_RH(0x2bcu);respawn_lives=CTX_RB(0x27cu);
+        respawn_ok=respawn_ok&&respawn_x==psx_mod_read_word(CTX_CP)&&respawn_y==psx_mod_read_word(CTX_CP+4u)&&
+            respawn_z==psx_mod_read_word(CTX_CP+8u)&&respawn_hp==255u&&respawn_lives+1u==p2_lives_before&&
+            CTX_RW(0x1d0u)==0u&&CTX_RW(0x1ccu)==0u;
         /* Return to the regular native frame register context before
          * sampling the original terrain and controller. */
         *cpu=probe_saved_cpu;
@@ -359,7 +394,11 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #else
         (void)psx_mod_call_guest_uncharged_counted(cpu,0x80033508u,0x8002298cu,0u,0u,0u,0u,1000000u,&ground_charged,&ground_cycles);
 #endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        respawn_ok=respawn_ok&&(!native_reset->ground||(!ground_charged&&ground_cycles))&&terrain_region(respawn_x,respawn_z,&region,&tx,&tz);
+#else
         respawn_ok=respawn_ok&&!ground_charged&&ground_cycles&&terrain_region(respawn_x,respawn_z,&region,&tx,&tz);
+#endif
     }
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
@@ -396,7 +435,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(native->gp+native->attribute_field,(uint32_t)(int32_t)(int16_t)attr);
     (void)psx_mod_call_guest_uncharged_counted(cpu,native->collision,native->collision_return,0u,0u,0u,0u,1000000u,&collision_charged,&collision_cycles);
 #else
-    psx_mod_write_word(GP+0x540u,(uint32_t)(int32_t)(int16_t)attr);
+    CTX_WW(0x540u,(uint32_t)(int32_t)(int16_t)attr);
     (void)psx_mod_call_guest_uncharged_counted(cpu,0x800334a4u,0x800211a8u,0u,0u,0u,0u,1000000u,&collision_charged,&collision_cycles);
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
@@ -413,7 +452,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         ACTOR_UPDATE,UPDATE_CALL+8u,
 #endif
         probe_saved_cpu.gpr[4],probe_saved_cpu.gpr[5],probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged,&cycles);
-    const uint32_t state=psx_mod_read_word(GP+0x1d0u),frame=psx_mod_read_word(GP+0x1ccu);
+    const uint32_t state=CTX_RW(0x1d0u),frame=CTX_RW(0x1ccu);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
     native_actor_bank_capture(native->level,context_out);
@@ -421,24 +460,51 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     for(unsigned i=0;i<CONTEXT_FIELD_COUNT;++i)context_out[i]=context_get(personal_fields[i]);
 #endif
     for(unsigned i=0;i<sizeof body_out/4u;++i)body_out[i]=psx_mod_read_word(private_heap+i*4u);
-    const uint32_t base=psx_mod_read_word(GP+0x290u),floor=psx_mod_read_word(GP+0x520u),
-        anim=psx_mod_read_word(GP+0x288u),heading=psx_mod_read_word(GP+0x284u),
-        fall=psx_mod_read_word(GP+0x2b4u);
+    const uint32_t base=CTX_RW(0x290u),floor=CTX_RW(0x520u),
+        anim=CTX_RW(0x288u),heading=CTX_RW(0x284u),
+        fall=CTX_RW(0x2b4u);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-    const int16_t signed_hp=(int16_t)psx_mod_read_half(GP+0x2bcu);
+    const int16_t signed_hp=(int16_t)CTX_RH(0x2bcu);
     const uint32_t hp=signed_hp<0?0u:(uint32_t)signed_hp;
-    const uint32_t stock=psx_mod_read_word(GP+0x380u),hud=psx_mod_read_word(GP+0x2fcu),raw_y=psx_mod_read_word(p2+28u);
-    const uint32_t native_death_flag=psx_mod_read_byte(GP+0x280u),native_death_lock=psx_mod_read_half(GP+0x27eu);
+    const uint32_t stock=CTX_RW(0x380u),hud=CTX_RW(0x2fcu),raw_y=psx_mod_read_word(p2+28u);
+    const uint32_t native_death_flag=CTX_RB(0x280u),native_death_lock=CTX_RH(0x27eu);
 #else
-    const uint32_t hp=psx_mod_read_half(GP+0x2bcu);
+    const uint32_t hp=CTX_RH(0x2bcu);
 #endif
+#endif
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    NativeCameraState camera_result={0};int camera_ok=0;
+    if(native->level!=1u){
+        /* Original native camera is a separate reversible scope inside the
+         * already isolated actor execution. Preserve the committed actor
+         * image and do not replay shared camera-side effects. */
+        uint8_t *camera_before=malloc(bytes);
+        if(camera_before){
+            memcpy(camera_before,g_psx_ram,bytes);CPUState camera_cpu=*cpu;
+            const unsigned rb=probe_blocked_reads,wb=probe_blocked_writes;
+            NativeCameraState request;native_camera_capture(native,&request);
+            if(psx_mod_read_word(s+P2_VIEW_VALID))request=(NativeCameraState){
+                psx_mod_read_word(s+P2_CAMERA_YAW),psx_mod_read_word(s+P2_CAMERA_PITCH),psx_mod_read_word(s+P2_CAMERA_DISTANCE),
+                psx_mod_read_word(s+P2_VIEW_YAW),psx_mod_read_word(s+P2_VIEW_PITCH),psx_mod_read_word(s+P2_VIEW_DISTANCE),
+                psx_mod_read_word(s+P2_VIEW_CENTER_X),psx_mod_read_word(s+P2_VIEW_CENTER_Z),psx_mod_read_word(s+P2_VIEW_ORIGIN_X),psx_mod_read_word(s+P2_VIEW_ORIGIN_Y),psx_mod_read_word(s+P2_VIEW_ORIGIN_Z),psx_mod_read_word(s+P2_NATIVE_CAMERA_MODE)};
+            native_camera_project(native,&request);uint64_t camera_cycles=0;
+            camera_ok=native_camera_original(cpu,native,&camera_result,&camera_cycles)&&probe_blocked_reads==rb&&probe_blocked_writes==wb;
+            *cpu=camera_cpu;probe_blocked_reads=rb;probe_blocked_writes=wb;
+            for(uint32_t a=0;a<bytes;a+=4u)if(memcmp(camera_before+a,g_psx_ram+a,4u)){uint32_t v;memcpy(&v,camera_before+a,4u);psx_mod_write_word(0x80000000u+a,v);}
+            /* Preserve actor body after camera evaluation; original camera
+             * must never replace a player's body pose. */
+            for(unsigned k=0;k<sizeof body_out/4u;++k)psx_mod_write_word(private_heap+k*4u,body_out[k]);
+            if(memcmp(camera_before,g_psx_ram,bytes))camera_ok=0;free(camera_before);
+            if(trace()&&(!steps||tick%24u<3u||!camera_ok))fprintf(stderr,"BTJ_CAMPAIGN_NATIVE_CAMERA level=%u tick=%u valid=%d cycles=%llu\n",native->level,tick,camera_ok,(unsigned long long)camera_cycles);
+        }
+    }
 #endif
     const uint32_t nx=psx_mod_read_word(p2+24u),nz=psx_mod_read_word(p2+32u);
-    const int root_ok=psx_mod_read_word(ROOT_SLOT)==p2&&psx_mod_read_word(P1_TABLE)==p2;
+    const int root_ok=psx_mod_read_word(CTX_ROOT)==p2&&psx_mod_read_word(CTX_TABLE)==p2;
     unsigned gp_words=0,other_words=0,private_words=0,old_body_words=0;
     for(uint32_t a=0;a<bytes;a+=4u)if(memcmp(projected_ram+a,g_psx_ram+a,4u)) {
         const uint32_t address=0x80000000u+a;
-        if(address>=GP&&address<GP+0x900u)++gp_words;else ++other_words;
+        if(address>=CTX_GP&&address<CTX_GP+0x900u)++gp_words;else ++other_words;
         for(unsigned n=0;n<BODY_PARTS;++n)if(address>=p1table[n]&&address<p1table[n]+NODE_BYTES){++old_body_words;break;}
     }
     for(unsigned i=0;i<ARENA_BYTES/4u;++i)if(psx_mod_read_word(s+i*4u)!=ext[i])++private_words;
@@ -492,16 +558,23 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_HEALTH,hp);psx_mod_write_word(s+P2_CRYSTAL_BALANCE,stock);
     psx_mod_write_word(s+INTEGRATED_HUD,hud);psx_mod_write_word(s+INTEGRATED_STATUS,1u);
     psx_mod_write_word(s+P2_GROUND_VALID,1u);psx_mod_write_word(s+P2_GROUND_SAMPLE_OK,1u);
-    psx_mod_write_word(s+INTEGRATED_P1_INPUT,psx_mod_read_word(GP+0x620u));
+    psx_mod_write_word(s+INTEGRATED_P1_INPUT,CTX_RW(0x620u));
     /* Existing original-data camera target and original camera smoothing
      * run continuously, with the committed P2 world body coordinates. */
     /* Original respawn discontinuity: discard only the old personal follow
      * camera interpolation, exactly as the fresh native placement path. */
     if(respawn) psx_mod_write_word(s+P2_VIEW_VALID,0u);
-    p2_camera_target_update(s,tick,nx,nz);
-    p2_view_update(cpu,s,tick,nx,nz,base+anim);
+    if(native->level==1u){p2_camera_target_update(s,tick,nx,nz);p2_view_update(cpu,s,tick,nx,nz,base+anim);}
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    else if(camera_ok){
+        psx_mod_write_word(s+P2_CAMERA_YAW,camera_result.target_yaw);psx_mod_write_word(s+P2_CAMERA_PITCH,camera_result.target_pitch);psx_mod_write_word(s+P2_CAMERA_DISTANCE,camera_result.target_distance);psx_mod_write_word(s+P2_CAMERA_VALID,1u);psx_mod_write_word(s+P2_CAMERA_TICK,tick);
+        const uint32_t view[]={camera_result.yaw,camera_result.pitch,camera_result.distance,camera_result.cx,camera_result.cz,camera_result.ox,camera_result.oy,camera_result.oz,tick};
+        for(unsigned k=0;k<sizeof view/sizeof view[0];++k)psx_mod_write_word(s+P2_VIEW_YAW+4u*k,view[k]);
+        psx_mod_write_word(s+P2_NATIVE_CAMERA_MODE,camera_result.mode);psx_mod_write_word(s+P2_VIEW_VALID,1u);
+    }
+#endif
     if(trace()&&(!steps||native_pressed||tick%24u<3u))fprintf(stderr,"BTJ_NATIVE_INTEGRATED_STEP tick=%u step=%u p1input=%04x p2input=%04x p1=%d/%d x=%d z=%d hp=%u lives=%u camera=%u\n",
-       tick,steps+1u,psx_mod_read_word(GP+0x620u),native_held,(int32_t)psx_mod_read_word(p1+24u),(int32_t)psx_mod_read_word(p1+32u),(int32_t)nx,(int32_t)nz,hp,psx_mod_read_word(s+P2_LIVES),psx_mod_read_word(s+P2_VIEW_VALID));
+       tick,steps+1u,CTX_RW(0x620u),native_held,(int32_t)psx_mod_read_word(p1+24u),(int32_t)psx_mod_read_word(p1+32u),(int32_t)nx,(int32_t)nz,hp,psx_mod_read_word(s+P2_LIVES),psx_mod_read_word(s+P2_VIEW_VALID));
 #endif
 #ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
     if(respawn) {
@@ -513,7 +586,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         psx_mod_write_word(s+CP_RESPAWN_PENDING,0u);psx_mod_write_word(s+CP_RESPAWN_DONE,1u);psx_mod_write_word(s+CP_RESPAWN_TICK,tick);
         fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN tick=%u id=%u xyz=%d/%d/%d hp=%u lives=%u/%u p1lives=%u/%u p1hp=%u/%u native_cycles=%llu restored=%d\n",
             tick,psx_mod_read_word(s+P2_CHECKPOINT_ID)-1u,(int32_t)respawn_x,(int32_t)respawn_y,(int32_t)respawn_z,respawn_hp,
-            p2_lives_before,respawn_lives,p1_lives_before,psx_mod_read_byte(GP+0x27cu),p1_hp_before,psx_mod_read_half(GP+0x2bcu),(unsigned long long)respawn_cycles,restored);
+            p2_lives_before,respawn_lives,p1_lives_before,CTX_RB(0x27cu),p1_hp_before,CTX_RH(0x2bcu),(unsigned long long)respawn_cycles,restored);
     }
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
@@ -546,3 +619,14 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     } else fprintf(stderr,"BTJ_FIXTURE_FAIL stage=60 reason=original native context probe incomplete\n");
 #endif
 }
+
+#undef CTX_ROOT
+#undef CTX_TABLE
+#undef CTX_GP
+#undef CTX_CP
+#undef CTX_RW
+#undef CTX_RH
+#undef CTX_RB
+#undef CTX_WW
+#undef CTX_WH
+#undef CTX_WB

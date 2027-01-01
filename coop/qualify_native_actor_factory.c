@@ -1,0 +1,59 @@
+/* One actual pinned-runtime batch for all original main-level constructors.
+ * Private original EXE/PFT files are supplied; no extracted bytes emitted. */
+#define BTJ_COOP_NATIVE_INTEGRATED 1
+#include "btj_native_ingress.c"
+#include "psx_cycles.h"
+#include "psx_memory.h"
+#include "psx_bios_backend.h"
+#include "fntrace.h"
+extern void memory_init(const char *);
+extern uint32_t psx_read_word(uint32_t);
+extern uint16_t psx_read_half(uint32_t);
+extern uint8_t psx_read_byte(uint32_t);
+extern void psx_write_word(uint32_t,uint32_t);
+extern void psx_write_half(uint32_t,uint16_t);
+extern void psx_write_byte(uint32_t,uint8_t);
+static uint32_t u32(const unsigned char *p){return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
+static int load_exe(const char *path) {
+    FILE *f=fopen(path,"rb");unsigned char h[2048];
+    if(!f)return 0;
+    if(fread(h,1,sizeof h,f)!=sizeof h||memcmp(h,"PS-X EXE",8)){fclose(f);return 0;}
+    const uint32_t base=u32(h+24),n=u32(h+28);
+    if(!ram(base,n)){fclose(f);return 0;}
+    const int ok=fread(g_psx_ram+(base&g_psx_ram_mask),1,n,f)==n;
+    fclose(f);if(ok)dirty_ram_mark_executable_range(base&0x1fffffffu,n);
+    return ok;
+}
+int main(int argc,char **argv) {
+    if(argc!=4){fprintf(stderr,"usage: qualifier private-overlay-directory owned-bios level\n");return 2;}
+    const unsigned selected=(unsigned)strtoul(argv[3],NULL,10);if(selected<1u||selected>NATIVE_ACTOR_FACTORY_COUNT)return 2;
+    if(!psx_bios_activate(psx_bios_find("SCPH-1001")))return 1;
+    psx_cycles_reset_for_boot();memory_init(argv[2]);
+    /* The owned overlay has been loaded after game entry, so the existing
+     * runtime must route the overwritten BIOS shell window as game RAM. */
+    fntrace_restore_game_started(1);
+    const uint32_t storage=psx_mod_alloc_guest_memory(ARENA_BYTES,16u);if(!storage)return 1;
+    unsigned passed=0;
+    for(unsigned i=selected-1u;i<selected;++i) {
+        const NativeActorFactoryContract *d=&native_actor_factories[i];
+        char path[2048];if(snprintf(path,sizeof path,"%s/level%02u.exe",argv[1],d->level)>=(int)sizeof path)return 1;
+        if(!load_exe(path))return 1;
+        if(snprintf(path,sizeof path,"%s/level%02u.pft",argv[1],d->level)>=(int)sizeof path)return 1;
+        FILE *f=fopen(path,"rb");if(!f)return 1;
+        const uint32_t source=0x801e0000u,sp=0x801f0000u;
+        int ok=fread(g_psx_ram+(source&g_psx_ram_mask),1,1132u,f)==1132u;fclose(f);if(!ok)return 1;
+        CPUState cpu={0};cpu.ld_which_t=0x20;cpu.gpr[28]=d->gp;cpu.gpr[29]=sp;cpu.gpr[31]=d->ret;
+        cpu.read_word=psx_read_word;cpu.read_half=psx_read_half;cpu.read_byte=psx_read_byte;
+        cpu.write_word=psx_write_word;cpu.write_half=psx_write_half;cpu.write_byte=psx_write_byte;
+        for(unsigned j=0;j<ARENA_BYTES;j+=4u)psx_mod_write_word(storage+j,0u);
+        psx_mod_write_word(d->root,0x801ef000u);psx_mod_write_word(sp+16u,0xaabbccddu);
+        fprintf(stderr,"FACTORY_GUARD level=%u storage=%08x gp=%08x ra=%08x entry=%d call=%d template=%d sp=%d\n",d->level,storage,cpu.gpr[28],cpu.gpr[31],identity(d->entry,d->entry_sha),identity(d->call,d->call_sha),factory_template_identity(source,d->template_sha),ram(sp,20u));
+        NativeActorFactoryResult out;
+        ok=native_actor_factory(&cpu,d,source,sp,storage,&out);
+        printf("FACTORY level=%u success=%d nodes=%u bytes=%u charged=%d p1root_preserved=%d\n",d->level,ok,out.nodes,
+            out.end>=out.heap?out.end-out.heap:0u,out.charged,psx_mod_read_word(d->root)==0x801ef000u);
+        fflush(stdout);
+        if(ok)++passed;
+    }
+    return passed==1u?0:1;
+}

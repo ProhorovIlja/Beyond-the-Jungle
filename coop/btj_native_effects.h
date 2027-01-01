@@ -186,7 +186,7 @@ static int native_fatal_effect(CPUState *cpu,unsigned r,unsigned j) {
      * checkpoint restore transaction consumes that native flag next frame. */
     psx_mod_write_word(s+P2_HEALTH,hp);psx_mod_write_word(s+P2_POSE_STATE,state);
     psx_mod_write_word(s+P2_POSE_FRAME,frame);psx_mod_write_word(s+P2_HEADING,heading);
-    psx_mod_write_word(s+INTEGRATED_FATAL_PENDING,death);psx_mod_write_word(s+INTEGRATED_FATAL_LOCK,lock);
+    psx_mod_write_word(s+INTEGRATED_DEATH_PENDING,death);psx_mod_write_word(s+INTEGRATED_DEATH_LOCK,lock);
     if(trace())fprintf(stderr,"BTJ_NATIVE_FATAL_EFFECT tick=%u id=%u death=%u hp=%u state=%u xyz=%d/%d cycles=%llu restored=1\n",
        tick,r*32u+j,death,hp,state,(int32_t)x,(int32_t)z,(unsigned long long)cycles);
     return 1;

@@ -72,7 +72,7 @@ int main(int argc,char **argv) {
     const uint32_t fx=u32(record+96u),fz=u32(record+104u);
     psx_mod_write_word(MECHANIC_POS+fid*16u,fx);psx_mod_write_word(MECHANIC_POS+fid*16u+8u,fz);
     psx_mod_write_word(cpu.gpr[29]+0x298u,fr);psx_mod_write_word(cpu.gpr[29]+0x318u,0u);
-    CHECK(native_fatal_effect(&cpu,fr,fj));CHECK(psx_mod_read_word(s+INTEGRATED_FATAL_PENDING)==1u);
+    CHECK(native_fatal_effect(&cpu,fr,fj));CHECK(psx_mod_read_word(s+INTEGRATED_DEATH_PENDING)==1u);
     CHECK(psx_mod_read_word(s+P2_POSE_STATE)==33u&&psx_mod_read_word(s+P2_HEALTH)==255u);
     CHECK(psx_mod_read_word(p2+24u)==fx&&psx_mod_read_word(p2+32u)==fz);
     CHECK(psx_mod_read_word(ROOT_SLOT)==p1&&psx_mod_read_half(GP+0x2bcu)==177u&&psx_mod_read_word(GP+0x1d0u)==8u);

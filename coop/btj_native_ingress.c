@@ -619,6 +619,7 @@ static int guard(CPUState *cpu, uint32_t address, uint32_t expected,
  * Ordinary offline play is untouched; the explicit offline test still works.
  * Isolated body only, no registration in the world's original tables.
  * Allocator words and fifth argument are restored after ordinary return. */
+#include "btj_native_actor_factory.h"
 static void try_private_constructor(CPUState *cpu, uint32_t source,
                                     uint32_t caller_sp) {
     const int online=psx_netplay_active();
@@ -627,16 +628,10 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     if(!online && (!opt || strcmp(opt,"1"))) return;
     if(ctor_attempted && (!online || ctor_tick==tick)) return;
     if (!ram(source,1132u) || !ram(caller_sp,20u)) return;
-    /* Exact original HARRY.PFT identity, not a copied asset. */
-    uint8_t bytes[1132], digest[32];
-    static const char sha[]="6069dd78b85a41a87ad458e5ae7c08ca92e599de4551797a2e32e979c8de98d5";
-    static const char hex[]="0123456789abcdef";
-    for(unsigned i=0;i<sizeof bytes;++i) bytes[i]=psx_mod_read_byte(source+i);
-    psx_sha256_compute(bytes,sizeof bytes,digest);
-    for(unsigned i=0;i<32;++i)
-        if(sha[2*i]!=hex[digest[i]>>4] || sha[2*i+1]!=hex[digest[i]&15]) {
-            psx_mod_counter_add("btj.ingress.p2_template_reject",1); return;
-        }
+    const NativeActorFactoryContract *d=&native_actor_factories[0];
+    if(!factory_template_identity(source,d->template_sha)) {
+        psx_mod_counter_add("btj.ingress.p2_template_reject",1);return;
+    }
     /* 4 KiB descriptor+arena allocation: native constructor's measured
      * static requests for this exact template total 1424 bytes; its legacy
      * twenty-word clears require 80 bytes of extra headroom. The separate
@@ -666,42 +661,12 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     psx_mod_write_word(storage+P2_POSE_TICK,UINT32_MAX);
     psx_mod_write_word(storage+P2_PICKUP_BEGIN_TICK,UINT32_MAX);
     psx_mod_write_word(storage+P2_PICKUP_END_TICK,UINT32_MAX);
-    const uint32_t root_slot=storage, cursor=storage+4u, count=storage+8u;
-    const uint32_t table=storage+16u, heap=storage+128u;
-    const uint32_t old_base=psx_mod_read_word(GP);
-    const uint32_t old_cursor=psx_mod_read_word(GP+4u);
-    const uint32_t old_arg=psx_mod_read_word(caller_sp+16u);
-    const uint32_t original_root=psx_mod_read_word(ROOT_SLOT);
-    psx_mod_write_word(cursor,source);
-    psx_mod_write_word(GP,heap);
-    psx_mod_write_word(GP+4u,heap);
-    psx_mod_write_word(caller_sp+16u,count);
-    int charged=0;
-    const uint32_t result=psx_mod_call_guest_uncharged(cpu,OBJECT_CTOR,ra,
-                       root_slot,cursor,table,0,200000u,&charged);
-    const uint32_t end=psx_mod_read_word(GP+4u);
-    /* Restore the original native allocator and caller before any validation.
-     * Synchronous, using the existing runtime call API. The profile forbids
-     * rollback/savestates; abnormal guest escape remains a test failure. */
-    psx_mod_write_word(GP,old_base);
-    psx_mod_write_word(GP+4u,old_cursor);
-    psx_mod_write_word(caller_sp+16u,old_arg);
-    const uint32_t root=psx_mod_read_word(root_slot);
-    unsigned valid=result && end==heap+1424u && psx_mod_read_word(count)==15u &&
-        root==psx_mod_read_word(table) && root>=heap && root<=end-0x4cu &&
-        psx_mod_read_word(ROOT_SLOT)==original_root && root!=original_root;
-    for(unsigned i=0;valid && i<15;++i) {
-        const uint32_t node=psx_mod_read_word(table+4u*i);
-        if(node<heap || node>end-0x4cu || (node&3u) ||
-           (psx_mod_read_word(node)&0xffffu)!=i) {valid=0;break;}
-        for(unsigned j=0;j<i;++j)
-            if(node==psx_mod_read_word(table+4u*j))valid=0;
-    }
-    if(valid){private_table=table;private_heap=heap;private_end=end;++generation;ctor_failed=0;}
+    NativeActorFactoryResult out;
+    const int valid=native_actor_factory(cpu,d,source,caller_sp,storage,&out);
+    if(valid){private_table=out.table;private_heap=out.heap;private_end=out.end;++generation;ctor_failed=0;}
     psx_mod_counter_add(valid?"btj.ingress.p2_native_ctor_ok":"btj.ingress.p2_native_ctor_reject",1);
-    if(trace()) fprintf(stderr,"BTJ_P2_CTOR valid=%u root=%08x nodes=%u bytes=%u charged=%d\n",
-                  valid,root,(unsigned)psx_mod_read_word(count),
-                  end>=heap?(unsigned)(end-heap):0u,charged);
+    if(trace())fprintf(stderr,"BTJ_P2_CTOR valid=%u root=%08x nodes=%u bytes=%u charged=%d\n",
+                  valid,out.root,out.nodes,out.end>=out.heap?out.end-out.heap:0u,out.charged);
 }
 
 static void ctor_entry(CPUState *cpu, uint32_t address) {
@@ -3155,7 +3120,7 @@ static void fatal_polygon_apply(CPUState *cpu,uint32_t address) {
        !trap_inside_n(trap_local_point(psx_mod_read_word(p2+0x18u),psx_mod_read_word(p2+0x20u)),vertices,5u))return;
     const uint32_t hp=psx_mod_read_word(s+P2_HEALTH);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-    if(psx_mod_read_word(s+INTEGRATED_FATAL_PENDING)||!native_fatal_effect(cpu,r,j))return;
+    if(psx_mod_read_word(s+INTEGRATED_DEATH_PENDING)||!native_fatal_effect(cpu,r,j))return;
 #else
     psx_mod_write_word(s+P2_HEALTH,0u);
 #endif
@@ -5226,7 +5191,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-        .compatibility_id="btj-native-coop-integrated-v50",
+        .compatibility_id="btj-native-coop-integrated-v50d",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_WORLD_ONLY)
         .compatibility_id="btj-native-coop-context-v48-fixture-world",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)

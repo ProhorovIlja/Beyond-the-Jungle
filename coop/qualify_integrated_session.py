@@ -8,7 +8,8 @@ from qualify_live_evidence import digest_rows, verify_local_view_stats
 from fixture_link import FixtureLink, PROFILES, verify_link_result
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 
-PROFILE=b"btj-native-coop-integrated-v50\x00"
+PROFILE=b"btj-native-coop-integrated-v50d\x00"
+PREVIOUS_PROFILES=(b"btj-native-coop-integrated-v50\x00",b"btj-native-coop-integrated-v50c\x00")
 FORBIDDEN=(b"BTJ_NATIVE_BATCH_PLACE",b"BTJ_NATIVE_CP_PLACE",b"BTJ_NATIVE_CP_RESPAWN_SEED",b"BTJ_FIXTURE_COMPLETE")
 INTEGRATED=re.compile(r"BTJ_NATIVE_INTEGRATED_STEP tick=(\d+) step=(\d+) p1input=([0-9a-f]+) p2input=([0-9a-f]+) p1=(-?\d+)/(-?\d+) x=(-?\d+) z=(-?\d+) hp=(\d+) lives=(\d+) camera=(\d+)")
 VIEWS=re.compile(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+)")
@@ -111,7 +112,17 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
     link_ok=(link_result is None if link_profile is None else verify_link_result(link_result,link_profile))
     effects=[re.findall(r"BTJ_NATIVE_(?:PERSONAL|STATION|FATAL)_EFFECT [^\n]+",t) for t in logs]
     action_states=sorted({int(v[2]) for v in r})
-    return {"actual_native_action_states":action_states,"native_effect_rows":len(effects[0]),"native_effect_rows_match":effects[0]==effects[1],
+    death_witnesses=[int(x) for x in re.findall(r"BTJ_NATIVE_DEATH_WITNESS tick=(\d+)",logs[0])]
+    # Old native state39 caps its final frame indefinitely; the original
+    # main-frame death flag must have a witnessed personal restore.
+    unresolved=[]
+    for n,v in enumerate(r):
+        if int(v[2])==39 and (n==0 or int(r[n-1][2])!=39):
+            t=int(v[0])
+            if int(r[-1][0])-t>=72 and not any(q>=t for q in respawn_ticks):unresolved.append(t)
+    death_recovered=not unresolved and all(any(q>=t for q in respawn_ticks) or (r and int(r[-1][0])-t<6) for t in death_witnesses)
+    return {"actual_native_action_states":action_states,"native_death_witnesses":death_witnesses,
+        "unresolved_native_death_state_ticks":unresolved,"native_death_recovered":death_recovered,"native_effect_rows":len(effects[0]),"native_effect_rows_match":effects[0]==effects[1],
         "native_effect_witnesses":effects[0],
         "actual_native_steps":len(r),"all_native_rows_match":same,"isolated_native_actor":isolated,"continuous_native_step_order":continuous,
         "p2_native_motion":motion,"unexplained_large_native_displacements":jumps,"native_position_continuity":continuity,"p1_native_motion":p1movement,"simultaneous_independent_input":dual,"original_inputs":original_controls,
@@ -122,7 +133,7 @@ def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,l
         "driver_complete_route":route,"canonical_brackets_witnesses":brackets,"link_profile":link_profile,"link_result":link_result,"link_evidence":link_ok,
         "full_gate":bool(same and isolated and continuous and motion and continuity and p1movement and dual and all(original_controls.values()) and
                          pickups and view_integrity and runtime_views and pauseok and canonical and brackets and
-                         integrated_match and integrated_crosslink and route and link_ok and effects[0]==effects[1] and not errors)}
+                         integrated_match and integrated_crosslink and route and link_ok and effects[0]==effects[1] and death_recovered and not errors)}
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     for v in ("kit","exe","disc","bios","output"):ap.add_argument("--"+v,type=Path,required=True)
@@ -133,7 +144,7 @@ def main():
     if not (kit.is_dir() and (kit/"game.toml").is_file() and all(v.is_file() for v in (exe,disc,bios))):
         ap.error("kit, executable, disc and BIOS must exist")
     data=exe.read_bytes()
-    if PROFILE not in data or any(v in data for v in FORBIDDEN):ap.error("refusing fixture or non-integrated executable")
+    if not (PROFILE in data or any(v in data for v in PREVIOUS_PROFILES)) or any(v in data for v in FORBIDDEN):ap.error("refusing fixture or non-integrated executable")
     here.mkdir(parents=True,exist_ok=False)
     ports=[14580,14581];net_ports=[29120,29121];ps=[];files=[];link=None;link_result=None
     def q(i,cmd,**args):

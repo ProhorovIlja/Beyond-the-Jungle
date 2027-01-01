@@ -88,8 +88,8 @@ static void probe_write_byte(uint32_t a,uint8_t v) {
 #define INTEGRATED_STATUS 0x176cu
 #define INTEGRATED_P1_INPUT 0x1770u
 #define INTEGRATED_RAW_Y 0x1774u
-#define INTEGRATED_FATAL_PENDING 0x1778u
-#define INTEGRATED_FATAL_LOCK 0x177cu
+#define INTEGRATED_DEATH_PENDING 0x1778u
+#define INTEGRATED_DEATH_LOCK 0x177cu
 _Static_assert(CP_RESPAWN_TICK+4u<=ARENA_BYTES,"native world diagnostic arena");
 #include "dirty_ram_interp.h"
 #include "psx_cycle_freeze.h"
@@ -169,7 +169,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #else
     /* Initial original body is constructed and initialized by the shared
      * native spawn edge; never delay for a diagnostic Cross press. */
-    if((!psx_mod_read_word(s+P2_HEALTH)||psx_mod_read_word(s+INTEGRATED_FATAL_PENDING))&&psx_mod_read_word(s+P2_LIVES)<=1u) {
+    if((!psx_mod_read_word(s+P2_HEALTH)||psx_mod_read_word(s+INTEGRATED_DEATH_PENDING))&&psx_mod_read_word(s+P2_LIVES)<=1u) {
         psx_mod_write_word(s+P2_LIVES,0u);psx_mod_write_word(s+INTEGRATED_STATUS,2u);
         fprintf(stderr,"BTJ_NATIVE_INTEGRATED_WAIT tick=%u reason=shared continue policy pending\n",tick);return;
     }
@@ -181,7 +181,16 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
        !identity(GROUND_ATTRIBUTE,ground_attr_sha))return;
     uint32_t region,context_out[CONTEXT_FIELD_COUNT],body_out[1424u/4u];
     unsigned tx,tz;
-    if(private_end-private_heap!=sizeof body_out||!terrain_region(psx_mod_read_word(p2+24u),psx_mod_read_word(p2+32u),&region,&tx,&tz))return;
+    if(private_end-private_heap!=sizeof body_out)return;
+    if(!terrain_region(psx_mod_read_word(p2+24u),psx_mod_read_word(p2+32u),&region,&tx,&tz)) {
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+        if(psx_mod_read_word(s+P2_HEALTH)&&!psx_mod_read_word(s+INTEGRATED_DEATH_PENDING))return;
+        /* The native checkpoint restore supplies a valid region below. */
+        region=0u;tx=tz=0u;
+#else
+        return;
+#endif
+    }
 #endif
     if(!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
     const uint32_t bytes=g_psx_ram_mask+1u;
@@ -262,8 +271,8 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     int charged=0;uint64_t cycles=0;
 #ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-    const uint32_t native_fatal=psx_mod_read_word(s+INTEGRATED_FATAL_PENDING);
-    const int respawn=!psx_mod_read_word(s+P2_HEALTH)||native_fatal;
+    const uint32_t native_death_request=psx_mod_read_word(s+INTEGRATED_DEATH_PENDING);
+    const int respawn=!psx_mod_read_word(s+P2_HEALTH)||native_death_request;
 #else
     const int respawn=psx_mod_read_word(s+CP_RESPAWN_PENDING)!=0u&&!psx_mod_read_word(s+CP_RESPAWN_DONE);
 #endif
@@ -284,9 +293,9 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #endif
         psx_mod_write_byte(GP+0x27cu,(uint8_t)p2_lives_before);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-        if(native_fatal) {
-            psx_mod_write_byte(GP+0x280u,(uint8_t)native_fatal);
-            psx_mod_write_half(GP+0x27eu,(uint16_t)psx_mod_read_word(s+INTEGRATED_FATAL_LOCK));
+        if(native_death_request) {
+            psx_mod_write_byte(GP+0x280u,(uint8_t)native_death_request);
+            psx_mod_write_half(GP+0x27eu,(uint16_t)psx_mod_read_word(s+INTEGRATED_DEATH_LOCK));
         } else {
             psx_mod_write_half(GP+0x2bcu,0u);psx_mod_write_half(GP+0x2c4u,0u);
             psx_mod_write_byte(GP+0x280u,1u);
@@ -296,7 +305,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         psx_mod_write_byte(GP+0x280u,1u);
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-        fprintf(stderr,"BTJ_NATIVE_INTEGRATED_DEATH tick=%u hp=%u fatal=%u lives=%u away=%d/%d checkpoint=%d/%d\n",tick,psx_mod_read_half(GP+0x2bcu),native_fatal,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
+        fprintf(stderr,"BTJ_NATIVE_INTEGRATED_DEATH tick=%u hp=%u native_flag=%u lives=%u away=%d/%d checkpoint=%d/%d\n",tick,psx_mod_read_half(GP+0x2bcu),native_death_request,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
 #else
         fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN_SEED tick=%u hp=0 lives=%u away=%d/%d checkpoint=%d/%d\n",tick,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
 #endif
@@ -368,9 +377,14 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     for(unsigned i=0;i<sizeof body_out/4u;++i)body_out[i]=psx_mod_read_word(private_heap+i*4u);
     const uint32_t base=psx_mod_read_word(GP+0x290u),floor=psx_mod_read_word(GP+0x520u),
         anim=psx_mod_read_word(GP+0x288u),heading=psx_mod_read_word(GP+0x284u),
-        fall=psx_mod_read_word(GP+0x2b4u),hp=psx_mod_read_half(GP+0x2bcu);
+        fall=psx_mod_read_word(GP+0x2b4u);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
+    const int16_t signed_hp=(int16_t)psx_mod_read_half(GP+0x2bcu);
+    const uint32_t hp=signed_hp<0?0u:(uint32_t)signed_hp;
     const uint32_t stock=psx_mod_read_word(GP+0x380u),hud=psx_mod_read_word(GP+0x2fcu),raw_y=psx_mod_read_word(p2+28u);
+    const uint32_t native_death_flag=psx_mod_read_byte(GP+0x280u),native_death_lock=psx_mod_read_half(GP+0x27eu);
+#else
+    const uint32_t hp=psx_mod_read_half(GP+0x2bcu);
 #endif
 #endif
     const uint32_t nx=psx_mod_read_word(p2+24u),nz=psx_mod_read_word(p2+32u);
@@ -443,7 +457,7 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
 #ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
     if(respawn) {
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-        psx_mod_write_word(s+INTEGRATED_FATAL_PENDING,0u);psx_mod_write_word(s+INTEGRATED_FATAL_LOCK,0u);
+        psx_mod_write_word(s+INTEGRATED_DEATH_PENDING,0u);psx_mod_write_word(s+INTEGRATED_DEATH_LOCK,0u);
 #endif
         psx_mod_write_word(s+P2_HEALTH,respawn_hp);psx_mod_write_word(s+P2_LIVES,respawn_lives);
         psx_mod_write_word(s+P2_RESPAWNS,psx_mod_read_word(s+P2_RESPAWNS)+1u);
@@ -451,6 +465,17 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
         fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN tick=%u id=%u xyz=%d/%d/%d hp=%u lives=%u/%u p1lives=%u/%u p1hp=%u/%u native_cycles=%llu restored=%d\n",
             tick,psx_mod_read_word(s+P2_CHECKPOINT_ID)-1u,(int32_t)respawn_x,(int32_t)respawn_y,(int32_t)respawn_z,respawn_hp,
             p2_lives_before,respawn_lives,p1_lives_before,psx_mod_read_byte(GP+0x27cu),p1_hp_before,psx_mod_read_half(GP+0x2bcu),(unsigned long long)respawn_cycles,restored);
+    }
+#endif
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    /* Original collider itself can set death flag 1 with nonzero HP.
+     * The original main frame debits a life from that flag, not HP alone.
+     * Preserve its actual output for the next scoped original restore. */
+    if(native_death_flag==1u) {
+        psx_mod_write_word(s+INTEGRATED_DEATH_PENDING,native_death_flag);
+        psx_mod_write_word(s+INTEGRATED_DEATH_LOCK,native_death_lock);
+        fprintf(stderr,"BTJ_NATIVE_DEATH_WITNESS tick=%u source=actor_collision flag=%u hp=%u state=%u lives=%u\n",
+            tick,native_death_flag,hp,state,psx_mod_read_word(s+P2_LIVES));
     }
 #endif
     psx_mod_write_word(s+CONTEXT_STEPS,steps+1u);

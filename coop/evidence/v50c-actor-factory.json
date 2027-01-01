@@ -1,0 +1,20 @@
+{
+  "exit_code": 0,
+  "log_sha256": "59fa9d09355dd92eb63bfc6325059bb4e188ed9a23bca4cc8b69cb824ee0c2f0",
+  "native_rows": [
+    "FACTORY level=1 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=2 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=3 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=4 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=5 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=6 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=7 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=8 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=9 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=10 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1",
+    "FACTORY level=11 success=1 nodes=15 bytes=1424 charged=0 p1root_preserved=1"
+  ],
+  "passed": 11,
+  "scope": "actual original native constructors on pinned runtime; private owned EXE/PFT per level; synthetic caller context, no full-level gameplay claim",
+  "total": 11
+}

@@ -9,13 +9,22 @@ from pathlib import Path
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--build",type=Path,required=True)
 p.add_argument("--output",type=Path,required=True)
-p.add_argument("--level-exe",type=Path,required=True)
+p.add_argument("--level-exe",type=Path)
+p.add_argument("--factory-dir",type=Path,help="private level01..11 .exe/.pft; one original constructor batch")
 p.add_argument("--bios",type=Path,required=True)
-p.add_argument("--mechanic",type=Path,required=True)
+p.add_argument("--mechanic",type=Path)
 opt=p.parse_args()
-build=opt.build.resolve();out=opt.output.resolve();source=Path(__file__).resolve().with_name("qualify_native_effects.c")
-if not (build/"build.ninja").is_file() or not all(v.is_file() for v in (opt.level_exe,opt.bios,opt.mechanic)):
-    p.error("private built kit and locally owned files required")
+build=opt.build.resolve();out=opt.output.resolve()
+if opt.factory_dir:
+    if opt.level_exe or opt.mechanic or not opt.factory_dir.is_dir() or not all((opt.factory_dir/f"level{i:02}.{ext}").is_file() for i in range(1,12) for ext in ("exe","pft")):
+        p.error("factory batch needs private eleven EXE/PFT pairs, not effect inputs")
+    source=Path(__file__).resolve().with_name("qualify_native_actor_factory.c")
+else:
+    if not opt.level_exe or not opt.mechanic or not all(v.is_file() for v in (opt.level_exe,opt.mechanic)):
+        p.error("effects batch needs original Level01 EXE and MECHANIC.BIN")
+    source=Path(__file__).resolve().with_name("qualify_native_effects.c")
+if not (build/"build.ninja").is_file() or not opt.bios.is_file():
+    p.error("private built kit and locally owned BIOS required")
 out.mkdir(parents=True,exist_ok=False)
 commands=subprocess.check_output(["ninja","-C",str(build),"-t","commands","pitfall_3d_beyond_the_jungle"],text=True)
 compile_line=next(x for x in commands.splitlines() if "btj_native_ingress.c.o" in x and " -c " in x)
@@ -29,4 +38,16 @@ subprocess.run(["objcopy","--redefine-sym","main=btj_unused_original_main",str(b
 link[link.index(main)]=str(original);link[link.index(ingress)]=str(obj)
 link[link.index("-o")+1]=str(exe)
 subprocess.run(link,cwd=build,check=True)
-subprocess.run([str(exe),str(opt.level_exe.resolve()),str(opt.bios.resolve()),str(opt.mechanic.resolve())],check=True)
+if opt.factory_dir:
+    passed=0
+    for level in range(1,12):
+        # One process per overlay, same interpreter and factory. No whole
+        # game boot or cross-overlay cached host state during this batch.
+        try:
+            r=subprocess.run([str(exe),str(opt.factory_dir.resolve()),str(opt.bios.resolve()),str(level)],timeout=10)
+            passed+=r.returncode==0
+        except subprocess.TimeoutExpired:print(f"FACTORY_TIMEOUT level={level}",flush=True)
+    print(f"FACTORY_BATCH {passed}/11")
+    if passed!=11:raise SystemExit(1)
+else:
+    subprocess.run([str(exe),str(opt.level_exe.resolve()),str(opt.bios.resolve()),str(opt.mechanic.resolve())],check=True)

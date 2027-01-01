@@ -24,9 +24,35 @@ def replace_once(text, old, new):
 def model_patch(s):
     pairs = [
         ('#include "common/recomp_runtime_ui_internal.h"',
-         '#include "common/recomp_runtime_ui_internal.h"\n#include "settings_provider_bridge.hpp"'),
-        ('PsxHostVideoSettings g_video{};', 'PsxMenuHost g_enh_host{};\nPsxHostVideoSettings g_video{};'),
+         '#include "common/recomp_runtime_ui_internal.h"\n#include "settings_provider_bridge.hpp"\n#include "stock_save_controls.hpp"'),
+        ('PsxHostVideoSettings g_video{};', 'PsxMenuHost g_enh_host{};\nenh::StockSaveControls g_state;\nPsxHostVideoSettings g_video{};'),
         ('+ kSessionRowCount];', '+ kSessionRowCount + 1];'),
+        ('int cb_get(void *, const RecompRuntimeUiItem *item, int *out) {',
+         '''int cb_get(void *, const RecompRuntimeUiItem *item, int *out) {
+    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT)) { *out = g_state.slot(); return g_state.count() > 0; }'''),
+        ('int cb_set(void *, const RecompRuntimeUiItem *item, int v) {',
+         '''int cb_set(void *, const RecompRuntimeUiItem *item, int v) {
+    g_state.cancel();
+    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT)) {
+        if (!g_state.select(v, g_restart != 0)) return 0;
+        return 1;
+    }'''),
+        ('int cb_enabled(void *, const RecompRuntimeUiItem *item) {',
+         '''int cb_enabled(void *, const RecompRuntimeUiItem *item) {
+    if (is(item, RECOMP_RUNTIME_UI_KEY_STATE_SLOT) || is(item, RECOMP_RUNTIME_UI_KEY_SAVE_STATE))
+        return !g_restart && g_state.available();
+    if (is(item, RECOMP_RUNTIME_UI_KEY_LOAD_STATE)) return !g_restart && g_state.can_load();'''),
+        ('        g_restart_armed = false;\n        const int mounted',
+         '        g_restart_armed = false;\n        g_state.opened(false);\n        const int mounted'),
+        ('    g_host = host;',
+         '    g_host = host;\n    (void)g_state.attach(host);'),
+        ('    cfg.window_scale_max = 4;',
+         '''    cfg.window_scale_max = 4;
+    if (g_state.count() > 0) {
+        cfg.state_slot_count = g_state.count();
+        cfg.features |= RECOMP_RUNTIME_UI_STANDARD_STATE_SLOT | RECOMP_RUNTIME_UI_STANDARD_SAVE_STATE |
+                        RECOMP_RUNTIME_UI_STANDARD_LOAD_STATE;
+    }'''),
         ('int cb_action(void *, const RecompRuntimeUiItem *item) {',
          '''// Keep original provider policy and working copy in sync with panel edits.
 int enhanced_session_set(int setting, int value) {
@@ -43,6 +69,28 @@ unsigned enhanced_video_apply(const PsxHostVideoSettings *next) {
     return bits;
 }
 int cb_action(void *, const RecompRuntimeUiItem *item) {
+    if (is(item, RECOMP_RUNTIME_UI_KEY_SAVE_STATE) || is(item, RECOMP_RUNTIME_UI_KEY_LOAD_STATE)) {
+        using R = enh::StockSaveControls::Result;
+        const bool load = is(item, RECOMP_RUNTIME_UI_KEY_LOAD_STATE);
+        char msg[100];
+        std::snprintf(msg, sizeof msg, "%s slot %d? Press again.",
+                      load ? "Load (discard current progress)" : "Save/overwrite", g_state.slot());
+        const bool confirmed = recomp_runtime_ui_confirm(g_ui, item, msg) != 0;
+        const auto result = g_state.request(load, g_restart != 0, confirmed);
+        if (result == R::queued) { close_menu(); return 0; } // host reports actual completion
+        if (result == R::confirm || result == R::changed) {
+            // Existing UI owns confirmation prompt/lifetime. Re-arm it if
+            // selection or slot metadata invalidated the previous consent.
+            if (confirmed) {
+                if (result == R::changed) std::snprintf(msg, sizeof msg,
+                    "Slot %d changed. Press again to %s.", g_state.slot(), load ? "load" : "save/overwrite");
+                (void)recomp_runtime_ui_confirm(g_ui, item, msg);
+            }
+        } else if (result == R::empty) status("No state reported in this slot");
+        else status("Save/load refused or unavailable");
+        return 0;
+    }
+    g_state.cancel();
     if (g_host && is(item, "enh.settings")) {
         g_enh_host = *g_host;
         if (g_host->session_set) g_enh_host.session_set = enhanced_session_set;
@@ -52,7 +100,7 @@ int cb_action(void *, const RecompRuntimeUiItem *item) {
         return 0;
     }'''),
         ('    } else {\n        if (g_paused && g_host->set_paused)',
-         '    } else {\n        enh::settings::integration::bridge().close();\n        if (g_paused && g_host->set_paused)'),
+         '    } else {\n        enh::settings::integration::bridge().close();\n        g_state.cancel();\n        if (g_paused && g_host->set_paused)'),
         ('        if (g_restart) {\n            g_restart = 0;',
          '        if (g_restart && !netplay()) {\n            g_restart = 0;'),
         ('    cfg.extra_items = g_items;',
@@ -61,20 +109,40 @@ int cb_action(void *, const RecompRuntimeUiItem *item) {
         RECOMP_RUNTIME_UI_ACTION, 0, 0, 0, nullptr, 0, nullptr};
     cfg.extra_items = g_items;'''),
         ('    if (!g_ui) { g_host = nullptr; return 0; }\n    return 1;',
-         '    if (!g_ui) { g_host = nullptr; return 0; }\n    enh::settings::integration::bridge().attach(window);\n    return 1;'),
+         '    if (!g_ui) { g_state.detach(); g_host = nullptr; return 0; }\n    enh::settings::integration::bridge().attach(window);\n    return 1;'),
         ('    return g_ui && recomp_runtime_ui_is_open(g_ui);',
-         '    enh::settings::integration::bridge().tick();\n    return g_ui && recomp_runtime_ui_is_open(g_ui);'),
+         '    enh::settings::integration::bridge().tick();\n    if (g_ui && recomp_runtime_ui_is_open(g_ui)) g_state.refresh_policy(g_restart != 0);\n    return g_ui && recomp_runtime_ui_is_open(g_ui);'),
         ('    g_ui = nullptr;\n    g_host = nullptr;',
-         '    enh::settings::integration::bridge().detach();\n    g_ui = nullptr;\n    g_host = nullptr;'),
+         '    enh::settings::integration::bridge().detach();\n    g_state.detach();\n    g_ui = nullptr;\n    g_host = nullptr;'),
         ('extern "C" const PsxMenuProvider *recomp_ui_psx_menu_provider(void)',
          '''extern "C" void enh_settings_provider_set_controller(int assigned, std::uint64_t id) {
     std::lock_guard<std::mutex> lk(rui_psx::lock());
     enh::settings::integration::bridge().preferred(assigned ? std::optional<std::uint64_t>(id) : std::nullopt);
 }
 extern "C" const PsxMenuProvider *recomp_ui_psx_menu_provider(void)'''),
+        ('void input(int in) {\n    if (!g_ui) return;',
+         'void input(int in) {\n    if (!g_ui) return;\n    if (in != RECOMP_RUNTIME_UI_INPUT_ACCEPT && g_state.cancel()) recomp_runtime_ui_set_status(g_ui, "");'),
+        ('int p_event(void *, const void *ev) { return sdl_event(ev); }',
+         '''int p_event(void *, const void *ev) {
+    if (ev) {
+        const auto event = enh::stock_menu::sdl::translate(ev, 0);
+        if (event.kind == enh::stock_menu::Kind::focus || event.kind == enh::stock_menu::Kind::removed) {
+            std::lock_guard<std::mutex> lk(lock());
+            if (g_state.cancel() && g_ui) recomp_runtime_ui_set_status(g_ui, "");
+        }
+    }
+    return sdl_event(ev);
+}'''),
         ('    recomp_runtime_ui_handle_input(g_ui, (RecompRuntimeUiInput)in, 1, 0);',
          '''    if (enh::settings::integration::bridge().legacy(in)) return;
-    recomp_runtime_ui_handle_input(g_ui, (RecompRuntimeUiInput)in, 1, 0);'''),
+    const int prior_slot = g_state.slot();
+    recomp_runtime_ui_handle_input(g_ui, (RecompRuntimeUiInput)in, 1, 0);
+    if (g_state.slot() != prior_slot) {
+        char msg[96];
+        std::snprintf(msg, sizeof msg, "Slot %d selected: %s (not saved)",
+            g_state.slot(), g_state.occupied() ? "occupied" : "no state reported");
+        status(msg);
+    }'''),
     ]
     for old, new in pairs:
         s = replace_once(s, old, new)
@@ -133,4 +201,4 @@ if __name__ == "__main__":
     p.add_argument("--ui-root", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
-    print(f"E21 provider sources generated: {prepare(args.ui_root, args.out)}")
+    print(f"Pinned provider sources generated: {prepare(args.ui_root, args.out)}")

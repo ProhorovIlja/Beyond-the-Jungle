@@ -5259,8 +5259,15 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
     return ok;
 }
 #endif
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+#include "btj_native_render_binding.h"
+#endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    if(s&&cpu){const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+        if(level>1u&&level<=NATIVE_ACTOR_RUNTIME_COUNT){const NativeRenderBinding *v=&native_render_bindings[level-1u];if(addr==v->flip)campaign_render_flip(cpu,&native_actor_runtimes[level-1u],v,tick);return;}}
+#endif
     if(addr!=VIEW_FLIP||!s||!cpu||cpu->gpr[28]!=GP||cpu->gpr[31]!=0x80020db0u||
        psx_netplay_local_slot()!=1||!psx_netplay_active()||!psx_mod_read_word(s+P2_VIEW_VALID)||
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
@@ -5337,7 +5344,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-        .compatibility_id="btj-native-coop-integrated-v57-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v58-campaign-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
 #elif defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
@@ -5441,7 +5448,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
        !psx_game_register_netplay_instruction(0x800457a0u,0x8c620018u,native_checkpoint_copy))abort();
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-    for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry))abort();
+    for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip))abort();
 #endif
     if (!psx_mod_register_activation_plugin(ID,activate) ||
         !psx_mod_register_session_reset_plugin(ID,reset_session) ||

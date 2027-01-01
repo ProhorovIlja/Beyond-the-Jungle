@@ -84,13 +84,13 @@ def run(opt):
         def moved():
             rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()];cand=[v for v in rr[0] if v in rr[1] and int(v[1])>int(state[1]) and max(abs(positions(v)[j]-positions(state)[j]) for j in (0,1))>=180]
             return cand[-1] if cand else None
-        m=wait(moved,45);q(1,'set_input',port=1,buttons='0xffff');print('FRESH_NATIVE_ACTOR_MOVED',m[:13],flush=True)
+        m=wait(moved,90 if opt.require_campaign_render else 45);q(1,'set_input',port=1,buttons='0xffff');print('FRESH_NATIVE_ACTOR_MOVED',m[:13],flush=True)
         def post_digests():
             post=[x.split('peer ready, resuming lockstep')[-1] for x in logs()]
             a,b=map(digest_rows,post);common=sorted(set(a)&set(b))
             if any(a[t]!=b[t] for t in common):raise RuntimeError('restored canonical digest mismatch')
             return (post,common) if len(common)>=3 else None
-        post,common=wait(post_digests,45)
+        post,common=wait(post_digests,90 if opt.require_campaign_render else 45)
         rr=[NATIVE_PERSIST_PATTERN.findall(t) for t in post];overlap=min(map(len,rr))
         if not overlap or rr[0][:overlap]!=rr[1][:overlap]:raise RuntimeError('restored native actor mismatch')
         views=VIEWS.findall(post[1]);integrated=INTEGRATED.findall(post[1])
@@ -101,7 +101,23 @@ def run(opt):
             if not cameras or any(int(v[0])==opt.campaign_probe and v[2]!='1' for v in cc[0]+cc[1]):raise RuntimeError('restored original camera calculation not verified')
             if not integrated or not any(v[-1]=='1' for v in integrated):raise RuntimeError('restored camera state not committed')
         elif not views or any(v[1]!='1' or v[2]!=v[3] for v in views) or not integrated:raise RuntimeError('restored separate view not verified')
-        report={'postload_canonical_samples':common,'postload_native_overlap':overlap,'postload_separate_views':len(views),'campaign_probe_level':opt.campaign_probe,'postload_original_camera_samples':len(cameras),'postload_lives':int(integrated[-1][9]),'ok':True,'identical_saved_bytes':True,'save_sha256':hashes[0],'save_bytes':saved[0].stat().st_size,'save_target_tick':tick,'saved_step':expected_step,'expected_actor':expected_actor,'restored_step':int(state[1]),'restored_actor':positions(state),'moved_step':int(m[1]),'moved_actor':positions(m),'load_completion':loaded,'netplay_status':st,'scope':'Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport.'}
+        campaign_views=[];render_stats=[];presented=[]
+        if opt.require_campaign_render:
+            if not opt.campaign_probe:raise RuntimeError('render qualification requires a campaign probe level')
+            pat=re.compile(r'BTJ_CAMPAIGN_RENDER level=(\d+) seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
+            for i,t in enumerate(post):
+                rows=pat.findall(t);valid=[v for v in rows if int(v[0])==opt.campaign_probe and int(v[1])==i and v[3:5]==('1','7') and min(map(int,v[5:10]))>0 and v[10]==v[11] and v[12]=='1']
+                if len(valid)<6 or len(valid)!=len(rows):raise RuntimeError(f'actual local view qualification failed seat={i} valid={len(valid)} total={len(rows)}')
+                campaign_views.append(valid)
+                render_stats.append(q(i,'render_pass_stats'))
+                q(i,'screenshot',path=str(here/f'seat{i}-canonical.png'))
+                ring=q(i,'present_image_ring_stats');print('PRESENTED_RING',i,ring,flush=True)
+                if ring.get('count',0):
+                    path=here/f'seat{i}-present.png';receipt=q(i,'present_image_ring_get',sequence=ring['newest_sequence'],path=str(path));presented.append({'seat':i,'ring':ring,'capture':receipt,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
+            a={v[2]:v for v in campaign_views[0]};b={v[2]:v for v in campaign_views[1]};both=sorted(set(a)&set(b),key=int)
+            if len(both)<6 or any(a[t][10]!=b[t][10] for t in both):raise RuntimeError('both seat views did not preserve the same canonical actor state')
+            if not any(a[t][5:10]!=b[t][5:10] for t in both):raise RuntimeError('both cameras produced identical render work')
+        report={'postload_canonical_samples' :common,'postload_native_overlap':overlap,'postload_separate_views':len(views),'campaign_render_frames_per_seat':[len(v) for v in campaign_views],'campaign_render_matched_ticks':both if opt.require_campaign_render else [],'campaign_render_examples':([v[0] for v in campaign_views] if campaign_views else []),'campaign_render_stats':render_stats,'campaign_presented_images':presented,'campaign_probe_level':opt.campaign_probe,'postload_original_camera_samples':len(cameras),'postload_lives':int(integrated[-1][9]),'ok':True,'identical_saved_bytes':True,'save_sha256':hashes[0],'save_bytes':saved[0].stat().st_size,'save_target_tick':tick,'saved_step':expected_step,'expected_actor':expected_actor,'restored_step':int(state[1]),'restored_actor':positions(state),'moved_step':int(m[1]),'moved_actor':positions(m),'load_completion':loaded,'netplay_status':st,'scope':'Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport.'}
         (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True)
     finally:
         for i,p in enumerate(ps):
@@ -119,4 +135,5 @@ if __name__=='__main__':
     p.add_argument('--save',type=Path,help='Private byte-identical coordinated stock save retained from prior run')
     p.add_argument('--prior-receipt',type=Path,help='Verified source receipt for the retained private save')
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
+    p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     run(p.parse_args())

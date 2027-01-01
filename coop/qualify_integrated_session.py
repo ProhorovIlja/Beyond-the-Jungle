@@ -4,7 +4,8 @@ No fixture executable, actor teleport, state seed or private game export.
 """
 import argparse,os,time,json,socket,subprocess,re,concurrent.futures,hashlib
 from pathlib import Path
-from qualify_live_evidence import digest_rows
+from qualify_live_evidence import digest_rows, verify_local_view_stats
+from fixture_link import FixtureLink, PROFILES, verify_link_result
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 
 PROFILE=b"btj-native-coop-integrated-v49\x00"
@@ -12,10 +13,37 @@ FORBIDDEN=(b"BTJ_NATIVE_BATCH_PLACE",b"BTJ_NATIVE_CP_PLACE",b"BTJ_NATIVE_CP_RESP
 INTEGRATED=re.compile(r"BTJ_NATIVE_INTEGRATED_STEP tick=(\d+) step=(\d+) p1input=([0-9a-f]+) p2input=([0-9a-f]+) p1=(-?\d+)/(-?\d+) x=(-?\d+) z=(-?\d+) hp=(\d+) lives=(\d+) camera=(\d+)")
 VIEWS=re.compile(r"BTJ_LOCAL_VIEW_RESULT tick=(\d+) ok=(\d+) digest=([0-9a-f]+)/([0-9a-f]+)")
 PICKUPS=re.compile(r"BTJ_NATIVE_PICKUP_COMMIT tick=(\d+) id=(\d+) state=(\d+) timer=(\d+) ledger=(\d+) p1=(\d+) p2=(\d+) shared=(\d+) count=(\d+)")
-def summarize(logs,driver,stats=None):
+ACTIONS=[(12,0,0xffdf,"P1_RIGHT"),(12,1,0xffef,"P2_UP"),(39,0,0xffff,"P1_NEUTRAL"),
+                 (90,1,0xffff,"P2_NEUTRAL"),(102,1,0xbfef,"P2_JUMP"),(111,1,0xffff,"P2_NEUTRAL"),
+                 (180,1,0xf7ff,"P2_CROUCH"),(204,1,0xffff,"P2_NEUTRAL"),
+                 (228,1,0xf7ef,"P2_ROLL"),(252,1,0xffff,"P2_NEUTRAL"),
+                 (288,1,0x7fff,"P2_ATTACK"),(297,1,0xffff,"P2_NEUTRAL"),
+                 (348,1,0xfbff,"P2_HEALTH"),(357,1,0xffff,"P2_NEUTRAL"),
+                 (390,1,0xfff7,"P2_PAUSE"),(399,1,0xffff,"P2_NEUTRAL"),
+                 (438,1,0xfff7,"P2_UNPAUSE"),(447,1,0xffff,"P2_NEUTRAL")]
+def driver_route_complete(driver):
+    lines=driver.splitlines()
+    starts=[i for i,l in enumerate(lines) if re.fullmatch(r"INTEGRATED GAMEPLAY \d+",l)]
+    ends=[i for i,l in enumerate(lines) if re.fullmatch(r"INTEGRATED_ROUTE_COMPLETE \[\d+, \d+\]",l)]
+    exits=[i for i,l in enumerate(lines) if l.startswith("RESULT ")]
+    if not (len(starts)==len(ends)==len(exits)==1 and starts[0]<ends[0]<exits[0]
+            and lines[exits[0]]=="RESULT [0, 0]"):
+        return False
+    actual=[(i,re.fullmatch(r"ACTUAL_INPUT (\w+) frame=\[(\d+), (\d+)\] mask=([0-9a-f]{4})",l))
+            for i,l in enumerate(lines) if l.startswith("ACTUAL_INPUT ")]
+    if len(actual)!=len(ACTIONS):return False
+    previous=[-1,-1]
+    for (i,m),(_,seat,mask,label) in zip(actual,ACTIONS):
+        if not m or not starts[0]<i<ends[0] or m[1]!=label or int(m[4],16)!=mask:return False
+        frame=int(m[2+seat])
+        if frame<=previous[seat]:return False
+        previous[seat]=frame
+    return not any(l.startswith(("INTEGRATED_REJECT","QUIT_ERROR")) for l in lines)
+
+def summarize(logs,driver,stats=None,view_counts_before=None,link_profile=None,link_result=None):
     raw=[NATIVE_PERSIST_PATTERN.findall(t) for t in logs];r=raw[0]
-    same=bool(r and r==raw[1]);isolated=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" for v in r))
-    continuous=bool(r and all(int(v[1])==i+1 and (i==0 or int(v[0])>int(r[i-1][0])) for i,v in enumerate(r)))
+    same=bool(r and r==raw[1]);isolated=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in r))
+    continuous=bool(len(r)>=24 and all(int(v[1])==i+1 and (i==0 or int(v[0])>int(r[i-1][0])) for i,v in enumerate(r)))
     motion=bool(r and any(int(v[8]) or int(v[9]) for v in r))
     # A same-frame native state change must not silently borrow P1 coordinates.
     # Large movement is only admissible with an actual original respawn event.
@@ -24,37 +52,77 @@ def summarize(logs,driver,stats=None):
            for v in r if max(abs(int(v[8])),abs(int(v[9])))>4096 and int(v[0]) not in respawn_ticks]
     continuity=not jumps
     rows=[INTEGRATED.findall(t) for t in logs];i=rows[0]
+    integrated_match=bool(i and i==rows[1])
+    raw_by_key={(v[0],v[1]):v for v in r}
+    # Sampled integrated events must refer to the committed native step.
+    integrated_crosslink=bool(i and len({(v[0],v[1]) for v in i})==len(i) and
+        all((v[0],v[1]) in raw_by_key and
+            (v[3],v[6],v[7],v[8])==tuple(raw_by_key[v[0],v[1]][k] for k in (4,6,7,12))
+            for v in i))
     p1movement=len({v[4:6] for v in i})>1
     dual=any(int(v[2],16)&0xf0ff and int(v[3],16)&0xf0ff and int(v[2],16)!=int(v[3],16) for v in i)
     original_controls={k:any(int(v[4],16)&m for v in r) for k,m in {"direction":0xf000,"jump":0x40,"attack":0x80,"crouch":0x08}.items()}
     views=[VIEWS.findall(t) for t in logs]
     goodviews=[v for v in views[1] if v[1]=="1" and v[2]==v[3]]
     view_integrity=bool(not views[0] and len(goodviews)>=10 and len(goodviews)==len(views[1]))
+    runtime_views=False
+    try:
+        n=stats[1]["local_views"]
+        runtime_views=(type(n)==int and n>=10 and view_counts_before is not None and
+            len(view_counts_before)==2 and view_counts_before[0]==0 and
+            view_counts_before[1]<=n<=len(goodviews) and verify_local_view_stats(stats,n)==n)
+    except (TypeError,KeyError,IndexError,ValueError):
+        pass
     p=[PICKUPS.findall(t) for t in logs]
     pickups=bool(p[0] and p[0]==p[1] and len({v[1] for v in p[0]})==len(p[0]) and all(v[2:5]==("2","100","3") for v in p[0]))
-    errors=any("BTJ_NATIVE_INTEGRATED_REJECT" in t or "BTJ_FIXTURE_FAIL" in t or "BTJ_FIXTURE_COMPLETE" in t for t in logs)
-    a,b=map(digest_rows,logs)
-    lo,hi=max(min(a),min(b)),min(max(a),max(b))
-    aa={t for t in a if lo<=t<=hi};bb={t for t in b if lo<=t<=hi}
-    canonical=bool(aa and aa==bb and all(a[t]==b[t] for t in aa))
+    errors=any(any(marker in t for marker in ("BTJ_NATIVE_INTEGRATED_REJECT","BTJ_FIXTURE_FAIL",
+        "BTJ_FIXTURE_COMPLETE","BTJ_NATIVE_BATCH_PLACE ","BTJ_NATIVE_CP_PLACE ","BTJ_NATIVE_CP_RESPAWN_SEED "))
+        for t in logs)
+    aa=set();lo=hi=None;canonical=False
+    try:
+        a,b=map(digest_rows,logs)
+        lo,hi=max(min(a),min(b)),min(max(a),max(b))
+        aa={t for t in a if lo<=t<=hi};bb={t for t in b if lo<=t<=hi}
+        canonical=bool(len(aa)>=2 and aa==bb and all(a[t]==b[t] for t in aa))
+    except ValueError:
+        pass
     pause=[re.findall(r"BTJ_SHARED_PAUSE tick=(\d+) p1=(\d+) p2=1 old=(\d+)",t) for t in logs]
     pauseok=bool(pause[0]==pause[1] and len(pause[0])>=2 and {v[2] for v in pause[0]}=={"0","1"})
+    # Compare only the shared sampled interval. The debug frame clock is
+    # not a sim-tick clock. Bracket native events, not debug frame numbers.
+    witnesses=[int(v[0]) for v in p[0]+pause[0]]
+    for mask in (0xf000,0x40,0x80,0x08):
+        first=next((int(v[0]) for v in r if int(v[4],16)&mask),None)
+        if first is not None:witnesses.append(first)
+    if i:
+        first_dual=next((int(v[0]) for v in i if int(v[2],16)&0xf0ff and
+                        int(v[3],16)&0xf0ff and int(v[2],16)!=int(v[3],16)),None)
+        if first_dual is not None:witnesses.append(first_dual)
+    brackets=bool(canonical and r and witnesses and lo<=int(r[0][0]) and hi>=max(witnesses))
+    route=driver_route_complete(driver)
+    link_ok=(link_result is None if link_profile is None else verify_link_result(link_result,link_profile))
     return {"actual_native_steps":len(r),"all_native_rows_match":same,"isolated_native_actor":isolated,"continuous_native_step_order":continuous,
         "p2_native_motion":motion,"unexplained_large_native_displacements":jumps,"native_position_continuity":continuity,"p1_native_motion":p1movement,"simultaneous_independent_input":dual,"original_inputs":original_controls,
-        "all_integrated_rows_match":bool(i and i==rows[1]),"native_pickup_count":len(p[0]),"distinct_native_pickups_match":pickups,
+        "all_integrated_rows_match":integrated_match,"integrated_native_crosslink":integrated_crosslink,"native_pickup_count":len(p[0]),"distinct_native_pickups_match":pickups,
         "p2_view_attempts":len(views[1]),"p2_verified_views":len(goodviews),"view_integrity":view_integrity,"p1_local_views":len(views[0]),
-        "native_shared_pause":pauseok,"canonical_samples":len(aa),"canonical_range":[lo,hi],"canonical_match":canonical,
-        "integrated_reject":errors,"driver_clean_peer_exit":"RESULT [0, 0]" in driver,
+        "native_shared_pause":pauseok,"runtime_view_integrity":runtime_views,"canonical_samples":len(aa),"canonical_range":[lo,hi],"canonical_match":canonical,
+        "integrated_reject":errors,"driver_clean_peer_exit":"RESULT [0, 0]" in driver.splitlines(),
+        "driver_complete_route":route,"canonical_brackets_witnesses":brackets,"link_profile":link_profile,"link_result":link_result,"link_evidence":link_ok,
         "full_gate":bool(same and isolated and continuous and motion and continuity and p1movement and dual and all(original_controls.values()) and
-                         pickups and view_integrity and pauseok and canonical and not errors and "RESULT [0, 0]" in driver)}
+                         pickups and view_integrity and runtime_views and pauseok and canonical and brackets and
+                         integrated_match and integrated_crosslink and route and link_ok and not errors)}
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     for v in ("kit","exe","disc","bios","output"):ap.add_argument("--"+v,type=Path,required=True)
+    ap.add_argument("--link-profile",choices=PROFILES)
+    ap.add_argument("--link-seed",type=int,default=1)
     opt=ap.parse_args();kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ("kit","exe","disc","bios","output")]
+    if not (kit.is_dir() and (kit/"game.toml").is_file() and all(v.is_file() for v in (exe,disc,bios))):
+        ap.error("kit, executable, disc and BIOS must exist")
     data=exe.read_bytes()
     if PROFILE not in data or any(v in data for v in FORBIDDEN):ap.error("refusing fixture or non-integrated executable")
     here.mkdir(parents=True,exist_ok=False)
-    ports=[14580,14581];ps=[];files=[]
+    ports=[14580,14581];net_ports=[29120,29121];ps=[];files=[];link=None;link_result=None
     def q(i,cmd,**args):
         with socket.create_connection(('127.0.0.1',ports[i]),timeout=4) as s:
             s.sendall((json.dumps(dict(cmd=cmd,id=1,**args))+'\n').encode());data=b''
@@ -68,8 +136,14 @@ def main():
                 return r
         raise RuntimeError(cmd)
     def inp(i,b):return q(i,"set_input",port=1,buttons=hex(b))
-    log=lambda s:print(s,flush=True)
+    driver_lines=[]
+    def log(s):
+        driver_lines.append(s)
+        print(s,flush=True)
     try:
+        if opt.link_profile:
+            link=FixtureLink(net_ports,opt.link_profile,opt.link_seed).start()
+            log(f"NET_FAULT_PROFILE {opt.link_profile} seed={opt.link_seed}")
         for i in [0,1]:
             d=here/f'data{i}';d.mkdir();mc=d/'solo-cards';mc.mkdir()
             env=dict(os.environ,PSX_BIOS_HLE="1",PSX_NETPLAY="1",PSX_NET_SLOT=str(i),PSX_NET_SLOTS="2",PSX_NET_INPUT_PLAYER=str(i),
@@ -77,20 +151,16 @@ def main():
                 PSX_NET_TRANSPORT="lan",PSX_NET_MODE="delay",BTJ_COOP_INPUT_TRACE="1",PSX_NET_DIAG="1",PSX_NET_DIGEST="1",
                 PSX_INTERNAL_RESOLUTION="native",SDL_VIDEODRIVER="offscreen",LIBGL_ALWAYS_SOFTWARE="1",PSX_RENDER_PASS_VERIFY="1",
                 MESA_SHADER_CACHE_DIR=str(d/"mesa-cache"))
+            if link:
+                host,port=link.endpoint(i)
+                env["PSX_NET_PEER"]=f"{host}:{port}"
             f=(here/f'peer{i}.log').open("w");files.append(f)
             ps.append(subprocess.Popen([str(exe),"--no-launcher","--netplay","--headless-opengl","--renderer","opengl","--game",str(kit/"game.toml"),
                 "--disc",str(disc),"--bios",str(bios),"--data-dir",str(d),"--memcard-dir",str(mc),"--debug-port",str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         boot=[]
         for t,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:boot.extend([(t,b),(t+7,65535)])
         # Actual distinct P1/P2 movements, native buttons, pause by P2.
-        actions=[(12,0,0xffdf,"P1_RIGHT"),(12,1,0xffef,"P2_UP"),(39,0,0xffff,"P1_NEUTRAL"),
-                 (90,1,0xffff,"P2_NEUTRAL"),(102,1,0xbfef,"P2_JUMP"),(111,1,0xffff,"P2_NEUTRAL"),
-                 (180,1,0xf7ff,"P2_CROUCH"),(204,1,0xffff,"P2_NEUTRAL"),
-                 (228,1,0xf7ef,"P2_ROLL"),(252,1,0xffff,"P2_NEUTRAL"),
-                 (288,1,0x7fff,"P2_ATTACK"),(297,1,0xffff,"P2_NEUTRAL"),
-                 (348,1,0xfbff,"P2_HEALTH"),(357,1,0xffff,"P2_NEUTRAL"),
-                 (390,1,0xfff7,"P2_PAUSE"),(399,1,0xffff,"P2_NEUTRAL"),
-                 (438,1,0xfff7,"P2_UNPAUSE"),(447,1,0xffff,"P2_NEUTRAL")]
+        actions=ACTIONS
         bi=ai=0;last=-1000;start=None;deadline=time.monotonic()+1800
         while time.monotonic()<deadline:
             if any(p.poll() is not None for p in ps):raise RuntimeError("peer exited before completion")
@@ -103,6 +173,7 @@ def main():
                 if now-last>=300:log(f"FRAME {frames}");last=now
                 if all("BTJ_NATIVE_INTEGRATED_STEP " in t for t in logs):
                     inp(0,0xffff);inp(1,0xffff);start=max(frames);log(f"INTEGRATED GAMEPLAY {start}")
+                    if link:link.activate()
             else:
                 while ai<len(actions) and now>=start+actions[ai][0]:
                     t,seat,b,label=actions[ai];inp(seat,b);log(f"ACTUAL_INPUT {label} frame={frames} mask={b:04x}");ai+=1
@@ -111,6 +182,7 @@ def main():
             if now>8000:raise RuntimeError("frame bound")
             time.sleep(.045)
         else:raise RuntimeError("deadline")
+        view_counts_before=[len(VIEWS.findall((here/f"peer{i}.log").read_text(errors="replace"))) for i in [0,1]]
         stats=[]
         for i in [0,1]:
             try:stats.append(q(i,"render_pass_stats"))
@@ -126,15 +198,22 @@ def main():
             except subprocess.TimeoutExpired:p.terminate();p.wait(timeout=5)
         log(f"RESULT {[p.returncode for p in ps]}")
         logs=[(here/f"peer{i}.log").read_text(errors="replace") for i in [0,1]]
-        # Driver text is recorded by the caller. Actual process result
-        # is known here; receipt separately rechecks captured driver bytes.
-        report=summarize(logs,f"RESULT {[p.returncode for p in ps]}",stats)
-        report["fixture_sha256"]=hashlib.sha256(data).hexdigest()
+        if link:
+            link.close();link_result=link.result()
+            log("NET_FAULT_RESULT "+json.dumps(link_result,sort_keys=True))
+        report=summarize(logs,"\n".join(driver_lines),stats,view_counts_before,opt.link_profile,link_result)
+        report["view_counts_before_stats"]=view_counts_before
+        report["executable_sha256"]=hashlib.sha256(data).hexdigest()
         (here/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True))
         log(json.dumps(report,sort_keys=True))
         if not report["full_gate"]:raise RuntimeError("integrated session not fully qualified")
     finally:
         for p in ps:
-            if p.poll() is None:p.terminate()
+            if p.poll() is None:
+                p.terminate()
+                try:p.wait(timeout=5)
+                except subprocess.TimeoutExpired:p.kill();p.wait()
+        if link:link.close()
         for f in files:f.close()
+        (here/"driver.log").write_text("\n".join(driver_lines)+"\n")
 if __name__=="__main__":main()

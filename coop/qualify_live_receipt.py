@@ -291,18 +291,22 @@ def native_persistent_reference(logs,driver):
             "states":sorted({int(v[2]) for v in r}),"actual_input":inputs,"geometry_pass":geometry,"persistent_pass":bool(geometry and inputs)}
 
 
-def native_batch_reference(logs,driver):
+def native_batch_reference(logs,driver,limit=120):
     rows=[NATIVE_PERSIST_PATTERN.findall(t) for t in logs];r=rows[0]
-    peer=bool(r and r==rows[1]);consecutive=len(r)==120 and all(int(v[1])==i+1 and (i==0 or int(v[0])==int(r[i-1][0])+3) for i,v in enumerate(r))
+    peer=bool(r and r==rows[1]);consecutive=len(r)==limit and all(int(v[1])==i+1 and (i==0 or int(v[0])==int(r[i-1][0])+3) for i,v in enumerate(r))
     isolation=bool(r and all(v[13:20]==("0","0","0","1","0","0","0") and v[23]=="1" and all(int(c)>0 for c in v[20:23]) for v in r))
     place=re.compile(r"BTJ_NATIVE_BATCH_PLACE tick=(\d+) after_step=24 id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) state=0")
     placements=[place.findall(t) for t in logs]
-    placement_ok=placements[0]==placements[1] and len(placements[0])<=1
+    cp_place=re.compile(r"BTJ_NATIVE_CP_PLACE tick=(\d+) after_step=120 id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) state=(\d+) timer=(\d+)")
+    cps=[cp_place.findall(t) for t in logs]
+    placement_ok=placements[0]==placements[1] and len(placements[0])<=1 and cps[0]==cps[1] and len(cps[0])==(1 if limit==240 else 0)
     continuity=True
     for i,(prev,v) in enumerate(zip(r,r[1:]),2):
         prior_x,prior_z=int(prev[6]),int(prev[7])
         if i==25 and placements[0]:
             prior_x,prior_z=int(placements[0][0][2]),int(placements[0][0][4])
+        if i==121 and cps[0]:
+            prior_x,prior_z=int(cps[0][0][2]),int(cps[0][0][4])
         continuity&=int(v[6])-prior_x==int(v[8]) and int(v[7])-prior_z==int(v[9])
     required={"CROUCH":0x0008,"ROLL":0x1008,"ATTACK":0x0080,"CROUCH_ATTACK":0x0088,"CYCLE":0x0010,"USE":0x0020,"HEALTH":0x0004}
     inputs={k:bool(any(int(v[4],16)==m for v in r)) for k,m in required.items()}
@@ -339,6 +343,34 @@ def native_pickup_reference(logs,driver):
             "distinct_slots":sorted(map(int,witness_by_id)),"unique_slot_grants":unique,"original_sites":sorted({v[2] for v in w[0]}),
             "contact_selection":contacts_ok,"native_consumed_state":states,"balance_totals":balances,
             "event_pass":valid,"actual_input":inputs,"pickup_pass":bool(valid and inputs)}
+
+
+def native_checkpoint_reference(logs):
+    patterns={
+      "placed":r"BTJ_NATIVE_CP_PLACE tick=(\d+) after_step=120 id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) state=(\d+) timer=(\d+)",
+      "witness":r"BTJ_NATIVE_CP_WITNESS tick=(\d+) id=(\d+) pc=([0-9a-f]+) state=(\d+) timer=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)",
+      "commit":r"BTJ_NATIVE_CP_COMMIT tick=(\d+) id=(\d+) state=(\d+) timer=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) p1root=([0-9a-f]+)",
+      "seed":r"BTJ_NATIVE_CP_RESPAWN_SEED tick=(\d+) hp=(\d+) lives=(\d+) away=(-?\d+)/(-?\d+) checkpoint=(-?\d+)/(-?\d+)",
+      "respawn":r"BTJ_NATIVE_CP_RESPAWN tick=(\d+) id=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)/(\d+) p1lives=(\d+)/(\d+) p1hp=(\d+)/(\d+) native_cycles=(\d+) restored=(\d+)",
+      "timer":r"BTJ_NATIVE_CP_TIMER tick=(\d+) id=(\d+) before=(\d+)/(\d+) after=(\d+)/(\d+)",
+      "stage":r"BTJ_FIXTURE_PASS stage=63 tick=(\d+) native_grants=(\d+) distinct_slots=(\d+) cp=(\d+) respawn=(\d+) region_passes=(\d+) region_restores=(\d+)"
+    }
+    rows={k:[re.findall(p,t) for t in logs] for k,p in patterns.items()}
+    peer=all(a==b for a,b in rows.values())
+    singles=all(len(rows[k][0])==1 for k in ("placed","witness","commit","seed","respawn","stage"))
+    valid=False;timers=False;independent=False;regions=False
+    if peer and singles:
+        p,w,c,s,r,g=[rows[k][0][0] for k in ("placed","witness","commit","seed","respawn","stage")]
+        timers=all((v[2]=="1" and int(v[3])>=1 and int(v[5])==int(v[3])-1 and v[4]==("0" if int(v[5])==0 else "1")) or (v[2:6]==("0","0","1","128")) for v in rows["timer"][0])
+        if p[5]=="1":
+            timers=timers and any(v[4:6]==("0","0") for v in rows["timer"][0])
+        independent=r[5]=="255" and int(r[6])==int(r[7])+1 and r[8]==r[9] and r[10]==r[11] and int(r[12])>0 and r[13]=="1"
+        regions=int(g[5])>0 and g[5]==g[6] and g[4]=="1"
+        valid=bool(p[1]==w[1]==c[1]==r[1]==g[3] and w[2:5]==("80045780","0","0") and c[2:4]==("1","128") and w[5:8]==c[4:7]==r[2:5]
+            and s[1]=="0" and s[2]==r[6] and s[3:5]!=s[5:7] and s[5:7]==(c[4],c[6])
+            and int(p[0])<=int(w[0])<=int(c[0])<int(s[0])==int(r[0])<=int(g[0]) and timers and independent and regions)
+    return {"peer_match":peer,"complete_original_commit":singles,"original_timer_steps":len(rows["timer"][0]),
+            "native_timer_recurrence":timers,"independent_native_respawn":independent,"region_list_restored":regions,"checkpoint_pass":valid}
 
 
 def receipt(logs, driver, stats, exit_code):
@@ -393,7 +425,10 @@ def receipt(logs, driver, stats, exit_code):
         r["native_platform_walk"]=platform_walk_reference(logs,driver)
     if any("BTJ_NATIVE_PICKUP_" in t for t in logs):
         r["native_pickup"]=native_pickup_reference(logs,driver)
-    if "BATCH P2 " in driver:
+    if any("BTJ_NATIVE_CP_PLACE " in t for t in logs):
+        r["native_checkpoint"]=native_checkpoint_reference(logs)
+        r["native_batch"]=native_batch_reference(logs,driver,240)
+    elif "BATCH P2 " in driver:
         r["native_batch"]=native_batch_reference(logs,driver)
     elif any("BTJ_NATIVE_PERSIST_STEP " in t for t in logs):
         r["native_persistent"]=native_persistent_reference(logs,driver)
@@ -425,7 +460,8 @@ def receipt(logs, driver, stats, exit_code):
         ("native_context_probe" in r and not r["native_context_probe"]["dryrun_pass"]) or
         ("native_persistent" in r and not r["native_persistent"]["persistent_pass"]) or
         ("native_pickup" in r and not r["native_pickup"]["pickup_pass"]) or
-        ("native_batch" in r and not r["native_batch"]["batch_pass"])):
+        ("native_batch" in r and not r["native_batch"]["batch_pass"]) or
+        ("native_checkpoint" in r and not r["native_checkpoint"]["checkpoint_pass"])):
         r["full_pass"]=False
     return r
 

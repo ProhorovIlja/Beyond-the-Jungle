@@ -1,5 +1,5 @@
 import unittest
-from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference,native_persistent_reference,native_pickup_reference,native_batch_reference
+from qualify_live_receipt import common_events,receipt,SUPPORT,WRAP,track_cycle,fall_reference,compare_native_reference,mode5_event_reference,platform_jump_reference,platform_depart_reference,platform_walk_reference,native_context_reference,native_persistent_reference,native_pickup_reference,native_batch_reference,native_checkpoint_reference
 from qualify_live_evidence import DIGEST_FIELDS
 
 def log(stage=True,complete=True,fail=False,suffix=''):
@@ -156,6 +156,20 @@ class ReceiptTest(unittest.TestCase):
             b=a.replace(x,y)
             self.assertFalse(native_context_reference([b,b],driver)["dryrun_pass"])
             self.assertFalse(native_context_reference([a,b],driver)["peer_match"])
+    def test_native_checkpoint_requires_original_timer_snapshot_and_personal_respawn(self):
+        rows=[
+          "BTJ_NATIVE_CP_PLACE tick=100 after_step=120 id=800 xyz=-32208/-368/25648 state=1 timer=1",
+          "BTJ_NATIVE_CP_TIMER tick=101 id=800 before=1/1 after=0/0",
+          "BTJ_NATIVE_CP_WITNESS tick=103 id=800 pc=80045780 state=0 timer=0 xyz=-32208/-220/25648",
+          "BTJ_NATIVE_CP_TIMER tick=104 id=800 before=0/0 after=1/128",
+          "BTJ_NATIVE_CP_COMMIT tick=104 id=800 state=1 timer=128 xyz=-32208/-220/25648 p1root=8017c754",
+          "BTJ_NATIVE_CP_RESPAWN_SEED tick=119 hp=0 lives=5 away=-44763/35581 checkpoint=-32208/25648",
+          "BTJ_NATIVE_CP_RESPAWN tick=119 id=800 xyz=-32208/-220/25648 hp=255 lives=5/4 p1lives=5/5 p1hp=255/255 native_cycles=300 restored=1",
+          "BTJ_FIXTURE_PASS stage=63 tick=140 native_grants=3 distinct_slots=3 cp=800 respawn=1 region_passes=20 region_restores=20"
+        ]
+        a="\n".join(rows);self.assertTrue(native_checkpoint_reference([a,a])["checkpoint_pass"])
+        for x,y in (("after=0/0","after=0/1"),("pc=80045780","pc=800457a0"),("p1lives=5/5","p1lives=5/4"),("lives=5/4","lives=5/3"),("region_restores=20","region_restores=19")):
+            b=a.replace(x,y);self.assertFalse(native_checkpoint_reference([b,b])["checkpoint_pass"])
     def test_native_pickup_accepts_distinct_items_not_duplicate_witness(self):
         def event(t,i,prior,count):
             return f"BTJ_NATIVE_PICKUP_CONTACT tick={t} id={i} d1=1000000 d2=1000 xyz=1/2/3 action=50\nBTJ_NATIVE_PICKUP_WITNESS tick={t} id={i} pc=80045920 state=0 timer=0 p1={prior} p2={prior} shared={prior}\nBTJ_NATIVE_PICKUP_COMMIT tick={t+1} id={i} state=2 timer=100 ledger=3 p1={prior+1} p2={prior+1} shared={prior+1} count={count}"

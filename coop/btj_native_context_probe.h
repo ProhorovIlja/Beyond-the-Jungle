@@ -48,7 +48,10 @@ static void probe_write_byte(uint32_t a,uint8_t v) {
  * Shared menu, score, pause, level allocator and world events are not banked.
  * This diagnostic transaction commits only the original private body and
  * the listed actor fields. Shared event routing remains a separate gate. */
-#ifdef BTJ_COOP_TEST_NATIVE_BATCH_ONLY
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+#define CONTEXT_LIMIT 240u
+#define CONTEXT_INPUT_MASK 0xf0ffu
+#elif defined(BTJ_COOP_TEST_NATIVE_BATCH_ONLY)
 #define CONTEXT_LIMIT 120u
 #define CONTEXT_INPUT_MASK 0xf0ffu /* native gameplay bits; shared Start/menu excluded */
 #else
@@ -58,6 +61,30 @@ static void probe_write_byte(uint32_t a,uint8_t v) {
 #define CONTEXT_BANK 0x1100u
 #define CONTEXT_STEPS 0x11d0u
 #define CONTEXT_START_TICK 0x11d4u
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+#define CP_TARGET (25u*32u)
+#define CP_PLACED 0x1700u
+#define CP_WITNESSED 0x1704u
+#define CP_COMMITTED 0x1708u
+#define CP_COMMIT_TICK 0x170cu
+#define CP_EXPECT_X 0x1710u
+#define CP_EXPECT_Y 0x1714u
+#define CP_EXPECT_Z 0x1718u
+#define CP_REGION_ACTIVE 0x171cu
+#define CP_REGION_COUNT 0x1720u
+#define CP_REGION_SAVED 0x1724u
+#define CP_REGION_PASSES 0x1748u
+#define CP_REGION_RESTORES 0x174cu
+#define CP_REGION_ERROR 0x1750u
+#define CP_TIMER_BEFORE 0x1754u
+#define CP_TIMER_STATE 0x1758u
+#define CP_RESPAWN_PENDING 0x175cu
+#define CP_RESPAWN_DONE 0x1760u
+#define CP_RESPAWN_TICK 0x1764u
+_Static_assert(CP_RESPAWN_TICK+4u<=ARENA_BYTES,"native world diagnostic arena");
+#include "dirty_ram_interp.h"
+#include "psx_cycle_freeze.h"
+#endif
 typedef struct { uint32_t address; unsigned width; } ContextField;
 #define CW(o) {GP+(o),4u}
 #define CH(o) {GP+(o),2u}
@@ -83,6 +110,16 @@ static void context_set(ContextField f,uint32_t v) {
     if(f.width==1u)psx_mod_write_byte(f.address,(uint8_t)v);
     else if(f.width==2u)psx_mod_write_half(f.address,(uint16_t)v);
     else psx_mod_write_word(f.address,v);
+}
+#endif
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+static int native_cp_span(CPUState *cpu,uint32_t start,uint32_t stop,uint64_t *cycles) {
+    PsxCycleFreeze freeze;
+    if(!psx_cycle_uncharged_begin(&freeze,100000u))return 0;
+    const int ok=dirty_ram_run_span(cpu,start,stop,256u);
+    *cycles+=psx_cycle_uncharged_counted();
+    const int uncharged=psx_cycle_uncharged_end(&freeze);
+    return ok&&uncharged;
 }
 #endif
 #ifndef CONTEXT_INPUT_MASK
@@ -166,12 +203,58 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     int charged=0;uint64_t cycles=0;
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+    const int respawn=psx_mod_read_word(s+CP_RESPAWN_PENDING)!=0u&&!psx_mod_read_word(s+CP_RESPAWN_DONE);
+    int respawn_ok=1;uint64_t respawn_cycles=0;
+    uint32_t respawn_x=0,respawn_y=0,respawn_z=0,respawn_hp=0,respawn_lives=0;
+    const unsigned p2_lives_before=psx_mod_read_word(s+P2_LIVES);
+    const unsigned p1_lives_before=before[(GP+0x27cu)&g_psx_ram_mask];
+    uint16_t p1_hp_before;memcpy(&p1_hp_before,before+((GP+0x2bcu)&g_psx_ram_mask),2u);
+    if(respawn) {
+        /* Diagnostic death stimulus and away position only. The original
+         * life debit, checkpoint copy and HP reset instructions perform
+         * the actual restore. No campaign reset, audio or menu replay. */
+        const uint32_t seedx=psx_mod_read_word(s+P2_SPAWN_X),seedz=psx_mod_read_word(s+P2_SPAWN_Z);
+        psx_mod_write_word(p2+24u,seedx);psx_mod_write_word(p2+32u,seedz);
+        psx_mod_write_byte(GP+0x27cu,(uint8_t)p2_lives_before);
+        psx_mod_write_half(GP+0x2bcu,0u);psx_mod_write_half(GP+0x2c4u,0u);
+        psx_mod_write_byte(GP+0x280u,1u);
+        fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN_SEED tick=%u hp=0 lives=%u away=%d/%d checkpoint=%d/%d\n",tick,p2_lives_before,(int32_t)seedx,(int32_t)seedz,(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT),(int32_t)psx_mod_read_word(NATIVE_CHECKPOINT+8u));
+        respawn_ok=p2_lives_before>1u&&p2_lives_before<=99u&&
+          (seedx!=psx_mod_read_word(NATIVE_CHECKPOINT)||seedz!=psx_mod_read_word(NATIVE_CHECKPOINT+8u))&&
+          identity(0x8002235cu,"8b4c6a4e39286f352343f793c83200d8113512ebd7614db78547b55448f6354d")&&
+          identity(0x80022898u,"20abafc28a085060d94e6147d6d54fcf86f8a02e85b3c9a8980fea4d5e7e69c6")&&
+          identity(0x80022994u,"96cde90cbf463a2ab276bc9e3d77b198249426523e9c4b8ef4fa9e98f404fb66")&&
+          native_cp_span(cpu,0x8002235cu,0x80022378u,&respawn_cycles)&&
+          native_cp_span(cpu,0x80022898u,0x80022950u,&respawn_cycles)&&
+          native_cp_span(cpu,0x80022994u,0x800229a4u,&respawn_cycles);
+        respawn_x=psx_mod_read_word(p2+24u);respawn_y=psx_mod_read_word(p2+28u);respawn_z=psx_mod_read_word(p2+32u);
+        respawn_hp=psx_mod_read_half(GP+0x2bcu);respawn_lives=psx_mod_read_byte(GP+0x27cu);
+        respawn_ok=respawn_ok&&respawn_x==psx_mod_read_word(NATIVE_CHECKPOINT)&&respawn_y==psx_mod_read_word(NATIVE_CHECKPOINT+4u)&&
+            respawn_z==psx_mod_read_word(NATIVE_CHECKPOINT+8u)&&respawn_hp==255u&&respawn_lives+1u==p2_lives_before&&
+            psx_mod_read_word(GP+0x1d0u)==0u&&psx_mod_read_word(GP+0x1ccu)==0u;
+        /* Return to the regular native frame register context before
+         * sampling the original terrain and controller. */
+        *cpu=probe_saved_cpu;
+        cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
+        cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
+        int ground_charged=0;uint64_t ground_cycles=0;
+        (void)psx_mod_call_guest_uncharged_counted(cpu,0x80033508u,0x8002298cu,0u,0u,0u,0u,1000000u,&ground_charged,&ground_cycles);
+        respawn_ok=respawn_ok&&!ground_charged&&ground_cycles&&terrain_region(respawn_x,respawn_z,&region,&tx,&tz);
+    }
+#endif
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     int attr_charged=0,collision_charged=0;uint64_t attr_cycles=0,collision_cycles=0;
     /* Same original attribute and terrain collision entrypoints as the
      * original main frame. No duplicate world pass or custom movement. */
     const uint32_t attr=psx_mod_call_guest_uncharged_counted(cpu,GROUND_ATTRIBUTE,0x80021188u,
-        region,x,z,0u,1000000u,&attr_charged,&attr_cycles);
+        region,
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+        respawn?respawn_x:x,respawn?respawn_z:z,
+#else
+        x,z,
+#endif
+        0u,1000000u,&attr_charged,&attr_cycles);
     psx_mod_write_word(GP+0x540u,(uint32_t)(int32_t)(int16_t)attr);
     (void)psx_mod_call_guest_uncharged_counted(cpu,0x800334a4u,0x800211a8u,0u,0u,0u,0u,1000000u,&collision_charged,&collision_cycles);
 #endif
@@ -209,6 +292,9 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     free(before);free(projected_ram);
 #ifdef BTJ_COOP_TEST_NATIVE_PERSISTENT_ONLY
     const int valid=restored&&!charged&&!attr_charged&&!collision_charged&&root_ok&&!old_body_words&&
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+       respawn_ok&&
+#endif
        !probe_blocked_reads&&!probe_blocked_writes&&cycles&&collision_cycles&&attr_cycles;
     fprintf(stderr,"BTJ_NATIVE_PERSIST_STEP tick=%u step=%u state=%u frame=%u input=%04x/%04x position=%d/%d delta=%d/%d base=%d floor=%d hp=%u p1_body_words=%u blocked=%u/%u restored=%d charged=%d/%d/%d cycles=%llu/%llu/%llu committed=%d\n",
        tick,steps+1u,state,frame,native_held,native_pressed,(int32_t)nx,(int32_t)nz,(int32_t)(nx-x),(int32_t)(nz-z),(int32_t)base,(int32_t)floor,hp,old_body_words,
@@ -224,6 +310,16 @@ static void native_context_probe(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_POSE_TICK,tick);psx_mod_write_word(s+P2_VERTICAL_BASE,base);
     psx_mod_write_word(s+P2_GROUND_Y,floor);psx_mod_write_word(s+P2_ANIM_Y,anim);
     psx_mod_write_word(s+P2_HEADING,heading);psx_mod_write_word(s+P2_FALL_STEPS,fall);
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+    if(respawn) {
+        psx_mod_write_word(s+P2_HEALTH,respawn_hp);psx_mod_write_word(s+P2_LIVES,respawn_lives);
+        psx_mod_write_word(s+P2_RESPAWNS,psx_mod_read_word(s+P2_RESPAWNS)+1u);
+        psx_mod_write_word(s+CP_RESPAWN_PENDING,0u);psx_mod_write_word(s+CP_RESPAWN_DONE,1u);psx_mod_write_word(s+CP_RESPAWN_TICK,tick);
+        fprintf(stderr,"BTJ_NATIVE_CP_RESPAWN tick=%u id=%u xyz=%d/%d/%d hp=%u lives=%u/%u p1lives=%u/%u p1hp=%u/%u native_cycles=%llu restored=%d\n",
+            tick,psx_mod_read_word(s+P2_CHECKPOINT_ID)-1u,(int32_t)respawn_x,(int32_t)respawn_y,(int32_t)respawn_z,respawn_hp,
+            p2_lives_before,respawn_lives,p1_lives_before,psx_mod_read_byte(GP+0x27cu),p1_hp_before,psx_mod_read_half(GP+0x2bcu),(unsigned long long)respawn_cycles,restored);
+    }
+#endif
     psx_mod_write_word(s+CONTEXT_STEPS,steps+1u);
     if(!steps)psx_mod_write_word(s+CONTEXT_START_TICK,tick);
 #ifdef BTJ_COOP_TEST_NATIVE_PICKUP_ONLY

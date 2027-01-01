@@ -1,0 +1,154 @@
+{
+  "overlays": {
+    "bakuu": {
+      "actor_restore_candidates": [],
+      "checkpoint_commit_candidates": []
+    },
+    "gladiator": {
+      "actor_restore_candidates": [],
+      "checkpoint_commit_candidates": []
+    },
+    "krill": {
+      "actor_restore_candidates": [],
+      "checkpoint_commit_candidates": []
+    },
+    "level01": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            708,
+            700
+          ],
+          "health_reset_pc": "8002292c",
+          "xyz_copy_pc": "800228dc"
+        }
+      ],
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80045780",
+          "coordinate_copy_pc": "800457a0",
+          "root_load_pc": "80045788",
+          "snapshot_xyz": "800888c8"
+        }
+      ]
+    },
+    "level02": {
+      "actor_restore_candidates": [],
+      "checkpoint_commit_candidates": []
+    },
+    "level03": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            744,
+            736
+          ],
+          "health_reset_pc": "800263dc",
+          "xyz_copy_pc": "80026370"
+        }
+      ],
+      "checkpoint_commit_candidates": []
+    },
+    "level04": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            708,
+            700
+          ],
+          "health_reset_pc": "80027840",
+          "xyz_copy_pc": "800277d4"
+        }
+      ],
+      "checkpoint_commit_candidates": []
+    },
+    "level05": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            698,
+            692
+          ],
+          "health_reset_pc": "80026548",
+          "xyz_copy_pc": "800264fc"
+        }
+      ],
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "8005356c",
+          "coordinate_copy_pc": "8005358c",
+          "root_load_pc": "80053574",
+          "snapshot_xyz": "80098220"
+        }
+      ]
+    },
+    "level06": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            724,
+            716
+          ],
+          "health_reset_pc": "8002707c",
+          "xyz_copy_pc": "80027018"
+        }
+      ],
+      "checkpoint_commit_candidates": []
+    },
+    "level07": {
+      "actor_restore_candidates": [],
+      "checkpoint_commit_candidates": []
+    },
+    "level08": {
+      "actor_restore_candidates": [],
+      "checkpoint_commit_candidates": []
+    },
+    "level09": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            732,
+            724
+          ],
+          "health_reset_pc": "80022aac",
+          "xyz_copy_pc": "80022a48"
+        }
+      ],
+      "checkpoint_commit_candidates": []
+    },
+    "level10": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            716,
+            708
+          ],
+          "health_reset_pc": "80025390",
+          "xyz_copy_pc": "80025338"
+        }
+      ],
+      "checkpoint_commit_candidates": [
+        {
+          "commit_pc": "80040d04",
+          "coordinate_copy_pc": "80040d24",
+          "root_load_pc": "80040d0c",
+          "snapshot_xyz": "80085e14"
+        }
+      ]
+    },
+    "level11": {
+      "actor_restore_candidates": [
+        {
+          "health_gp_fields": [
+            732,
+            724
+          ],
+          "health_reset_pc": "8002263c",
+          "xyz_copy_pc": "800225d0"
+        }
+      ],
+      "checkpoint_commit_candidates": []
+    }
+  },
+  "scope": "Static native checkpoint commit/snapshot and XYZ/HP restore candidates, not installed cross-overlay hooks."
+}

@@ -33,7 +33,11 @@ static int native_pickup_loop_id(CPUState *cpu,unsigned *id) {
        cpu->gpr[22]!=PICKUP_TIMER+i*2u||
        cpu->gpr[17]!=(psx_mod_read_byte(PICKUP_TYPE+i)&127u)||
        psx_mod_read_byte(PICKUP_STATE+i)!=0u||psx_mod_read_byte(private_storage+P2_PICKUP_LEDGER+i))return 0;
-    if(!pickup_units(i)&&!pickup_is_life(i))return 0;
+    if(!pickup_units(i)&&!pickup_is_life(i)
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+       &&(psx_mod_read_byte(PICKUP_TYPE+i)&127u)!=1u
+#endif
+       )return 0;
     *id=i;return 1;
 }
 static uint64_t native_pickup_metric(uint32_t x,uint32_t y,uint32_t z,uint32_t pos) {
@@ -166,6 +170,17 @@ static void native_pickup_after(uint32_t tick) {
     if(counted!=n) {
         fprintf(stderr,"BTJ_FIXTURE_FAIL stage=62 reason=native distinct slot count\n");psx_mod_write_word(s+NP_COMPLETE,2u);return;
     }
+#ifdef BTJ_COOP_TEST_NATIVE_WORLD_ONLY
+    if(!psx_mod_read_word(s+CP_COMMITTED)||!psx_mod_read_word(s+CP_RESPAWN_DONE)||
+       psx_mod_read_word(s+CP_REGION_ERROR)||!psx_mod_read_word(s+CP_REGION_PASSES)||
+       psx_mod_read_word(s+CP_REGION_PASSES)!=psx_mod_read_word(s+CP_REGION_RESTORES)) {
+        fprintf(stderr,"BTJ_FIXTURE_FAIL stage=63 reason=checkpoint/respawn/region gate\n");psx_mod_write_word(s+NP_COMPLETE,2u);return;
+    }
+    psx_mod_write_word(s+NP_COMPLETE,1u);
+    fprintf(stderr,"BTJ_FIXTURE_PASS stage=63 tick=%u native_grants=%u distinct_slots=%u cp=%u respawn=1 region_passes=%u region_restores=%u\nBTJ_FIXTURE_COMPLETE\n",
+       tick,n,counted,psx_mod_read_word(s+P2_CHECKPOINT_ID)-1u,psx_mod_read_word(s+CP_REGION_PASSES),psx_mod_read_word(s+CP_REGION_RESTORES));
+#else
     psx_mod_write_word(s+NP_COMPLETE,1u);
     fprintf(stderr,"BTJ_FIXTURE_PASS stage=62 tick=%u native_grants=%u distinct_slots=%u state=2 ledger=3\nBTJ_FIXTURE_COMPLETE\n",tick,n,counted);
+#endif
 }

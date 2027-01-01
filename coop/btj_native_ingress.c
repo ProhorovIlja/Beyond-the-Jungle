@@ -3859,27 +3859,6 @@ static int platform_support_test_near(CPUState *cpu,uint32_t tick) {
 }
 
 #ifdef BTJ_COOP_TEST_PLATFORM_MODE5_ONLY
-static int platform_effect_take_remote(CPUState *cpu,uint32_t tick) {
-    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
-    PlatformViewSlot v;
-    const uint32_t sx=psx_mod_read_word(s+P2_PLATFORM_FIX_SPAWN_X),sz=psx_mod_read_word(s+P2_PLATFORM_FIX_SPAWN_Z);
-    uint32_t sy=0,sr=0;unsigned tx,tz;int32_t attr=0;
-    if(!ram(p1,NODE_BYTES)||!platform_view_slot(PLATFORM_MODE5_ID/32u,PLATFORM_MODE5_ID%32u,&v)||
-       !terrain_region(sx,sz,&sr,&tx,&tz)||!native_ground_height(cpu,sx,sz,&sy)||!native_ground_attribute(cpu,sx,sz,&attr)||
-       attr>=P2_SURFACE_NORMAL_LIMIT||!platform_view_distance(psx_mod_read_word(p2+24u),psx_mod_read_word(p2+32u),v.x,v.z)||
-       platform_view_distance(sx,sz,v.x,v.z))return 0;
-    const uint32_t ox=psx_mod_read_word(0x80073944u),oy=psx_mod_read_word(0x80073948u),oz=psx_mod_read_word(0x8007394cu),anim=psx_mod_read_word(GP+0x288u);
-    const uint32_t before[3]={psx_mod_read_word(p1+24u)-ox,psx_mod_read_word(p1+28u),psx_mod_read_word(p1+32u)-oz};
-    const uint32_t after[3]={sx-ox,sy+anim-oy,sz-oz};
-    for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned k=0;k<3;++k){const uint32_t a=DRAW_OUTPUT+i*16u+k*4u;psx_mod_write_word(a,psx_mod_read_word(a)+after[k]-before[k]);}
-    psx_mod_write_word(p1+24u,sx);psx_mod_write_word(p1+28u,sy+anim-oy);psx_mod_write_word(p1+32u,sz);
-    psx_mod_write_word(GP+0x290u,sy);psx_mod_write_word(GP+0x298u,sr);
-    psx_mod_write_word(s+P2_PLATFORM_REMOTE_COUNT,0u);psx_mod_write_word(s+P2_PLATFORM_FIX_TRACK_COUNT,0u);
-    psx_mod_write_word(s+P2_PLATFORM_FIX_WRAP_COUNT,0u);psx_mod_write_word(s+P2_PLATFORM_FIX_START,tick);
-    psx_mod_write_word(s+P2_VIEW_VALID,0u);
-    fprintf(stderr,"BTJ_FIXTURE_PLATFORM_REMOTE_P1 tick=%u x=%d z=%d floor=%d region=%u\n",tick,(int32_t)sx,(int32_t)sz,(int32_t)sy,sr);
-    return 1;
-}
 static void platform_effect_fixture_observe(CPUState *cpu,uint32_t tick,int ground) {
     const uint32_t s=private_storage,st=psx_mod_read_word(s+FIX_STAGE);
     if(psx_mod_read_word(s+FIX_FAILED)||st>=48u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u)return;
@@ -3919,7 +3898,7 @@ static void platform_effect_fixture_observe(CPUState *cpu,uint32_t tick,int grou
         if(psx_mod_read_word(s+P2_PLATFORM_FIX_REF_COUNT)==64u) {
             if(psx_mod_read_word(s+P2_PLATFORM_FIX_REF_WRAP)!=1u||psx_mod_read_word(s+P2_EFFECT_FIX_REF_EVENTS)!=1u||
                psx_mod_read_word(s+P2_EFFECT_FIX_REF_CONSUMED)!=1u){fixture_fail(46u,"native mode5 reference phase-zero event not observed exactly once");return;}
-            if(!platform_effect_take_remote(cpu,tick)){fixture_fail(46u,"original safe P1 spawn unavailable after event reference");return;}
+            if(!platform_support_test_place(cpu,tick,0)){fixture_fail(46u,"actual mode5 polygon/P1 safe spawn unavailable after reference");return;}
             fprintf(stderr,"BTJ_FIXTURE_PASS stage=46 tick=%u id=%u reference=64 wrap=1 events=1 consumed=1\n",tick,PLATFORM_MODE5_ID);
             psx_mod_write_word(s+FIX_STAGE,47u);return;
         }
@@ -3927,12 +3906,16 @@ static void platform_effect_fixture_observe(CPUState *cpu,uint32_t tick,int grou
         return;
     }
     if(psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT)>=64u&&psx_mod_read_word(s+P2_PLATFORM_FIX_WRAP_COUNT)==1u&&
-       psx_mod_read_word(s+P2_EFFECT_FIX_REMOTE_EVENTS)==1u&&psx_mod_read_word(s+P2_EFFECT_FIX_REMOTE_CONSUMED)==1u) {
-        fprintf(stderr,"BTJ_FIXTURE_PASS stage=47 tick=%u id=%u track=%u wrap=1 events=1 consumed=1 hp=%u/%u\n",
-          tick,PLATFORM_MODE5_ID,psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
+       psx_mod_read_word(s+P2_EFFECT_FIX_REMOTE_EVENTS)==1u&&psx_mod_read_word(s+P2_EFFECT_FIX_REMOTE_CONSUMED)==1u&&
+       psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT)>=64u&&psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT)>0u&&
+       psx_mod_read_word(s+P2_PLATFORM_SUPPORT_TICK)==tick&&psx_mod_read_word(s+P2_PLATFORM_SUPPORT_ID)==PLATFORM_MODE5_ID+1u&&
+       psx_mod_read_word(s+P2_GROUND_Y)==psx_mod_read_word(s+P2_PLATFORM_SUPPORT_Y)) {
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=47 tick=%u id=%u track=%u wrap=1 events=1 consumed=1 support=%u moving=%u floor=%d hp=%u/%u\n",
+          tick,PLATFORM_MODE5_ID,psx_mod_read_word(s+P2_PLATFORM_FIX_TRACK_COUNT),psx_mod_read_word(s+P2_PLATFORM_SUPPORT_COUNT),
+          psx_mod_read_word(s+P2_PLATFORM_MOVE_COUNT),(int32_t)psx_mod_read_word(s+P2_GROUND_Y),fixture_hp1(),psx_mod_read_word(s+P2_HEALTH));
         psx_mod_write_word(s+FIX_STAGE,48u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");return;
     }
-    if(tick-start>240u)fixture_fail(47u,"remote mode5 cycle or shared effect not matched");
+    if(tick-start>240u)fixture_fail(47u,"remote mode5 cycle, shared effect or native standing contact not matched");
 }
 #endif
 static int platform_support_test_place(CPUState *cpu,uint32_t tick,int both) {
@@ -4530,51 +4513,51 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform-mode5",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-platform-mode5",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform-mode3",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-platform-mode3",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform-fall",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-platform-fall",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-view",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-region",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-air",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-death",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-mode5-v41-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-mode5-v41",
+        .compatibility_id="btj-native-coop-platform-mode5-v41a",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

@@ -166,6 +166,8 @@ def receipt(logs, driver, stats, exit_code):
                 r["track_cycle"]=track_cycle(logs,ident,cycle_bounds,64 if mode5 else 128)
                 if mode5:
                     r["mode5_effect_reference"]=mode5_event_reference(logs,cycle_bounds)
+                    contact=native_support_same_ticks(logs,ident,cycle_bounds)
+                    if any(contact["support_counts"]):r["continuous_support"]=contact
                 else:
                     r["continuous_support"]=native_support_same_ticks(logs,ident,cycle_bounds)
                 if finalstage==47 and any(FALL.search(t) for t in logs):

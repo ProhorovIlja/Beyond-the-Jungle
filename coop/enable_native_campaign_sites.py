@@ -40,3 +40,13 @@ for line in heal.read_text().splitlines():
 lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
 if len(ix)!=1:raise SystemExit('missing original mechanism instruction hook config')
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Source-identified all-type enemy dispatch root, main loop and native call/return sites.
+enemy=Path(__file__).with_name('btj_native_enemy_binding_contract.h');gates=set()
+for line in enemy.read_text().splitlines():
+ if not line.startswith('    {'):continue
+ fields=re.findall(r'0x([0-9a-f]+)u',line.split(',"')[0]);gates.update((int(fields[5],16),int(fields[8],16)))
+ for call,ret in re.findall(r'\{0x([0-9a-f]+)u,0x[0-9a-f]+u,0x([0-9a-f]+)u,0x[0-9a-f]+u,0x[0-9a-f]+u,"',line):gates.update((int(call,16),int(ret,16)))
+lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
+if len(ix)!=1:raise SystemExit('missing original enemy instruction-hook config')
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))

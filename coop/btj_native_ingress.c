@@ -617,6 +617,9 @@ static int trace(void) {
 }
 #ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
 static unsigned native_projection_probe_active;
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+static unsigned campaign_enemy_projection_active;
+#endif
 #endif
 static int guard(CPUState *cpu, uint32_t address, uint32_t expected,
                  const char *sha, uint32_t context, const char *context_sha) {
@@ -5268,6 +5271,7 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #include "btj_native_render_binding.h"
 #include "btj_native_world_binding.h"
+#include "btj_native_enemy_binding.h"
 #include "btj_native_pickup_binding.h"
 #endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
@@ -5352,12 +5356,14 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_CAMPAIGN_HEAL_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v61-campaign-fixture",
+#if defined(BTJ_COOP_TEST_CAMPAIGN_ENEMY_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v62-campaign-enemy-fixture",
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_HEAL_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v62-campaign-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v61-campaign-pickup-only-fixture",
+        .compatibility_id="btj-native-coop-integrated-v62-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v61-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v62-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5463,6 +5469,12 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
     for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();
+    for(unsigned i=1;i<NATIVE_ACTOR_RUNTIME_COUNT;++i){const NativeEnemyBinding *b=&native_enemy_bindings[i];
+        if(!psx_game_register_netplay_instruction(b->region_gate,b->region_word,campaign_enemy_region_gate)||!psx_game_register_netplay_instruction(b->root_site,b->root_word,campaign_enemy_root))abort();
+        for(unsigned j=0;j<b->call_count;++j){const NativeEnemyCall *q=&b->calls[j];
+            if(!psx_game_register_netplay_instruction(q->call,q->call_word,campaign_enemy_call)||!psx_game_register_netplay_instruction(q->ret,q->ret_word,campaign_enemy_after))abort();
+        }
+    }
     for(unsigned i=1;i<NATIVE_ACTOR_RUNTIME_COUNT;++i){const NativePickupBinding *p=&native_pickup_bindings[i];
         if(!psx_game_register_netplay_instruction(native_heal_bindings[i].gate,native_heal_bindings[i].gate_word,campaign_heal_contact)||!psx_game_register_netplay_function_entry(p->entry,campaign_pickup_begin)||!psx_game_register_netplay_function_entry(p->end,campaign_pickup_end)||!psx_game_register_netplay_instruction(p->contact,p->contact_word,campaign_pickup_contact))abort();
         for(unsigned j=0;j<p->hook_count;++j)if(!psx_game_register_netplay_instruction(p->hooks[j].pc,p->hooks[j].word,campaign_pickup_site))abort();

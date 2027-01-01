@@ -10,12 +10,14 @@ _Static_assert(P2_CONTEXT_PROBE_DONE+4u<=ARENA_BYTES,"native context fixture bou
 static CPUState probe_saved_cpu;
 static unsigned probe_blocked_reads,probe_blocked_writes;
 static uint32_t probe_private_start,probe_private_end;
+static uint32_t probe_gpu_start,probe_gpu_end;
 static int probe_address_allowed(uint32_t a,unsigned width,int writing) {
     if(a>=0xc0000000u||!width)return 0;
     const uint32_t p=a&0x1fffffffu;
     if(p<0x00800000u && (p&g_psx_ram_mask)<=g_psx_ram_mask+1u-width)return 1;
     if(p>=0x1f800000u&&p<=0x1f800400u-width)return 1;
     if(p>=probe_private_start&&p<=probe_private_end-width)return 1;
+    if(probe_gpu_start&&p>=probe_gpu_start&&p<=probe_gpu_end-width)return 1;
     return !writing&&p>=0x1fc00000u&&p<=0x1fc80000u-width;
 }
 static uint32_t probe_read_word(uint32_t a) {

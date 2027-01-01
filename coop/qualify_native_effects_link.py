@@ -10,14 +10,14 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--build",type=Path,required=True)
 p.add_argument("--output",type=Path,required=True)
 p.add_argument("--level-exe",type=Path)
-p.add_argument("--factory-dir",type=Path,help="private level01..11 .exe/.pft; one original constructor batch")
+p.add_argument("--factory-dir",type=Path,help="private level01..11 .exe/.pft/.mon; one original constructor and enemy-source batch")
 p.add_argument("--bios",type=Path,required=True)
 p.add_argument("--mechanic",type=Path)
 opt=p.parse_args()
 build=opt.build.resolve();out=opt.output.resolve()
 if opt.factory_dir:
-    if opt.level_exe or opt.mechanic or not opt.factory_dir.is_dir() or not all((opt.factory_dir/f"level{i:02}.{ext}").is_file() for i in range(1,12) for ext in ("exe","pft")):
-        p.error("factory batch needs private eleven EXE/PFT pairs, not effect inputs")
+    if opt.level_exe or opt.mechanic or not opt.factory_dir.is_dir() or not all((opt.factory_dir/f"level{i:02}.{ext}").is_file() for i in range(1,12) for ext in ("exe","pft","mon")):
+        p.error("factory batch needs private eleven EXE/PFT/MON sets, not effect inputs")
     source=Path(__file__).resolve().with_name("qualify_native_actor_factory.c")
 else:
     if not opt.level_exe or not opt.mechanic or not all(v.is_file() for v in (opt.level_exe,opt.mechanic)):

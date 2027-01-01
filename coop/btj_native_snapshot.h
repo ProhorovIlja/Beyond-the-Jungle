@@ -60,6 +60,7 @@ static int btj_snapshot_ready(void) {
         g_psx_render_pass_active || lo || hi || !btj_snapshot_reservations_valid())
         return 0;
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    if(campaign_enemy_projection_active)return 0;
     /* A native item pass may be between original state consumption and
      * the shared-grant mirror. Never save that partially completed frame. */
     if(private_storage&&psx_mod_read_word(private_storage+P2_CAMPAIGN_LEVEL)>1u&&

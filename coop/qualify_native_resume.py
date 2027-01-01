@@ -79,6 +79,41 @@ def run(opt):
             s=[q(i,'netplay_status') for i in (0,1)]
             return (cand[0],s) if all(x['active'] and not x['desync'] for x in s) else None
         state,st=wait(resumed,150);print('FRESH_ACTOR_RESTORED',state[:13],flush=True)
+        if opt.require_campaign_enemies:
+            if opt.campaign_probe!=2:raise RuntimeError('controlled source enemy fixture requires Level02')
+            place=re.compile(r'BTJ_CAMPAIGN_ENEMY_TEST_PLACE tick=(\d+) id=(\d+) type=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+            visit=re.compile(r'BTJ_CAMPAIGN_NATIVE_ENEMY level=2 tick=(\d+) id=(\d+) type=(\d+) p2hp=(\d+)/(\d+) p2stock=(\d+)/(\d+) p2lives=(\d+)/(\d+) death=(\d+) p1hp=(\d+)/(\d+)')
+            geometry=re.compile(r'BTJ_CAMPAIGN_ENEMY_GEOMETRY level=2 tick=(\d+) valid=(\d+) words=(\d+) charged=(\d+) blocked=(\d+) restored=(\d+) cycles=(\d+)')
+            personal=re.compile(r'BTJ_CAMPAIGN_ENEMY_PERSONAL_STATE level=2 tick=(\d+) id=(\d+) state=(\d+) frame=(\d+) hp=(\d+)')
+            expected=[(224,2),(321,1),(113,0),(336,3)]
+            def all_enemies():
+                post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                if any('BTJ_CAMPAIGN_ENEMY_REJECT' in t for t in post):raise AssertionError('original scoped enemy route rejected')
+                pa=[place.findall(t) for t in post];vi=[visit.findall(t) for t in post]
+                if not all(len(x)>=len(expected) for x in pa):return None
+                assert pa[0][:len(expected)]==pa[1][:len(expected)],'different fixture placements'
+                assert [tuple(map(int,x[1:3])) for x in pa[0][:len(expected)]]==expected
+                shared=[x for x in vi[0] if x in vi[1]]
+                if not set(expected)<={tuple(map(int,x[1:3])) for x in shared}:return None
+                damage=[x for x in shared if int(x[4])<int(x[3])]
+                if not damage:return None
+                assert all(x[10]==x[11] for x in shared),'original P1 personal health changed inside P2 scope'
+                a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert all(a[t]==b[t] for t in common), 'canonical digest differs'
+                if len(common)<3 or max(common)<max(int(x[0]) for x in pa[0][:len(expected)]):return None
+                assert len({(x[0],x[1]) for x in shared})==len(shared),'native original enemy executed twice in one frame'
+                geom=[geometry.findall(t) for t in post];states=[personal.findall(t) for t in post]
+                if not all(geom) or not all(states):return None
+                assert not any(x[1]!='1' or int(x[2])<45 or x[3]!='0' or x[4]!='0' or x[5]!='1' or int(x[6])<=0 for rows in geom for x in rows),'canonical native body geometry rejected'
+                shared_geom=[x for x in geom[0] if x in geom[1]]
+                shared_states=[x for x in states[0] if x in states[1]]
+                pers=[NATIVE_PERSIST_PATTERN.findall(t) for t in post]
+                anim=[x for x in shared_states if any(z in pers[1] and z[0]==x[0] and z[2]==x[2] and int(z[3])>=int(x[3]) and z[12]==x[4] for z in pers[0])]
+                if not shared_geom or not anim:return None
+                return pa[0],shared,damage,common,shared_geom,shared_states,anim
+            pa,visits,damage,common,geom,states,anim=wait(all_enemies,240)
+            status=[q(i,'netplay_status') for i in (0,1)];assert all(x['active'] and not x['desync'] for x in status)
+            report={'scope':'Controlled placement of P2 beside existing native Level02 enemy types; existing native AI executed once in selected actor context; no synthetic combat events. Not natural traversal.','placements':pa,'native_visits':visits,'native_damage':damage,'native_geometry':geom,'native_personal_states':states,'native_hurt_animation':anim,'canonical_matched_samples':common,'netplay_status':status,'ok':True,'save_sha256':hashes[0]}
+            (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         if opt.require_campaign_pickups or opt.require_campaign_heal:
             if opt.campaign_probe!=2:raise RuntimeError('controlled source pickup qualification requires Level02')
             place=re.compile(r'BTJ_CAMPAIGN_PICKUP_TEST_PLACE tick=(\d+) id=(\d+) type=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+) region=(\d+) prior=(\d+)')
@@ -180,5 +215,6 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     run(p.parse_args())

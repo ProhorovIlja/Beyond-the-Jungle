@@ -3,6 +3,7 @@
 #define BTJ_COOP_NATIVE_INTEGRATED 1
 #include "btj_native_ingress.c"
 #include "btj_native_world_binding.h"
+#include "btj_native_enemy_binding.h"
 #include "btj_native_pickup_binding.h"
 #include "btj_native_heal_binding.h"
 #include "psx_cycles.h"
@@ -166,7 +167,37 @@ int main(int argc,char **argv) {
         hh_cycles=0;healok=healok&&native_heal_projected(&cpu,r,hh,231u,0u,&hh_hp,&hh_stock,&hh_cycles)&&hh_hp==231u&&!hh_stock;
         healok=healok&&hp0==psx_mod_read_half(r->gp+r->health)&&st0==psx_mod_read_word(r->gp+r->stock);psx_mod_write_word(r->gp+hh->timer_offset,timer0);
         printf("ORIGINAL_SHARED_HEAL level=%u type=%u native_span=%d independent_fields=%d\n",r->level,hh->heal_type,healok,healok);
-        if(healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
+        /* Native encounter binding qualifies every real original slot and
+         * exact call/return identity. The controlled personal-bank mutation
+         * verifies complete restoration; live AI execution is separate. */
+        const NativeEnemyBinding *ee=&native_enemy_bindings[i];
+        int enemyok=native_enemy_binding_identity(ee);unsigned entries=0,qualified=0;
+        if(snprintf(path,sizeof path,"%s/level%02u.mon",argv[1],d->level)>=(int)sizeof path)return 1;
+        f=fopen(path,"rb");if(!f)return 1;unsigned char orig[484];
+        for(unsigned region=0;region<36u;++region){
+            if(fread(orig,1,sizeof orig,f)!=sizeof orig){fclose(f);return 1;}
+            const unsigned n=orig[480]; if(n>16u){fclose(f);return 1;}
+            psx_mod_write_byte(ee->count+region,n);
+            for(unsigned j=0;j<n;++j){const unsigned id=region*16u+j;const uint32_t a=ee->pos+16u*id,x=u32(orig+32u+16u*j),z=u32(orig+40u+16u*j);
+                psx_mod_write_byte(ee->types+id,orig[336u+j]);psx_mod_write_word(a,x);psx_mod_write_word(a+4u,u32(orig+36u+16u*j));psx_mod_write_word(a+8u,z);
+                psx_mod_write_word(p1+24u,x+1800u);psx_mod_write_word(p1+32u,z);psx_mod_write_word(out.root+24u,x);psx_mod_write_word(out.root+32u,z);unsigned chosen_id=UINT32_MAX;
+                int v=native_enemy_choose(ee,p1,out.root,region,j,&chosen_id)&&chosen_id==id;
+                psx_mod_write_word(p1+24u,x);psx_mod_write_word(p1+32u,z);
+                v=v&&!native_enemy_choose(ee,p1,out.root,region,j,&chosen_id);++entries;qualified+=v;
+            }
+        }
+        fclose(f);enemyok=enemyok&&entries==qualified&&entries>0u;
+        uint32_t bank[NATIVE_ACTOR_BANK_FIELDS],last_bank[NATIVE_ACTOR_BANK_FIELDS];native_actor_bank_capture(r->level,bank);
+        uint8_t *enemy_before=malloc(g_psx_ram_mask+1u);if(!enemy_before)return 1;memcpy(enemy_before,g_psx_ram,g_psx_ram_mask+1u);
+        NativeEnemyPersonalScope scope;int scoped=native_enemy_scope_enter(&scope,r,out.root,out.table,bank,231u,7u,4u,0u,0u);
+        if(scoped){
+            scoped=psx_mod_read_word(r->root)==out.root&&psx_mod_read_half(r->gp+r->health)==231u&&native_actor_lives(r)==4u&&psx_mod_read_word(r->gp+r->stock)==7u;
+            psx_mod_write_half(r->gp+r->health,207u);native_enemy_scope_leave(&scope,r,last_bank);
+            scoped=scoped&&last_bank[23]==207u&&!memcmp(enemy_before,g_psx_ram,g_psx_ram_mask+1u);
+        }
+        free(enemy_before);enemyok=enemyok&&scoped;
+        printf("ORIGINAL_SHARED_ENEMIES level=%u calls=%u slots=%u/%u scope_and_restore=%d identity=%d\n",r->level,ee->call_count,qualified,entries,scoped,enemyok);
+        if(enemyok&&healok&&pickupok&&regionok&&ok&&lifeok&&native_actor_lives(r)==5u&&historyok&&projected_ok&&restored_ok&&frameok&&resetok&&dispatch&&poseok&&camok)++passed;
 
 
     }

@@ -916,6 +916,86 @@ static void fixture_remote_after(uint32_t tick) {
     }
 }
 #endif
+#ifdef BTJ_COOP_TEST_LEDGE_ONLY
+#define FIX_LEDGE_X 0xe40u
+#define FIX_LEDGE_Z 0xe44u
+#define FIX_LEDGE_Y 0xe48u
+#define FIX_LEDGE_P1_X 0xe4cu
+#define FIX_LEDGE_P1_Z 0xe50u
+#define FIX_LEDGE_HP1 0xe54u
+#define FIX_LEDGE_HP2 0xe58u
+#define FIX_LEDGE_LIVES1 0xe80u
+#define FIX_LEDGE_LIVES2 0xe84u
+static void fixture_ledge_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,
+                                  int ground,int32_t attribute,unsigned reject,unsigned rollback,uint32_t mask) {
+    const uint32_t s=private_storage,p1=psx_mod_read_word(ROOT_SLOT),p2=psx_mod_read_word(s);
+    unsigned st=psx_mod_read_word(s+FIX_STAGE);
+    if(psx_mod_read_word(s+FIX_FAILED)||st==29u||psx_mod_read_word(s+P2_PICKUP_INIT)!=1u||!ground)return;
+    if(!st) {
+        const uint32_t first=psx_mod_read_word(s+FIX_START_TICK);
+        if(!first){psx_mod_write_word(s+FIX_START_TICK,tick);return;}
+        if(tick-first<24u)return;
+        uint32_t heading=0;
+        if(!native_heading(0x3000u,psx_mod_read_word(GP+0x740u),&heading)||heading!=0x200u) {
+            fixture_fail(27u,"native diagonal heading for ledge route");return;
+        }
+        /* Candidate points from privately owned Level01 terrain grid.
+         * Verify actual resident native surface and projected descent. */
+        static const int32_t pts[][2]={{-23040,26128},{-22976,26192},{-23104,26064},{-23168,26000}};
+        uint32_t sx=0,sz=0,sy=0;int found=0;
+        for(unsigned n=0;n<sizeof pts/sizeof pts[0]&&!found;++n) {
+            const uint32_t px=(uint32_t)pts[n][0],pz=(uint32_t)pts[n][1];
+            uint32_t y=0,yy=0;int32_t at=0,aa=0;
+            if(traversal_candidate(px,pz,px,pz)||!native_ground_height(cpu,px,pz,&y)||
+               !native_ground_attribute(cpu,px,pz,&at)||at>=P2_SURFACE_NORMAL_LIMIT||
+               !native_ground_height(cpu,px+63u,pz-64u,&yy)||!native_ground_attribute(cpu,px+63u,pz-64u,&aa)||
+               (int64_t)(int32_t)yy-(int32_t)y<=128)continue;
+            sx=px;sz=pz;sy=y;found=1;
+            fprintf(stderr,"BTJ_FIXTURE_LEDGE_ROUTE tick=%u x=%d z=%d startfloor=%d firstfloor=%d firstattr=%d clip=%u\n",
+                 tick,(int32_t)sx,(int32_t)sz,(int32_t)sy,(int32_t)yy,aa,action_clip_length(P2_FALL_LEDGE));
+        }
+        if(!found){fixture_fail(27u,"no original native ledge start among audited points");return;}
+        psx_mod_write_word(s+FIX_LEDGE_X,sx);psx_mod_write_word(s+FIX_LEDGE_Z,sz);psx_mod_write_word(s+FIX_LEDGE_Y,sy);
+        psx_mod_write_word(s+FIX_LEDGE_P1_X,psx_mod_read_word(p1+0x18u));psx_mod_write_word(s+FIX_LEDGE_P1_Z,psx_mod_read_word(p1+0x20u));
+        psx_mod_write_word(s+FIX_LEDGE_HP1,fixture_hp1());psx_mod_write_word(s+FIX_LEDGE_HP2,psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_LEDGE_LIVES1,psx_mod_read_byte(GP+0x27cu));psx_mod_write_word(s+FIX_LEDGE_LIVES2,psx_mod_read_word(s+P2_LIVES));
+        psx_mod_write_word(p2+0x18u,sx);psx_mod_write_word(p2+0x20u,sz);
+        psx_mod_write_word(s+FIX_STAGE,26u);return;
+    }
+    const uint32_t sx=psx_mod_read_word(s+FIX_LEDGE_X),sz=psx_mod_read_word(s+FIX_LEDGE_Z);
+    const int32_t initial=(int32_t)psx_mod_read_word(s+FIX_LEDGE_Y),floor=(int32_t)psx_mod_read_word(s+P2_GROUND_Y),
+                  base=(int32_t)psx_mod_read_word(s+P2_VERTICAL_BASE);
+    if(fixture_hp1()!=psx_mod_read_word(s+FIX_LEDGE_HP1)||psx_mod_read_word(s+P2_HEALTH)!=psx_mod_read_word(s+FIX_LEDGE_HP2)||
+       psx_mod_read_byte(GP+0x27cu)!=psx_mod_read_word(s+FIX_LEDGE_LIVES1)||psx_mod_read_word(s+P2_LIVES)!=psx_mod_read_word(s+FIX_LEDGE_LIVES2)||
+       horizontal_distance(p1,psx_mod_read_word(s+FIX_LEDGE_P1_X),psx_mod_read_word(s+FIX_LEDGE_P1_Z))>16384u||rollback||is_jump(state)) {
+        fixture_fail(st,"ledge route changed personal state, jumped or rolled back");return;
+    }
+    if(st==26u) {
+        if(x==sx&&z==sz&&floor==initial&&state==P2_IDLE_STATE) {
+            psx_mod_write_word(s+FIX_STAGE,27u);
+            fprintf(stderr,"BTJ_FIXTURE_LEDGE_READY tick=%u x=%d z=%d floor=%d\n",tick,(int32_t)x,(int32_t)z,floor);
+        }
+        return;
+    }
+    if(st==27u&&state==P2_FALL_LEDGE) {
+        if(reject||floor-initial<=128||base!=initial+5||psx_mod_read_word(s+P2_FALL_STEPS)!=1u||
+           (mask&0x40u)||x==sx||z==sz) {
+            fixture_fail(st,"automatic fall entry did not preserve original upper base");return;
+        }
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=27 tick=%u x=%d z=%d base=%d floor=%d attr=%d\n",tick,(int32_t)x,(int32_t)z,base,floor,attribute);
+        psx_mod_write_word(s+FIX_STAGE,28u);st=28u;
+    }
+    if(st==28u&&is_land(state)) {
+        if(reject||floor-initial<=128||base!=floor||attribute>=P2_SURFACE_NORMAL_LIMIT||
+           psx_mod_read_word(s+P2_FALL_STEPS)||horizontal_distance(p2,sx,sz)<200u*200u) {
+            fixture_fail(st,"no natural lower native landing after ledge drop");return;
+        }
+        fprintf(stderr,"BTJ_FIXTURE_PASS stage=28 tick=%u x=%d z=%d base=%d floor=%d drop=%d attr=%d hp=%u/%u\n",
+             tick,(int32_t)x,(int32_t)z,base,floor,floor-initial,attribute,fixture_hp1(),(unsigned)psx_mod_read_word(s+P2_HEALTH));
+        psx_mod_write_word(s+FIX_STAGE,29u);fprintf(stderr,"BTJ_FIXTURE_COMPLETE\n");
+    }
+}
+#endif
 #ifdef BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY
 #define FIX_AIR_X 0xe40u
 #define FIX_AIR_Z 0xe44u
@@ -1099,7 +1179,7 @@ static void fixture_traverse_observe(uint32_t tick,uint32_t x0,uint32_t z0,uint3
 }
 #endif
 static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
-#if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
+#if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_LEDGE_ONLY)
     (void)cpu;(void)tick;return;
 #endif
 #ifdef BTJ_COOP_TEST_REMOTE_ONLY
@@ -1220,7 +1300,7 @@ static void btj_fixture_before(CPUState *cpu,uint32_t tick) {
     (void)tick;
 }
 static void btj_fixture_after(CPUState *cpu,uint32_t tick) {
-#if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
+#if defined(BTJ_COOP_TEST_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY) || defined(BTJ_COOP_TEST_LEDGE_ONLY)
     (void)cpu;(void)tick;return;
 #endif
 #ifdef BTJ_COOP_TEST_REMOTE_ONLY

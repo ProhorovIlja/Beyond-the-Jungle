@@ -12,6 +12,7 @@ static uint32_t steep_attr_from=UINT32_MAX,steep_attr_until=UINT32_MAX;
 static int mock_air_route;
 static int corrupt_ground;
 static uint32_t steep_from=UINT32_MAX;
+static int32_t mock_ground_offset=256;
 static uint32_t respawn_x,respawn_z,respawn_region;
 static int mock_respawn_ground;
 static int online=0;
@@ -147,7 +148,7 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
         assert(budget==200000u);
         c->gte_data[0]=0x12345678u;c->gte_ctrl[7]=0x2468u;
         if(corrupt_ground)put(GP+0x154u,psx_mod_read_word(GP+0x154u)+1);
-        *charged=0;return 0x1000u+(a1-0x5000u)/4u+(a1>=steep_from?256u:0u);
+        *charged=0;return 0x1000u+(a1-0x5000u)/4u+(a1>=steep_from?(uint32_t)mock_ground_offset:0u);
     }
     if(fn==GROUND_ATTRIBUTE) {
         ++attr_calls;
@@ -192,7 +193,7 @@ uint32_t psx_mod_call_guest_uncharged(CPUState *c,uint32_t fn,uint32_t ra,
                     if(state==P2_JUMP_FORWARD&&mock_air_route)put(node+0x18u,psx_mod_read_word(node+0x18u)+90u);
                     return (uint32_t)(-400-(int)index*50);
                 }
-                if(state==P2_FALL_STAND||state==P2_FALL_FORWARD)return (uint32_t)-420;
+                if(is_fall(state))return (uint32_t)-420;
                 return (uint32_t)-383;
             }
             assert(a1==0x80119100u||a1==0x80119108u||a1==0x80119200u||a1==0x80119208u);
@@ -224,7 +225,7 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-air-v25"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-ledge-v26"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -432,6 +433,7 @@ int main(int argc,char **argv) {
     put(GP+0xdcu,0x20u);assert(!native_actions_ready());put(GP+0xdcu,0x40u);
     ram_image[0x8002fb64u-0x80000000u]^=1;assert(!native_actions_ready());ram_image[0x8002fb64u-0x80000000u]^=1;
     assert(native_actions_ready());
+    put(ANIM_LENGTH_TABLE+P2_FALL_LEDGE*4u,9u);
     for(unsigned st=0;st<=P2_ATTACK_MOVING;++st) {
         const unsigned n=action_clip_length(st);
         if(!n)continue;
@@ -516,6 +518,40 @@ int main(int argc,char **argv) {
     mock_air_route=0;steep_from=steep_attr_from=steep_attr_until=UINT32_MAX;buttons=0xffffu;
     for(unsigned i=0;i<10u;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
     puts("BTJ v25 independent takeoff base, actual candidate lower floor, airborne steep traversal, private landing clamp and unsafe landing fallback (geometry/native call mocked)");
+    assert(native_ledge_ready());
+    /* Equality is not a ledge; an upward wall also remains rejected. */
+    put(root+0x18u,0x5000u);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    steep_from=0x5001u;mock_ground_offset=103;
+    buttons=0xffefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_DIRECTION_STATE&&
+           psx_mod_read_word(root+0x18u)==0x5064u&&
+           psx_mod_read_word(private_storage+P2_GROUND_Y)==0x1080u);
+    buttons=0xffffu;put(root+0x18u,0x5000u);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    mock_ground_offset=-300;
+    buttons=0xffefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(root+0x18u)==0x5000u&&psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_DIRECTION_STATE);
+    buttons=0xffffu;steep_from=UINT32_MAX;mock_ground_offset=256;
+    put(root+0x18u,0x5000u);++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    const uint32_t ledge_floor=psx_mod_read_word(private_storage+P2_GROUND_Y);
+    steep_from=0x5001u;
+    buttons=0xffefu;++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    assert(psx_mod_read_word(private_storage+P2_POSE_STATE)==P2_FALL_LEDGE&&
+           psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==ledge_floor+5u&&
+           psx_mod_read_word(private_storage+P2_FALL_STEPS)==1u&&
+           psx_mod_read_word(private_storage+P2_POSE_FRAME)==0u&&
+           psx_mod_read_word(private_storage+P2_LEDGE_DX)==93u);
+    buttons=0xffffu;
+    for(unsigned i=0;i<16u&&!is_land(psx_mod_read_word(private_storage+P2_POSE_STATE));++i){
+        ++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);
+    }
+    assert(is_land(psx_mod_read_word(private_storage+P2_POSE_STATE))&&
+           psx_mod_read_word(private_storage+P2_VERTICAL_BASE)==psx_mod_read_word(private_storage+P2_GROUND_Y)&&
+           psx_mod_read_word(private_storage+P2_VERTICAL_BASE)>ledge_floor+128u&&
+           !psx_mod_read_word(private_storage+P2_LEDGE_DX)&&!psx_mod_read_word(private_storage+P2_AIR_SAFE_VALID));
+    steep_from=UINT32_MAX;
+    for(unsigned i=0;i<10u;++i){++sim_tick;update_cb(&cpu,ACTOR_UPDATE);pose_cb(&cpu,POSE_APPLY);}
+    puts("BTJ v26 automatic private ledge fall, native threshold, first-step gravity, independent drift and landing (mocked guest calls)");
+
     /* Synthetic resident model pointers and a 15-node tree. The actual
      * stock mesh renderer is NOT executed by this harness. */
     const uint32_t model=0x80119400u,list=0x80119500u;

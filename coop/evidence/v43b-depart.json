@@ -1,0 +1,166 @@
+{
+  "continuous_support": {
+    "drop_counts": [
+      0,
+      0
+    ],
+    "exact_same_ticks": false,
+    "support_counts": [
+      111,
+      111
+    ],
+    "update_counts": [
+      121,
+      121
+    ]
+  },
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "local_views": {
+    "attempts": 16,
+    "count": 16,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 16,
+    "verified": true
+  },
+  "native_mode5_effect_category": {
+    "match": true,
+    "original_draw_switch_valid": false,
+    "peer_values": [
+      488,
+      488
+    ]
+  },
+  "native_platform_departure": {
+    "actual_pad_press_release": true,
+    "departure_pass": true,
+    "geometry_pass": true,
+    "heading_match": true,
+    "host_neutral": true,
+    "native_phase_match": false,
+    "no_fallback": true,
+    "original_landing": true,
+    "original_samples": 15,
+    "original_steering_steps": 8,
+    "other_stayed_supported": true,
+    "paired_postpose_samples": 30,
+    "peer_match": true,
+    "postpose_match": true,
+    "relative_x_delta_before_landing": -13,
+    "relative_x_delta_on_landing": 77,
+    "remote_landing": true,
+    "remote_samples": 15,
+    "steering_peer_match": true,
+    "trajectory_match": false,
+    "vertical_support_match": true
+  },
+  "native_wrap_through_final_stage": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_platform": {
+    "common": 133,
+    "counts": [
+      133,
+      133
+    ],
+    "first": 5096,
+    "last": 5492,
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 121,
+    "counts": [
+      121,
+      121
+    ],
+    "first": 5096,
+    "last": 5456,
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 137,
+    "first": 0,
+    "last": 5472,
+    "match": true
+  },
+  "sha256": {
+    "driver": "9f16bfb545c33834c5bfb9122290d2c50576fcda78f9fabdae333691640497c5",
+    "fixture": "2b8fdb3ad5e246a72ec914cd81cd3f31ff92df54ae0506d0f604482006c962d1",
+    "peers": [
+      "7a0b0b327336366f1d6c3e5205c3ee8bb3f3616ee33c1313fa162125fdee4bb5",
+      "546f0c9734cfe47f25bf40856ac84f15607781e592e7685b6389849b41e8b8f6"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5093
+      ],
+      [
+        47,
+        5456
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5093
+      ],
+      [
+        47,
+        5456
+      ]
+    ]
+  ],
+  "support": {
+    "common": 204,
+    "counts": [
+      204,
+      204
+    ],
+    "first": 4817,
+    "last": 5426,
+    "match": true,
+    "nonzero_carry": 145
+  },
+  "support_through_final_stage": {
+    "common": 204,
+    "counts": [
+      204,
+      204
+    ],
+    "first": 4817,
+    "last": 5426,
+    "match": true,
+    "nonzero_carry": 145
+  },
+  "track_cycle": {
+    "counts": [
+      121,
+      121
+    ],
+    "full_cycle": false,
+    "match": true,
+    "period": 128,
+    "phase_xyz_continuous": true,
+    "target": 583,
+    "wraps": 0
+  }
+}

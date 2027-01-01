@@ -92,6 +92,12 @@ def q(i,cmd,**args):
 def inp(i,b):return q(i,'set_input',port=1,buttons=hex(b))
 def frame(i):return q(i,'get_registers')['frame']
 def log(msg):print(msg,flush=True)
+# Declare the requested native profile before boot. Receipt generation can
+# no longer silently interpret an incomplete batch log as a pickup run.
+native_profile=("world" if args.native_world else "batch" if args.native_batch else
+                "pickup" if args.native_pickup else "persistent" if args.native_persistent else
+                "context" if args.native_context else None)
+if native_profile:log(f"NATIVE_PROFILE {native_profile}")
 ps=[]; logs=[]
 try:
     for i in [0,1]:

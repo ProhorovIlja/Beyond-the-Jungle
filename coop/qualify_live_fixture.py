@@ -12,6 +12,7 @@ ap.add_argument("--exe",type=Path,required=True)
 ap.add_argument("--disc",type=Path,required=True)
 ap.add_argument("--bios",type=Path,required=True)
 ap.add_argument("--output",type=Path,required=True)
+ap.add_argument("--opengl",action="store_true",help="use hidden native OpenGL presenter and CPU-authoritative netplay dual raster")
 modes=ap.add_mutually_exclusive_group()
 modes.add_argument("--checkpoint-only",action="store_true")
 modes.add_argument("--combat-only",action="store_true")
@@ -27,25 +28,27 @@ modes.add_argument("--dual-moving",action="store_true")
 modes.add_argument("--traversal",action="store_true")
 modes.add_argument("--air",action="store_true")
 modes.add_argument("--ledge",action="store_true")
+modes.add_argument("--region",action="store_true")
 args=ap.parse_args()
 kit=args.kit.resolve();exe=args.exe.resolve();disc=args.disc.resolve();bios=args.bios.resolve()
 here=args.output.resolve()
 if not all(p.is_file() for p in (exe,disc,bios,kit/"game.toml")):
     ap.error("fixture executable, local CUE, BIOS and kit game.toml are required")
-identity=(b"btj-native-coop-ledge-v26-fixture-ledge\x00" if args.ledge else
-          b"btj-native-coop-ledge-v26-fixture-air\x00" if args.air else
-          b"btj-native-coop-ledge-v26-fixture-traversal\x00" if args.traversal else
-          b"btj-native-coop-ledge-v26-fixture-dual-moving\x00" if args.dual_moving else
-          b"btj-native-coop-ledge-v26-fixture-shared-moving\x00" if args.shared_moving else
-          b"btj-native-coop-ledge-v26-fixture-remote-swept\x00" if args.remote_swept else
-          b"btj-native-coop-ledge-v26-fixture-remote-moving\x00" if args.remote_moving else
-          b"btj-native-coop-ledge-v26-fixture-remote-mech\x00" if args.remote_mechanic else
-          b"btj-native-coop-ledge-v26-fixture-remote\x00" if args.remote_only else
-          b"btj-native-coop-ledge-v26-fixture-fatal\x00" if args.fatal_only else
-          b"btj-native-coop-ledge-v26-fixture-trap\x00" if args.trap_only else
-          b"btj-native-coop-ledge-v26-fixture-death\x00" if args.p1_respawn else
-          b"btj-native-coop-ledge-v26-fixture-enemy\x00" if args.combat_only else
-          b"btj-native-coop-ledge-v26-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-ledge-v26-fixture-v5\x00")
+identity=(b"btj-native-coop-camera-target-v27-fixture-region\x00" if args.region else
+          b"btj-native-coop-camera-target-v27-fixture-ledge\x00" if args.ledge else
+          b"btj-native-coop-camera-target-v27-fixture-air\x00" if args.air else
+          b"btj-native-coop-camera-target-v27-fixture-traversal\x00" if args.traversal else
+          b"btj-native-coop-camera-target-v27-fixture-dual-moving\x00" if args.dual_moving else
+          b"btj-native-coop-camera-target-v27-fixture-shared-moving\x00" if args.shared_moving else
+          b"btj-native-coop-camera-target-v27-fixture-remote-swept\x00" if args.remote_swept else
+          b"btj-native-coop-camera-target-v27-fixture-remote-moving\x00" if args.remote_moving else
+          b"btj-native-coop-camera-target-v27-fixture-remote-mech\x00" if args.remote_mechanic else
+          b"btj-native-coop-camera-target-v27-fixture-remote\x00" if args.remote_only else
+          b"btj-native-coop-camera-target-v27-fixture-fatal\x00" if args.fatal_only else
+          b"btj-native-coop-camera-target-v27-fixture-trap\x00" if args.trap_only else
+          b"btj-native-coop-camera-target-v27-fixture-death\x00" if args.p1_respawn else
+          b"btj-native-coop-camera-target-v27-fixture-enemy\x00" if args.combat_only else
+          b"btj-native-coop-camera-target-v27-fixture-v5-cp\x00" if args.checkpoint_only else b"btj-native-coop-camera-target-v27-fixture-v5\x00")
 if identity not in exe.read_bytes():
     ap.error("refusing a non-fixture executable")
 here.mkdir(parents=True,exist_ok=False)
@@ -74,8 +77,14 @@ try:
         env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),
           PSX_NET_DELAY='2',PSX_NET_SESSION_ID='811',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',
           PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',PSX_NET_DIAG='1',PSX_NET_DIGEST='1')
+        if args.opengl:
+            env.setdefault('PSX_INTERNAL_RESOLUTION','native')
+            env.setdefault('SDL_VIDEODRIVER','offscreen')
+            env.setdefault('LIBGL_ALWAYS_SOFTWARE','1')
+        headless='--headless-opengl' if args.opengl else '--headless'
+        renderer='opengl' if args.opengl else 'software'
         f=open(here/f'peer{i}.log','w');logs.append(f)
-        ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless','--renderer','software','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
+        ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay',headless,'--renderer',renderer,'--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
     schedule=[]
     for f,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:schedule.extend([(f,b),(f+7,65535)])
     start=None; done=None;ix=0;last_status=-1000;last_pass=-1;attack_at=None;attack_held=False;route_phase=0;air_at=None;deadline=time.monotonic()+1200
@@ -91,6 +100,13 @@ try:
             if 'BTJ_P2_DRAW tick=' in txt[0]:
                 inp(0,65535);inp(1,65535);start=max(f,g);log(f'GAMEPLAY {start}')
         if start is not None:
+            if args.region:
+                if route_phase==0 and all("BTJ_FIXTURE_REGION_READY" in t for t in txt):
+                    inp(1,0xffef);route_phase=1;log(f"P2 REGION_UP {f}/{g}")
+                elif route_phase==1 and all("BTJ_FIXTURE_PASS stage=31 " in t for t in txt):
+                    inp(1,0xffbf);route_phase=2;log(f"P2 REGION_REVERSE {f}/{g}")
+                elif route_phase==2 and all("BTJ_FIXTURE_COMPLETE" in t for t in txt):
+                    inp(1,0xffff);route_phase=3;log(f"P2 REGION_RELEASE {f}/{g}")
             if args.ledge:
                 if route_phase==0 and all("BTJ_FIXTURE_LEDGE_READY" in t for t in txt):
                     inp(1,0xffcf);route_phase=1;log(f"P2 LEDGE_WALK {f}/{g}")
@@ -139,10 +155,18 @@ try:
     if any(p.poll()!=0 for p in ps):raise RuntimeError('unclean peer process exit')
     final=[(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     events=[re.findall(r'BTJ_FIXTURE_PASS.*',t) for t in final]
-    expected=[27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
+    expected=[30,31,32] if args.region else [27,28] if args.ledge else [24,25] if args.air else [20,21,22] if args.traversal else [18,19] if args.remote_only else [15,16] if (args.fatal_only or args.remote_mechanic) else [13] if (args.trap_only or args.remote_moving or args.remote_swept or args.shared_moving or args.dual_moving) else [8,9,10,11,12] if args.p1_respawn else [8,9] if args.combat_only else [6,7] if args.checkpoint_only else [0,1,2,4,5,6,7]
     stages=[int(re.search(r'stage=(\d+)',r).group(1)) for r in events[0]]
     if any('BTJ_FIXTURE_FAIL' in t or 'BTJ_FIXTURE_COMPLETE' not in t for t in final) or events[0]!=events[1] or stages!=expected:
         raise RuntimeError(f'fixture did not complete expected stages: {stages}')
+    if args.region:
+        for marker in ("BTJ_FIXTURE_REGION_ROUTE","BTJ_FIXTURE_REGION_READY","BTJ_P2_CAMERA_TARGET"):
+            records=[re.findall(marker+r'.*',t) for t in final]
+            limit=int(re.search(r'tick=(\d+)',events[0][-1]).group(1))
+            records=[[r for r in rows if int(re.search(r'tick=(\d+)',r).group(1))<=limit] for rows in records]
+            if not records[0] or records[0]!=records[1]:
+                raise RuntimeError(f'missing/mismatched {marker}')
+        log("QUALIFIED original independent region crossing and private native camera target")
     if args.ledge:
         for marker in ("BTJ_FIXTURE_LEDGE_ROUTE","BTJ_FIXTURE_LEDGE_READY","BTJ_P2_LEDGE_ENTRY","BTJ_P2_AIR_SURFACE"):
             records=[re.findall(marker+r'.*',t) for t in final]

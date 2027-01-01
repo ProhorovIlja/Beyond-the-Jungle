@@ -221,11 +221,11 @@ static size_t read_file(const char *path,uint8_t *dest,size_t cap,size_t skip) {
     assert(feof(f));fclose(f);return n;
 }
 int main(int argc,char **argv) {
-    if(argc!=5&&argc!=6&&argc!=7){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN]]\n",argv[0]);return 2;}
+    if(argc!=5&&argc!=6&&argc!=7&&argc!=8){fprintf(stderr,"usage: %s <owned Level01 EXE> <owned HARRY.PFT> <owned POWERUP.BIN> <owned MECHANIC.BIN> [owned GROUND.BIN [owned MONSTER.BIN [owned CAMERA.BIN]]]\n",argv[0]);return 2;}
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-ledge-v26"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-camera-target-v27"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
@@ -870,7 +870,7 @@ int main(int argc,char **argv) {
     const unsigned enemy=30u*16u;
     const uint32_t enemy_state=ENEMY_STATE+2u*enemy,enemy_ptr=0x80150000u;
     uint32_t enemy_xyz[3]={(uint32_t)-33162,(uint32_t)-896,36658u};
-    if(argc==7) {
+    if(argc>=7) {
         uint8_t monster[36u*484u+1u];
         assert(read_file(argv[6],monster,sizeof monster,0)==36u*484u);
         const uint8_t *b=monster+30u*484u;
@@ -1308,6 +1308,44 @@ int main(int argc,char **argv) {
     assert(cpu.gpr[3]==0u&&psx_mod_read_word(GP+0x1d0u)==57u);
     cpu.gpr[2]=57u;move_tail_cb(&cpu,REMOTE_MOVE_TAIL);assert(cpu.gpr[2]==57u);
     puts("BTJ v23 dual moving sweep: exact native P1 results, independent P2 signs/damage, no CPU/P1 mutation, mismatched/duplicate rejection and mixed earlier P1 hurt gate (geometry mocked)");
+    if(argc==8) {
+        uint8_t raw[36u*516u+1u];
+        assert(read_file(argv[7],raw,sizeof raw,0)==36u*516u);
+        for(unsigned r=0;r<36u;++r) {
+            const uint8_t *b=raw+r*516u;
+            ram_image[CAMERA_COUNT+r-0x80000000u]=b[513];
+            memcpy(ram_image+CAMERA_RADIUS+r*128u-0x80000000u,b,128u);
+            memcpy(ram_image+CAMERA_POS+r*128u-0x80000000u,b+128u,128u);
+            memcpy(ram_image+CAMERA_ANGLES+r*128u-0x80000000u,b+256u,128u);
+            memcpy(ram_image+CAMERA_DISTANCE+r*64u-0x80000000u,b+384u,64u);
+            memcpy(ram_image+CAMERA_TYPE+r*32u-0x80000000u,b+448u,32u);
+            put(REGION_ORIGIN+r*16u,(uint32_t)(((int32_t)(r%6u)-3)*16384+8192));
+            put(REGION_ORIGIN+r*16u+8u,(uint32_t)(((int32_t)(r/6u)-3)*16384+8192));
+        }
+        assert(camera_identity()&&camera_census());
+        CameraTarget v;
+        assert(camera_target((uint32_t)-33480,33800u,&v)==2&&v.region==30u&&v.slot==1u&&v.type==0u&&v.yaw==3072u&&v.pitch==224u&&v.distance==8700u);
+        assert(camera_target((uint32_t)-32220,33800u,&v)==1&&v.region==31u&&v.slot==UINT32_MAX);
+        assert(camera_target((uint32_t)-33360,36654u,&v)==1&&v.slot==5u&&v.type==5u);
+        assert(camera_target((uint32_t)-41499,36238u,&v)==1&&v.slot==4u&&v.type==6u);
+        const uint32_t radius_addr=CAMERA_RADIUS+(30u*32u+1u)*4u,oldrad=psx_mod_read_word(radius_addr);
+        put(radius_addr,53348u); /* exact squared distance: strict <, not <= */
+        assert(camera_target((uint32_t)-33480,33800u,&v)==1&&v.slot!=1u&&!camera_census());
+        put(radius_addr,oldrad);assert(camera_census());
+        put(REGION_ORIGIN+30u*16u,0u);
+        assert(!camera_target((uint32_t)-33480,33800u,&v));
+        put(REGION_ORIGIN+30u*16u,(uint32_t)-40960);
+        put(private_storage+P2_CAMERA_CENSUS,0u);
+        psx_sha256_compute(ram_image,sizeof ram_image,before);
+        p2_camera_target_update(private_storage,sim_tick,(uint32_t)-33480,33800u);
+        assert(psx_mod_read_word(private_storage+P2_CAMERA_VALID)==1u&&psx_mod_read_word(private_storage+P2_CAMERA_DISTANCE)==8700u);
+        p2_camera_target_update(private_storage,sim_tick+3u,(uint32_t)-32220,33800u);
+        assert(psx_mod_read_word(private_storage+P2_CAMERA_REGION)==31u&&psx_mod_read_word(private_storage+P2_CAMERA_SLOT)==UINT32_MAX&&psx_mod_read_word(private_storage+P2_CAMERA_DISTANCE)==8700u);
+        p2_camera_target_update(private_storage,sim_tick+6u,(uint32_t)-33360,36654u);
+        assert(psx_mod_read_word(private_storage+P2_CAMERA_TYPE)==5u&&psx_mod_read_word(private_storage+P2_CAMERA_DISTANCE)==8700u);
+        psx_sha256_compute(ram_image,sizeof ram_image,after);assert(!memcmp(before,after,32));
+        puts("BTJ v27 owned camera table census, native strict radius/first-match, region boundary, private target persistence, special trigger isolation and no guest world writes");
+    }
     reset_cb();assert(!gpu_storage&&profile->state_digest()==0);
     return 0;
 }

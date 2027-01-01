@@ -122,6 +122,14 @@ static const char mesh_sha[] = "b53aa2422ef459b89067616516de9eac32eb57d3ce713271
 static const char jump_entry_sha[]="efa3e3df87e9b799a8f75cb140b4d663292b30407bbbd1f4d8171d22793f1162";
 static const char jump_stand_sha[]="1cfd956557a265b57ef2efb9511a19d3dd0cfd04cdf53ceb8623c625e06592ae";
 static const char attack_entry_sha[]="43c7be03d95dea04d1a1e1bbf4cf91ca1fe8a004a10852eecfb3b59754745372";
+static const char camera_loader_sha[]="3f1eb8f4bbf2d036213dcea314c7636b0918abac9885f7c11d159a204d4405bc";
+static const char camera_count_sha[]="4de21297c15cd491ef68cc32fb1db1e4456842319370ab1969c19b2e64fe3bd1";
+static const char camera_entry_sha[]="faa76217771addf7eb65a1d2c5b0c4a432b2fc4f31b5c1ccca9562cd9fa5a333";
+static const char camera_distance_sha[]="49462d793e7b697a8f16e1f7b3cb5534578c4ad8cbc2e012220206f3389add33";
+static const char camera_compare_sha[]="6bcc28e568c4329a872a25fc17e5dd20bcbe27190409d6b2485b5abd4758a780";
+static const char camera_type0_sha[]="b69365709ae5fb284ec991b1269a56c1e7bf68ac8c27ddeabda2bc444719aeff";
+static const char camera_target_sha[]="53a0b7cabef4d952a2d7ef1eb52d3282e3c0f2d067ed983f508539c9924b2d29";
+static const char camera_census_sha[]="4746855ba0c1ee85882fcd11452bf0b484eeb5bd1245e9689d5f62fa556cc810";
 static const char ledge_threshold_sha[]="8906c425fab8b843d18809cb74591bb1bd3b813115e06edd63a899bf16746df6";
 static const char ledge_entry_sha[]="1b089d86533357ed132cfff3349c18aedf3d1bf1c92b306a7a89048b953da7b1";
 static const char ledge_drift_sha[]="1556f48bca71c3de512a24d6e03ba89cc78302d1f47f9341f8ba781894f6e197";
@@ -195,7 +203,24 @@ static const char pose_update_sha[] = "9ba4c347d256f72f14460fb3fa584afd4e9901dc8
 /* Guest arena layout: root/cursor/count [0,12), table [16,76),
  * input descriptor [80,92), native objects at +128. Host values are
  * deterministic local mirrors, never native host pointers. */
-#define ARENA_BYTES 0x1018u
+#define ARENA_BYTES 0x1040u
+#define P2_CAMERA_CENSUS 0x1018u
+#define P2_CAMERA_REGION 0x101cu
+#define P2_CAMERA_SLOT 0x1020u
+#define P2_CAMERA_TYPE 0x1024u
+#define P2_CAMERA_VALID 0x1028u
+#define P2_CAMERA_YAW 0x102cu
+#define P2_CAMERA_PITCH 0x1030u
+#define P2_CAMERA_DISTANCE 0x1034u
+#define P2_CAMERA_TICK 0x1038u
+#define P2_CAMERA_CHANGES 0x103cu
+#define CAMERA_COUNT 0x80088f1cu
+#define CAMERA_TYPE 0x80088418u
+#define CAMERA_RADIUS 0x800b5b88u
+#define CAMERA_POS 0x8010e378u
+#define CAMERA_ANGLES 0x800a1a50u
+#define CAMERA_DISTANCE 0x800cb0ecu
+#define REGION_ORIGIN 0x800948e0u
 #define P2_LEDGE_DX 0x1010u
 #define P2_LEDGE_DZ 0x1014u
 #define P2_AIR_SAFE_X 0x1000u
@@ -702,6 +727,99 @@ static unsigned traversal_candidate(uint32_t x0,uint32_t z0,uint32_t x,uint32_t 
     if(px<-30000||px>30000||pz<-30000||pz>30000)return P2_MOVE_REJECT_PROJECTION;
     return 0u;
 }
+/* Original Level01 CAMERA.BIN loader splits the 516-byte region
+ * records into these resident tables; the original camera-trigger routine
+ * visits the first in-range supported entry in the current region.
+ * Reproduce only the pure type0 camera-target selection for P2. Never run
+ * native special trigger branches (shared world events/audio/teleports),
+ * never write the original P1 camera, and do not yet change the displayed
+ * renderer or the camera-relative input basis on this shared view. */
+static int camera_identity(void) {
+    return identity(0x80024f20u,camera_loader_sha)&&identity(0x800250b0u,camera_count_sha)&&
+        identity(0x8003f78cu,camera_entry_sha)&&identity(0x8003f7d8u,camera_distance_sha)&&
+        identity(0x8003f844u,camera_compare_sha)&&identity(0x8003f8a8u,camera_type0_sha)&&
+        identity(0x8003f8d0u,camera_target_sha);
+}
+static int camera_census(void) {
+    uint8_t bytes[36u*(1u+32u*15u)],digest[32];unsigned len=0;
+    static const char hex[]="0123456789abcdef";
+    for(unsigned r=0;r<36u;++r) {
+        const unsigned n=psx_mod_read_byte(CAMERA_COUNT+r);
+        if(n>32u)return 0;
+        bytes[len++]=(uint8_t)n;
+        for(unsigned j=0;j<n;++j) {
+            const unsigned id=r*32u+j;
+            bytes[len++]=psx_mod_read_byte(CAMERA_TYPE+id);
+            for(unsigned k=0;k<4u;++k)bytes[len++]=psx_mod_read_byte(CAMERA_RADIUS+id*4u+k);
+            for(unsigned k=0;k<4u;++k)bytes[len++]=psx_mod_read_byte(CAMERA_POS+id*4u+k);
+            for(unsigned k=0;k<4u;++k)bytes[len++]=psx_mod_read_byte(CAMERA_ANGLES+id*4u+k);
+            for(unsigned k=0;k<2u;++k)bytes[len++]=psx_mod_read_byte(CAMERA_DISTANCE+id*2u+k);
+        }
+    }
+    psx_sha256_compute(bytes,len,digest);
+    for(unsigned i=0;i<32u;++i)if(camera_census_sha[2u*i]!=hex[digest[i]>>4]||
+                                  camera_census_sha[2u*i+1u]!=hex[digest[i]&15u])return 0;
+    return 1;
+}
+typedef struct {uint32_t region,slot,type,yaw,pitch,distance;} CameraTarget;
+/* Returns 0 on invalid resident geometry, 1 on a valid region sample
+ * (slot UINT32_MAX means no native supported trigger), 2 on type0. */
+static int camera_target(uint32_t x,uint32_t z,CameraTarget *a) {
+    uint32_t r=0;unsigned tx=0,tz=0;
+    if(!a||!terrain_region(x,z,&r,&tx,&tz))return 0;
+    const int32_t ox=(int32_t)psx_mod_read_word(REGION_ORIGIN+r*16u),
+                  oz=(int32_t)psx_mod_read_word(REGION_ORIGIN+r*16u+8u);
+    if(ox!=((int32_t)(r%6u)-3)*16384+8192||oz!=((int32_t)(r/6u)-3)*16384+8192)return 0;
+    const unsigned n=psx_mod_read_byte(CAMERA_COUNT+r);
+    if(n>32u)return 0;
+    *a=(CameraTarget){r,UINT32_MAX,UINT32_MAX,0,0,0};
+    for(unsigned j=0;j<n;++j) {
+        const unsigned id=r*32u+j;
+        const int32_t radius=(int32_t)psx_mod_read_word(CAMERA_RADIUS+id*4u);
+        const int64_t dx=(int64_t)(int32_t)x-ox+8192-terrain_s16(CAMERA_POS+id*4u),
+                      dz=(int64_t)(int32_t)z-oz+8192-terrain_s16(CAMERA_POS+id*4u+2u);
+        if(radius<=0||dx*dx+dz*dz>=radius)continue;
+        const unsigned type=psx_mod_read_byte(CAMERA_TYPE+id);
+        if(type>=7u)continue;
+        a->slot=j;a->type=type;
+        if(type!=0u)return 1;
+        const int32_t yaw=terrain_s16(CAMERA_ANGLES+id*4u),pitch=terrain_s16(CAMERA_ANGLES+id*4u+2u),
+                      distance=terrain_s16(CAMERA_DISTANCE+id*2u);
+        if(yaw<0||yaw>=4096||pitch<-4096||pitch>4096||distance<=0)return 0;
+        a->yaw=(uint32_t)yaw;a->pitch=(uint32_t)pitch;a->distance=(uint32_t)distance;
+        return 2;
+    }
+    return 1;
+}
+static void p2_camera_target_update(uint32_t s,uint32_t tick,uint32_t x,uint32_t z) {
+    if(!psx_mod_read_word(s+P2_CAMERA_CENSUS)) {
+        if(!camera_identity()||!camera_census())return;
+        psx_mod_write_word(s+P2_CAMERA_CENSUS,1u);
+    }
+    CameraTarget a;const int hit=camera_target(x,z,&a);
+    if(!hit)return;
+    const unsigned old_region=psx_mod_read_word(s+P2_CAMERA_REGION),old_slot=psx_mod_read_word(s+P2_CAMERA_SLOT);
+    const int changed=psx_mod_read_word(s+P2_CAMERA_TICK)==0u||old_region!=a.region||old_slot!=a.slot||
+                      psx_mod_read_word(s+P2_CAMERA_TYPE)!=a.type;
+    psx_mod_write_word(s+P2_CAMERA_REGION,a.region);
+    psx_mod_write_word(s+P2_CAMERA_SLOT,a.slot);
+    psx_mod_write_word(s+P2_CAMERA_TYPE,a.type);
+    psx_mod_write_word(s+P2_CAMERA_TICK,tick);
+    if(hit==2) {
+        psx_mod_write_word(s+P2_CAMERA_VALID,1u);
+        psx_mod_write_word(s+P2_CAMERA_YAW,a.yaw);
+        psx_mod_write_word(s+P2_CAMERA_PITCH,a.pitch);
+        psx_mod_write_word(s+P2_CAMERA_DISTANCE,a.distance);
+    }
+    if(changed) {
+        const unsigned count=psx_mod_read_word(s+P2_CAMERA_CHANGES);
+        if(count!=UINT32_MAX)psx_mod_write_word(s+P2_CAMERA_CHANGES,count+1u);
+        if(trace())fprintf(stderr,"BTJ_P2_CAMERA_TARGET tick=%u region=%u slot=%u type=%u valid=%u yaw=%u pitch=%d distance=%u p1=%u/%u/%u\n",
+            tick,a.region,a.slot,a.type,psx_mod_read_word(s+P2_CAMERA_VALID),
+            psx_mod_read_word(s+P2_CAMERA_YAW),(int32_t)psx_mod_read_word(s+P2_CAMERA_PITCH),
+            psx_mod_read_word(s+P2_CAMERA_DISTANCE),psx_mod_read_word(GP+0x740u),psx_mod_read_word(GP+0x744u),psx_mod_read_word(GP+0x150u));
+    }
+}
 /* Exact reviewed original action and gravity code anchors, separate from
  * the animation asset identity already qualified by the native constructor.
  * This is a bounded action pass, not duplicated world/AI/audio logic. */
@@ -786,6 +904,9 @@ static ActionStep action_step(uint32_t old,uint32_t next,uint32_t heading,uint32
  * obstacle solver, slopes and independent camera remain future work. */
 static void respawn_p2(CPUState *cpu,uint32_t tick);
 static void cache_p1_checkpoint(CPUState *cpu);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
+static void fixture_region_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state,int ground,int32_t attribute,unsigned reject);
+#endif
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
 static void fixture_ledge_observe(CPUState *cpu,uint32_t tick,uint32_t x,uint32_t z,uint32_t state, int ground,int32_t attribute,unsigned reject,unsigned rollback,uint32_t mask);
 #endif
@@ -996,6 +1117,7 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     }
     psx_mod_write_word(s+P2_HEADING,angle);
     psx_mod_write_word(s+P2_POSE_TICK,tick);
+    if(ground&&!dead)p2_camera_target_update(s,tick,x,z);
     psx_mod_counter_add("btj.ingress.p2_native_motion_pose",1);
     const int moved=x!=x0||z!=z0;
     if(moved)psx_mod_counter_add("btj.ingress.p2_native_root_motion",1);
@@ -1006,6 +1128,9 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     if(trace()&&(is_air(state)||landing_from_air||late_land))
         fprintf(stderr,"BTJ_P2_AIR_SURFACE tick=%u state=%u x=%d z=%d base=%d floor=%d attr=%d reject=%u rollback=%u\n",
              tick,state,(int32_t)x,(int32_t)z,(int32_t)act.base,(int32_t)floor_y,attribute,reject,rollback);
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
+    fixture_region_observe(cpu,tick,x,z,state,ground,attribute,reject);
+#endif
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
     fixture_ledge_observe(cpu,tick,x,z,state,ground,attribute,reject,rollback,mask);
 #endif
@@ -2607,6 +2732,7 @@ static void respawn_p2(CPUState *cpu,uint32_t tick) {
     psx_mod_write_word(s+P2_POSE_STATE,P2_IDLE_STATE);psx_mod_write_word(s+P2_POSE_FRAME,0);
     psx_mod_write_word(s+P2_FALL_STEPS,0);
     psx_mod_write_word(s+P2_LEDGE_DX,0u);psx_mod_write_word(s+P2_LEDGE_DZ,0u);
+    psx_mod_write_word(s+P2_CAMERA_VALID,0u);psx_mod_write_word(s+P2_CAMERA_TICK,0u);
     psx_mod_write_word(s+P2_HEALTH,255);psx_mod_write_word(s+P2_LIVES,lives-1u);
     psx_mod_write_word(s+P2_RESPAWNS,count+1u);
     psx_mod_write_word(s+P2_COMBAT_VALID,0u);psx_mod_write_word(s+P2_PREVIOUS_TICK,0u);psx_mod_write_word(s+P2_SWEEP_TAG,0u);psx_mod_write_word(s+P2_AIR_SAFE_VALID,0u);
@@ -2749,38 +2875,40 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
      * playable co-op build. This is a private experimental compatibility ID. */
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
-#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-ledge",
+#if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-region",
+#elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-air",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-traversal",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-remote",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-fatal",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-trap",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-death",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-enemy",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-ledge-v26-fixture-v5",
+        .compatibility_id="btj-native-coop-camera-target-v27-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-ledge-v26",
+        .compatibility_id="btj-native-coop-camera-target-v27",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

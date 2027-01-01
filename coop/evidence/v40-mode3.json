@@ -1,0 +1,174 @@
+{
+  "continuous_support": {
+    "drop_counts": [
+      0,
+      0
+    ],
+    "exact_same_ticks": true,
+    "support_counts": [
+      128,
+      128
+    ],
+    "update_counts": [
+      128,
+      128
+    ]
+  },
+  "driver_clean_peer_exit": true,
+  "driver_exit": 0,
+  "fixture_complete": true,
+  "full_pass": true,
+  "local_views": {
+    "attempts": 127,
+    "count": 127,
+    "leaks": 0,
+    "mismatches": 0,
+    "restores": 127,
+    "verified": true
+  },
+  "native_standing_reference": {
+    "common": 128,
+    "counts": [
+      128,
+      128
+    ],
+    "fall_per_player": [
+      0,
+      0
+    ],
+    "fall_reference_pass": false,
+    "first_step_and_recurrence": false,
+    "match": true,
+    "matched_fall_steps": 0,
+    "support_per_player": [
+      128,
+      128
+    ],
+    "supported_both": 103
+  },
+  "native_wrap_through_final_stage": {
+    "common": 1,
+    "counts": [
+      1,
+      1
+    ],
+    "first": 5462,
+    "last": 5462,
+    "match": true
+  },
+  "original_reference_comparison": {
+    "common_phases": 128,
+    "exact_match": true,
+    "matched_phases": 128,
+    "native_phase_0_present": true,
+    "native_phase_127_present": true,
+    "native_phase_64_present": true,
+    "reference_phases": 128
+  },
+  "private_drop": {
+    "common": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "match": true
+  },
+  "remote_platform": {
+    "common": 140,
+    "counts": [
+      140,
+      140
+    ],
+    "first": 5201,
+    "last": 5618,
+    "match": true
+  },
+  "remote_through_final_stage": {
+    "common": 128,
+    "counts": [
+      128,
+      128
+    ],
+    "first": 5201,
+    "last": 5582,
+    "match": true
+  },
+  "sampled_canonical": {
+    "count": 141,
+    "first": 0,
+    "last": 5600,
+    "match": true
+  },
+  "sha256": {
+    "driver": "41f83b66feff4cc6eb477f93c9c76c625aa0774e2552002e4a290d807c9a9baf",
+    "fixture": "5f23ad9fa847af8d0dce5d9aadaf81432c2d8b4ce4d3884b8bb2b519488c6e64",
+    "peers": [
+      "238278af506e0435c01d6853eafa7ac4ec4ed771f992aec2648216c9f1877de9",
+      "c756694a280e68431051b9a46a6e2b18879d42e77eda1ff5b6c41ce075bd6fb2"
+    ]
+  },
+  "stages": [
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5198
+      ],
+      [
+        47,
+        5582
+      ]
+    ],
+    [
+      [
+        45,
+        4814
+      ],
+      [
+        46,
+        5198
+      ],
+      [
+        47,
+        5582
+      ]
+    ]
+  ],
+  "support": {
+    "common": 268,
+    "counts": [
+      268,
+      268
+    ],
+    "first": 4817,
+    "last": 5618,
+    "match": true,
+    "nonzero_carry": 188
+  },
+  "support_through_final_stage": {
+    "common": 256,
+    "counts": [
+      256,
+      256
+    ],
+    "first": 4817,
+    "last": 5582,
+    "match": true,
+    "nonzero_carry": 176
+  },
+  "track_cycle": {
+    "counts": [
+      128,
+      128
+    ],
+    "full_cycle": true,
+    "match": true,
+    "period": 128,
+    "phase_xyz_continuous": true,
+    "target": 583,
+    "wraps": 1
+  }
+}

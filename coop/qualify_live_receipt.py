@@ -197,6 +197,26 @@ def platform_depart_reference(logs,driver):
     if aoff and boff and len(aoff)==len(boff)>1:
         prelanding_dx=boff[-2][0]-aoff[-2][0]
         landing_dx=boff[-1][0]-aoff[-1][0]
+    # Remove the actual validated slot583 carry for each supported sample.
+    # In path1 the other (standing) actor is on the same original polygon
+    # and provides the same-tick native platform translation reference.
+    # In path2 the moving actor's own exact support transaction supplies it.
+    carrypat=re.compile(r"BTJ_P2_PLATFORM_SUPPORT tick=(\d+) id=583 from=[-\d/]+ to=[-\d/]+ delta=(-?\d+)/(-?\d+) floor=-?\d+ state=\d+ p1_unchanged=1")
+    expected_carries={v[0] for v in a if v[6]=="1"}
+    carries=[[v for v in carrypat.findall(t) if v[0] in expected_carries] for t in logs]
+    carrymap={v[0]:(int(v[1]),int(v[2])) for v in carries[0]}
+    carryvalid=bool(expected_carries) and carries[0]==carries[1] and len(carries[0])==len(carrymap)==len(expected_carries)
+    def normalized(p):
+        values=offsets(p)
+        if not carryvalid or not values:return []
+        cx=cz=0;out=[]
+        for i,(row,v) in enumerate(zip(p,values)):
+            if i and row[6]=="1":
+                dx,dz=carrymap[row[0]];cx+=dx;cz+=dz
+            out.append((v[0]-cx,v[1]-cz,*v[2:]))
+        return out
+    norm_a,norm_b=normalized(ref),normalized(remote)
+    norm_match=bool(norm_a and norm_b) and norm_a==norm_b
     hostpat=re.compile(r"BTJ_PLATFORM_DEPART_HOST_IDLE tick=(\d+) state=(\d+) held=(\d+) pressed=(\d+) dx=(-?\d+) dz=(-?\d+)")
     remote_ticks={v[0] for v in remote}
     hosts=[[v for v in hostpat.findall(t) if v[0] in remote_ticks] for t in logs]
@@ -204,8 +224,8 @@ def platform_depart_reference(logs,driver):
     steerpat=re.compile(r"BTJ_P2_AIR_STEER tick=(\d+) angle=(\d+) speed=16")
     steers=[[v for v in steerpat.findall(t) if v[0] in remote_ticks] for t in logs]
     steervalid=bool(steers[0]) and steers[0]==steers[1]
-    geometry=bool(peer and landing(ref) and landing(remote) and other and safe and postvalid and hostvalid and steervalid and (not (phase_same and heading_same) or parity))
-    return {"peer_match":peer,"original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),"remote_landing":landing(remote),"actual_pad_press_release":inputs,"other_stayed_supported":other,"no_fallback":safe,"native_phase_match":phase_same,"heading_match":heading_same,"trajectory_match":parity,"vertical_support_match":vertical_support,"relative_x_delta_before_landing":prelanding_dx,"relative_x_delta_on_landing":landing_dx,"paired_postpose_samples":len(posts[0]),"postpose_match":postvalid,"host_neutral":hostvalid,"original_steering_steps":len(steers[0]),"steering_peer_match":steervalid,"geometry_pass":geometry,"departure_pass":bool(geometry and inputs)}
+    geometry=bool(peer and landing(ref) and landing(remote) and other and safe and postvalid and hostvalid and steervalid and vertical_support and carryvalid and (not heading_same or norm_match) and (not (phase_same and heading_same) or parity))
+    return {"peer_match":peer,"original_samples":len(ref),"remote_samples":len(remote),"original_landing":landing(ref),"remote_landing":landing(remote),"actual_pad_press_release":inputs,"other_stayed_supported":other,"no_fallback":safe,"native_phase_match":phase_same,"heading_match":heading_same,"trajectory_match":parity,"vertical_support_match":vertical_support,"actual_carry_samples":len(carries[0]),"actual_carry_match":carryvalid,"normalized_motion_match":norm_match,"relative_x_delta_before_landing":prelanding_dx,"relative_x_delta_on_landing":landing_dx,"paired_postpose_samples":len(posts[0]),"postpose_match":postvalid,"host_neutral":hostvalid,"original_steering_steps":len(steers[0]),"steering_peer_match":steervalid,"geometry_pass":geometry,"departure_pass":bool(geometry and inputs)}
 
 
 def receipt(logs, driver, stats, exit_code):

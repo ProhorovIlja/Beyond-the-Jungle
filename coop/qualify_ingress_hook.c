@@ -225,14 +225,16 @@ int main(int argc,char **argv) {
     assert(registration==41 && ctor_cb && update_cb && pose_cb && draw_cb && pickup_begin_cb && pickup_end_cb && attack_gate_cb && attack_compare_cb && kill_store_cb && damage_gate_cb && p1_death_cb && region_compare_cb && target_distance_cb && charge_x_cb && charge_y_cb && charge_z_cb && trap_cb && fatal_cb[0] && fatal_cb[1] && fatal_cb[2] && fatal_cb[3] && remote_begin_cb && remote_end_cb && mech_begin_cb && mech_end_cb && mech_aux1_cb && mech_aux2_cb && mech_range_cb && mech_tail_cb && move_sweep_cb && move_pose_cb && move_tail_cb && move_sweep_tail_cb && swept_pose_cb && swept_old_cb && swept_new_cb && swept_contact_cb && dual_swept_cb && reset_cb && profile);
     assert(profile->min_players==2 && profile->max_players==2);
     assert(!profile->rollback_supported && !profile->savestates_supported && profile->state_digest);
-    assert(!strcmp(profile->compatibility_id,"btj-native-coop-platform-depart-v43b"));
+    assert(!strcmp(profile->compatibility_id,"btj-native-coop-platform-depart-v43c"));
     reset_cb();assert(profile->state_digest()==0);
     /* Actual immutable original overlay and template; synthetic actor pointers. */
     assert(read_file(argv[1],ram_image+0x18000,0x70000,2048)==0x64800);
     assert(read_file(argv[2],ram_image+0x118000,2048,0)==1132);
     assert(identity(OBJECT_CTOR,ctor_sha) && identity(ACTOR_UPDATE,update_sha));
     assert(p2_history_identity());
-    assert(native_forward_steer_identity()&&native_idle_variants_identity());
+    assert(native_forward_steer_identity()&&native_idle_variants_identity()&&native_forward_landing_identity());
+    assert(fall_motion_applies(1,1,0)&&!fall_motion_applies(1,0,1)&&fall_motion_applies(0,0,1));
+    assert(!fall_motion_applies(0,0,0));
     assert(native_idle_variant(0)&&native_idle_variant(3)&&!native_idle_variant(1)&&!native_idle_variant(49));
     ram_image[0x226bcu]^=1u;assert(!p2_history_identity());ram_image[0x226bcu]^=1u;
     assert(p2_history_identity());

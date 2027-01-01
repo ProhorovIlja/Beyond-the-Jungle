@@ -1081,6 +1081,19 @@ static inline int native_forward_steer_identity(void) {
       identity(0x8002e608u,"29d7e1ba8de669ac17d038eceec57563d3e483fa51e3b836457557b98db3c0a4")&&
       identity(0x8002e684u,"17167a297a49c6aded16d76f58c2fe3376b8938eeceeba1beb7e38c05e7d92f2");
 }
+/* Original collision updates the vertical base and switches state49 to
+ * landing before the actor's state49 90-unit travel dispatcher runs.
+ * Non-forward fall states still use their original pre-landing drift. */
+static inline int native_forward_landing_identity(void) {
+    return identity(0x80033c1cu,"0d800b272c4df79ecd9532d977ee845fbe7e14d3182f75b14f0c084035b4336d")&&
+      identity(0x80033c84u,"06e08aa25b53d9fa8a061ae19423f7ccbbd3c154ffa9d855ef118ac4e5a56479")&&
+      identity(0x80033ca4u,"2b278301f9eded802182f393662b653d3c1096899ff29d1a128b77fc7fd79580")&&
+      identity(0x8002e0c8u,"7851e20d391391264bdddda512ef691f939268f0f2ce98e91e30f6a7ef013066")&&
+      identity(0x8002e154u,"b35b97a5dc1c855efc35cb0f3f5cd55ce779779a44baed412eed82bf9bc4f6e5");
+}
+static inline int fall_motion_applies(int original_forward_order,int falling,int landing) {
+    return falling||(landing&&!original_forward_order);
+}
 /* Native idle state0 may randomly select idle variants2/3/35, with
  * variant54 for the original special condition. No input is injected. */
 static inline int native_idle_variant(uint32_t state) {
@@ -1267,11 +1280,18 @@ static void online_pose(CPUState *cpu,uint32_t address) {
     uint32_t dir_angle=heading;
     const int directional=native_heading(mask,actor_camera_yaw(s,tick),&dir_angle);
     const int actions=!dead&&ready&&psx_mod_read_word(s+P2_GROUND_VALID)&&native_actions_ready();
-    /* Original forward falling travel precedes native floor contact.
-     * Sample the prospective actual native position for the landing
-     * decision instead of using the previous triangle's floor. */
+    /* The older conservative traversal samples prospective ground.
+     * In the qualified departure experiment, original state49's native
+     * collision-before-dispatch ordering uses current ground instead. */
     uint32_t fall_x=psx_mod_read_word(p2+0x18u),fall_z=psx_mod_read_word(p2+0x20u),candidate_floor=psx_mod_read_word(s+P2_GROUND_Y);
     int fall_step_valid=0;
+#ifdef BTJ_COOP_TEST_PLATFORM_DEPART_ONLY
+    uint32_t current_fall_floor=candidate_floor;
+    const int original_forward_order=actions&&oldstate==P2_FALL_FORWARD&&native_forward_landing_identity()&&
+      p2_ground_query(cpu,fall_x,fall_z,&current_fall_floor);
+#else
+    const int original_forward_order=0;
+#endif
 #ifdef BTJ_COOP_TEST_PLATFORM_JUMP_ONLY
     const int stand_travel=oldstate==P2_FALL_STAND&&psx_mod_read_word(s+P2_HISTORY_VALID)&&p2_history_identity();
     psx_mod_write_word(s+P2_HISTORY_USED_X,psx_mod_read_word(s+P2_HISTORY_MEAN_X));
@@ -1295,6 +1315,9 @@ static void online_pose(CPUState *cpu,uint32_t address) {
         if(travel&&!traversal_candidate(fx0,fz0,fall_x,fall_z)&&
            p2_ground_query(cpu,fall_x,fall_z,&candidate_floor))fall_step_valid=1;
         else {fall_x=fx0;fall_z=fz0;candidate_floor=psx_mod_read_word(s+P2_GROUND_Y);}
+#ifdef BTJ_COOP_TEST_PLATFORM_DEPART_ONLY
+        if(original_forward_order)candidate_floor=current_fall_floor;
+#endif
     }
     ActionStep act=action_step(oldstate,ready?psx_mod_read_word(s+P2_POSE_FRAME):0,
           heading,dir_angle,directional,psx_mod_read_word(s+P2_NATIVE_PRESSED),actions,
@@ -1342,7 +1365,7 @@ static void online_pose(CPUState *cpu,uint32_t address) {
             psx_mod_write_word(s+P2_AIR_SAFE_Y,y);psx_mod_write_word(s+P2_AIR_SAFE_VALID,1u);
         }
     }
-    if(fall_travel_state&&fall_step_valid&&(is_fall(state)||landing_from_air)) {
+    if(fall_travel_state&&fall_step_valid&&fall_motion_applies(original_forward_order,is_fall(state),landing_from_air)) {
         psx_mod_write_word(p2+0x18,fall_x);psx_mod_write_word(p2+0x20,fall_z);
     } else if(state==P2_FALL_FORWARD&&oldstate!=P2_FALL_FORWARD) {
         uint32_t x=x0,z=z0;
@@ -4930,55 +4953,55 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #if defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_DEPART_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-platform-depart",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-platform-depart",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_JUMP_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-platform-jump",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-platform-jump",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE5_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-platform-mode5",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-platform-mode5",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_MODE3_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-platform-mode3",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-platform-mode3",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_FALL_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-platform-fall",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-platform-fall",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_PLATFORM_SUPPORT_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-platform",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-platform",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_ANIMATED_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-animated",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-animated",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_VIEW_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-view",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-view",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REGION_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-region",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-region",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_LEDGE_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-ledge",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-ledge",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_AIR_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-air",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-air",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAVERSAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-traversal",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-traversal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_DUAL_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-dual-moving",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-dual-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_SHARED_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-shared-moving",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-shared-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_SWEPT_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-remote-swept",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-remote-swept",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MOVING_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-remote-moving",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-remote-moving",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_MECHANIC_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-remote-mech",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-remote-mech",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_REMOTE_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-remote",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-remote",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_FATAL_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-fatal",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-fatal",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_TRAP_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-trap",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-trap",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_P1_RESPAWN)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-death",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-death",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_COMBAT_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-enemy",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-enemy",
 #elif defined(BTJ_COOP_TEST_FIXTURE) && defined(BTJ_COOP_TEST_CHECKPOINT_ONLY)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-v5-cp",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-v5-cp",
 #elif defined(BTJ_COOP_TEST_FIXTURE)
-        .compatibility_id="btj-native-coop-platform-depart-v43b-fixture-v5",
+        .compatibility_id="btj-native-coop-platform-depart-v43c-fixture-v5",
 #else
-        .compatibility_id="btj-native-coop-platform-depart-v43b",
+        .compatibility_id="btj-native-coop-platform-depart-v43c",
 #endif
         .rollback_supported=0, .savestates_supported=0,
         .skip_bios_intro=1, .fixed_aspect_mask=1u, .state_digest=actor_digest,

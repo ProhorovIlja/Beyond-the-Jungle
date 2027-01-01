@@ -106,11 +106,15 @@ class ReceiptTest(unittest.TestCase):
             for i,x in enumerate((0,600,690,900)):
                 tick=i+path*20
                 extra.append(f"BTJ_PLATFORM_DEPART_POSTPOSE tick={tick} path={path} p1={x}/0 p2={x}/0")
+                if i==0:extra.append(f"BTJ_P2_PLATFORM_SUPPORT tick={tick} id=583 from=0/0 to=0/0 delta=0/0 floor=32 state=0 p1_unchanged=1")
                 if path==2:extra.append(f"BTJ_PLATFORM_DEPART_HOST_IDLE tick={tick} state=3 held=0 pressed=0 dx=1 dz=0")
             if path==2:extra.append(f"BTJ_P2_AIR_STEER tick={path*20+1} angle=1024 speed=16")
         a="\n".join(extra+rows)
         driver="\n".join(f"DEPART P{i} {what}" for i in (1,2) for what in ("CROSS_PRESS","CROSS_RELEASE","DIRECTION_RELEASE"))
         self.assertTrue(platform_depart_reference([a,a],driver)["departure_pass"])
+        self.assertTrue(platform_depart_reference([a,a],driver)["normalized_motion_match"])
+        bad=a.replace("tick=20 id=583","tick=21 id=583")
+        self.assertFalse(platform_depart_reference([bad,bad],driver)["actual_carry_match"])
         self.assertFalse(platform_depart_reference([a,a],"")["departure_pass"])
         bad=a.replace("state=3 held=0 pressed=0","state=3 held=4096 pressed=0")
         self.assertFalse(platform_depart_reference([bad,bad],driver)["host_neutral"])

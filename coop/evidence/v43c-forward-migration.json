@@ -1,0 +1,685 @@
+{
+  "overlays": {
+    "bakuu": {
+      "forward_landing": [],
+      "forward_takeoff": []
+    },
+    "gladiator": {
+      "forward_landing": [],
+      "forward_takeoff": []
+    },
+    "krill": {
+      "forward_landing": [],
+      "forward_takeoff": []
+    },
+    "level01": {
+      "forward_landing": [
+        {
+          "base_gp": 656,
+          "current_floor_compare_pc": "80033c84",
+          "direct_forward_skip_candidates": [
+            "80033c14"
+          ],
+          "fall_counter_gp": [
+            692,
+            696
+          ],
+          "floor_gp": 1312,
+          "floor_register": 3,
+          "forward_fall_state": 49,
+          "landing_counter_reset": 0
+        },
+        {
+          "base_gp": 656,
+          "current_floor_compare_pc": "80034b24",
+          "direct_forward_skip_candidates": [
+            "80034ab4"
+          ],
+          "fall_counter_gp": [
+            692,
+            696
+          ],
+          "floor_gp": 1312,
+          "floor_register": 3,
+          "forward_fall_state": 49,
+          "landing_counter_reset": 0
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 656,
+          "continue_pc": "8002e280",
+          "fall_counter_gp": [
+            692,
+            696
+          ],
+          "forward_fall_state": 49,
+          "forward_fall_transition_pc": "8002e260",
+          "frame_gp": 460,
+          "frame_limit_pc": "8002e210",
+          "nearby_16unit_trig_call_candidates": [
+            "8002e304",
+            "8002e328",
+            "8002e390",
+            "8002e3b4",
+            "8002e418",
+            "8002e43c",
+            "8002e4a4",
+            "8002e4c8",
+            "8002e520",
+            "8002e544",
+            "8002e598",
+            "8002e5bc",
+            "8002e614",
+            "8002e638",
+            "8002e690",
+            "8002e6b4",
+            "8002e710"
+          ],
+          "state_gp": 464
+        }
+      ]
+    },
+    "level02": {
+      "forward_landing": [
+        {
+          "base_gp": 660,
+          "current_floor_compare_pc": "80034b28",
+          "direct_forward_skip_candidates": [
+            "80034ab0"
+          ],
+          "fall_counter_gp": [
+            696,
+            700
+          ],
+          "floor_gp": 1264,
+          "floor_register": 4,
+          "forward_fall_state": 49,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 660,
+          "current_floor_compare_pc": "800358a0",
+          "direct_forward_skip_candidates": [
+            "80035828"
+          ],
+          "fall_counter_gp": [
+            696,
+            700
+          ],
+          "floor_gp": 1264,
+          "floor_register": 4,
+          "forward_fall_state": 49,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 660,
+          "continue_pc": "8002fb08",
+          "fall_counter_gp": [
+            696,
+            700
+          ],
+          "forward_fall_state": 49,
+          "forward_fall_transition_pc": "8002fae8",
+          "frame_gp": 452,
+          "frame_limit_pc": "8002fa98",
+          "nearby_16unit_trig_call_candidates": [
+            "8002fd48"
+          ],
+          "state_gp": 456
+        }
+      ]
+    },
+    "level03": {
+      "forward_landing": [
+        {
+          "base_gp": 692,
+          "current_floor_compare_pc": "80038404",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            728,
+            732
+          ],
+          "floor_gp": 1312,
+          "floor_register": 3,
+          "forward_fall_state": 49,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 692,
+          "current_floor_compare_pc": "800392d0",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            728,
+            732
+          ],
+          "floor_gp": 1312,
+          "floor_register": 3,
+          "forward_fall_state": 49,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 692,
+          "continue_pc": "80033034",
+          "fall_counter_gp": [
+            728,
+            732
+          ],
+          "forward_fall_state": 49,
+          "forward_fall_transition_pc": "80033014",
+          "frame_gp": 484,
+          "frame_limit_pc": "80032fc4",
+          "nearby_16unit_trig_call_candidates": [
+            "80033274"
+          ],
+          "state_gp": 488
+        }
+      ]
+    },
+    "level04": {
+      "forward_landing": [
+        {
+          "base_gp": 656,
+          "current_floor_compare_pc": "8003806c",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            692,
+            696
+          ],
+          "floor_gp": null,
+          "floor_register": 17,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 656,
+          "current_floor_compare_pc": "80038de4",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            692,
+            696
+          ],
+          "floor_gp": null,
+          "floor_register": 17,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 656,
+          "continue_pc": "80032c94",
+          "fall_counter_gp": [
+            692,
+            696
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "80032c74",
+          "frame_gp": 444,
+          "frame_limit_pc": "80032c24",
+          "nearby_16unit_trig_call_candidates": [
+            "80032ed4"
+          ],
+          "state_gp": 448
+        }
+      ]
+    },
+    "level05": {
+      "forward_landing": [
+        {
+          "base_gp": 648,
+          "current_floor_compare_pc": "80037bf0",
+          "direct_forward_skip_candidates": [
+            "80037b80"
+          ],
+          "fall_counter_gp": [
+            684,
+            688
+          ],
+          "floor_gp": 1284,
+          "floor_register": 4,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 648,
+          "current_floor_compare_pc": "80038970",
+          "direct_forward_skip_candidates": [
+            "80038900"
+          ],
+          "fall_counter_gp": [
+            684,
+            688
+          ],
+          "floor_gp": 1284,
+          "floor_register": 4,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 648,
+          "continue_pc": "800321ec",
+          "fall_counter_gp": [
+            684,
+            688
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "800321cc",
+          "frame_gp": 452,
+          "frame_limit_pc": "8003217c",
+          "nearby_16unit_trig_call_candidates": [
+            "80032270",
+            "80032294",
+            "800322fc",
+            "80032320",
+            "80032384",
+            "800323a8",
+            "80032410",
+            "80032434",
+            "8003248c",
+            "800324b0",
+            "80032504",
+            "80032528",
+            "80032580",
+            "800325a4",
+            "800325fc",
+            "80032620",
+            "8003267c"
+          ],
+          "state_gp": 456
+        }
+      ]
+    },
+    "level06": {
+      "forward_landing": [
+        {
+          "base_gp": 672,
+          "current_floor_compare_pc": "8003845c",
+          "direct_forward_skip_candidates": [
+            "800383e4"
+          ],
+          "fall_counter_gp": [
+            708,
+            712
+          ],
+          "floor_gp": 1260,
+          "floor_register": 3,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 672,
+          "current_floor_compare_pc": "8003920c",
+          "direct_forward_skip_candidates": [
+            "80039194"
+          ],
+          "fall_counter_gp": [
+            708,
+            712
+          ],
+          "floor_gp": 1260,
+          "floor_register": 3,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 672,
+          "continue_pc": "8003294c",
+          "fall_counter_gp": [
+            708,
+            712
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "8003292c",
+          "frame_gp": 464,
+          "frame_limit_pc": "800328dc",
+          "nearby_16unit_trig_call_candidates": [
+            "800329d0",
+            "800329f4",
+            "80032a5c",
+            "80032a80",
+            "80032ae4",
+            "80032b08",
+            "80032b70",
+            "80032b94",
+            "80032bec",
+            "80032c10",
+            "80032c64",
+            "80032c88",
+            "80032ce0",
+            "80032d04",
+            "80032d5c",
+            "80032d80",
+            "80032ddc"
+          ],
+          "state_gp": 468
+        }
+      ]
+    },
+    "level07": {
+      "forward_landing": [
+        {
+          "base_gp": 676,
+          "current_floor_compare_pc": "80037bb0",
+          "direct_forward_skip_candidates": [
+            "80037b38"
+          ],
+          "fall_counter_gp": [
+            712,
+            716
+          ],
+          "floor_gp": 1264,
+          "floor_register": 3,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 676,
+          "current_floor_compare_pc": "80038a30",
+          "direct_forward_skip_candidates": [
+            "800389b8"
+          ],
+          "fall_counter_gp": [
+            712,
+            716
+          ],
+          "floor_gp": 1264,
+          "floor_register": 3,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 676,
+          "continue_pc": "800329f0",
+          "fall_counter_gp": [
+            712,
+            716
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "800329d0",
+          "frame_gp": 464,
+          "frame_limit_pc": "80032980",
+          "nearby_16unit_trig_call_candidates": [
+            "80032c30"
+          ],
+          "state_gp": 468
+        }
+      ]
+    },
+    "level08": {
+      "forward_landing": [
+        {
+          "base_gp": 684,
+          "current_floor_compare_pc": "800374c4",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            720,
+            724
+          ],
+          "floor_gp": 1288,
+          "floor_register": 4,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 684,
+          "current_floor_compare_pc": "8003824c",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            720,
+            724
+          ],
+          "floor_gp": 1288,
+          "floor_register": 4,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 684,
+          "continue_pc": "80031ab4",
+          "fall_counter_gp": [
+            720,
+            724
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "80031a94",
+          "frame_gp": 464,
+          "frame_limit_pc": "80031a44",
+          "nearby_16unit_trig_call_candidates": [
+            "80031b38",
+            "80031b5c",
+            "80031bc4",
+            "80031be8",
+            "80031c4c",
+            "80031c70",
+            "80031cd8",
+            "80031cfc",
+            "80031d54",
+            "80031d78",
+            "80031dcc",
+            "80031df0",
+            "80031e48",
+            "80031e6c",
+            "80031ec4",
+            "80031ee8",
+            "80031f44"
+          ],
+          "state_gp": 468
+        }
+      ]
+    },
+    "level09": {
+      "forward_landing": [
+        {
+          "base_gp": 684,
+          "current_floor_compare_pc": "80033be0",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            716,
+            720
+          ],
+          "floor_gp": 1276,
+          "floor_register": 3,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 684,
+          "current_floor_compare_pc": "80034978",
+          "direct_forward_skip_candidates": [],
+          "fall_counter_gp": [
+            716,
+            720
+          ],
+          "floor_gp": 1276,
+          "floor_register": 3,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 684,
+          "continue_pc": "8002e304",
+          "fall_counter_gp": [
+            716,
+            720
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "8002e2e4",
+          "frame_gp": 476,
+          "frame_limit_pc": "8002e294",
+          "nearby_16unit_trig_call_candidates": [
+            "8002e388",
+            "8002e3ac",
+            "8002e414",
+            "8002e438",
+            "8002e49c",
+            "8002e4c0",
+            "8002e528",
+            "8002e54c",
+            "8002e5a4",
+            "8002e5c8",
+            "8002e61c",
+            "8002e640",
+            "8002e698",
+            "8002e6bc",
+            "8002e714",
+            "8002e738",
+            "8002e794"
+          ],
+          "state_gp": 480
+        }
+      ]
+    },
+    "level10": {
+      "forward_landing": [
+        {
+          "base_gp": 664,
+          "current_floor_compare_pc": "80035d28",
+          "direct_forward_skip_candidates": [
+            "80035cb8"
+          ],
+          "fall_counter_gp": [
+            700,
+            704
+          ],
+          "floor_gp": 1264,
+          "floor_register": 4,
+          "forward_fall_state": 49,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 664,
+          "current_floor_compare_pc": "80036a7c",
+          "direct_forward_skip_candidates": [
+            "80036a0c"
+          ],
+          "fall_counter_gp": [
+            700,
+            704
+          ],
+          "floor_gp": 1264,
+          "floor_register": 4,
+          "forward_fall_state": 49,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 664,
+          "continue_pc": "8003039c",
+          "fall_counter_gp": [
+            700,
+            704
+          ],
+          "forward_fall_state": 49,
+          "forward_fall_transition_pc": "8003037c",
+          "frame_gp": 452,
+          "frame_limit_pc": "8003032c",
+          "nearby_16unit_trig_call_candidates": [
+            "80030420",
+            "80030444",
+            "800304ac",
+            "800304d0",
+            "80030534",
+            "80030558",
+            "800305c0",
+            "800305e4",
+            "8003063c",
+            "80030660",
+            "800306b4",
+            "800306d8",
+            "80030730",
+            "80030754",
+            "800307ac",
+            "800307d0",
+            "8003082c"
+          ],
+          "state_gp": 456
+        }
+      ]
+    },
+    "level11": {
+      "forward_landing": [
+        {
+          "base_gp": 680,
+          "current_floor_compare_pc": "800336e0",
+          "direct_forward_skip_candidates": [
+            "80033674"
+          ],
+          "fall_counter_gp": [
+            716,
+            720
+          ],
+          "floor_gp": 1288,
+          "floor_register": 4,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        },
+        {
+          "base_gp": 680,
+          "current_floor_compare_pc": "80034474",
+          "direct_forward_skip_candidates": [
+            "80034408"
+          ],
+          "fall_counter_gp": [
+            716,
+            720
+          ],
+          "floor_gp": 1288,
+          "floor_register": 4,
+          "forward_fall_state": 51,
+          "landing_counter_reset": -100
+        }
+      ],
+      "forward_takeoff": [
+        {
+          "base_gp": 680,
+          "continue_pc": "8002db44",
+          "fall_counter_gp": [
+            716,
+            720
+          ],
+          "forward_fall_state": 51,
+          "forward_fall_transition_pc": "8002db24",
+          "frame_gp": 452,
+          "frame_limit_pc": "8002dad4",
+          "nearby_16unit_trig_call_candidates": [
+            "8002dbc8",
+            "8002dbec",
+            "8002dc54",
+            "8002dc78",
+            "8002dcdc",
+            "8002dd00",
+            "8002dd68",
+            "8002dd8c",
+            "8002dde4",
+            "8002de08",
+            "8002de5c",
+            "8002de80",
+            "8002ded8",
+            "8002defc",
+            "8002df54",
+            "8002df78",
+            "8002dfd4"
+          ],
+          "state_gp": 456
+        }
+      ]
+    }
+  },
+  "scope": "Static semantic candidates only; not installed hooks or runtime coverage."
+}

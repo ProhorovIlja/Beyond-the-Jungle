@@ -46,6 +46,13 @@ def reference_anchors(source, exe):
     for name, digest in re.findall(
             r'static const char (\w+)\[\]\s*=\s*"([0-9a-f]{64})"', source):
         names[digest].append(name)
+    # Named hashes can protect several sites with identical instruction
+    # bytes. Resolve any direct identity(PC, name) call against its declared
+    # address before resorting to a unique hash search.
+    declared = defaultdict(set)
+    for raw_pc, label in re.findall(
+            r'identity\(\s*(0x[0-9a-fA-F]+)[uU]?\s*,\s*(\w+)\s*\)', source):
+        declared[label].add(int(raw_pc, 16))
     base, data, words = exe
     hits = defaultdict(list)
     for i in range(len(words) - 7):
@@ -57,6 +64,20 @@ def reference_anchors(source, exe):
     for digest, labels in names.items():
         candidates = hits[digest]
         for label in labels:
+            if declared[label]:
+                for pc in sorted(declared[label]):
+                    name = label if len(declared[label]) == 1 else f"{label}_{pc:08x}"
+                    off = pc - base
+                    if off < 0 or off % 4 or off + 32 > len(data):
+                        unmatched.append({"name": name, "reference_pc": f"{pc:08x}",
+                                          "reason": "declared address outside reference"})
+                    elif hashlib.sha256(data[off:off+32]).hexdigest() != digest:
+                        unmatched.append({"name": name, "reference_pc": f"{pc:08x}",
+                                          "reason": "declared digest differs at reference address"})
+                    else:
+                        i = off // 4
+                        anchors[name] = (pc, data[off:off+32], tuple(map(shape, words[i:i+8])))
+                continue
             if len(candidates) != 1:
                 unmatched.append({"name": label, "reference_matches": len(candidates)})
                 continue

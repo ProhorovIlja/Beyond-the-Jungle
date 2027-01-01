@@ -65,6 +65,20 @@ class AnchorAuditTest(unittest.TestCase):
         self.assertTrue(all(v["counts"] == {"same_pc_exact":1}
                             for v in report["overlays"].values()))
 
+    def test_explicit_named_guard_resolves_multiple_identical_sites(self):
+        words = list(range(8))
+        digest = hashlib.sha256(exe(words)[1]).hexdigest()
+        source = f'static const char test_sha[]="{digest}"; identity(0x80018000u,test_sha); identity(0x80018020u,test_sha);'
+        anchors, unmatched = reference_anchors(source, exe(words + words))
+        self.assertEqual(len(anchors), 2)
+        self.assertEqual(unmatched, [])
+        self.assertEqual(anchors["test_sha_80018000"][0], 0x80018000)
+        self.assertEqual(anchors["test_sha_80018020"][0], 0x80018020)
+        stale = f'static const char test_sha[]="{digest}"; identity(0x80018004u,test_sha);'
+        anchors, unmatched = reference_anchors(stale, exe(words + [0]))
+        self.assertEqual(anchors, {})
+        self.assertIn("differs", unmatched[0]["reason"])
+
     def test_duplicate_reference_not_accepted(self):
         words = list(range(8))
         digest = hashlib.sha256(exe(words)[1]).hexdigest()

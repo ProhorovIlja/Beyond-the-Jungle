@@ -1068,3 +1068,7 @@ actual living-survivor finish and shared boss effects still need verification.
 Level07 also reached the original 15-node constructor from the retained
 source menu; a coordinated native constructor save is retained. The complete
 playable source smoke result is separate (do not infer it from constructor).
+The complete Level07 source-route smoke then passed: 21 matching actor samples,
+10 valid independent camera passes per seat, 52 matching canonical samples,
+actual native P2 movement and an identical coordinated stock playable save at
+1652. See v76-level07-native-gameplay.json and v76-level07-playable-save.json.

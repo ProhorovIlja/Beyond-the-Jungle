@@ -372,6 +372,20 @@ def run(opt):
                 target=[readword(obj),readword(obj+8),readword(obj+16,2),readword(obj+18,2)]
                 pos=lambda:[readword(a)for a in (0x9f001184,0x9f001188,0x9f00118c)]
                 print('SCOURGE_CHUTE_NATIVE_READY',target,pos(),readword(0x9f001148),flush=True)
+                if opt.scourge_conveyor_inspect:
+                    import struct
+                    ptr=readword(0x8005ccfc); rows=[]; active=[]
+                    for z in range(64):
+                        b=bytes.fromhex(q(0,'read_ram',addr=hex(ptr+192*z),len=192)['hex'])
+                        row=[]
+                        for x in range(16):
+                            t=b[x*12:(x+1)*12]
+                            if t[2]&1:active.append([x,z,t.hex(),t[4],t[5]])
+                            if 5<=x<=10 and z in range(7,15):row.append([x,t.hex()])
+                        if row:rows.append([z,row])
+                    report=dict(scope='Actual authored source conveyor tile records from loaded native map, no edits.',ptr=hex(ptr),active=active,nearby=rows,actor=pos(),source_actor=[readword(a) for a in (0x80054df0,0x80054df4,0x80054df8)],phase=readword(0x80063dcc))
+                    (here/'scourge-conveyor-inspect.json').write_text(json.dumps(report,indent=2));print('SCOURGE_CONVEYOR_MAP',report,flush=True);return
+
                 def advance(n):
                     t=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=t+n or readword(0x80063dcc)>=4,120)
                 # The chute uses the original moving floor plates. Riding
@@ -380,6 +394,48 @@ def run(opt):
                 # Observe original world coordinates/stock support rather than
                 # inventing a forward velocity or manufacturing a phase.
                 travel=[];start=q(1,'netplay_status')['tick'];last=[-96]
+                steering=[];last_steer=[-99];last_wire=['0xffff']
+                def native_steer(tick):
+                    # Observe the real original tile table ahead of Harry;
+                    # type 46 is the broken floor encountered in the
+                    # prior authentic neutral ride. Only ordinary pad
+                    # left/right/jump is used, never a state/position write.
+                    if not opt.scourge_native_only or tick-last_steer[0]<3:return
+                    last_steer[0]=tick
+                    if readword(0x9f001148) not in (25,26):
+                        wire='0xffff'
+                    else:
+                        x,_,z=pos();row=z>>10;col=x>>10
+                        if row<12 or row>61:return
+                        ptr=readword(0x8005ccfc);count=min(9,63-row)
+                        raw=bytes.fromhex(q(0,'read_ram',addr=hex(ptr+192*row),len=192*count)['hex'])
+                        def safe(c,r):
+                            t=raw[192*r+12*c:192*r+12*c+12]
+                            # Source 0x80026574 explicitly rejects tile flag
+                            # 2 for safe ground; it is not one arbitrary ID.
+                            return len(t)==12 and bool(t[2]&1) and not(t[2]&2)
+                        def lane(c):
+                            v=0
+                            for r in range(count):
+                                if not safe(c,r):break
+                                v+=1
+                            return v
+                        goal=max((6,7,8),key=lambda c:(lane(c),-abs(c*1024+512-x),-abs(c-7)))
+                        gx=goal*1024+512;wire='0xffff'
+                        cur=max(6,min(8,col));distance=lane(cur)*1024-(z&1023)
+                        # Stay on safe current lane unless a safer one is
+                        # reachable before the hole. Otherwise use stock
+                        # jump (native animation 43) over the broken floor.
+                        if goal!=cur and lane(goal)>lane(cur) and distance>max(1000,abs(gx-x)*3):
+                            wire='0xffdf' if gx-x>100 else '0xff7f' if x-gx>100 else '0xffff'
+                        elif 0<=distance<=1000 or lane(cur)==0:
+                            jump=readword(readword(0x8005c7e0)+0x1a8,2)
+                            wire=hex(0xffff^(((jump&255)<<8)|(jump>>8)))
+                        steering.append([tick,x,z,goal,[lane(c)for c in (6,7,8)],wire])
+                    if wire!=last_wire[0]:
+                        q(1,'set_input',port=1,buttons=wire);last_wire[0]=wire
+                        print('SCOURGE_NATIVE_PAD',tick,wire,steering[-1] if steering else [],flush=True)
+
                 def riding():
                     tick=q(1,'netplay_status')['tick']
                     if tick-last[0]>=72:
@@ -387,11 +443,14 @@ def run(opt):
                         x,_,z=pos();tile_ptr=readword(0x8005ccfc);tile=tile_ptr+12*((z>>10)*16+(x>>10))
                         data=[tick,pos(),support,readword(0x8005ca00),readword(0x80065f14),readword(0x9f0012f0),readword(0x80063dcc),dict(source_tile=hex(tile),tile_words=[readword(tile+k*4) for k in range(3)] if 0x80000000<=tile<=0x801fff00 else [],source_conveyor_enabled=readword(0x8005ca64),personal_object_contact=readword(0x9f001138),primary_object_contact=readword(0x8005c9f8),source_position=[readword(a) for a in (0x80054df0,0x80054df4,0x80054df8)],source_global210=readword(0x80065dfc))]
                         travel.append(data);print('SCOURGE_CHUTE_NATIVE_RIDE',data,flush=True)
-                    return readword(0x80063dcc)>=4 or tick>=start+520 or (pos()[2]>=target[1]-1200 and readword(0x9f001148) in(25,26))
-                try:wait(riding,180)
+                    native_steer(tick)
+                    return readword(0x80063dcc)>=4 or tick>=start+(960 if opt.scourge_native_only else 520) or (pos()[2]>=target[1]-1200 and readword(0x9f001148) in(25,26))
+                try:wait(riding,420 if opt.scourge_native_only else 180)
                 except RuntimeError:pass
+                q(1,'set_input',port=1,buttons='0xffff')
                 for attempt in range(3):
                     if readword(0x80063dcc)>=4:break
+                    if opt.scourge_native_only and pos()[2]<target[1]-2000:break
                     x=pos()[0];goal=target[0]+target[2]//2
                     if abs(x-goal)>60:
                         wire='0xffdf' if x<goal else '0xff7f'
@@ -404,7 +463,7 @@ def run(opt):
                     q(1,'set_input',port=1,buttons=wire);advance(12);q(1,'set_input',port=1,buttons='0xffff');advance(36)
                     actions.append([attempt,pos(),readword(0x9f0012f0),readword(0x80063dcc)])
                     print('SCOURGE_CHUTE_NATIVE_INPUT',actions[-1],flush=True)
-                if readword(0x80063dcc)<4:
+                if readword(0x80063dcc)<4 and not opt.scourge_native_only:
                     # Representative controlled geometry fallback; the
                     # actual source region lookup and authored rule remain.
                     t=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons='0xfff6')
@@ -413,7 +472,7 @@ def run(opt):
                     except RuntimeError:pass
                 after=[readword(a)for a in (0x80063dcc,0x80065dd4,0x80065dfc,0x9f001260,0x9f0012f0)]
                 h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
-                report=dict(scope='Original post-hit-3 native authored chute trigger; actual survivor region lookup, controlled position in original authored region box, no phase writes.',before=before,after=after,native_input_actions=actions,native_ride=travel,source_region_box=target,placement=shared(place),regions=shared(region),canonical_matches=common,canonical_match=match,ok=match and after[0]>=4 and after[1]==3)
+                report=dict(scope=('Original post-hit-3 native chute movement, runtime scripted-entry alignment to original conveyor, normal build, no fixture placement or phase writes.' if opt.scourge_native_only else 'Original post-hit-3 native authored chute trigger; actual survivor region lookup, controlled position in original authored region box, no phase writes.'),before=before,after=after,native_input_actions=actions,native_ride=travel,native_steering=steering,source_region_box=target,placement=shared(place),regions=shared(region),canonical_matches=common,canonical_match=match,ok=match and after[0]>=4 and after[1]==3)
                 if report['ok']:
                     baseline=[q(i,'savestate_status') for i in(0,1)];q(0,'savestate',op='save',slot=9)
                     def complete():
@@ -1691,6 +1750,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--scourge-section-route',action='store_true')
+    p.add_argument('--scourge-conveyor-inspect',action='store_true')
+    p.add_argument('--scourge-native-only',action='store_true')
     p.add_argument('--kryll-platform-inspect',action='store_true')
     p.add_argument('--kryll-opening-save',action='store_true')
     p.add_argument('--kryll-natural-mount',action='store_true')

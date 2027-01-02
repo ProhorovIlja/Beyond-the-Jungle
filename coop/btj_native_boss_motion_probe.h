@@ -27,6 +27,43 @@ _Static_assert(BOSS_BANK+60u*4u<=BOSS_STEPS&&BOSS_LAST+4u<=0x1200u,"boss movemen
 #ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
 #include "btj_native_boss_lifecycle.h"
 #endif
+/* The original single-actor choreography assumes Harry reaches its chute
+ * entrance before it orders mode 25. Two independent actors may instead be
+ * elsewhere when the common transition starts. Bind the entrance to the
+ * authored forward conveyor tiles opened by the stock phase-3 script.
+ * This is a one-shot scene-entry placement, not slide velocity or AI.
+ * The original motion routine performs height, displacement and contact. */
+static void scourge_chute_enter(uint32_t root,unsigned seat) {
+    if(psx_mod_read_word(0x80063dccu)!=3u||
+       (int32_t)psx_mod_read_word(0x8005c9ccu)<=0||
+       (seat?((root&3u)||root<private_heap||root>private_end-NODE_BYTES):!ram(root,NODE_BYTES)))return;
+    const uint32_t map=psx_mod_read_word(0x8005ccfcu);
+    if(!ram(map,192u*63u))return;
+    const int32_t x=(int32_t)psx_mod_read_word(0x80054df0u),z=(int32_t)psx_mod_read_word(0x80054df8u);
+    const int32_t tx=x>>10,tz=z>>10;
+    const uint32_t command=psx_mod_read_word(0x80065f3cu),mode=psx_mod_read_word(0x8005ca88u);
+    /* Begin on the authored surface when the shared Leave Section
+     * command orders animation 41, so the original root motion and
+     * conveyor are synchronized with the original Baku frame timer.
+     * Late mode-25 recovery is limited to the pre-chute entrance. */
+    const int leave=(command==27u&&psx_mod_read_word(0x80065f64u)==41u);
+    const int late=(psx_mod_read_word(0x80065dfcu)==1u&&(command==25u||(mode==25u&&tz<12)));
+    if(!leave&&!late)return;
+    if(tx>=6&&tx<=8&&tz>=12&&tz<=61){
+        const uint32_t t=map+12u*((unsigned)tz*16u+(unsigned)tx);
+        if((psx_mod_read_byte(t+2u)&1u)&&psx_mod_read_byte(t+4u)==64u&&psx_mod_read_byte(t+5u)>0u)return;
+    }
+    /* Original chute controller clamps X to [6290,9106]; initial
+     * stock tile group at row 12 has its forward surfaces at 6..8. */
+    const unsigned col=tx<6?6u:tx>8?8u:(unsigned)tx;
+    const uint32_t tile=map+12u*(12u*16u+col);
+    if(!(psx_mod_read_byte(tile+2u)&1u)||psx_mod_read_byte(tile+4u)!=64u||!psx_mod_read_byte(tile+5u))return;
+    const uint32_t nx=col*1024u+512u,nz=12u*1024u+64u;
+    psx_mod_write_word(0x80054df0u,nx);psx_mod_write_word(0x80054df8u,nz);
+    psx_mod_write_word(root+24u,nx-psx_mod_read_word(0x80054500u));
+    psx_mod_write_word(root+32u,nz-psx_mod_read_word(0x80054508u));
+    if(trace())fprintf(stderr,"BTJ_SCOURGE_CHUTE_ENTRY tick=%u seat=%u source_tile=%u/12 xyz=%d/%d -> %u/%u\n",psx_netplay_sim_tick(),seat,col,x,z,nx,nz);
+}
 static void boss_motion_probe(CPUState *cpu,const NativeBossController *control) {
     if(native_projection_probe_active||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
     const unsigned level=control->level;const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
@@ -112,6 +149,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     if(steps)for(unsigned i=0;i<d->count;++i)psx_mod_write_word(d->bank[i],psx_mod_read_word(s+BOSS_BANK+i*4u));
     const NativeBossCamera *camera=boss_camera_binding(level);
     const int camera_bound=boss_camera_project(camera,s);
+    if(level==14u&&steps)scourge_chute_enter(p2,1u);
 #ifdef BTJ_COOP_TEST_BOSS_VALVE
     /* Controlled QA only: use a real enabled original type-4 crank record.
      * Actual original contact/activation tests and real pad button stay intact. */

@@ -1,0 +1,45 @@
+{
+  "scope": "Derived facts from the original loaded Scourge tile table. No original map bytes or assets.",
+  "native_route_start_row": 12,
+  "native_route_end_row": 62,
+  "native_route_lane_cols": [
+    6,
+    7,
+    8
+  ],
+  "first_route_tiles": [
+    [
+      6,
+      12,
+      64,
+      224
+    ],
+    [
+      7,
+      12,
+      64,
+      224
+    ],
+    [
+      8,
+      12,
+      64,
+      224
+    ]
+  ],
+  "source_actors_before_alignment": {
+    "seat1": [
+      8935,
+      4294966964,
+      10497
+    ],
+    "seat0": [
+      8402,
+      4294966963,
+      9334
+    ]
+  },
+  "source_displacement_site": "80025cd8",
+  "source_global_x_site": "80026598",
+  "ok": true
+}

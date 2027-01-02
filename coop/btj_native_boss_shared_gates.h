@@ -42,6 +42,12 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
                     boss_bank_word(d,s,0x8005c9e4u),psx_mod_read_word(s+P2_HEALTH),boss_bank_word(d,s,0x8005c9d8u)};
                 if(type<5u&&(type||psx_mod_read_word(s+BOSS_CAMERA_VALID)))cpu->gpr[18]=actor[type];
                 if(rhs<5u&&(rhs||psx_mod_read_word(s+BOSS_CAMERA_VALID)))cpu->gpr[17]=actor[rhs];
+                /* Original motion publishes Harry's current X as authored
+                 * global 239 (source 0x80026598). Its lane-camera comparisons
+                 * must use the actual surviving actor, not the dead seat. */
+                const uint32_t survivor_x=boss_bank_word(d,s,0x80054df0u);
+                if(type==5u&&psx_mod_read_half(cond+2u)==239u)cpu->gpr[18]=survivor_x;
+                if(rhs==5u&&psx_mod_read_half(cond+6u)==239u)cpu->gpr[17]=survivor_x;
                 if(trace()&&type==1u&&mode!=19u&&psx_mod_read_half(cond+6u)==19u&&psx_mod_read_word(cond+8u)==0u)
                     fprintf(stderr,"BTJ_BOSS_SCRIPT_SURVIVOR level=14 tick=%u source_mode=%u survivor_mode=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(0x8005ca88u),mode,psx_mod_read_word(SCOURGE_HITS));
             }

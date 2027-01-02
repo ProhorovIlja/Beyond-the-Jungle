@@ -75,6 +75,7 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
     }
 #endif
     boss_motion_probe(cpu,d);
+    if(d->level==14u&&psx_mod_read_word(private_storage+BOSS_STEPS))scourge_chute_enter(psx_mod_read_word(d->root),0u);
 #endif
     if(!trace())return;
     const uint32_t root=psx_mod_read_word(d->root);

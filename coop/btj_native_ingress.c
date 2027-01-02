@@ -5576,11 +5576,11 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
 #if defined(BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE)
-        .compatibility_id="btj-native-coop-integrated-v83-scourge-hit-fixture",
+        .compatibility_id="btj-native-coop-integrated-v84-scourge-hit-fixture",
 #elif defined(BTJ_COOP_TEST_KRYLL_GUN_FIXTURE)
-        .compatibility_id="btj-native-coop-integrated-v83-kryll-gun-fixture",
+        .compatibility_id="btj-native-coop-integrated-v84-kryll-gun-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v83-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v84-campaign-probe",
 #endif
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)

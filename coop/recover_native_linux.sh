@@ -25,6 +25,14 @@ git -C "$kit/psxrecomp" submodule update --init --depth 1
 [[ "$(git -C "$kit/recomp-ui" rev-parse HEAD)" == 11918821052db9d29f741cddce8f70ac43fe5731 ]]
 [[ "$(git -C "$kit/psxrecomp/lib/recomp-net" rev-parse HEAD)" == 7a4d330ecf995b881d167234da3c0b01675fd512 ]]
 [[ "$(git -C "$kit/psxrecomp/lib/retcomm-rbengine" rev-parse HEAD)" == 28a2a472986a7d692d0378a22e756b0936413507 ]]
+# Correct the pinned ICE candidate filter only for the explicit online profile.
+# The pinned transport library, not the title simulation, owns this policy.
+if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
+  net="$kit/psxrecomp/lib/recomp-net"
+  git -C "$net" apply --check "$source_dir/recomp-net-turn-sdp-filter.patch"
+  git -C "$net" apply "$source_dir/recomp-net-turn-sdp-filter.patch"
+  git -C "$net" diff --check
+fi
 for patch in reserved-actor-input netplay-instruction-hooks netplay-overlay-instructions; do
   git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-$patch.patch"
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-$patch.patch"

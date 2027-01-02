@@ -92,3 +92,12 @@ disconnect/rejoin, and production lobby operation remain unqualified.
 No proprietary game content, third-party source trees, generated retail code
 or binaries are included. Separate companion branch only; Ember's gameplay
 branch is unchanged.
+
+## Follow-up: real TURN transport and SDP correction
+
+See [COOP_TURN_QUALIFICATION.md](COOP_TURN_QUALIFICATION.md) for the online-only
+candidate filter patch and actual 2P direct/forced TURN/auto ICE input +
+STATE test. The audited newer server explicitly retired SFU; the runtime's
+legacy SFU support is not proof of a server offering it. The inspected server
+has a 2P ICE fallback, which is not yet live-server-qualified; pinned runtime
+does not support WSS.

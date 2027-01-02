@@ -1,0 +1,51 @@
+--- a/src/ice/rnet_ice_agent.c
++++ b/src/ice/rnet_ice_agent.c
+@@ -135,7 +135,19 @@
+ 
+ static int ice_candidate_is_relay(const char *sdp)
+ {
+-    return sdp != NULL && strstr(sdp, " typ relay") != NULL;
++    const char *type;
++    const char *end;
++    if (sdp == NULL)
++        return 0;
++    /* The SDP filter passes a pointer to a line in a multi-line string.
++     * strstr must not match a relay candidate on a later line, nor a
++     * malformed type such as relayfoo. Inspect the first type token only. */
++    end = sdp + strcspn(sdp, "\r\n");
++    type = strstr(sdp, " typ ");
++    if (type == NULL || type >= end || (size_t)(end - type) < 10)
++        return 0;
++    return memcmp(type + 5, "relay", 5) == 0 &&
++           ((size_t)(end - type) == 10 || type[10] == ' ' || type[10] == '\t');
+ }
+ 
+ static const char *ice_candidate_type(const char *sdp)
+@@ -648,9 +660,11 @@
+     if (juice_get_local_description(agent->agent, local_sdp, sizeof(local_sdp)) == 0)
+     {
+         emit_sdp = local_sdp;
+-        if (agent->force_relay &&
+-            ice_sdp_strip_non_relay(local_sdp, filtered, sizeof(filtered)) == 0)
++        if (agent->force_relay) {
++            if (ice_sdp_strip_non_relay(local_sdp, filtered, sizeof(filtered)) != 0)
++                return -1; /* never emit unfiltered candidates on failure */
+             emit_sdp = filtered;
++        }
+         emit_signal(agent, RNET_SIGNAL_LOCAL_SDP, emit_sdp, 0);
+     }
+     return 0;
+@@ -743,9 +757,11 @@
+             {
+                 char filtered[JUICE_MAX_SDP_STRING_LEN];
+                 const char *remote_sdp = msg->text;
+-                if (agent->force_relay &&
+-                    ice_sdp_strip_non_relay(msg->text, filtered, sizeof(filtered)) == 0)
++                if (agent->force_relay) {
++                    if (ice_sdp_strip_non_relay(msg->text, filtered, sizeof(filtered)) != 0)
++                        break; /* never accept unfiltered candidates on failure */
+                     remote_sdp = filtered;
++                }
+                 if (juice_set_remote_description(agent->agent, remote_sdp) == 0)
+                 {
+                     agent->remote_desc_set = 1;

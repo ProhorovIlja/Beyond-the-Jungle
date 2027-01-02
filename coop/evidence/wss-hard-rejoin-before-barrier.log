@@ -1,0 +1,194 @@
+mode=0 peer=0
+08:01:53 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:01:53 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=0 round=1
+08:01:53 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+08:01:54 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:01:54 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=0 round=2
+08:01:54 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=1
+LAUNCH seat=1 session=1112820241 mode=0 round=1
+08:01:53 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+LAUNCH seat=1 session=1112820242 mode=0 round=2
+08:01:54 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+CHAIN PASS mode=0 signals=12 late_rtt=2 early_match=2 stale_epoch=2 digest=b828dbff
+mode=0 peer=0
+08:01:55 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:01:55 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=0 round=1
+08:01:55 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+HARD LOSS seat=0 timeout=1 bye=0 ticks=160
+08:01:57 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:01:57 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=0 round=2
+08:01:57 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=1
+LAUNCH seat=1 session=1112820241 mode=0 round=1
+08:01:55 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=2
+LAUNCH seat=1 session=1112820242 mode=0 round=2
+08:01:57 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+RECOVERY PASS mode=0 signals=12 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=1 peer=0
+08:01:58 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:01:58 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=1 round=1
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1256
+08:02:01 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:01 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=1 round=2
+INPUT seat=0 ticks=80 signals=2
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1981
+mode=1 peer=1
+LAUNCH seat=1 session=1112820242 mode=1 round=1
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1306
+LAUNCH seat=1 session=1112820243 mode=1 round=2
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=2146
+CHAIN PASS mode=1 signals=12 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=1 peer=0
+08:02:04 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:04 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=1 round=1
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1438
+HARD LOSS seat=0 timeout=1 bye=0 ticks=160
+08:02:08 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:08 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=1 round=2
+INPUT seat=0 ticks=80 signals=2
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1875
+mode=1 peer=1
+LAUNCH seat=1 session=1112820242 mode=1 round=1
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1534
+mode=1 peer=2
+LAUNCH seat=1 session=1112820243 mode=1 round=2
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=2019
+RECOVERY PASS mode=1 signals=12 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=2 peer=0
+08:02:11 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:11 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=2 round=1
+INPUT seat=0 ticks=80 signals=4
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=6 turn=1312
+08:02:14 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:14 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820244 mode=2 round=2
+INPUT seat=0 ticks=80 signals=4
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1722
+mode=2 peer=1
+LAUNCH seat=1 session=1112820243 mode=2 round=1
+INPUT seat=1 ticks=80 signals=4
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1315
+LAUNCH seat=1 session=1112820244 mode=2 round=2
+INPUT seat=1 ticks=80 signals=4
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1905
+CHAIN PASS mode=2 signals=20 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=2 peer=0
+08:02:17 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:17 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=2 round=1
+INPUT seat=0 ticks=80 signals=4
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=7 turn=1312
+HARD LOSS seat=0 timeout=1 bye=0 ticks=160
+08:02:21 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:02:21 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820244 mode=2 round=2
+INPUT seat=0 ticks=80 signals=4
+psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "peer0" for game "btj-chain-test"
+psx_lobby: turn_credentials ok stun=127.0.0.1:49485 turn=127.0.0.1:49485 user=btj-local-test ttl=120s
+psx_lobby: advertised host_endpoint=127.0.0.1:7777 (LAN via local beacon)
+psx_lobby: ICE RTT probe start (controlling=1 force_relay=0)
+psx_lobby: ICE RTT state=connecting path=pending rtt=-1
+psx_lobby: launch transport=ice (peer-to-peer, signalled over the lobby)
+rnet_ice: selected candidates
+  local:  a=candidate:3 1 UDP 1048063 127.0.0.1 33208 typ relay raddr 0.0.0.0 rport 0
+  remote: a=candidate:1 1 UDP 2114977791 127.0.0.3 47097 typ host
+rnet_ice: selected addresses local=127.0.0.1:33208 remote=127.0.0.3:47097
+rnet_state: xfer_id=1 op=0 0/262144 acked (0 KiB/s) cwnd=32768 chunks=16 to=80ms (ice)
+rnet_state: xfer_id=1 op=0 33600/262144 acked (16406 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 42560/262144 acked (20781 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+psx_lobby: ICE RTT probe start (controlling=1 force_relay=0)
+psx_lobby: ICE RTT state=connecting path=pending rtt=-1
+psx_lobby: launch transport=ice (peer-to-peer, signalled over the lobby)
+rnet_ice: selected candidates
+  local:  a=candidate:3 1 UDP 1048063 127.0.0.1 37695 typ relay raddr 0.0.0.0 rport 0
+  remote: a=candidate:1 1 UDP 2114977791 127.0.0.3 57365 typ host
+rnet_ice: selected addresses local=127.0.0.1:37695 remote=127.0.0.3:57365
+rnet_state: xfer_id=1 op=1 0/262144 acked (0 KiB/s) cwnd=32768 chunks=16 to=80ms (ice)
+rnet_state: xfer_id=1 op=1 16800/262144 acked (16406 KiB/s) cwnd=155648 chunks=46 to=40ms (ice)
+rnet_state: xfer_id=1 op=1 61600/262144 acked (30078 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=1 206080/262144 acked (50312 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=1 218400/262144 acked (53320 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=1 220640/262144 acked (53867 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=1 231840/262144 acked (56601 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+btj_wss_session: coop/tests/btj_wss_session.c:288: main: Assertion `acknowledged' failed.
+
+mode=2 peer=1
+LAUNCH seat=1 session=1112820243 mode=2 round=1
+INPUT seat=1 ticks=80 signals=4
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1358
+mode=2 peer=2
+LAUNCH seat=1 session=1112820244 mode=2 round=2
+psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "peer1r" for game "btj-chain-test"
+psx_lobby: turn_credentials ok stun=127.0.0.1:49485 turn=127.0.0.1:49485 user=btj-local-test ttl=120s
+psx_lobby: ICE RTT probe start (controlling=0 force_relay=0)
+psx_lobby: ICE RTT state=idle path=pending rtt=-1
+psx_lobby: launch transport=ice (peer-to-peer, signalled over the lobby)
+rnet_ice: selected candidates
+  local:  a=candidate:1 1 UDP 2114977791 127.0.0.3 57365 typ host
+  remote: a=candidate:3 1 UDP 1048063 127.0.0.1 37695 typ relay raddr 0.0.0.0 rport 0
+rnet_ice: selected addresses local=127.0.0.3:57365 remote=127.0.0.1:37695
+btj_wss_session: coop/tests/btj_wss_session.c:142: tick_to: Assertion `p.published==target && !p.invalid' failed.
+
+Traceback (most recent call last):
+  File "/workspace/scratch/2285419431ca/.cooponline/coop/qualify_wss_session.py", line 198, in <module>
+    asyncio.run(main(*sys.argv[1:]))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/scratch/2285419431ca/.cooponline/coop/qualify_wss_session.py", line 191, in main
+    await scenario(mode,cert,ctx,client,port,recovery)
+  File "/workspace/scratch/2285419431ca/.cooponline/coop/qualify_wss_session.py", line 157, in scenario
+    assert procs[i].returncode==expected,(mode,i,room.errors)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (2, 0, [])

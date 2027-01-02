@@ -1,0 +1,22 @@
+{
+  "scope": "Actual stock next stage constructor checkpoint, before gameplay qualification.",
+  "level": 5,
+  "next_constructor": [
+    "5",
+    "12",
+    "5",
+    "1",
+    "9f000080"
+  ],
+  "coordinated_stock_save_tick": 2123,
+  "identical_save": true,
+  "save_bytes": 1750045,
+  "save_sha256": "6266bc738f12d953d60e9b9f51769f06026fff446631db6d8cfc260dfb920272",
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "original_password_mode": -30,
+  "source_cross_check": "0x8002e678",
+  "source_mode_check": "0x8002e680",
+  "cold_load_both": true,
+  "gameplay_qualified": false
+}

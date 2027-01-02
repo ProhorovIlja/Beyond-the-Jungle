@@ -12,7 +12,7 @@ for f in runtime/src/psx_lobby_client.c runtime/runtime.cmake runtime/include/ps
     git -C "$psx" show "HEAD:$f" > "$tmp/$f"
 done
 (cd "$tmp"
-for patch in psxrecomp-wss-lobby psxrecomp-ice-room-phase psxrecomp-rematch-ready; do
+for patch in psxrecomp-wss-lobby psxrecomp-ice-room-phase psxrecomp-rematch-ready psxrecomp-rejoin-epoch; do
     git apply --check "$src/$patch.patch"
     git apply "$src/$patch.patch"
 done)

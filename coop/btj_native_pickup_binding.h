@@ -49,6 +49,25 @@ static const NativePickupBinding *campaign_pickup_current(CPUState *cpu) {
     if(cpu->gpr[28]!=d->gp||native_stage_read(d,0x258u)!=UINT32_MAX)return NULL;
     return &native_pickup_bindings[level-1u];
 }
+#ifdef BTJ_COOP_TEST_ROLLBACK
+/* A frame boundary can arrive between native pickup begin and end even
+ * with no selected item or source grant. Verify original arrays and the
+ * source award baseline before allowing the stock rollback snapshot. */
+static int campaign_pickup_snapshot_safe(void) {
+    const uint32_t s=private_storage;
+    if(!s)return 0;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    if(level<2u||level>NATIVE_ACTOR_RUNTIME_COUNT)return 0;
+    const NativePickupBinding *p=&native_pickup_bindings[level-1u];
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];
+    if(!identity(p->entry,p->entry_sha)||!identity(p->end,p->end_sha)||
+       psx_mod_read_word(s+NP_SELECTED)||psx_mod_read_word(s+CP_WITNESSED)||
+       native_stage_read(d,0x380u)!=psx_mod_read_word(s+P2_P1_STOCK_BEFORE)||
+       native_actor_lives(d)!=psx_mod_read_word(s+P2_P1_LIVES_BEFORE))return 0;
+    unsigned stock=0,lives=0,n=0;
+    return native_pickup_grant_plan(p,s,&stock,&lives,&n)&&!stock&&!lives&&!n;
+}
+#endif
 static void campaign_pickup_begin(CPUState *cpu,uint32_t address) {
     const NativePickupBinding *p=campaign_pickup_current(cpu);const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(!p||address!=p->entry||cpu->gpr[31]!=p->entry_return||cpu->gpr[4]>=36u||!identity(p->entry,p->entry_sha)||!native_pickup_arrays(p))return;

@@ -1,0 +1,34 @@
+--- a/runtime/src/psx_lobby_client.c
++++ b/runtime/src/psx_lobby_client.c
+@@ -3605,6 +3605,8 @@
+         member_rtt_clear();
+         json_get_str(json, "lobby_id", g_lc.join.lobby_id, sizeof(g_lc.join.lobby_id));
+         g_lc.join.session_id = (uint32_t)json_get_int(json, "session_id", 1);
++        /* A fresh seat must not accept LAUNCH from the already-ended match. */
++        g_lc.last_launch_sid = g_lc.join.session_id;
+         g_lc.join.local_slot = json_get_int(json, "local_slot", 0);
+         json_get_str(json, "host_endpoint", g_lc.join.host_endpoint, sizeof(g_lc.join.host_endpoint));
+         json_get_str(json, "guest_endpoint", g_lc.join.guest_endpoint, sizeof(g_lc.join.guest_endpoint));
+@@ -3661,6 +3663,8 @@
+         member_rtt_clear();
+         json_get_str(json, "lobby_id", g_lc.join.lobby_id, sizeof(g_lc.join.lobby_id));
+         g_lc.join.session_id = (uint32_t)json_get_int(json, "session_id", 1);
++        /* A fresh seat must not accept LAUNCH from the already-ended match. */
++        g_lc.last_launch_sid = g_lc.join.session_id;
+         g_lc.join.local_slot = json_get_int(json, "local_slot", 1);
+         json_get_str(json, "host_endpoint", g_lc.join.host_endpoint, sizeof(g_lc.join.host_endpoint));
+         json_get_str(json, "guest_endpoint", g_lc.join.guest_endpoint, sizeof(g_lc.join.guest_endpoint));
+@@ -3675,8 +3679,12 @@
+         return;
+     }
+     if (strcmp(op, "lobby_update") == 0) {
++        char lid[PSX_LOBBY_ID_LEN];
+         uint32_t sid = (uint32_t)json_get_int(json, "session_id", (int)g_lc.join.session_id);
+-        if (g_lc.ice_rtt_suspended && sid != g_lc.join.session_id) return;
++        json_get_str(json, "lobby_id", lid, sizeof lid);
++        if (!g_lc.in_lobby || strcmp(lid, g_lc.join.lobby_id) ||
++            sid < g_lc.last_launch_sid ||
++            (g_lc.ice_rtt_suspended && sid != g_lc.join.session_id)) return;
+         g_lc.in_lobby = 1;
+         json_get_str(json, "host_endpoint", g_lc.join.host_endpoint, sizeof(g_lc.join.host_endpoint));
+         json_get_str(json, "guest_endpoint", g_lc.join.guest_endpoint, sizeof(g_lc.join.guest_endpoint));

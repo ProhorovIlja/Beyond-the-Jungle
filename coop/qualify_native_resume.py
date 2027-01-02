@@ -32,6 +32,9 @@ def run(opt):
         if opt.boss_resume:
             if prior.get('level') not in (12,13,14) or not prior.get('first_source_controller'):raise RuntimeError('not a verified native boss checkpoint')
             expected_step=0;expected_actor=(0,0,0)
+        elif opt.stage_constructor_resume:
+            if prior.get('level')!=5 or not prior.get('next_constructor'):raise RuntimeError('not verified native constructor checkpoint')
+            expected_step=0;expected_actor=(0,0,0)
         else:
             expected_step=int(prior['native_actor_saved_step']);expected_actor=tuple(prior['native_actor_saved_xy_hp'])
         relative=[Path(prior.get('native_save_relative_path','btj-coop-v1/state_8008DB88_slot09.pst'))]*2
@@ -66,17 +69,59 @@ def run(opt):
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
-            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='rollback' if opt.rollback_qualification else 'delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            if opt.rollback_qualification:
+                env.update(RNET_SIM_LATENCY_MS=str(opt.rollback_latency),RNET_SIM_JITTER_MS=str(opt.rollback_jitter),RNET_SIM_LOSS_PCT=str(opt.rollback_loss),RNET_SIM_SEED=str(0x5eed1234+i))
             f=(here/f'peer{i}.log').open('w');files.append(f);render_args=['--headless','--renderer','software'] if opt.boss_software else ['--headless-opengl','--renderer','opengl'];ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay',*render_args,'--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
             return s if all(a['active'] and a['players']==2 and a['tick']>=80 and not a['desync'] for a in s) else None
         st=wait(ready,180);print('FRESH_PEERS_READY',st,flush=True)
+        if opt.rollback_qualification:assert all(x.get('rollback')==1 for x in st),'stock runtime refused rollback; no rollback qualification'
         before=[q(i,'savestate_status') for i in (0,1)];print('FRESH_LOAD_REQUEST',q(0,'savestate',op='load',slot=9),flush=True)
         def completed():
             s=[q(i,'savestate_status') for i in (0,1)]
             return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==9 and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
+        if opt.stage_constructor_resume:
+            # Authentic stock Craters transition shows PASSWORD/CONTINUE
+            # (mode -30) before its ordinary actor loop. Use original input.
+            def word(i,a,n=4):
+                return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(a),len=n)['hex']),'little')
+            def post():return [t.split('peer ready, resuming lockstep')[-1]for t in logs()]
+            def common_rows(p):
+                a,b=[p.findall(t)for t in post()];return [x for x in a if x in b]
+            boot=re.compile(r'BTJ_CAMPAIGN_BOOTSTRAP level=5 tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
+            gp=0x8008ba70;observed=[];last_poll=0.0;last_press=-999;press_tick=None;presses=[]
+            def run_intro():
+                nonlocal last_poll,last_press,press_tick
+                rows=common_rows(boot)
+                if rows:return rows
+                now=time.monotonic()
+                if now-last_poll<1.5:return None
+                last_poll=now
+                status=[q(i,'netplay_status')for i in(0,1)]
+                fields=[{k:word(i,gp+a)for k,a in [('mode',0x250),('step',0x7b8),('input',0x6c8)]}for i in(0,1)]
+                tick=status[0]['tick'];observed.append(dict(tick=tick,fields=fields,desync=[x['desync']for x in status]))
+                print('STOCK_LEVEL05_INTRO',observed[-1],flush=True)
+                if press_tick is not None and tick>=press_tick+8:
+                    q(0,'set_input',port=1,buttons='0xffff');press_tick=None
+                if press_tick is None and tick>=last_press+45 and all(v['mode']==0xffffffe2 and v['step']==0 for v in fields):
+                    q(0,'set_input',port=1,buttons='0xbfff');last_press=press_tick=tick;presses.append(tick)
+                return None
+            initial=wait(run_intro,220)[0]
+            q(0,'set_input',port=1,buttons='0xffff')
+            q(1,'set_input',port=1,buttons='0xffef')
+            start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+60,120)
+            q(1,'set_input',port=1,buttons='0xffff')
+            paired=[v for v in common_rows(NATIVE_PERSIST_PATTERN)if int(v[0])>=int(initial[0])]
+            moved=[v for v in paired if v[-1]=='1' and max(abs(int(v[6])-int(initial[1])),abs(int(v[7])-int(initial[3])))>=180]
+            views=[re.findall(r'BTJ_CAMPAIGN_RENDER level=5 seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)',t)for t in post()]
+            h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
+            report={'scope':'Authentic original Level05 constructor stock checkpoint from Gladiator; actual original password continue and real P2 input.','initial':initial,'password_continue_input_ticks':presses,'original_mode_observations':observed,'actor_paired_rows':len(paired),'actor_moved':moved[-1]if moved else None,'render_frames_per_seat':[len(v)for v in views],'canonical_matched_samples':common,'ok':bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views))}
+            (here/'stage-constructor-resume.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('STOCK_LEVEL05_RESUMED',report,flush=True)
+            assert report['ok']
+            return
         if opt.boss_resume:
             level=prior['level']
             def readword(addr,n=4,seat=0):
@@ -879,6 +924,11 @@ if __name__=='__main__':
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--stage-constructor-resume',action='store_true',help='Resume authenticated original next stage constructor and use stock password continue')
+    p.add_argument('--rollback-qualification',action='store_true',help='Require pinned stock rollback mode in a distinct development profile')
+    p.add_argument('--rollback-latency',type=int,default=0,help='Pinned recomp-net test-only one-way latency in milliseconds')
+    p.add_argument('--rollback-jitter',type=int,default=0,help='Pinned recomp-net test-only jitter in milliseconds')
+    p.add_argument('--rollback-loss',type=int,default=0,help='Pinned recomp-net test-only datagram loss percent')
     p.add_argument('--save-next-stage',action='store_true',help='Retain authentic coordinated next-stage development save after result test')
     p.add_argument('--retain-boss',action='store_true',help='Retain authentic coordinated development boss checkpoint before input test')
     p.add_argument('--boss-result-only',action='store_true',help='Stop after actual source two-seat result confirmation (cold result checkpoint)')
@@ -909,6 +959,7 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     a=p.parse_args()
+    if a.stage_constructor_resume and (a.previous or not a.save or not a.prior_receipt or a.boss_resume):p.error('stage-constructor-resume requires a private constructor save and its verified receipt')
     if a.boss_resume and (a.previous or not a.save or not a.prior_receipt):p.error('boss-resume requires a private boss save and its verified receipt')
     if a.require_boss_handoff and not a.require_campaign_result:p.error('boss-handoff requires campaign result')
     if a.require_boss_motion and not a.require_boss_handoff:p.error('boss motion requires boss handoff')

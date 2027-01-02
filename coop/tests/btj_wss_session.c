@@ -125,6 +125,13 @@ static int pump(void) {
     psx_host_sleep_ms(1);
     return 0;
 }
+static void stock_rematch(void) {
+    assert(!psx_lobby_set_ready(0));
+    psx_lobby_clear_launch_pending();
+    psx_lobby_clear_signals();
+    psx_lobby_set_ice_signal_accept(0);
+    psx_lobby_resume_waiting_room_rtt();
+}
 static void tick_to(int target) {
     uint64_t end=psx_host_mono_ms()+25000;
     while(p.published<target && psx_host_mono_ms()<end) {
@@ -142,11 +149,14 @@ static void check_path(int mode) {
     assert(!stats.input_desync && stats.is_running);
 }
 int main(int argc,char **argv){
-    assert(argc==4);
+    assert(argc==4 || argc==5);
+    int recovery=argc==5; int replacement=recovery && !strcmp(argv[4],"replacement");
+    int crash=recovery && !strcmp(argv[4],"crash");
+    assert(!recovery || replacement || crash || !strcmp(argv[4],"host"));
     int seat=atoi(argv[2]),mode=atoi(argv[3]);
     assert((seat==0||seat==1) && mode>=0 && mode<=2);
     p.slot=seat; p.digest=2166136261u;
-    char name[16]; snprintf(name,sizeof name,"peer%d",seat);
+    char name[16]; snprintf(name,sizeof name,"peer%d%s",seat,replacement?"r":"");
     psx_lobby_set_display_name(name);
     psx_lobby_set_game_identity("btj-chain-test","test");
     psx_lobby_set_max_slots(2);
@@ -178,11 +188,17 @@ int main(int argc,char **argv){
     end=psx_host_mono_ms()+10000;
     while(!psx_lobby_in_lobby() && psx_host_mono_ms()<end) assert(!pump());
     assert(psx_lobby_in_lobby() && psx_lobby_is_host()==!seat);
-    unsigned last_sid=0;
-    for(int round=0; round<2; ++round) {
+    FILE *checkpoint=(!seat && recovery)?tmpfile():NULL;
+    if(!seat && recovery) assert(checkpoint);
+    unsigned last_sid=psx_lobby_join_info()->session_id;
+    for(int round=replacement?1:0; round<(crash?1:2); ++round) {
     p.published=p.invalid=0; p.digest=2166136261u; match_signals=0;
     atomic_store(&blocked,0); atomic_store(&to_turn,0);
     if(!seat) assert(psx_lobby_request_start(&caps)<0);
+    /* Upstream resets ready on membership changes, wait for the full room. */
+    end=psx_host_mono_ms()+15000;
+    while(psx_lobby_member_count()!=2 && psx_host_mono_ms()<end) assert(!pump());
+    assert(psx_lobby_member_count()==2 && !psx_lobby_launch_pending());
     assert(!psx_lobby_set_ready(1));
     end=psx_host_mono_ms()+10000;
     int start_sent=0;
@@ -224,7 +240,35 @@ int main(int argc,char **argv){
     assert(!rnet_session_start_ice(p.s,&ice));
     tick_to(80); check_path(mode);
     printf("INPUT seat=%d ticks=80 signals=%d\n",seat,match_signals); fflush(stdout);
-    for(size_t i=0;i<sizeof payload;i++) payload[i]=(unsigned char)((i*17u+(i>>5))&255u);
+    /* Stock zero-size SAVE coordination probe carries the target sim tick.
+     * Do not start a state transfer until the slower peer has reached it:
+     * STATE_BEGIN can stall admission, so starting earlier deadlocks a
+     * receiver still in tick_to(). */
+    int coordinated=0;
+    if(!seat) assert(!rnet_session_state_probe(p.s,RNET_STATE_OP_SAVE,2,0,80));
+    end=psx_host_mono_ms()+15000;
+    while(!coordinated && psx_host_mono_ms()<end) {
+        assert(!pump());
+        if(!seat) {
+            int match=0;
+            if(rnet_session_state_probe_take_reply(p.s,&match)) {
+                assert(match);
+                rnet_session_state_probe_finish(p.s); coordinated=1;
+            }
+        } else {
+            rnet_u8 op=255,slot=255; rnet_u32 size=1,crc=0;
+            if(rnet_session_state_probe_pending(p.s,&op,&slot,&size,&crc)) {
+                assert(op==RNET_STATE_OP_SAVE && slot==2 && !size && crc==80);
+                assert(!rnet_session_state_probe_reply(p.s,1)); coordinated=1;
+            }
+        }
+    }
+    assert(coordinated);
+    if(checkpoint && round) {
+        memset(payload,0,sizeof payload);
+        rewind(checkpoint);
+        assert(fread(payload,1,sizeof payload,checkpoint)==sizeof payload);
+    } else for(size_t i=0;i<sizeof payload;i++) payload[i]=(unsigned char)((i*17u+(i>>5))&255u);
     int op_expected=round ? RNET_STATE_OP_LOAD : RNET_STATE_OP_SAVE;
     if(!seat) assert(!rnet_session_state_begin(p.s,op_expected,2,payload,sizeof payload));
     end=psx_host_mono_ms()+25000;
@@ -239,12 +283,74 @@ int main(int argc,char **argv){
         }
     }
     assert(completed);
+    if(checkpoint && !round) {
+        assert(fwrite(payload,1,sizeof payload,checkpoint)==sizeof payload && !fflush(checkpoint));
+    }
+    if(round) {
+        /* Same ready rendezvous and resync/prime calls as stock PSXRecomp
+         * np_drive_load_barrier / np_commit_load_sync. Synthetic apply is
+         * immediate here; real title save-state application is not tested. */
+        const rnet_u32 ready_crc=0x4C4F4144u;
+        int acknowledged=0;
+        if(!seat) assert(!rnet_session_state_probe(p.s,RNET_STATE_OP_LOAD,2,0,ready_crc));
+        end=psx_host_mono_ms()+15000;
+        while(!acknowledged && psx_host_mono_ms()<end) {
+            assert(!pump());
+            if(!seat) {
+                int match=0;
+                if(rnet_session_state_probe_take_reply(p.s,&match)) {
+                    assert(match); rnet_session_state_probe_finish(p.s); acknowledged=1;
+                }
+            } else {
+                rnet_u8 op=255,slot=255; rnet_u32 size=1,crc=0;
+                if(rnet_session_state_probe_pending(p.s,&op,&slot,&size,&crc)) {
+                    assert(op==RNET_STATE_OP_LOAD && slot==2 && !size && crc==ready_crc);
+                    assert(!rnet_session_state_probe_reply(p.s,1)); acknowledged=1;
+                }
+            }
+        }
+        assert(acknowledged);
+        rnet_session_set_input_send_suppress(p.s,1);
+        rnet_session_hard_resync(p.s);
+        p.published=0; p.digest=2166136261u;
+        rnet_u8 initial[3]={(rnet_u8)(seat+1),0,(rnet_u8)(seat?0xA5:0x5A)};
+        rnet_session_prime_delay_inputs(p.s,initial,sizeof initial);
+        assert(rnet_session_sim_tick(p.s)==0);
+        printf("LOAD SYNC seat=%d ready=1 resync=1\n",seat); fflush(stdout);
+    }
     tick_to(TICKS); check_path(mode);
     assert(match_signals>0 && !signal_failed);
     if(mode) assert(atomic_load(&to_turn)>0);
     printf("DONE seat=%d ticks=%d digest=%08x state=%zu signals=%d blocked=%u turn=%u\n",
         seat,p.published,p.digest,sizeof payload,match_signals,atomic_load(&blocked),atomic_load(&to_turn));
     fflush(stdout);
+    if(recovery && round==0) {
+        if(crash) {
+            /* No BYE, no destroy and no WebSocket close handshake: real process loss. */
+            end=psx_host_mono_ms()+500;
+            while(psx_host_mono_ms()<end) assert(!pump());
+            fflush(stdout); _exit(42);
+        }
+        assert(!seat);
+        end=psx_host_mono_ms()+15000;
+        while(!rnet_session_peer_disconnected(p.s,1200) && psx_host_mono_ms()<end) {
+            assert(!pump());
+            rnet_u32 t=rnet_session_sim_tick(p.s);
+            if(rnet_session_try_admit(p.s,t)) rnet_session_advance(p.s);
+            /* Only already-buffered legitimate delayed input can advance. */
+            assert(p.published<=TICKS+3 && !p.invalid);
+        }
+        assert(!rnet_session_try_admit(p.s,rnet_session_sim_tick(p.s)));
+        assert(rnet_session_peer_disconnected(p.s,1200));
+        assert(!rnet_session_peer_disconnected(p.s,0)); /* timeout, not BYE */
+        assert(psx_lobby_connected());
+        printf("HARD LOSS seat=%d timeout=1 bye=0 ticks=%d\n",seat,p.published); fflush(stdout);
+        rnet_session_destroy(p.s); p.s=NULL;
+        stock_rematch();
+        assert(!psx_lobby_all_ready());
+        atomic_store(&deny_direct,0);
+        continue;
+    }
     /* Brief bounded grace for the other peer's final input delivery. */
     end=psx_host_mono_ms()+500;
     while(psx_host_mono_ms()<end) { if(pump()) break; }
@@ -253,9 +359,10 @@ int main(int argc,char **argv){
     while(!rnet_session_peer_disconnected(p.s,0) && psx_host_mono_ms()<end) assert(!pump());
     assert(rnet_session_peer_disconnected(p.s,0));
     rnet_session_destroy(p.s); p.s=NULL;
-    psx_lobby_resume_waiting_room_rtt();
+    stock_rematch();
     assert(!psx_lobby_all_ready());
     atomic_store(&deny_direct,0);
     }
+    if(checkpoint) fclose(checkpoint);
     psx_lobby_disconnect(); return 0;
 }

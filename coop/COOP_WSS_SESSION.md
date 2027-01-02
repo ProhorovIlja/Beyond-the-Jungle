@@ -1,4 +1,4 @@
-# End-to-end online session qualification (v70–v71 companion)
+# End-to-end online session qualification (v70–v72 companion)
 
 ## Actual defect and solution
 
@@ -144,3 +144,80 @@ Base Ember v71 e668cad4117dd5e8e1e2f9f4ede2ce1e61f3b3e0; no builder
 changes between v70 and v71 in Ember's tree. All original v71 changes
 are retained. The companion branch changes only the online layer and
 build integration.
+
+## v72: abrupt guest loss, fresh guest seat and stock LOAD barriers
+
+Merged Ember's actual v72 commit 541cd90d73f54bc70d3bb1044aa019a2aaec6110
+using the original v71 builder as the common ancestor. V72's new independent
+rollback qualification profile is preserved; the online gate still permits
+only non-fixture native-campaign-probe until actual WAN rollback is
+qualified. The upstream v72 evidence documents native stock rollback mode
+with delayed/lossy LAN traffic, but no observed resimulation;
+do not infer rollback is qualified for internet play.
+
+The stock server already removes a disconnected guest and retains the host
+room; on a fresh join it clears both ready bits. The stock PSX runtime
+pumps recomp-net, detects running peer loss, soft-exits to lobby, and
+prepares rematch via set_ready(0), clear_launch_pending, clear_signals,
+set_ice_signal_accept(0), resume_waiting_room_rtt. The stock save/load
+API is host-authoritative. No separate game networking implementation
+was introduced. See pinned main.cpp lines 4686, 8252, 18278 and
+psx_netplay.c lines 1995–2098.
+
+A new guest previously reset last_launch_sid to zero even when its
+JOINED response identified a previous match. A replayed previous LAUNCH
+could therefore be accepted by the fresh guest. Fix: initialize the
+existing monotonic launch floor with the server room session_id on both
+CREATED and JOINED; reject obsolete or wrong-room lobby updates, and
+pre-seat updates. Upstream allocates a fresh session_id for every start.
+No wire-format change. Since Ember v72 also changes deterministic title
+code while retaining its campaign-probe declaration, the online-only
+generated ID now uses netepoch3 to prevent mixed v71/v72 peers; previous
+online saves may be incompatible. The scoped server ready patch recognizes
+both netepoch2 and netepoch3; applies cleanly, Rust test remains unrun.
+
+The expanded one-shot harness reuses the same C client and existing
+WSS/ICE/STATE APIs. In addition to three regular two-round cases, three
+loss cases intentionally exit a real guest process with _exit(42)
+(no BYE or graceful socket close). Host detects silence using stock
+rnet_session_peer_disconnected, and can admit only the two/three
+already-buffered delayed-input ticks, then stalls. A replacement process
+gets a distinct server player ID and joins the same room, with stale LAUNCH,
+wrong-room update and prior-session update injected. Both ready again;
+new epoch launches. The host writes the exact 262144-byte synthetic SAVE
+blob to a temporary file, rereads it for LOAD after rejoin, and the fresh
+guest checks every byte. Existing zero-size SAVE frame coordination
+probe prevents STATE_BEGIN from stalling a peer before the agreed frame.
+After LOAD, the stock ready probe, hard_resync and prime_delay_inputs
+are exercised before another 160 matched ticks. No game save was created
+or applied; the payload is a synthetic test checkpoint.
+
+The before-barrier log retains a failure where a faster host initiated
+STATE before the guest reached tick 80. The local TURN fixture now
+isolates each test case and provides sufficient finite allocations for
+waiting-room probes, two sessions and the dead guest (not a production
+quota change). First turn allocation-limit failure was a fixture
+artifact. Local interface warning remains nonfatal.
+
+Evidence: wss-hard-rejoin-qualification.log (6/6 scenarios, 12 sessions,
+24 peer match runs, identical digest b828dbff; 3 abrupt loss/rejoin
+cases), wss-hard-rejoin-baseline.log (prior client failure),
+wss-hard-rejoin-before-barrier.log (test race),
+wss-hard-rejoin-regression.log (WSS 5/5 + two pinned clients).
+This proves fresh-session recovery of a synthetic checkpoint, not
+seamless mid-level drop-in, authentication of the same person, host
+migration, automatic title checkpoint load, actual native campaign
+or public WAN. Existing Rust server not built/deployed. No new game
+binary.
+
+References:
+- https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/runtime/src/main.cpp
+- https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/runtime/src/psx_netplay.c
+- https://github.com/RetroPortingToolKit/recomp-net-server/blob/a39d1d448df914602fb00078fb62ce6a42eb0f4f/src/ws_lobby.rs
+
+Independent repeat of the final harness (wss-hard-rejoin-repeat.log)
+also passed all six cases. Combined final runs: 12 scenarios, 24
+sessions, 48 peer match runs; 6 abrupt loss/rejoin cases. The negative
+baseline now explicitly shows the fresh guest's old LAUNCH accepted
+before Ready, and the assertion fails. The final patch chain was applied
+and compared byte-for-byte; mode tests 7/7 and identity tests 5/5.

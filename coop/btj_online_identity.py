@@ -2,7 +2,7 @@
 """Use the existing profile compatibility gate; online-only opt-in."""
 import pathlib, re, sys
 PATTERN = re.compile(rb'(\.compatibility_id\s*=\s*")(btj-native-coop-integrated-v[0-9]+-campaign-probe)(")')
-SUFFIX = b'-netepoch2'
+SUFFIX = b'-netepoch3'
 def apply(data):
     matches=list(PATTERN.finditer(data))
     if len(matches)!=1:

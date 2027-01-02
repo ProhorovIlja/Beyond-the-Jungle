@@ -26,6 +26,11 @@ class NativeBossContacts(unittest.TestCase):
         self.assertIn('boss_result_vote(cpu,r->selection)',s)
         self.assertIn('boss_result_vote(cpu,choice)',s)
         self.assertIn('btj_autosave_note(2u,psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)',s)
+    def test_original_script_survivor_operand(self):
+        src=(ROOT/'btj_native_boss_shared_gates.h').read_text()
+        self.assertIn('boss_lifecycle_mask(s)==1u',src)
+        self.assertIn('if(type==1u)cpu->gpr[18]=mode;',src)
+        self.assertIn('native_scourge_script_site',src)
     def test_fixtures_are_build_guarded(self):
         s=(ROOT/'btj_native_ingress.c').read_text()
         self.assertIn('#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE',s)

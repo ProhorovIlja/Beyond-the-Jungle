@@ -19,7 +19,7 @@ typedef struct {
     uint32_t ammo_before,ammo_after,axis_before,axis_after,cooldown_before;
     uint32_t slot,old_record[15],new_record[15];
     uint32_t owner_ammo,owner_cooldown,cooldown_after,leave_before,leave_after;
-    unsigned active,shot,valid,p1_mounted,p1_steering;
+    unsigned active,geometry,shot,valid,p1_mounted,p1_steering;
 } NativeKryllGun;
 static int kryll_gun_source(void) {
     return identity(0x8001e48cu,"a21ee336c8b5d31688a41658877fe03d460c8798f76bb221ebfe0e4ca8dd9884")&&
@@ -31,14 +31,28 @@ static int kryll_gun_source(void) {
 static uint32_t kryll_before_word(const uint8_t *image,uint32_t addr) {
     uint32_t v;memcpy(&v,image+(addr&0x1fffffu),4u);return v;
 }
-static NativeKryllGun kryll_gun_begin(unsigned level,const uint8_t *canonical,uint32_t s,uint32_t p1_input) {
+static NativeKryllGun kryll_gun_begin(unsigned level,const uint8_t *canonical,uint32_t s,uint32_t p1_input,uint32_t held,uint32_t pressed) {
     NativeKryllGun g={0};
+    if(level!=13u)return g;
     const uint32_t mode=psx_mod_read_word(KRYLL_GP+0x370u);
-    if(level!=13u||(mode!=7u&&mode!=8u))return g;
+    /* Source entry uses the cannon's native vertices BEFORE it installs
+     * type-5 index 9 at the end of its mount animation. Refresh only
+     * the stock geometry when the original authored tile/input permits
+     * that mount. Do not assign player mode or synthesize the contact. */
+    const uint32_t tile=psx_mod_read_word(KRYLL_GP+0x2d4u),options=psx_mod_read_word(KRYLL_GP+0xb0u);
+    const int mount_press=(mode==0u||mode==1u)&&ram(options,0x1acu)&&psx_mod_read_word(0x80070dd0u)&&
+        !psx_mod_read_word(KRYLL_GP+0x2c0u)&&(pressed&psx_mod_read_half(options+0x1a8u))&&(pressed&0xf000u)&&
+        (((tile==0u||tile==0x3fu)&&(held&0x2000u))||((tile==1u||tile==0x40u)&&(held&0x8000u)))&&
+        identity(0x8001dc58u,"60ab3750e1a03612bed868be9436c68fbdf6c4cce395149eca15eedf28038f5b")&&
+        identity(0x8001dd68u,"ad45d6ba642d248dc9bff308082c3dd6a1459ec0072ff53cf7d3a265183d575f");
+    if((mode==7u||mount_press)&&kryll_gun_source()){
+        g.geometry=1u;g.axis_before=psx_mod_read_word(KRYLL_GUN_AXIS);
+    }
+    if(mode!=7u&&mode!=8u)return g;
     const uint32_t p1=kryll_before_word(canonical,KRYLL_GP+0x370u);
     const uint32_t index=psx_mod_read_word(KRYLL_GP+0x2d0u);
     if(index>=psx_mod_read_word(KRYLL_GP+0x178u)||index>=256u||psx_mod_read_byte(0x8006d1b4u+120u*index)!=5u||!kryll_gun_source())return g;
-    g.active=1u;g.p1_mounted=p1==7u||p1==8u||p1==9u;
+    g.active=g.geometry=1u;g.p1_mounted=p1==7u||p1==8u||p1==9u;
     g.p1_steering=p1==8u&&(p1_input&0xa000u);
     g.owner_ammo=psx_mod_read_word(KRYLL_AMMO);
     g.owner_cooldown=psx_mod_read_word(KRYLL_COOLDOWN);
@@ -56,7 +70,7 @@ static NativeKryllGun kryll_gun_begin(unsigned level,const uint8_t *canonical,ui
  * P2 scope before the cannon driver consumes its vertices. The projected
  * packet/world updates are discarded; only the validated shot is shared. */
 static int kryll_gun_refresh(CPUState *cpu,NativeKryllGun *g,const uint32_t ret,uint64_t *cycles) {
-    if(!g->active)return 1;
+    if(!g->geometry)return 1;
     if(!identity(0x8002ded8u,"a31d9af3ac4f77d6b4ff8efd8128fa3cb6b10fae0ee1f102438fc7ab5dca972c")||
        !identity(0x8001ce08u,"1b916a3e2b83e349c694c315ef5ee85e4a8ba03f16c84400deaa8155c1b89d48"))return 0;
     int charged=0;

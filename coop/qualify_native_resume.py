@@ -331,21 +331,71 @@ def run(opt):
                 q(0,'set_input',port=1,buttons='0xbfff')
                 wait(lambda:accepted(3,1),120)
                 q(0,'set_input',port=1,buttons='0xffff')
-                try:wait(lambda:readword(0x9f0017fc)!=level,180)
+                ctor=re.compile(r'BTJ_CAMPAIGN_CONSTRUCTOR level=(\d+) previous=(\d+) generation=(\d+) carry=(-?\d+) root=([0-9a-f]+)')
+                next_ctor=None;progress=[];last_poll=[-100]
+                def source_transition():
+                    tick=q(0,'netplay_status')['tick']
+                    if tick-last_poll[0]>=96:
+                        last_poll[0]=tick
+                        regs=[q(i,'get_registers') for i in(0,1)]
+                        row={'tick':tick,'pc':[x['pc'] for x in regs],'gp':[x['gpr'][28] for x in regs],'level':readword(0x9f0017fc)}
+                        progress.append(row);print('BOSS_RESULT_TRANSITION_PROGRESS',row,flush=True)
+                        (here/'boss-result-transition-progress.json').write_text(json.dumps(progress,indent=2))
+                    rows=[x for x in shared(ctor) if int(x[0])!=level]
+                    return rows[-1] if rows else None
+                try:next_ctor=wait(source_transition,520)
                 except RuntimeError:pass
                 h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
-                report=dict(scope='Fresh restored original victory autosave; P2 alone holds vote, then real P1 confirm admits the original transition.',level=level,before=before,after_p2=still,votes=shared(vote),next_level=readword(0x9f0017fc),canonical_matches=common,canonical_match=match,ok=match and accepted(2,0) and accepted(3,1))
+                report=dict(scope='Fresh restored original victory autosave; P2 alone holds vote, then real P1 confirm admits the original transition. Completion of following native scene is a distinct check.',level=level,before=before,after_p2=still,votes=shared(vote),next_level=readword(0x9f0017fc),next_constructor=next_ctor,transition_progress=progress,transition_pass=bool(next_ctor),canonical_matches=common,canonical_match=match,ok=match and accepted(2,0) and accepted(3,1))
                 (here/'boss-result-resume.json').write_text(json.dumps(report,indent=2));print('BOSS_RESULT_RESUME',report,flush=True);return
+            if opt.scourge_survivor:
+                assert level==14
+                initial=[readword(0x80065dd4,4,i) for i in(0,1)]
+                assert initial[0]==initial[1] and initial[0]>0
+                death=re.compile(r'BTJ_BOSS_NATIVE_DEAD level=14 tick=(\d+) seat=0 hp=(-?\d+) mode=19 mask=1')
+                held=re.compile(r'BTJ_BOSS_SCRIPT_SURVIVOR level=14 tick=(\d+) source_mode=(\d+) survivor_mode=(\d+) hits=(\d+)')
+                q(0,'set_input',port=1,buttons='0xfffa')
+                wait(lambda:shared(death),100)
+                q(0,'set_input',port=1,buttons='0xffff')
+                start=q(0,'netplay_status')['tick'];samples=[]
+                def advance_survivor():
+                    tick=q(0,'netplay_status')['tick']
+                    if not samples or tick-samples[-1][0]>=24:
+                        vals=[[readword(a,4,i)for a in (0x80065dd4,0x9f001260,0x8005ca88,0x9f000920)] for i in(0,1)]
+                        samples.append([tick,vals]);print('SCOURGE_SURVIVOR_SAMPLE',tick,vals,flush=True)
+                    return tick>=start+240 and shared(held)
+                wait(advance_survivor,180)
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                kept=all(all(v[0]==initial[0] and v[1]==1 and v[3]>0 for v in sample[1]) for sample in samples)
+                report=dict(scope='Actual coordinated source Scourge hit save; controlled fatal damage through original source routine to seat 0. No hit/phase writes. Verify original script does not reset while P2 lives.',initial_hits=initial,death=shared(death),script_rows=shared(held)[:16],samples=samples,canonical_matches=common,canonical_match=match,ok=match and kept and bool(shared(held)))
+                (here/'scourge-survivor.json').write_text(json.dumps(report,indent=2));print('SCOURGE_SURVIVOR_RESULT',report,flush=True);return
             if opt.scourge_hit_fixture:
                 assert level==14
                 wait(lambda:readword(0x9f0011f0)>4,100)
                 pat=re.compile(r'BTJ_SCOURGE_HIT_COMMIT tick=(\d+) hits=(\d+)/(\d+) recovery=(\d+) impact=(\d+) slot=(\d+) ok=(\d+)')
                 place=re.compile(r'BTJ_SCOURGE_HIT_PLACE tick=(\d+) mode=(\d+) anim=(\d+) joints=(\d+) target=(-?\d+)/(-?\d+)/(-?\d+)')
                 def success():return [x for x in shared(pat) if x[-1]=='1' and int(x[2])==int(x[1])+1]
-                goal=3 if opt.scourge_phase_fixture else 2
-                for attempt in range(16 if opt.scourge_phase_fixture else 6):
+                goal=opt.scourge_goal if opt.scourge_phase_fixture else 2
+                initial_hits=readword(0x80065dd4)
+                retained_hits=initial_hits
+                def retain_scourge_contact(hits):
+                    baseline=[q(i,'savestate_status') for i in(0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def complete():
+                        st=[q(i,'savestate_status')for i in(0,1)]
+                        return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline)) else None
+                    wait(complete,120)
+                    paths=[next((here/f'data{i}'/'solo-cards').rglob('*slot09.pst')) for i in (0,1)]
+                    hashes=[hashlib.sha256(x.read_bytes()).hexdigest()for x in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets) and targets[0][-1][1]==targets[1][-1][1]
+                    receipt=dict(scope='Private development-only coordinated source Scourge contact checkpoint; actual original encounter progressed normally. Not a player mid-boss save.',level=14,first_source_controller='8001c85c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),hits=hits,ok=True)
+                    label=f'scourge-source-hit{hits}'
+                    shutil.copyfile(paths[0],here/f'{label}.pst');(here/f'{label}.json').write_text(json.dumps(receipt,indent=2))
+                    print('SCOURGE_PRIVATE_CHECKPOINT',receipt,flush=True)
+                for attempt in range(32 if opt.scourge_phase_fixture else 6):
                     if opt.scourge_phase_fixture:
-                        if len(success())>=goal:break
+                        if readword(0x80065dd4)>=goal:break
                         try:
                             last_diag=[-100]
                             def vulnerable():
@@ -357,19 +407,22 @@ def run(opt):
                                     print('SCOURGE_AUTHORED_STATE',tick,{i:readword(base+40*i) for i in g},
                                           'p1mode',readword(0x8005ca88),'p2mode',readword(0x9f001148),flush=True)
                                 return readword(0x8006625c)==0 and readword(0x8005c928)==0 and readword(0x80065e4c)!=0 and readword(0x9f001148) in (0,1,2)
-                            wait(vulnerable,240)
+                            wait(vulnerable,650)
                         except RuntimeError as err:
                             print('SCOURGE_SOURCE_WINDOW_NOT_READY',str(err),[readword(a) for a in (0x80065dd4,0x8006625c,0x8005c928,0x80065e4c,0x9f001148,0x80063dcc,0x80065eec,0x80065f14)],flush=True);break
                         print('SCOURGE_SOURCE_WINDOW',attempt,[readword(a) for a in (0x80065dd4,0x8006625c,0x8005c928,0x80065e4c,0x9f001148,0x80063dcc,0x80065eec,0x80065f14)],flush=True)
                     q(1,'set_input',port=1,buttons='0x7ffc')
-                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+24 or len(success())>=goal,100)
+                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+24 or readword(0x80065dd4)>=goal,100)
                     q(1,'set_input',port=1,buttons='0xffff')
-                    if len(success())>=goal:break
+                    current=readword(0x80065dd4)
+                    if opt.scourge_retain and current>retained_hits:
+                        retain_scourge_contact(current);retained_hits=current
+                    if current>=goal:break
                     start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+(18 if opt.scourge_phase_fixture else 48),120)
                 start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+32,100)
                 hits=[readword(0x80065dd4,4,i) for i in(0,1)]
                 h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
-                report=dict(scope='Controlled positional contact at the exact original hit-test boundary; actual P2 physical attack, original collision, authored hit counter, recovery and impact factory. No phase or hit-count writes by fixture.',level=14,phase=[readword(a) for a in (0x80063dcc,0x80065eec,0x80065f14,0x8006625c,0x8005c928)],goal=goal,placements=shared(place),hits=hits,hit_rows=success(),all_hit_rows=shared(pat),canonical_matches=common,canonical_match=match,ok=match and len(success())>=goal and hits[0]==hits[1] and hits[0]>=goal)
+                report=dict(scope='Controlled positional contact at the exact original hit-test boundary; actual P2 physical attack, original collision, authored hit counter, recovery and impact factory. No phase or hit-count writes by fixture.',level=14,phase=[readword(a) for a in (0x80063dcc,0x80065eec,0x80065f14,0x8006625c,0x8005c928)],goal=goal,initial_hits=initial_hits,placements=shared(place),hits=hits,hit_rows=success(),all_hit_rows=shared(pat),canonical_matches=common,canonical_match=match,ok=match and hits[0]==hits[1] and hits[0]>=goal and len(success())>=goal-initial_hits)
                 (here/'scourge-hit-fixture.json').write_text(json.dumps(report,indent=2));print('SCOURGE_HIT_FIXTURE_RESULT',report,flush=True);return
             if opt.scourge_source_inspect:
                 assert level==14
@@ -1486,6 +1539,9 @@ def run(opt):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--scourge-survivor',action='store_true',help='Verify original scripted restart when only one seat died')
+    p.add_argument('--scourge-goal',type=int,choices=(3,6,10),default=3)
+    p.add_argument('--scourge-retain',action='store_true',help='Retain private coordinated QA saves after genuine source hits; not a player feature')
     p.add_argument('--boss-result-resume',action='store_true',help='Resume coordinated original boss victory autosave and hold real two-seat confirms')
     p.add_argument('--load-slot',type=int,choices=range(10),default=9)
     p.add_argument('--previous',type=Path,help='Private prior run directory with both original saves and logs')

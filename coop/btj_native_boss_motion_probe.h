@@ -189,7 +189,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     }
 #endif
     if(level==13u)psx_mod_write_word(KRYLL_GP+0x2b4u,0u);
-    NativeKryllGun gun=kryll_gun_begin(level,before,s,cpu->gpr[4]);
+    NativeKryllGun gun=kryll_gun_begin(level,before,s,cpu->gpr[4],held_native,pressed_native);
     memcpy(projected,g_psx_ram,bytes);
     probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
     probe_private_start=s&0x1fffffffu;probe_private_end=probe_private_start+ARENA_BYTES;
@@ -198,7 +198,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     uint64_t control_cycles=0,motion_cycles=0,mech_cycles=0;int charged1=0,charged2=0;
     const int gun_geometry=kryll_gun_refresh(cpu,&gun,control->ret,&mech_cycles);
-    if(gun.active){
+    if(gun.geometry){
         memcpy(projected,g_psx_ram,bytes);
         *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
         cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;

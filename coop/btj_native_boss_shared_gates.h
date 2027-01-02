@@ -7,8 +7,30 @@ static int kryll_gun_occupied(uint32_t s) {
 }
 static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
     const uint32_t s=private_storage;
-    if(!cpu||!s||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active()||!psx_mod_read_word(s+BOSS_STEPS)||
-       psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=13u||cpu->gpr[28]!=KRYLL_GP)return;
+    if(!cpu||!s||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active()||!psx_mod_read_word(s+BOSS_STEPS))return;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    /* The original Scourge AI has its own scripted Restart Point rules
+     * independent of the controller's death-animation retry gate. Feed
+     * its original actor-mode operand from the actual surviving seat.
+     * Each authored condition, comparison, action and phase stays stock.
+     * Both-dead is deliberately NOT redirected. */
+    if(level==14u&&cpu->gpr[28]==0x8005c728u&&pc==native_scourge_script_site.pc&&identity(pc,native_scourge_script_site.sha)){
+        if(boss_lifecycle_mask(s)==1u){
+            const uint32_t cond=cpu->gpr[19];
+            if(ram(cond,12u)){
+                const uint32_t type=psx_mod_read_byte(cond),rhs=psx_mod_read_byte(cond+4u);
+                const uint32_t mode=boss_bank_word(&native_boss_motion[2],s,0x8005ca88u);
+                if(type==1u)cpu->gpr[18]=mode;
+                if(rhs==1u)cpu->gpr[17]=mode;
+                if(trace()&&type==1u&&mode!=19u&&psx_mod_read_half(cond+6u)==19u&&psx_mod_read_word(cond+8u)==0u)
+                    fprintf(stderr,"BTJ_BOSS_SCRIPT_SURVIVOR level=14 tick=%u source_mode=%u survivor_mode=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(0x8005ca88u),mode,psx_mod_read_word(SCOURGE_HITS));
+            }
+        }
+        return;
+    }
+#endif
+    if(level!=13u||cpu->gpr[28]!=KRYLL_GP)return;
     for(unsigned i=0;i<sizeof native_kryll_script_sites/sizeof native_kryll_script_sites[0];++i){
         const NativeBossSharedGate *a=&native_kryll_script_sites[i];
         if(a->pc!=pc||!identity(pc,a->sha))continue;
@@ -20,6 +42,13 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
             const uint32_t type=psx_mod_read_word(cond),param=psx_mod_read_word(cond+4),
                 rhs=psx_mod_read_word(cond+8),constant=psx_mod_read_word(cond+12),op=psx_mod_read_word(cond+16);
             const NativeBossMotion *d=&native_boss_motion[1];
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+            if(boss_lifecycle_mask(s)==1u){
+                const uint32_t mode=boss_bank_word(d,s,KRYLL_GP+0x370u);
+                if(type==1u)cpu->gpr[18]=mode;
+                if(rhs==1u)cpu->gpr[17]=mode;
+            }
+#endif
             /* Exact authored P-up L/R equality: the original contact
              * identifies either pickup, and its original shared script
              * grants stock once. P1 retains its reserve on a P2 pickup. */

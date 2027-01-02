@@ -26,6 +26,9 @@ def generate(directory):
  for pc in sites:
   idx=(pc-b)//4
   out.append(f'    {{13u,0x{pc:08x}u,0x{w[idx]:08x}u,0u,"{hashlib.sha256(d[pc-b:pc-b+32]).hexdigest()}"}},')
- return '\n'.join(out+['};'])+'\n'
+ b,d,w=exe_words(directory/'pitfall_bakulev_boss4.exe')
+ pc=0x8002bfa0
+ out+=['};',f'static const NativeBossSharedGate native_scourge_script_site={{14u,0x{pc:08x}u,0x{w[(pc-b)//4]:08x}u,0u,"{hashlib.sha256(d[pc-b:pc-b+32]).hexdigest()}"}};']
+ return '\n'.join(out)+'\n' 
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--private-exes',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.write_text(generate(a.private_exes))

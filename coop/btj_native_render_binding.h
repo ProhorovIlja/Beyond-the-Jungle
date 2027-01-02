@@ -96,6 +96,10 @@ static int campaign_render_scene(CPUState *cpu,void *opaque,uint32_t alpha) {
         if(!campaign_packet_cursor(d,v,world_start,end,&cursor))return 0;
     }
     for(unsigned i=0;i<r->regions;++i){campaign_render_call(cpu,v,v->pickup,psx_mod_read_byte(v->region_list+i),0,0,0);if(!campaign_packet_cursor(d,v,world_start,end,&cursor))return 0;}
+#ifdef BTJ_COOP_TEST_RENDER09_DIAG
+    const char *diag09=getenv("BTJ_COOP_TEST_RENDER09");
+    if(d->level!=9u||!diag09||strcmp(diag09,"skip-effects"))
+#endif
     campaign_render_call(cpu,v,v->effects,0,0,0,0);
     if(!campaign_packet_cursor(d,v,world_start,end,&cursor))return 0;
     r->world_packets=campaign_native_packets(ot,world_start,cursor);
@@ -121,6 +125,10 @@ static int campaign_render_scene(CPUState *cpu,void *opaque,uint32_t alpha) {
 }
 static void campaign_render_flip(CPUState *cpu,const NativeActorRuntimeContract *d,const NativeRenderBinding *v,uint32_t tick) {
     const uint32_t s=private_storage;const unsigned seat=psx_netplay_local_slot();
+#ifdef BTJ_COOP_TEST_RENDER09_DIAG
+    const char *diag09=getenv("BTJ_COOP_TEST_RENDER09");
+    if(d->level==9u&&diag09&&!strcmp(diag09,"off"))return;
+#endif
     if(!cpu||cpu->gpr[28]!=d->gp||cpu->gpr[31]!=v->flip_return||!s||seat>1u||!psx_netplay_active()||!psx_mod_read_word(s+P2_VIEW_VALID)||psx_mod_read_word(s+P2_READY)!=1u||native_stage_read(d,0x258u)!=UINT32_MAX||local_view_last_tick==tick||tick-psx_mod_read_word(s+P2_VIEW_TICK)>6u||!campaign_render_identity(v)||!btj_snapshot_ready())return;
     const unsigned status=psx_mod_render_local_view_status();if(status!=PSX_MOD_RENDER_PASS_READY)return;
     const unsigned ri=psx_mod_read_word(d->gp+v->display_index);if(ri>1u)return;const uint32_t rr=v->rect_base+ri*8u;

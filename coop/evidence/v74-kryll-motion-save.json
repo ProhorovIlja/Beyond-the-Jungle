@@ -1,0 +1,29 @@
+{
+  "constructor": [
+    "13",
+    "0",
+    "1",
+    "0",
+    "9f000080"
+  ],
+  "coordinated_stock_save_tick": 147,
+  "first_source_controller": [
+    "11",
+    "8001da5c",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "8019c3f0",
+    "770662126",
+    "805452574",
+    "1323630629"
+  ],
+  "identical_save": true,
+  "level": 13,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "save_bytes": 1905284,
+  "save_sha256": "b8ae9a19de27add7e9ab030e6e24957620aaf3c53f546f90df562ae0faad92ca",
+  "scope": "Authentic stock isolated native boss motion state; no full battle qualification."
+}

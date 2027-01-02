@@ -1,0 +1,21 @@
+{
+  "constructor": [
+    "14",
+    "0",
+    "1",
+    "0",
+    "9f000080"
+  ],
+  "coordinated_stock_save_tick": 1522,
+  "first_source_controller": [
+    "1018",
+    "8001c85c"
+  ],
+  "identical_save": true,
+  "level": 14,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "save_bytes": 1894926,
+  "save_sha256": "9357e655c7e9aea2b21aece0e4816386f6a8e7b3777690d2d96d3eb84b70bcca",
+  "scope": "Actual stock isolated native boss motion, no full combat qualification."
+}

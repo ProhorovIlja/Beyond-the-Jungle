@@ -130,6 +130,20 @@ def qualify(opt,level):
             entry=re.compile(rf'BTJ_BOSS_NATIVE_ENTRY level={level} tick=(\d+) entry=([0-9a-f]+)')
             receipt['original_boss_controller']=wait(lambda:both(entry),120)[0]
             print('BOSS_SOURCE_CONTROLLER',level,receipt['original_boss_controller'],flush=True)
+            if opt.qualify_boss_movement:
+                native=re.compile(rf'BTJ_BOSS_MOTION_PROBE level={level} tick=(\d+) step=(\d+) input=([0-9a-f]+)/([0-9a-f]+) state=(\d+) frame=(\d+) position=(-?\d+)/(-?\d+) delta=(-?\d+)/(-?\d+) restored=(\d+) p1body=(\d+) dirty=(\d+) blocked=(\d+)/(\d+) charged=(\d+)/(\d+) cycles=(\d+)/(\d+) valid=(\d+)')
+                world=re.compile(rf'BTJ_BOSS_NATIVE_WORLD level={level} tick=(\d+) step=(\d+) input=([0-9a-f]+) before=(-?\d+)/(-?\d+)/(-?\d+) after=(-?\d+)/(-?\d+)/(-?\d+) p1_unchanged=(\d+) valid=(\d+)')
+                ready=wait(lambda:[v for v in both(native)if v[-1]=='1'],220)[0]
+                actions=[]
+                for name,mask,n in [('forward',0xffef,60),('right',0xffdf,42),('neutral',0xffff,24)]:
+                    tick=q(1,'netplay_status')['tick'];inp(1,mask);wait(lambda:q(1,'netplay_status')['tick']>=tick+n,120);actions.append((name,tick,q(1,'netplay_status')['tick']))
+                aa=both(native);wa=both(world)
+                moved=[v for v in wa if v[-2:]==('1','1') and v[2]!='0000' and (v[3]!=v[6] or v[5]!=v[8])]
+                good=[v for v in aa if v[-1]=='1']
+                receipt.update(boss_movement=dict(ready=ready,actions=actions,valid_count=len(good),world_move_count=len(moved),source_motion_rows=aa,world_rows=wa,ok=len(good)>=8 and len(moved)>=3 and all(abs(int(v[i]))<32768 for v in wa for i in (4,7))))
+                print('BOSS_NATIVE_WORLD_MOVEMENT',level,len(good),len(moved),flush=True)
+                if opt.retain_stage and receipt['boss_movement']['ok']:
+                    receipt['boss_motion_save']=coordinated_save('retained-boss-motion',dict(level=level,first_source_controller=receipt['original_boss_controller'],constructor=[str(level),*actual_ctor],scope='Actual stock isolated native boss motion, no full combat qualification.'))
         else:
             bootstrap=re.compile(rf'BTJ_CAMPAIGN_BOOTSTRAP level={level} tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
             prev=-999;press=None;seen=[]
@@ -150,7 +164,8 @@ def qualify(opt,level):
             render=re.compile(rf'BTJ_CAMPAIGN_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
             views=[render.findall(t)for t in logs()]
             receipt.update(initial=initial,password_continue_ticks=seen,actor_samples=len(rows),moved=moved[-1]if moved else None,views=list(map(len,views)),gameplay_qualified=bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7')and x[9]==x[10]and x[11]=='1'for x in v)for v in views)))
-        h0,h1=map(digest_rows,logs());common=sorted(set(h0)&set(h1));receipt['matching_digest_ticks']=common
+        canonical_logs=[t.split('peer ready, resuming lockstep')[-1] for t in logs()] if menu else logs()
+        h0,h1=map(digest_rows,canonical_logs);common=sorted(set(h0)&set(h1));receipt['matching_digest_ticks']=common
         receipt['digest_match']=bool(common and all(h0[t]==h1[t]for t in common))
         receipt['status']=[q(i,'netplay_status')for i in (0,1)]
         (here/'receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));print('SOURCE_SMOKE',receipt,flush=True)
@@ -175,9 +190,10 @@ if __name__=='__main__':
     p.add_argument('--retain-menu',action='store_true',help='Retain authentic original pre-scene menu for broad smoke tests')
     p.add_argument('--menu-save',type=Path);p.add_argument('--menu-receipt',type=Path)
     p.add_argument('--retain-stage',action='store_true',help='Retain authentic stock constructor state before gameplay')
+    p.add_argument('--qualify-boss-movement',action='store_true',help='Qualify isolated original controller and world-coordinate motion in boss QA build')
     a=p.parse_args()
     if bool(a.menu_save)!=bool(a.menu_receipt):p.error('supply both private original menu snapshot and receipt')
-    if b'btj-native-coop-integrated-v73-scene-route-qa\0' not in a.exe.read_bytes():p.error('requires dedicated source route QA profile')
+    if not any(x in a.exe.read_bytes() for x in (b'btj-native-coop-integrated-v73-scene-route-qa\0',b'btj-native-coop-integrated-v74-scene-route-qa\0')):p.error('requires dedicated source route QA profile')
     if a.levels:
         if not a.menu_save:p.error('multi-scene qualification requires the authenticated original menu checkpoint')
         reports=[]

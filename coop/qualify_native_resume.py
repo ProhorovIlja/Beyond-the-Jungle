@@ -83,6 +83,45 @@ def run(opt):
             s=[q(i,'savestate_status') for i in (0,1)]
             return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==9 and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
+        if opt.stage_ready_diagnostic:
+            # Authentic stock state after the original gameplay controller
+            # became ready. Diagnose whether the original frame advances
+            # without a P2 movement vs with it; no guest RAM writes.
+            assert prior.get('level')==9 and prior.get('native_actor_saved_step') is not None
+            def post():return [t.split('peer ready, resuming lockstep')[-1]for t in logs()]
+            def common_rows(p):
+                a,b=[p.findall(t)for t in post()];return [x for x in a if x in b]
+            def word(i,a,n=4):
+                return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(a),len=n)['hex']),'little')
+            first=wait(lambda:common_rows(NATIVE_PERSIST_PATTERN),45)[0]
+            print('DIAG_AUTHENTIC_READY',first,flush=True)
+            q(opt.stage_movement_seat,'set_input',port=1,buttons=opt.stage_movement_wire)
+            start=q(1,'netplay_status')['tick'];end=time.monotonic()+70;observations=[]
+            while time.monotonic()<end:
+                try:
+                    status=[q(i,'netplay_status')for i in (0,1)]
+                    regs=[q(i,'get_registers')for i in (0,1)]
+                    # The exact original source Level09 frame-effect loop
+                    # reads these two terrain extents and its counters.
+                    fields=[dict(frame=r['frame'],pc=r['pc'],gp=r['gpr'][28],s6=r['gpr'][22],s7=r['gpr'][23],
+                                 dim_x=word(i,0x8010fc2c,2),dim_z=word(i,0x8010fc30,2),
+                                 mode=word(i,0x8007dac0+0x26c),step=word(i,0x8007dac0+0x7e8))
+                            for i,r in enumerate(regs)]
+                    obs=dict(status=status,fields=fields)
+                    if len(observations)>=2 and all(status[i]['tick']==observations[-1]['status'][i]['tick']==observations[-2]['status'][i]['tick'] for i in (0,1)) and 'runtime' not in observations[-1]:
+                        obs['runtime']=[{name:q(i,name) for name in ('irq_state','timers_state','cycles_to_next_event','irq_exc_stats','gpu_state')} for i in (0,1)]
+                    observations.append(obs);print('DIAG_NATIVE_LEVEL09',obs,flush=True)
+                    (here/'stage-ready-diagnostic-progress.json').write_text(json.dumps(observations,indent=2))
+                    if min(v['tick']for v in status)>=start+opt.stage_movement_ticks:break
+                except (OSError,ValueError,RuntimeError) as err:
+                    print('DIAG_RPC_RETRY',str(err),flush=True)
+                time.sleep(2)
+            q(opt.stage_movement_seat,'set_input',port=1,buttons='0xffff')
+            rows=common_rows(NATIVE_PERSIST_PATTERN)
+            h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1))
+            report=dict(scope='Actual Level09 cold ready state diagnostic, no source RAM writes.',renderer='software'if opt.boss_software else 'opengl',wire=opt.stage_movement_wire,movement_seat=opt.stage_movement_seat,start=start,progress=observations,actor_samples=rows,common_digests=common,digest_match=all(h0[t]==h1[t]for t in common),ok=bool(observations and min(x['tick']for x in observations[-1]['status'])>=start+opt.stage_movement_ticks))
+            (here/'stage-ready-diagnostic.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('DIAG_NATIVE_RESULT',report,flush=True)
+            return
         if opt.stage_constructor_resume:
             # Authentic stock stage transition may show PASSWORD/CONTINUE
             # (mode -30) before its ordinary actor loop. Use original input.
@@ -117,15 +156,7 @@ def run(opt):
                 return None
             initial=wait(run_intro,220)[0]
             q(0,'set_input',port=1,buttons='0xffff')
-            q(1,'set_input',port=1,buttons='0xffef')
-            start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+60,120)
-            q(1,'set_input',port=1,buttons='0xffff')
-            paired=[v for v in common_rows(NATIVE_PERSIST_PATTERN)if int(v[0])>=int(initial[0])]
-            moved=[v for v in paired if v[-1]=='1' and max(abs(int(v[6])-int(initial[1])),abs(int(v[7])-int(initial[3])))>=180]
-            views=[re.findall(rf'BTJ_CAMPAIGN_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)',t)for t in post()]
-            h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
-            report={'scope':f'Authentic original Level{level:02d} constructor stock checkpoint; actual original continuation and real P2 input.','initial':initial,'password_continue_input_ticks':presses,'original_mode_observations':observed,'actor_paired_rows':len(paired),'actor_moved':moved[-1]if moved else None,'render_frames_per_seat':[len(v)for v in views],'canonical_matched_samples':common,'ok':bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views))}
-            if opt.save_next_stage and report['ok']:
+            def retain_stage(label):
                 baseline=[q(i,'savestate_status')for i in (0,1)]
                 q(0,'savestate',op='save',slot=9)
                 def saved_now():
@@ -141,8 +172,41 @@ def run(opt):
                 rr=[NATIVE_PERSIST_PATTERN.findall(t)for t in logs()]
                 last=[next(v for v in reversed(r) if int(v[0])<target)for r in rr];assert last[0]==last[1]
                 receipt={'scope':f'Actual stock Level{level:02d} playable native state after original source continuation.','coordinated_stock_save_tick':target,'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'native_actor_saved_step':int(last[0][1]),'native_actor_saved_xy_hp':list(positions(last[0])),'level':level,'ok':True}
-                shutil.copyfile(paths[0][0],here/'retained-playable-stage.pst')
-                (here/'retained-playable-stage.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));report['next_stage_save']=receipt
+                shutil.copyfile(paths[0][0],here/f'{label}.pst')
+                (here/f'{label}.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));print('STOCK_RETAINED',receipt,flush=True)
+                return receipt
+            ready_save=None
+            if opt.retain_stage_ready:
+                wait(lambda:common_rows(NATIVE_PERSIST_PATTERN),45)
+                ready_save=retain_stage('retained-ready-stage')
+            q(1,'set_input',port=1,buttons=opt.stage_movement_wire)
+            start=q(1,'netplay_status')['tick'];last_move_poll=0.0;move_progress=[]
+            def real_motion():
+                nonlocal last_move_poll
+                now=time.monotonic()
+                if now-last_move_poll>=5:
+                    last_move_poll=now
+                    status=[q(i,'netplay_status')for i in (0,1)]
+                    regs=[q(i,'get_registers')for i in (0,1)]
+                    obs=dict(status=status,pc=[r['pc']for r in regs],gp=[r['gpr'][28]for r in regs])
+                    move_progress.append(obs);print('NATIVE_MOVE_PROGRESS',obs,flush=True)
+                    (here/'stage-move-progress.json').write_text(json.dumps(move_progress,indent=2))
+                return q(1,'netplay_status')['tick']>=start+opt.stage_movement_ticks
+            try:wait(real_motion,120)
+            except RuntimeError as err:
+                q(1,'set_input',port=1,buttons='0xffff')
+                post_logs=post();actor=common_rows(NATIVE_PERSIST_PATTERN)
+                h0,h1=map(digest_rows,post_logs);common=sorted(set(h0)&set(h1))
+                report=dict(scope='Actual stock original controller bootstrap and partial native motion; qualification timed out.',level=level,initial=initial,actor_samples=actor,canonical_matches=common,canonical_digests_match=all(h0[t]==h1[t]for t in common),ready_save=ready_save,movement_progress=move_progress,error=str(err),ok=False)
+                (here/'stage-constructor-resume.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('NATIVE_STAGE_MOTION_TIMEOUT',report,flush=True);return
+            q(1,'set_input',port=1,buttons='0xffff')
+            paired=[v for v in common_rows(NATIVE_PERSIST_PATTERN)if int(v[0])>=int(initial[0])]
+            moved=[v for v in paired if v[-1]=='1' and max(abs(int(v[6])-int(initial[1])),abs(int(v[7])-int(initial[3])))>=180]
+            views=[re.findall(rf'BTJ_CAMPAIGN_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)',t)for t in post()]
+            h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
+            report={'scope':f'Authentic original Level{level:02d} constructor stock checkpoint; actual original continuation and real P2 input.','initial':initial,'password_continue_input_ticks':presses,'original_mode_observations':observed,'actor_paired_rows':len(paired),'actor_moved':moved[-1]if moved else None,'render_frames_per_seat':[len(v)for v in views],'canonical_matched_samples':common,'ok':bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views))}
+            if ready_save:report['ready_save']=ready_save
+            if opt.save_next_stage and report['ok']:report['next_stage_save']=retain_stage('retained-playable-stage')
             (here/'stage-constructor-resume.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(f'STOCK_LEVEL{level:02d}_RESUMED',report,flush=True)
             assert report['ok']
             return
@@ -183,6 +247,58 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
+            if opt.qualify_boss_movement:
+                # The actual original controller's first invocation can
+                # precede intro completion. Wait for the scoped native
+                # controller+motion to execute successfully, not mere load.
+                assert level in (13,14)
+                last_poll=0.0;observations=[]
+                gp=0x800678f0 if level==13 else 0x8005c728
+                state=gp+(0x2b8 if level==13 else 0x2b4)
+                mode=gp+(0x370 if level==13 else 0x360)
+                enabled=0x80070c40 if level==13 else 0x80065e4c
+                def ready_motion():
+                    nonlocal last_poll
+                    rows=[x for x in shared(motion)if x[0]==str(level) and x[-1]=='1']
+                    if rows:return rows
+                    if time.monotonic()-last_poll>=4:
+                        last_poll=time.monotonic()
+                        obs=dict(ticks=[q(i,'netplay_status')['tick']for i in (0,1)],state=[readword(state,4,i)for i in (0,1)],mode=[readword(mode,4,i)for i in (0,1)],hp=[readword(gp+0x2a4,4,i)for i in (0,1)],input_enabled=[readword(enabled,4,i)for i in (0,1)],retry=[readword(gp+0x2a8,4,i)for i in (0,1)])
+                        observations.append(obs);print('BOSS_ACTUAL_WAIT',level,obs,flush=True)
+                        (here/'boss-movement-observations.json').write_text(json.dumps(observations,indent=2))
+                    return None
+                try:initial=wait(ready_motion,220)[0]
+                except RuntimeError as err:
+                    r=dict(level=level,scope='Actual source boss loaded; isolated original controller/motion not qualified',source_controller=first,observations=observations,rows=shared(motion),ok=False,error=str(err))
+                    (here/'boss-all-motion.json').write_text(json.dumps(r,indent=2));print('BOSS_ALL_MOTION_TIMEOUT',r,flush=True);return
+                actions=[]
+                for name,mask,n in [('forward','0xffef',60),('right','0xffdf',42),('neutral','0xffff',24)]:
+                    tick=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons=mask)
+                    wait(lambda:q(1,'netplay_status')['tick']>=tick+n,120)
+                    actions.append((name,tick,q(1,'netplay_status')['tick']))
+                aa=shared(motion);passed=[v for v in aa if v[0]==str(level) and v[-1]=='1']
+                moved=[v for v in passed if v[3]!='0000' and (v[9]!='0'or v[10]!='0')]
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
+                world=re.compile(rf'BTJ_BOSS_NATIVE_WORLD level={level} tick=(\d+) step=(\d+) input=([0-9a-f]+) before=(-?\d+)/(-?\d+)/(-?\d+) after=(-?\d+)/(-?\d+)/(-?\d+) p1_unchanged=(\d+) valid=(\d+)')
+                world_rows=shared(world);world_moves=[v for v in world_rows if v[2]!='0000' and (v[3]!=v[6] or v[5]!=v[8]) and v[9:11]==('1','1')]
+                r=dict(scope='Actual original stock boss constructor and native independent P2 controller/motion; no battle, shared effects or independent view qualification.',level=level,source_controller=first,initial=initial,actions=actions,valid_count=len(passed),move_count=len(moved),motion_rows=aa,world_rows=world_rows,world_move_count=len(world_moves),canonical_matched_samples=common,ok=len(passed)>=8 and len(moved)>=3 and len(world_moves)>=3 and all(abs(int(v[i]))<32768 for v in world_rows for i in (4,7)))
+                (here/'boss-all-motion.json').write_text(json.dumps(r,indent=2,sort_keys=True));print('BOSS_ALL_MOTION_RESULT',r,flush=True)
+                if opt.retain_boss and r['ok']:
+                    baseline=[q(i,'savestate_status')for i in (0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def both_saved():
+                        status=[q(i,'savestate_status')for i in (0,1)]
+                        return status if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(status,baseline))else None
+                    wait(both_saved,120)
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in (0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                    receipt=dict(scope='Authentic stock isolated native boss motion state; no full battle qualification.',level=level,first_source_controller=first,constructor=prior.get('next_constructor'),coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0][0].stat().st_size,native_save_relative_path=str(paths[0][0].relative_to(here/'data0'/'solo-cards')),ok=True)
+                    shutil.copyfile(paths[0][0],here/'retained-boss-motion.pst')
+                    (here/'retained-boss-motion.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));print('BOSS_NATIVE_MOTION_SAVE',receipt,flush=True)
+                return
             if opt.require_boss_victory:
                 assert level==12 and prior.get('phase')==5 and prior.get('count')==4
                 gate=re.compile(r'BTJ_BOSS_CHAIN_GATE tick=(\d+) mask=(\d+) admit=(\d+) radius_dist=(\d+)')
@@ -974,6 +1090,11 @@ if __name__=='__main__':
     p.add_argument('--all-native-actions',action='store_true',help='Single continuous original movement/jump/crouch/roll/attack input route after cold restore')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
+    p.add_argument('--stage-ready-diagnostic',action='store_true',help='Diagnose actual Level09 ready source state and original frame loop')
+    p.add_argument('--retain-stage-ready',action='store_true',help='Retain real original gameplay state before movement qualification')
+    p.add_argument('--stage-movement-ticks',type=int,default=60)
+    p.add_argument('--stage-movement-wire',default='0xffef')
+    p.add_argument('--stage-movement-seat',type=int,choices=(0,1),default=1)
     p.add_argument('--stage-constructor-resume',action='store_true',help='Resume authenticated original next stage constructor and use stock password continue')
     p.add_argument('--rollback-qualification',action='store_true',help='Require pinned stock rollback mode in a distinct development profile')
     p.add_argument('--rollback-latency',type=int,default=0,help='Pinned recomp-net test-only one-way latency in milliseconds')
@@ -997,6 +1118,7 @@ if __name__=='__main__':
     p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--qualify-boss-movement',action='store_true',help='Qualify authentic native boss 13/14 movement after original intro')
     p.add_argument('--require-boss-motion',action='store_true',help='Also exercise original private-controller motion in diagnostic boss profile')
     p.add_argument('--require-boss-handoff',action='store_true',help='Observe exact original boss construction and controller after stock handoff, not playable P2 combat')
     p.add_argument('--require-campaign-result',action='store_true',help='Require actual original result gate and attempt natural next-stage handoff')
@@ -1013,7 +1135,7 @@ if __name__=='__main__':
     if a.boss_resume and (a.previous or not a.save or not a.prior_receipt):p.error('boss-resume requires a private boss save and its verified receipt')
     if a.require_boss_handoff and not a.require_campaign_result:p.error('boss-handoff requires campaign result')
     if a.require_boss_motion and not a.require_boss_handoff:p.error('boss motion requires boss handoff')
-    if a.retain_boss and not a.require_boss_motion:p.error('retaining boss requires original boss motion qualification')
+    if a.retain_boss and not(a.require_boss_motion or a.qualify_boss_movement):p.error('retaining boss requires original boss motion qualification')
     if a.require_boss_victory and not a.boss_resume:p.error('boss victory requires retained phase-five checkpoint')
     if a.require_boss_final and not a.boss_resume:p.error('phase-five attack requires a retained boss checkpoint')
     if a.boss_untraced and not a.boss_resume:p.error('boss-untraced requires boss-resume')

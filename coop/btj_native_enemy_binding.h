@@ -193,6 +193,10 @@ static void campaign_enemy_root(CPUState *cpu,uint32_t address) {
 /* Shared original encounter/mechanism personal projection. No gameplay
  * arithmetic or object logic belongs here. */
 static int campaign_player_scope_begin(const NativeActorRuntimeContract *d,unsigned world_axes) {
+#ifdef BTJ_COOP_TEST_RENDER09_DIAG
+    const char *diag=getenv("BTJ_COOP_TEST_RENDER09");
+    if(d->level==9u&&diag&&!strcmp(diag,"skip-shared-contact"))return 0;
+#endif
     const uint32_t s=private_storage,p2=psx_mod_read_word(s);
     const NativeRenderBinding *v=&native_render_bindings[d->level-1u];
     if(!psx_mod_read_word(s+P2_COMBAT_VALID)||psx_mod_read_word(s+P2_COMBAT_DRAW)!=psx_netplay_sim_tick()||!ram(v->output,P2_OUTPUT_BYTES))return 0;

@@ -23,10 +23,20 @@ _Static_assert(BOSS_BANK+60u*4u<=BOSS_STEPS&&BOSS_LAST+4u<=0x1200u,"boss movemen
 static void boss_motion_probe(CPUState *cpu,const NativeBossController *control) {
     if(native_projection_probe_active||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
     const unsigned level=control->level;const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
-    /* The first original boss is the runtime qualification target. Other
-     * source candidates are intentionally refused until their ownership is proven. */
-    if(level!=12u||control->entry!=0x8001c808u)return;
+    /* The same guarded projection runs each original controller and
+     * motion call pair. The two further profiles share the development campaign adapter.
+     * Their source movement is qualified; complete battle effects and
+     * independent rendering are still separate requirements. */
+    if(level<12u||level>14u)return;
+    const int gladiator=level==12u;
+#ifdef BTJ_COOP_TEST_BOSS_ALL_MOTION
+    static const uint32_t primary[]={0x8001c808u,0x8001da5cu,0x8001c85cu};
+    if(control->entry!=primary[level-12u])return;
+#else
+    if(!gladiator||control->entry!=0x8001c808u)return;
+#endif
     const NativeBossMotion *d=&native_boss_motion[level-12u];
+    const uint32_t hp_address=d->gp+(gladiator?0x294u:0x2a4u);
     if(!identity(d->motion,d->entry_sha)||!identity(d->call,d->call_sha)||d->gp!=control->gp)return;
     const uint32_t p1=psx_mod_read_word(control->root),p2=psx_mod_read_word(s);
     if(!ram(p1,NODE_BYTES)||p2<private_heap||p2>private_end-NODE_BYTES||psx_mod_read_word(control->table)!=p1)return;
@@ -34,19 +44,40 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     if(steps&&psx_mod_read_word(s+BOSS_LAST)==tick)return;
     /* The original chain wait animation belongs to the player who reaches
      * it. Do not replay the shared result or end-scene controller in P2. */
-    if(psx_mod_read_word(s+BOSS_CHAIN_READY)||psx_mod_read_word(d->gp+0x1c0u))return;
+    if(gladiator&&(psx_mod_read_word(s+BOSS_CHAIN_READY)||psx_mod_read_word(d->gp+0x1c0u)))return;
+    if(!gladiator){
+        /* Exact original controller gates: neither the native introduction,
+         * pause/menu handlers nor a disabled original pad is P2 gameplay. */
+        const unsigned enabled=psx_mod_read_word(level==13u?0x80070c40u:0x80065e4cu);
+        const unsigned menu=psx_mod_read_word(d->gp+(level==13u?0x1b0u:0x160u))||
+                            psx_mod_read_word(d->gp+(level==13u?0x19cu:0x164u))||
+                            (level==13u&&psx_mod_read_word(d->gp+0x104u));
+        if(!enabled||menu)return;
+        if(!steps){
+            const int32_t hp=(int32_t)psx_mod_read_word(hp_address);
+            if(hp<=0||hp>255)return;
+            for(unsigned k=0;k<3u;++k){
+                const int32_t v=(int32_t)psx_mod_read_word(d->position+k*4u);
+                const int32_t w=(int32_t)psx_mod_read_word(p1+24u+k*4u);
+                if(v<-1000000||v>1000000||w<-1000000||w>1000000)return;
+            }
+        }
+    }
     PsxNetPad second;if(!psx_netplay_actor_pad_for_port(1,&second))return;
     const uint32_t held=(~second.buttons)&0xffffu,old=psx_mod_read_word(s+P2_HELD);
     /* Initialize both seats as soon as the original boss is controllable.
      * Remain outside the canonical introduction and menu handlers. */
     const uint32_t first_state=psx_mod_read_word(d->state);
-    if(!steps&&(first_state!=0u&&first_state!=1u&&first_state!=9u))return;
+    if(!steps&&gladiator&&(first_state!=0u&&first_state!=1u&&first_state!=9u))return;
+    if(!steps&&!gladiator&&first_state>56u)return;
     const uint32_t bytes=g_psx_ram_mask+1u;
     uint8_t *before=malloc(bytes),*projected=malloc(bytes);
     if(!before||!projected){free(before);free(projected);return;}
     uint32_t ext[ARENA_BYTES/4u],scratch[256],p1table[BODY_PARTS],bank[60],body[1424u/4u];
     const unsigned heap_bytes=private_end-private_heap;
     if(!heap_bytes||heap_bytes>sizeof body){free(before);free(projected);return;}
+    uint32_t p1world[3],world_before[3],world_after[3];
+    for(unsigned k=0;k<3u;++k)p1world[k]=psx_mod_read_word(d->position+k*4u);
     memcpy(before,g_psx_ram,bytes);
     for(unsigned i=0;i<ARENA_BYTES/4u;++i)ext[i]=psx_mod_read_word(s+i*4u);
     if(!steps&&!campaign_copy_native_body(control->root,control->table,s)){
@@ -66,14 +97,14 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     /* Controlled QA only: use a real enabled original type-4 crank record.
      * Actual original contact/activation tests and real pad button stay intact. */
     int placed=0;
-    if(steps&&held==6u&&psx_mod_read_word(d->gp+0x138u)==5u){
+    if(gladiator&&steps&&held==6u&&psx_mod_read_word(d->gp+0x138u)==5u){
         const uint32_t vx=psx_mod_read_word(0x800609d4u),vz=psx_mod_read_word(0x800609dcu);
         psx_mod_write_word(d->position,vx);psx_mod_write_word(d->position+8u,vz);
         psx_mod_write_word(p2+24u,vx);psx_mod_write_word(p2+32u,vz);
         psx_mod_write_word(d->gp+0x278u,0);psx_mod_write_word(d->gp+0x27cu,0);
         if(trace())fprintf(stderr,"BTJ_BOSS_CHAIN_PLACE tick=%u seat=1 xyz=%d/%d\n",tick,(int32_t)vx,(int32_t)vz);
         placed=1;
-    }else if(steps&&held==5u){
+    }else if(gladiator&&steps&&held==5u){
         const unsigned n=psx_mod_read_word(d->gp+0x128u),phase=psx_mod_read_word(d->gp+0x138u);
         if(phase==5u&&psx_mod_read_word(d->gp+0x34cu)==0u&&psx_mod_read_word(s+BOSS_FINISH_VALID)==1u){
             /* Controlled QA placement at the original final 3D geometry
@@ -106,7 +137,8 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     }
 #endif
     const uint32_t x=psx_mod_read_word(p2+24u),z=psx_mod_read_word(p2+32u);
-    const uint32_t hp_before=psx_mod_read_word(d->gp+0x294u);
+    const uint32_t hp_before=psx_mod_read_word(hp_address);
+    for(unsigned k=0;k<3u;++k)world_before[k]=psx_mod_read_word(d->position+k*4u);
 
     const uint32_t h=native_mask(held)&0xf0ffu,pr=native_mask(held&~old)&0xf0ffu;
 #ifdef BTJ_COOP_TEST_BOSS_VALVE
@@ -126,12 +158,12 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     (void)psx_mod_call_guest_uncharged_counted(cpu,d->motion,d->ret,0u,0u,0u,0u,1000000u,&charged2,&motion_cycles);
     const uint32_t state_before_contact=psx_mod_read_word(d->state);
-    const uint32_t hp_after_motion=psx_mod_read_word(d->gp+0x294u);
-    const uint32_t phase_before=psx_mod_read_word(d->gp+0x138u);
-    const uint32_t action=psx_mod_read_word(d->gp+0x300u),tile_x=psx_mod_read_word(d->gp+0x790u),tile_z=psx_mod_read_word(d->gp+0x794u);
+    const uint32_t hp_after_motion=psx_mod_read_word(hp_address);
+    const uint32_t phase_before=gladiator?psx_mod_read_word(d->gp+0x138u):0u;
+    const uint32_t action=gladiator?psx_mod_read_word(d->gp+0x300u):0u,tile_x=gladiator?psx_mod_read_word(d->gp+0x790u):0u,tile_z=gladiator?psx_mod_read_word(d->gp+0x794u):0u;
 
     uint64_t contact_cycles=0;int contact_charged=0,contact_called=0;
-    if(identity(BOSS_CONTACT_ENTRY,boss_contact_entry_sha)&&identity(BOSS_CONTACT_CALL,boss_contact_call_sha)&&
+    if(gladiator&&identity(BOSS_CONTACT_ENTRY,boss_contact_entry_sha)&&identity(BOSS_CONTACT_CALL,boss_contact_call_sha)&&
        identity(BOSS_CONTACT_GATE,boss_contact_gate_sha)&&identity(BOSS_DAMAGE_ENTRY,boss_damage_entry_sha)&&
        psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x41cu)&&!psx_mod_read_word(d->gp+0x1bcu)&&
        (int32_t)psx_mod_read_word(d->gp+0x1c4u)<2){
@@ -140,12 +172,26 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         contact_called=1;
         (void)psx_mod_call_guest_uncharged_counted(cpu,BOSS_CONTACT_ENTRY,BOSS_CONTACT_RET,0u,0u,0u,0u,1000000u,&contact_charged,&contact_cycles);
     }
-    const uint32_t hp_after_contact=psx_mod_read_word(d->gp+0x294u);
-    const uint32_t phase_after=psx_mod_read_word(d->gp+0x138u);
-    const uint32_t phase_code=psx_mod_read_word(d->gp+0x13cu),phase_last=psx_mod_read_word(d->gp+0x194u);
+#ifdef BTJ_COOP_TEST_BOSS_ALL_MOTION
+    /* Kryll's original post-motion floor/obstacle contact. Its own native
+     * landing branch clamps the falling actor's base and sets landing mode.
+     * Project only this player's bank; shared effects remain disposable. */
+    if(level==13u&&identity(0x8002c31cu,"134f9396f8d9889f7e7bfe24f23c4375955d076760fc0164007b13197b29ee93")&&
+       identity(0x8001d3f8u,"1696b7f76ae4b4e0d35a1c5f4523c2ad989ae8c40f8f1a39b7578086a7d5096f")&&
+       !psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x1b0u)){
+        *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
+        cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
+        contact_called=1;
+        (void)psx_mod_call_guest_uncharged_counted(cpu,0x8002c31cu,0x8001d400u,0,0,0,0,1000000u,&contact_charged,&contact_cycles);
+    }
+#endif
+    const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
+    const uint32_t phase_after=gladiator?psx_mod_read_word(d->gp+0x138u):0u;
+    const uint32_t phase_code=gladiator?psx_mod_read_word(d->gp+0x13cu):0u,phase_last=gladiator?psx_mod_read_word(d->gp+0x194u):0u;
 
     const uint32_t nx=psx_mod_read_word(p2+24u),nz=psx_mod_read_word(p2+32u);
-    uint32_t finish_anchor[3];for(unsigned i=0;i<3u;++i)finish_anchor[i]=psx_mod_read_word(0x8006e474u+i*4u);
+    for(unsigned k=0;k<3u;++k)world_after[k]=psx_mod_read_word(d->position+k*4u);
+    uint32_t finish_anchor[3]={0};if(gladiator)for(unsigned i=0;i<3u;++i)finish_anchor[i]=psx_mod_read_word(0x8006e474u+i*4u);
 
     const uint32_t state=psx_mod_read_word(d->state),frame=psx_mod_read_word(d->frame);
     const int root_ok=psx_mod_read_word(control->root)==p2&&psx_mod_read_word(control->table)==p2;
@@ -167,30 +213,37 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
       level,tick,steps+1u,h,pr,state,frame,(int32_t)nx,(int32_t)nz,(int32_t)(nx-x),(int32_t)(nz-z),restored,old_body_words,other_words,probe_blocked_reads,probe_blocked_writes,charged1,charged2,(unsigned long long)control_cycles,(unsigned long long)motion_cycles,ok);
     if(trace())fprintf(stderr,"BTJ_BOSS_CONTACT tick=%u step=%u called=%d hp=%d/%d/%d p1hp=%d cycles=%llu charged=%d restored=%d valid=%d\n",
        tick,steps+1u,contact_called,(int32_t)hp_before,(int32_t)hp_after_motion,(int32_t)hp_after_contact,
-       (int32_t)psx_mod_read_word(d->gp+0x294u),(unsigned long long)contact_cycles,contact_charged,restored,ok);
+       (int32_t)psx_mod_read_word(hp_address),(unsigned long long)contact_cycles,contact_charged,restored,ok);
     if(trace()&&(action||phase_before!=phase_after))
         fprintf(stderr,"BTJ_BOSS_VALVE_PROBE tick=%u phase=%u/%u action=%u tile=%u/%u phasecode=%u last=%u valid=%d\n",
             tick,phase_before,phase_after,action,tile_x,tile_z,phase_code,phase_last,ok);
+    if(trace()&&!gladiator){
+        const unsigned p1same=psx_mod_read_word(d->position)==p1world[0]&&psx_mod_read_word(d->position+4u)==p1world[1]&&psx_mod_read_word(d->position+8u)==p1world[2];
+        fprintf(stderr,"BTJ_BOSS_NATIVE_WORLD level=%u tick=%u step=%u input=%04x before=%d/%d/%d after=%d/%d/%d p1_unchanged=%u valid=%u\n",
+            level,tick,steps+1u,h,(int32_t)world_before[0],(int32_t)world_before[1],(int32_t)world_before[2],(int32_t)world_after[0],(int32_t)world_after[1],(int32_t)world_after[2],p1same,ok);
+    }
     if(!ok)return;
-    if(phase_after!=phase_before){
+    if(gladiator&&phase_after!=phase_before){
         if(!action||!contact_called||phase_after!=phase_before+1u||
            !boss_commit_phase(cpu,control,d,phase_before,phase_code,phase_last,tile_x,tile_z))return;
     }
     for(unsigned i=0;i<d->count;++i)psx_mod_write_word(s+BOSS_BANK+i*4u,bank[i]);
     for(unsigned i=0;i<heap_bytes/4u;++i)psx_mod_write_word(private_heap+i*4u,body[i]);
-    for(unsigned i=0;i<3u;++i)psx_mod_write_word(s+BOSS_FINISH_ANCHOR+i*4u,finish_anchor[i]);
-    psx_mod_write_word(s+BOSS_FINISH_VALID,1u);
+    if(gladiator){
+        for(unsigned i=0;i<3u;++i)psx_mod_write_word(s+BOSS_FINISH_ANCHOR+i*4u,finish_anchor[i]);
+        psx_mod_write_word(s+BOSS_FINISH_VALID,1u);
+    }
     /* The authoritative original contact routine alone can enter state 16.
      * Preserve its actor-bank result as a ready seat; canonical P1 still
      * follows the same source radius gate before the single victory. */
-    if(contact_called&&phase_before==5u&&phase_after==5u&&state_before_contact!=16u&&state==16u){
+    if(gladiator&&contact_called&&phase_before==5u&&phase_after==5u&&state_before_contact!=16u&&state==16u){
         psx_mod_write_word(s+BOSS_CHAIN_READY,1u);
         if(trace())fprintf(stderr,"BTJ_BOSS_CHAIN_READY tick=%u seat=1 native_state=16\n",tick);
     }
     const uint32_t hp=(int32_t)hp_after_contact>0?hp_after_contact:0u;
     psx_mod_write_word(s+P2_HEALTH,hp);
     if(psx_mod_read_word(s+P2_PICKUP_INIT)!=1u){
-        const uint32_t options=psx_mod_read_word(d->gp+0xcu);
+        const uint32_t options=psx_mod_read_word(d->gp+(gladiator?0xcu:level==13u?0xb0u:0xb8u));
         if(ram(options,0x1acu)){
             const uint32_t native_lives=psx_mod_read_half(options+0x1a2u);
             if(native_lives>0u&&native_lives<=99u){

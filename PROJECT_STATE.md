@@ -917,3 +917,45 @@ reusing the same actual pre-scene snapshot; no scheduled/automatic jobs.
   1171 (SHA in v73-level09-constructor.json). Private constructor snapshot
   retained for immediate next run. Do not claim movement/render until
   source controller bootstrap and actual input finish.
+
+### v74 — shared original boss motion in the native online campaign
+
+The existing native boss controller/motion adapter now binds all three actual
+source overlays. No movement or floor physics was rewritten. Kryll needs its
+original post-motion contact entry (0x8002c31c, guarded original call site): a
+controller-only probe could advance its falling state indefinitely. The shared
+adapter now invokes the native contact in the private actor scope and preserves
+its source landing state/actor fields. Its two-peer cold original-constructor
+run produced 43 valid rows, 18 horizontal input-dependent world movements, and
+native Y bounded from -1314 to -326; P1's original body/world position was
+restored and canonical samples matched. The corrected original coordinated
+snapshot is v74-kryll-motion-save.json (old pre-contact motion state superseded).
+Bakuu's actual original menu route created the stock 15-node actor at tick 928
+and its original controller/motion produced 42 valid rows, 33 horizontal input
+world movements and 48 matched canonical samples, then identical stock saves at
+tick 1522. Both source constructor and motion snapshots retained privately.
+Kryll also completed a second cold-load movement run in the unified campaign
+profile with ordinary input: 43 valid rows, seven horizontal world movements,
+matched canonical samples, Y in -394..-326. The unified development profile
+now includes all three source boss movement bindings (new compatibility ID).
+This qualifies isolated P2 original movement, not shared combat, individual
+boss death/retry, independent boss views, or a full campaign.
+
+Level09's original constructor and P2 ready state are retained. Longer matched
+cold-ready experiments refined the prior renderer suspicion: OpenGL and stock
+software both stop at tick 79 when P2 moves, with no network mismatch. Removing
+only the disposable local effect replay did not fix the longer run. The two
+short 60-tick results are insufficient. Moving P1 instead with P2 neutral
+advanced to tick 150 with stock OpenGL and matching digests. The stock debug
+IRQ telemetry shows one VBlank interrupt entered but not exited (deliveries
+138, exits 137); guest cycles and device timers continue while the original
+interrupt callback loop remains active and network sim tick is fixed. Local
+and projected audio suppression attempts were not a solution and are not
+included in the unified build. The original effect renderer stays intact.
+Use the retained authentic Level09 ready state, existing runtime IRQ telemetry
+and source actor/world contact boundaries to locate the real projection fault;
+do not mask effects or declare the level playable. Source-only bounded
+comparison data: v74-level09-long-runtime-diagnosis.json. QA isolation controls
+are restricted to the scene-route profile. Unit checks: 98 + 12 passed;
+Linux unified build succeeded. No game asset, BIOS or raw saved bytes committed.
+Unified-profile Bakuu cold-load also completed: 43 valid rows, 13 horizontal input movements, 4 matched canonical samples (v74-unified-bakuu-motion.json).

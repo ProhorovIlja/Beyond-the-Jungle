@@ -21,6 +21,7 @@ _Static_assert(BOSS_FINISH_P1_FRAME+4u<=ARENA_BYTES,"boss finish anchor");
 
 _Static_assert(BOSS_BANK+60u*4u<=BOSS_STEPS&&BOSS_LAST+4u<=0x1200u,"boss movement bank");
 #include "btj_native_boss_phase.h"
+#include "btj_native_kryll_gun.h"
 #ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
 #include "btj_native_boss_lifecycle.h"
 #endif
@@ -48,6 +49,8 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     if(boss_lifecycle_mask(s)&2u)return;
 #endif
     const uint32_t steps=psx_mod_read_word(s+BOSS_STEPS);
+    if(level==13u){psx_mod_write_word(s+KRYLL_PICKUP_RULE,0u);psx_mod_write_word(s+KRYLL_PICKUP_ACTIVE,0u);}
+
     if(steps&&psx_mod_read_word(s+BOSS_LAST)==tick)return;
     /* The original chain wait animation belongs to the player who reaches
      * it. Do not replay the shared result or end-scene controller in P2. */
@@ -155,20 +158,81 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
 #else
     const uint32_t held_native=h,pressed_native=pr;
 #endif
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    /* Private LAN-only starting-condition fixture: use the actual type-5
+     * cannon and a stocked magazine. The original controller must fire,
+     * allocate and debit the shot; no projectile or victory is injected. */
+    if(level==13u&&steps&&held==3u&&psx_mod_read_word(s+KRYLL_P2_AMMO)==0u){
+        const unsigned n=psx_mod_read_word(KRYLL_GP+0x178u);
+        if(n<=256u)for(unsigned i=0;i<n;++i){
+            const uint32_t obj=0x8006d1b4u+120u*i;
+            if(psx_mod_read_byte(obj)!=5u)continue;
+            psx_mod_write_word(KRYLL_GP+0x370u,8u);
+            psx_mod_write_word(KRYLL_GP+0x2b8u,0x30u);
+            psx_mod_write_word(KRYLL_GP+0x2bcu,0u);
+            psx_mod_write_word(KRYLL_GP+0x2d0u,i);
+            psx_mod_write_word(KRYLL_GP+0x2ccu,0xffffffffu);
+            for(unsigned k=0;k<3u;++k){
+                uint32_t v=psx_mod_read_word(obj+4u+k*4u);
+                psx_mod_write_word(d->position+k*4u,v);
+                psx_mod_write_word(p2+24u+k*4u,v);
+            }
+            /* Controlled distinct reserves: P1 four, P2 five. */
+            psx_mod_write_word(s+KRYLL_P2_AMMO,5u);ext[KRYLL_P2_AMMO/4u]=5u;
+            psx_mod_write_word(KRYLL_AMMO,4u);
+            const uint32_t four=4u;memcpy(before+(KRYLL_AMMO&0x1fffffu),&four,4u);
+            if(trace())fprintf(stderr,"BTJ_KRYLL_GUN_FIXTURE tick=%u index=%u ammo=5\n",tick,i);
+            break;
+        }
+    }
+#endif
+    if(level==13u)psx_mod_write_word(KRYLL_GP+0x2b4u,0u);
+    NativeKryllGun gun=kryll_gun_begin(level,before,s,cpu->gpr[4]);
     memcpy(projected,g_psx_ram,bytes);
     probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
     probe_private_start=s&0x1fffffffu;probe_private_end=probe_private_start+ARENA_BYTES;
     probe_gpu_start=probe_gpu_end=0;native_projection_probe_active=1;
     cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
-    uint64_t control_cycles=0,motion_cycles=0;int charged1=0,charged2=0;
+    uint64_t control_cycles=0,motion_cycles=0,mech_cycles=0;int charged1=0,charged2=0;
+    const int gun_geometry=kryll_gun_refresh(cpu,&gun,control->ret,&mech_cycles);
+    if(gun.active){
+        memcpy(projected,g_psx_ram,bytes);
+        *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
+        cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
+    }
 #ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
     if(steps&&held==BOSS_DAMAGE_QA_CHORD)(void)boss_lifecycle_fixture_damage(cpu,boss_lifecycle(level),control->ret,1u);
 #endif
     (void)psx_mod_call_guest_uncharged_counted(cpu,control->entry,control->ret,held_native,pressed_native,probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged1,&control_cycles);
+    kryll_gun_capture(&gun,projected);
     *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     (void)psx_mod_call_guest_uncharged_counted(cpu,d->motion,d->ret,0u,0u,0u,0u,1000000u,&charged2,&motion_cycles);
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    uint32_t pickup_fixture_index=0xffffffffu,pickup_old_index=0u;
+    if(level==13u&&steps&&held==6u&&psx_mod_read_word(s+KRYLL_P2_AMMO)==0u){
+        const unsigned n=psx_mod_read_word(KRYLL_GP+0x178u);
+        for(unsigned i=7u;i<9u&&i<n;++i){
+            const uint32_t obj=0x8006d1b4u+120u*i;
+            if(psx_mod_read_byte(obj)!=4u)continue;
+            /* Controlled initial availability and placement only; neither
+             * the actual contact flag nor the ammo grant is injected. */
+            psx_mod_write_word(obj+0x64u,1u);
+            const uint32_t one=1u;memcpy(before+((obj+0x64u)&0x1fffffu),&one,4u);
+            for(unsigned k=0;k<3u;++k){
+                const uint32_t v=psx_mod_read_word(obj+4u+k*4u);
+                psx_mod_write_word(d->position+k*4u,v);
+                psx_mod_write_word(p2+24u+k*4u,v);
+            }
+            pickup_old_index=psx_mod_read_word(KRYLL_GP+0x2d0u);
+            psx_mod_write_word(KRYLL_GP+0x2d0u,i);
+            pickup_fixture_index=i;
+            if(trace())fprintf(stderr,"BTJ_KRYLL_AMMO_FIXTURE tick=%u index=%u\n",tick,i);
+            break;
+        }
+    }
+#endif
     const uint32_t state_before_contact=psx_mod_read_word(d->state);
     const uint32_t hp_after_motion=psx_mod_read_word(hp_address);
     const uint32_t phase_before=gladiator?psx_mod_read_word(d->gp+0x138u):0u;
@@ -193,6 +257,12 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         contact_called=1;
         (void)psx_mod_call_guest_uncharged_counted(cpu,contact->entry,contact->ret,0u,0u,0u,0u,1000000u,&contact_charged,&contact_cycles);
     }
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    if(pickup_fixture_index!=0xffffffffu){
+        psx_mod_write_word(KRYLL_GP+0x2d0u,pickup_old_index);
+        if(trace())fprintf(stderr,"BTJ_KRYLL_AMMO_CONTACT tick=%u expected=%u actual=%u called=%d\n",tick,pickup_fixture_index,psx_mod_read_word(KRYLL_GP+0x2b4u),contact_called);
+    }
+#endif
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
     uint32_t camera_bank[BOSS_CAMERA_FIELDS]={0};uint64_t camera_cycles=0;
     const unsigned blocked_before=probe_blocked_reads+probe_blocked_writes;
@@ -225,7 +295,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     for(unsigned i=0;i<256u;++i){if(psx_mod_read_word(0x1f800000u+i*4u)!=scratch[i])psx_mod_write_word(0x1f800000u+i*4u,scratch[i]);if(psx_mod_read_word(0x1f800000u+i*4u)!=scratch[i])restored=0;}
     for(unsigned i=0;i<ARENA_BYTES/4u;++i){if(psx_mod_read_word(s+i*4u)!=ext[i])psx_mod_write_word(s+i*4u,ext[i]);if(psx_mod_read_word(s+i*4u)!=ext[i])restored=0;}
     free(before);free(projected);
-    const int ok=restored&&root_ok&&!old_body_words&&!charged1&&!charged2&&control_cycles&&motion_cycles&&(!contact_called||(!contact_charged&&contact_cycles))&&!probe_blocked_reads&&!probe_blocked_writes;
+    const int ok=gun_geometry&&restored&&root_ok&&!old_body_words&&!charged1&&!charged2&&control_cycles&&motion_cycles&&(!contact_called||(!contact_charged&&contact_cycles))&&!probe_blocked_reads&&!probe_blocked_writes;
     if(trace())fprintf(stderr,"BTJ_BOSS_MOTION_PROBE level=%u tick=%u step=%u input=%04x/%04x state=%u frame=%u position=%d/%d delta=%d/%d restored=%d p1body=%u dirty=%u blocked=%u/%u charged=%d/%d cycles=%llu/%llu valid=%d\n",
       level,tick,steps+1u,h,pr,state,frame,(int32_t)nx,(int32_t)nz,(int32_t)(nx-x),(int32_t)(nz-z),restored,old_body_words,other_words,probe_blocked_reads,probe_blocked_writes,charged1,charged2,(unsigned long long)control_cycles,(unsigned long long)motion_cycles,ok);
     if(trace())fprintf(stderr,"BTJ_BOSS_CONTACT tick=%u step=%u called=%d hp=%d/%d/%d p1hp=%d cycles=%llu charged=%d restored=%d valid=%d\n",
@@ -240,6 +310,8 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
             level,tick,steps+1u,h,(int32_t)world_before[0],(int32_t)world_before[1],(int32_t)world_before[2],(int32_t)world_after[0],(int32_t)world_after[1],(int32_t)world_after[2],p1same,ok);
     }
     if(!ok)return;
+    if(!kryll_gun_commit(&gun,s))return;
+    if(level==13u&&!gun.active)psx_mod_write_word(s+KRYLL_P2_COOLDOWN,psx_mod_read_word(s+KRYLL_P2_COOLDOWN)+1u);
     if(camera_ok){
         for(unsigned i=0;i<camera->count;++i)psx_mod_write_word(s+BOSS_CAMERA_BANK+4u*i,camera_bank[i]);
         psx_mod_write_word(s+BOSS_CAMERA_VALID,1u);psx_mod_write_word(s+BOSS_CAMERA_TICK,tick);

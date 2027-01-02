@@ -1,0 +1,45 @@
+{
+  "scope": "Controlled original cannon starting modes for both seats and distinct stock; two ordinary source fire presses each, shared factory, no natural mount or full fight claim.",
+  "shots": [
+    [
+      "137",
+      "5",
+      "4",
+      "13774",
+      "13774",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "158",
+      "4",
+      "3",
+      "13774",
+      "13774",
+      "1",
+      "2",
+      "1"
+    ]
+  ],
+  "stock": [
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      3
+    ]
+  ],
+  "canonical_match": true,
+  "canonical_matches": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160
+  ],
+  "ok": true
+}

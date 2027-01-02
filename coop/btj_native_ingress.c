@@ -5548,7 +5548,11 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v78-campaign-probe",
+#if defined(BTJ_COOP_TEST_KRYLL_GUN_FIXTURE)
+        .compatibility_id="btj-native-coop-integrated-v79-kryll-gun-fixture",
+#else
+        .compatibility_id="btj-native-coop-integrated-v79-campaign-probe",
+#endif
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5682,6 +5686,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
            !psx_game_register_netplay_function_filter(r->drawot,boss_draw_dma)||
            !psx_game_register_netplay_function_filter(r->drawsync,boss_draw_dma))abort();
     }
+    for(unsigned i=0;i<sizeof native_boss_hud_sites/sizeof native_boss_hud_sites[0];++i)
+        if(!psx_game_register_netplay_function_filter(native_boss_hud_sites[i].entry,boss_draw_hud))abort();
+    for(unsigned i=0;i<sizeof native_kryll_script_sites/sizeof native_kryll_script_sites[0];++i)
+        if(!psx_game_register_netplay_instruction(native_kryll_script_sites[i].pc,native_kryll_script_sites[i].word,boss_shared_gate))abort();
     for(unsigned i=0;i<sizeof native_boss_aim/sizeof native_boss_aim[0];++i)
         if(!psx_game_register_netplay_instruction(native_boss_aim[i].pc,native_boss_aim[i].word,boss_aim_site))abort();
     for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)

@@ -1,0 +1,13 @@
+/* Verified original source sites. */
+typedef struct {unsigned level;uint32_t pc,word,reg;const char *sha;} NativeBossSharedGate;
+typedef struct {unsigned level;uint32_t hp,entry,call;const char *entry_sha,*call_sha;} NativeBossHUD;
+static const NativeBossHUD native_boss_hud_sites[]={
+    {12u,0x294u,0x80027060u,0x8001b554u,"b470e3c9ea45772e448db4ae2d278fc0f526ae4b395ddf1c55be02522f0b0cad","14a14eb0c7f631f646f3dee28a6c792c26ab29a17b09277d4ef618ae67876fd9"},
+    {13u,0x2a4u,0x8003568cu,0x8001cf64u,"9a2a26e131883cd4c25c83c8e0a2a206c5bd88b257a19e7c7cafef7840d968df","914fe1850416b02afe50459b90840f556fdbae4a6e93b8b735f01930cb3dff56"},
+    {14u,0x2a4u,0x80029890u,0x8001bd98u,"8e5dec90a70d5d61b1dc07bec4341a78b8368863a2fe3acfd82d878db51bdcf0","1d66cab65f696ed2f0897f91421d7f3d799c00e2529f4cdc0e2b97b534c65a84"},
+};
+static const NativeBossSharedGate native_kryll_script_sites[]={
+    {13u,0x8003ab74u,0x8e640010u,0u,"5fed4d38a180db8bbe85bda6f939b983549e8fe1c66e9e7b21170ae466fd82c9"},
+    {13u,0x8003ac20u,0x0c00eb5bu,0u,"6f6a67bb217a84d8f9f88dd02c6261526eb2cbc2477e18c7dbbd53f43b79c0c5"},
+    {13u,0x8003ac28u,0x8f8300ecu,0u,"17059c4049da6396e91a0905e2c1b141694b421af3d21d8ab5a00cfb1f6cabc7"},
+};

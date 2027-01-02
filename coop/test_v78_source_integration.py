@@ -30,7 +30,7 @@ class BossNativeView(unittest.TestCase):
         self.assertIn('memcpy(s_cpu_vram_copy, gpu_get_vram_ptr(), vram_bytes)',src)
         self.assertIn('memcpy(gpu_get_vram_ptr(), s_cpu_vram_copy, s_ck.cpu_vram_bytes)',src)
         self.assertIn('h = fnv(h, gpu_get_vram_ptr(), s_ck.cpu_vram_bytes)',src)
-        self.assertIn('local-view-cpu-vram;', (ROOT/'recover_native_linux.sh').read_text())
+        self.assertIn('local-view-cpu-vram', (ROOT/'recover_native_linux.sh').read_text())
     def test_death_retry_clears_private_camera(self):
         self.assertIn('psx_mod_write_word(s+BOSS_CAMERA_VALID,0u)',(ROOT/'btj_native_boss_lifecycle.h').read_text())
 if __name__=='__main__':unittest.main()

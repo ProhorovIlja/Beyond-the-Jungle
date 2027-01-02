@@ -15,6 +15,7 @@ static const NativeBossController *boss_controller(CPUState *cpu,uint32_t addr,i
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
 #include "btj_native_boss_motion_probe.h"
 #include "btj_native_boss_target.h"
+#include "btj_native_boss_shared_gates.h"
 #endif
 static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
     if(native_projection_probe_active||psx_mod_local_view_scope())return;
@@ -44,6 +45,25 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
         cpu->gpr[4]=cpu->gpr[5]=0u;
     }
 #endif
+#endif
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    PsxNetPad fixture_gun;
+    if(d->level==13u&&psx_mod_read_word(private_storage+KRYLL_P2_AMMO)>0u&&
+       psx_netplay_sim_pad(0,&fixture_gun)&&((~fixture_gun.buttons)&0xffffu)==3u&&psx_mod_read_word(KRYLL_GP+0x370u)!=8u){
+        const unsigned n=psx_mod_read_word(KRYLL_GP+0x178u);
+        if(n<=256u)for(unsigned i=0;i<n;++i){
+            const uint32_t obj=0x8006d1b4u+120u*i;if(psx_mod_read_byte(obj)!=5u)continue;
+            const uint32_t root=psx_mod_read_word(d->root);
+            if(!ram(root,NODE_BYTES))break;
+            psx_mod_write_word(KRYLL_GP+0x370u,8u);psx_mod_write_word(KRYLL_GP+0x2b8u,0x30u);
+            psx_mod_write_word(KRYLL_GP+0x2bcu,0u);psx_mod_write_word(KRYLL_GP+0x2d0u,i);
+            psx_mod_write_word(KRYLL_GP+0x2ccu,0xffffffffu);
+            for(unsigned k=0;k<3u;++k){const uint32_t v=psx_mod_read_word(obj+4u+k*4u);psx_mod_write_word(0x8005fd80u+k*4u,v);psx_mod_write_word(root+24u+k*4u,v);}
+            cpu->gpr[4]=cpu->gpr[5]=0u;
+            if(trace())fprintf(stderr,"BTJ_KRYLL_DUAL_FIXTURE tick=%u index=%u p1=%u p2=%u\n",psx_netplay_sim_tick(),i,psx_mod_read_word(KRYLL_AMMO),psx_mod_read_word(private_storage+KRYLL_P2_AMMO));
+            break;
+        }
+    }
 #endif
     boss_motion_probe(cpu,d);
 #endif

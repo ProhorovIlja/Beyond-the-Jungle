@@ -312,6 +312,68 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
+            if opt.kryll_source_inspect:
+                assert level==13
+                wait(lambda:readword(0x9f0011f0)>4,100)
+                def block(addr,n):
+                    return bytes.fromhex(q(0,'read_ram',addr=hex(addr),len=n)['hex'])
+                import struct
+                gp=0x800678f0
+                n=readword(gp+0x178)
+                report={'count':n,'mode':readword(gp+0x370),'ammo':readword(0x800708a8),'cooldown':readword(gp+0x2e8),'threshold':readword(0x80070a10),'gun_model':hex(readword(0x8006d63c)),'gun_yaw':readword(0x8006d5f0),'native_action':readword(readword(gp+0xb0)+0x1aa,2),'pos':list(struct.unpack('<3i',block(0x8005fd80,12))),'mechanics':[]}
+                for idx in range(min(n,50)):
+                    v=block(0x8006d1b4+120*idx,120)
+                    report['mechanics'].append({'idx':idx,'type':v[0],'data':list(struct.unpack('<30I',v))})
+                (here/'kryll-source-inspect.json').write_text(json.dumps(report,indent=2));print('KRYLL_SOURCE',report,flush=True);return
+            if opt.kryll_pickup_fixture:
+                assert level==13
+                wait(lambda:readword(0x9f0011f0)>4,100)
+                pat=re.compile(r'BTJ_KRYLL_PICKUP_COMMIT tick=(\d+) seat=1 p1=(\d+) p2=(\d+)')
+                q(1,'set_input',port=1,buttons='0xfff9')
+                pickup=wait(lambda:shared(pat),80)
+                q(1,'set_input',port=1,buttons='0xffff')
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+32,100)
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                stock=[[readword(0x800708a8,4,i),readword(0x9f001340,4,i)]for i in(0,1)]
+                report=dict(scope='Controlled availability and actual positional contact with original type-4 ammo mechanism; original authored script grants ammo, no injected stock.',pickup=pickup,stock=stock,canonical_match=match,canonical_matches=common,ok=match and stock==[[0,5],[0,5]])
+                (here/'kryll-pickup-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_PICKUP_FIXTURE_RESULT',report,flush=True);return
+            if opt.kryll_gun_fixture:
+                assert level==13
+                wait(lambda:readword(0x9f0011f0)>4,100)
+                fixture=re.compile(r'BTJ_KRYLL_GUN_FIXTURE tick=(\d+) index=(\d+) ammo=5')
+                gun=re.compile(r'BTJ_KRYLL_GUN_COMMIT tick=(\d+) ammo=(\d+)/(\d+) axis=(-?\d+)/(-?\d+) shot=(\d+) slot=(\d+) ok=(\d+)')
+                q(1,'set_input',port=1,buttons='0xfffc')
+                init=wait(lambda:shared(fixture),80)
+                q(1,'set_input',port=1,buttons='0xffff')
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+6,30)
+                if opt.kryll_dual_fixture:
+                    q(0,'set_input',port=1,buttons='0xfffc')
+                    wait(lambda:shared(re.compile(r'BTJ_KRYLL_DUAL_FIXTURE tick=(\d+) index=(\d+) p1=(\d+) p2=(\d+)')),80)
+                    q(0,'set_input',port=1,buttons='0xffff')
+                    # The stock authored encounter temporarily disables controls
+                    # when the cannon's source mounting sequence advances.
+                    # Only press fire after BOTH source operators are live.
+                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+54,100)
+                    wait(lambda:readword(0x80070c40)!=0 and readword(0x80067c60)==8 and readword(0x9f001148)==8,100)
+                    for _ in range(2):
+                        q(0,'set_input',port=1,buttons='0x7fff');q(1,'set_input',port=1,buttons='0x7fff')
+                        start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+8,40)
+                        q(0,'set_input',port=1,buttons='0xffff');q(1,'set_input',port=1,buttons='0xffff')
+                        start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+12,40)
+                    shots=[v for v in shared(gun) if v[5]=='1' and v[7]=='1']
+                    h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                    stock=[[readword(0x800708a8,4,i),readword(0x9f001340,4,i)]for i in(0,1)]
+                    report=dict(scope='Controlled original cannon starting modes for both seats and distinct stock; two ordinary source fire presses each, shared factory, no natural mount or full fight claim.',shots=shots,stock=stock,canonical_match=match,canonical_matches=common,ok=match and stock==[[2,3],[2,3]] and len(shots)==2)
+                    (here/'kryll-dual-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_DUAL_FIXTURE_RESULT',report,flush=True);return
+                for _ in range(3):
+                    q(1,'set_input',port=1,buttons='0x7fff')
+                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+8,40)
+                    q(1,'set_input',port=1,buttons='0xffff')
+                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+12,40)
+                shots=[v for v in shared(gun) if v[5]=='1' and v[7]=='1']
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                report=dict(scope='Controlled private starting state: original type-5 cannon, P2 gun operator mode, P1 four and P2 five ammo; all shots use ordinary P2 pad and original factory. No natural mounting, ammo pickup, boss hit or victory claim.',level=13,fixture=init,shot_rows=shots,all_gun_rows=shared(gun),canonical_matches=common,canonical_match=match,ammo_final=[[readword(0x800708a8,4,i),readword(0x9f001340,4,i)] for i in(0,1)],ok=len(shots)>=2 and match and all(readword(0x800708a8,4,i)==4 and readword(0x9f001340,4,i)==2 for i in(0,1)))
+                (here/'kryll-gun-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_GUN_FIXTURE_RESULT',report,flush=True);return
             if opt.boss_render_smoke:
                 camera=re.compile(rf'BTJ_BOSS_CAMERA_NATIVE level={level} tick=(\d+) p1=(-?\d+)/(-?\d+)/(-?\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) distance=(\d+) cycles=(\d+) restored=(\d+)')
                 render=re.compile(rf'BTJ_BOSS_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) bodies=(\d+) body_delta=(\d+) submits=(\d+) packets=(\d+) rejected=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
@@ -1303,6 +1365,10 @@ if __name__=='__main__':
     p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--kryll-dual-fixture',action='store_true')
+    p.add_argument('--kryll-pickup-fixture',action='store_true')
+    p.add_argument('--kryll-gun-fixture',action='store_true')
+    p.add_argument('--kryll-source-inspect',action='store_true')
     p.add_argument('--boss-render-smoke',action='store_true',help='Qualify original independent boss scene images and confirmed shared hashes')
     p.add_argument('--boss-natural-wait',action='store_true',help='Normal unified native-dead P2 wait without fixture')
     p.add_argument('--boss-lifecycle-first-seat',type=int,choices=(0,1),default=0)

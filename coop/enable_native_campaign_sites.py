@@ -107,6 +107,12 @@ if '--boss-handoff' in sys.argv[2:]:
  for line in aim.read_text().splitlines():
   if line.startswith('    {'):
    fields=re.findall(r'0x([0-9a-f]+)u',line);ret.add(int(fields[1],16))
+ shared=Path(__file__).with_name('btj_native_boss_shared_gates_contract.h')
+ for line in shared.read_text().splitlines():
+  if line.startswith('    {'):
+   fields=re.findall(r'0x([0-9a-f]+)u',line)
+   if len(re.findall(r'"[0-9a-f]{64}"',line))==2:entry.add(int(fields[1],16))
+   else:ret.add(int(fields[0],16))
  render=Path(__file__).with_name('btj_native_boss_render_contract.h')
  for line in render.read_text().splitlines():
   if line.startswith('    {'):

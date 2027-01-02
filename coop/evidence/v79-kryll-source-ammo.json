@@ -1,0 +1,28 @@
+{
+  "scope": "Controlled availability and actual positional contact with original type-4 ammo mechanism; original authored script grants ammo, no injected stock.",
+  "pickup": [
+    [
+      "69",
+      "0",
+      "5"
+    ]
+  ],
+  "stock": [
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      5
+    ]
+  ],
+  "canonical_match": true,
+  "canonical_matches": [
+    0,
+    32,
+    64,
+    96
+  ],
+  "ok": true
+}

@@ -1,0 +1,91 @@
+--- a/runtime/include/render_pass.h
++++ b/runtime/include/render_pass.h
+@@ -30,6 +30,9 @@
+  * checkpoint can consume FIFOs/ACKs even with their clock frozen; reject the
+  * entire pass before the access instead of fabricating a device result. */
+ int render_pass_mmio_read_allowed(uint32_t phys, uint32_t width);
++/* Abort a corrupted presentation-only GP0 stream through the existing
++ * transaction restore. Canonical GPU faults still halt normally. */
++int render_pass_local_gpu_fault(uint32_t word);
+ 
+ typedef struct RenderPassFailure {
+     const char *reason;       /* static name, NULL until the first refusal */
+--- a/runtime/src/render_pass.c
++++ b/runtime/src/render_pass.c
+@@ -277,6 +277,7 @@
+ static const CPUState* s_pass_cpu;
+ static int s_nesting;
+ static int s_device_read_fault;
++static int s_local_gpu_fault;
+ 
+ static RenderPassStats s_stats;
+ static int s_verify = -1;
+@@ -410,6 +411,7 @@
+     memset(g_render_pass_dropped_writes, 0, sizeof g_render_pass_dropped_writes);
+     s_open_generation = 0;
+     s_device_read_fault = 0;
++    s_local_gpu_fault = 0;
+     s_restored_valid = 0;
+     memset(&s_attempt, 0, sizeof s_attempt);
+     memset(&s_stereo, 0, sizeof s_stereo);
+@@ -838,6 +840,17 @@
+     return 0;
+ }
+ 
++int render_pass_local_gpu_fault(uint32_t word) {
++    if (!g_psx_render_pass_active || !psx_mod_local_view_scope() || !s_abort_armed) return 0;
++    s_local_gpu_fault = 1;
++    fprintf(stderr, "psxrecomp: local view rejected invalid GP0 word 0x%08X\n", word);
++    s_attempt.reason = "local_gpu_command";
++    s_stats.last_failure = s_attempt;
++    s_abort_armed = 0;
++    longjmp(s_abort_jmp, 1);
++    return 1;
++}
++
+ static char s_abort_detail[192];
+ 
+ static void note_fault(const char *what) {
+@@ -987,6 +1000,7 @@
+     tb = gl_renderer_perf_ticks();
+     s_nesting = 1;
+     s_device_read_fault = 0;
++    s_local_gpu_fault = 0;
+     cycles_before = psx_cycle_count;
+     if (eye >= 0) {
+         unsigned slot = (unsigned)(eye >= 2 ? eye - 2 : eye);
+@@ -1039,7 +1053,7 @@
+     s_pass_cpu = NULL;
+ 
+     leaks = gl_renderer_pass_leaks() - s_leaks_before;
+-    if (s_device_read_fault) ok = 0;
++    if (s_device_read_fault || s_local_gpu_fault) ok = 0;
+     if (leaks) {
+         s_stats.vram_leaks += leaks;
+         ok = 0;
+@@ -1136,6 +1150,7 @@
+     else if (leaks) note_fault("VRAM write outside the pass rect");
+     else if (s_stats.watchdog_flag) note_fault("guest-cycle watchdog");
+     else if (s_device_read_fault) note_fault("read from an uncheckpointed device");
++    else if (s_local_gpu_fault) note_fault("invalid local GPU command");
+     s_stats.watchdog_flag = 0;
+     /* Present anything that fell due while the pass ran. */
+     if (eye == RP_EYE_PASS) gl_renderer_pass_service_presents();
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -11,6 +11,7 @@
+  */
+ 
+ #include "gpu.h"
++#include "render_pass.h"
+ #include "mdec.h"
+ #include "interrupts.h"
+ #include "source_gpu_runtime.h"
+@@ -8304,6 +8305,7 @@
+     int word_count = gp0_command_word_count(opcode);
+ 
+     if (word_count == 0) {
++        if (render_pass_local_gpu_fault(val)) return;
+         /* Unknown command — fatal halt with rings queryable post-mortem */
+         static char reason[96];
+         snprintf(reason, sizeof(reason),

@@ -19,7 +19,7 @@ typedef struct {
     uint8_t *ram,*arena;
     uint8_t scratch[1024];
     uint32_t arena_bytes,tick,generation,level;
-    unsigned valid,seat,bodies,body_busy,submits,packets,rejected,body_delta;
+    unsigned valid,seat,bodies,body_busy,hud_busy,submits,packets,rejected,body_delta;
 } BossDrawReplay;
 static BossDrawReplay boss_draw_replay;
 static const NativeBossRender *boss_render_binding(unsigned level){
@@ -133,6 +133,26 @@ static void boss_draw_body(CPUState *cpu,uint32_t address){
     const uint32_t end=psx_mod_read_word(r->gp+r->packet);
     if(end>cursor&&end-cursor<0x40000u)b->body_delta+=end-cursor;
 }
+/* The existing original HUD routine draws the P2 health on P2's local
+ * screen. Run it unchanged, with the original health field scoped only
+ * around its exact source call; restore immediately after packet creation. */
+static int boss_draw_hud(CPUState *cpu,uint32_t address){
+    BossDrawReplay *b=&boss_draw_replay;const uint32_t s=private_storage;
+    if(!cpu||!s||!b->valid||b->hud_busy||b->seat!=1u||!psx_mod_local_view_scope())return 0;
+    const NativeBossHUD *h=&native_boss_hud_sites[b->level-12u];
+    const uint32_t gp=native_boss_motion[b->level-12u].gp;
+    if(address!=h->entry||cpu->gpr[28]!=gp||cpu->gpr[31]!=h->call+8u||
+       !identity(h->entry,h->entry_sha)||!identity(h->call,h->call_sha)||psx_mod_read_word(s+P2_READY)!=1u)return 0;
+    const uint32_t hp=psx_mod_read_word(s+P2_HEALTH),old=psx_mod_read_word(gp+h->hp);
+    if(hp>255u)return 0;
+    b->hud_busy=1u;
+    psx_mod_write_word(gp+h->hp,hp);
+    const uint32_t value=psx_mod_call_guest(cpu,h->entry,h->call+8u,cpu->gpr[4],cpu->gpr[5],cpu->gpr[6],cpu->gpr[7]);
+    psx_mod_write_word(gp+h->hp,old);cpu->gpr[2]=value;b->hud_busy=0u;
+    if(trace())fprintf(stderr,"BTJ_BOSS_HUD_LOCAL level=%u seat=1 tick=%u source=%08x native=%u display=%u\n",
+       h->level,psx_netplay_sim_tick(),h->entry,old,hp);
+    return 1;
+}
 typedef struct {const NativeBossRender *r;BTJViewHostCheckpoint host;int phase,escaped;} BossViewPass;
 static int boss_draw_scene(CPUState *cpu,void *opaque,uint32_t alpha){
     BossViewPass *v=opaque;BossDrawReplay *b=&boss_draw_replay;
@@ -140,7 +160,7 @@ static int boss_draw_scene(CPUState *cpu,void *opaque,uint32_t alpha){
     if(!psx_mod_local_view_scope()||!b->valid||b->arena_bytes!=psx_mod_memory_snapshot_bytes()||
        !psx_mod_memory_snapshot_read(b->arena,b->arena_bytes))return 0;
     memcpy(g_psx_ram,b->ram,g_psx_ram_mask+1u);memcpy(memory_get_scratchpad_ptr(),b->scratch,sizeof b->scratch);
-    pgxp_invalidate_all();*cpu=b->cpu;v->phase=1;b->bodies=0u;b->body_busy=0u;b->submits=0u;b->packets=0u;b->rejected=0u;b->body_delta=0u;
+    pgxp_invalidate_all();*cpu=b->cpu;v->phase=1;b->bodies=0u;b->body_busy=0u;b->hud_busy=0u;b->submits=0u;b->packets=0u;b->rejected=0u;b->body_delta=0u;
     if(b->seat&&!boss_camera_project(c,private_storage))return 0;
     v->phase=2;
     /* Contiguous original sections at native call/branch convergence
@@ -189,6 +209,6 @@ static void boss_draw_flip(CPUState *cpu,uint32_t address){
     const uint32_t after=actor_digest();
     if(trace())fprintf(stderr,"BTJ_BOSS_RENDER level=%u seat=%u tick=%u ok=%d phase=%d bodies=%u body_delta=%u submits=%u packets=%u rejected=%u state=%08x/%08x host=%d rect=%u/%u\n",
        level,b->seat,tick,ok&&host_ok&&!pass.escaped&&before==after,pass.phase,b->bodies,b->body_delta,b->submits,b->packets,b->rejected,before,after,host_ok&&!pass.escaped,x,y);
-    b->valid=0;b->body_busy=0;
+    b->valid=0;b->body_busy=0;b->hud_busy=0;
 }
 #endif

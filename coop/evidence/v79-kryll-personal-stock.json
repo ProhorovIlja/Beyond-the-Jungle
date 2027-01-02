@@ -1,0 +1,93 @@
+{
+  "scope": "Controlled private starting state: original type-5 cannon, P2 gun operator mode, P1 four and P2 five ammo; all shots use ordinary P2 pad and original factory. No natural mounting, ammo pickup, boss hit or victory claim.",
+  "level": 13,
+  "fixture": [
+    [
+      "68",
+      "9"
+    ]
+  ],
+  "shot_rows": [
+    [
+      "77",
+      "5",
+      "4",
+      "14415",
+      "14415",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "98",
+      "4",
+      "3",
+      "14415",
+      "14415",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "119",
+      "3",
+      "2",
+      "14415",
+      "14415",
+      "1",
+      "2",
+      "1"
+    ]
+  ],
+  "all_gun_rows": [
+    [
+      "77",
+      "5",
+      "4",
+      "14415",
+      "14415",
+      "1",
+      "0",
+      "1"
+    ],
+    [
+      "98",
+      "4",
+      "3",
+      "14415",
+      "14415",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "119",
+      "3",
+      "2",
+      "14415",
+      "14415",
+      "1",
+      "2",
+      "1"
+    ]
+  ],
+  "canonical_matches": [
+    0,
+    32,
+    64,
+    96,
+    128
+  ],
+  "canonical_match": true,
+  "ammo_final": [
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      2
+    ]
+  ],
+  "ok": true
+}

@@ -912,3 +912,8 @@ the runtime starvation watchdog aborted peers after 4–5 seconds without
 heartbeat (not a qualified gameplay result). The one-shot remaining
 matrix now defaults to a single pair at a time when passed --levels,
 reusing the same actual pre-scene snapshot; no scheduled/automatic jobs.
+- Level09 then reached the real original 15-node constructor from the
+  cold original menu, with matching coordinated stock saved bytes at tick
+  1171 (SHA in v73-level09-constructor.json). Private constructor snapshot
+  retained for immediate next run. Do not claim movement/render until
+  source controller bootstrap and actual input finish.

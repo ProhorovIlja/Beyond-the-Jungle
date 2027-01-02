@@ -28,11 +28,16 @@ def run(opt):
         if not(opt.save and opt.prior_receipt):raise RuntimeError('supply previous or private save and verified receipt')
         prior=json.loads(opt.prior_receipt.read_text());saved=[opt.save.resolve()]*2
         if not prior.get('identical_save') or prior['save_sha256']!=hashlib.sha256(saved[0].read_bytes()).hexdigest() or prior['save_bytes']!=saved[0].stat().st_size:raise RuntimeError('private save identity differs from verified receipt')
-        tick=int(prior['coordinated_stock_save_tick']);expected_step=int(prior['native_actor_saved_step']);expected_actor=tuple(prior['native_actor_saved_xy_hp'])
-        relative=[Path('btj-coop-v1/state_8008DB88_slot09.pst')]*2
+        tick=int(prior['coordinated_stock_save_tick'])
+        if opt.boss_resume:
+            if prior.get('level') not in (12,13,14) or not prior.get('first_source_controller'):raise RuntimeError('not a verified native boss checkpoint')
+            expected_step=0;expected_actor=(0,0,0)
+        else:
+            expected_step=int(prior['native_actor_saved_step']);expected_actor=tuple(prior['native_actor_saved_xy_hp'])
+        relative=[Path(prior.get('native_save_relative_path','btj-coop-v1/state_8008DB88_slot09.pst'))]*2
     hashes=[hashlib.sha256(x.read_bytes()).hexdigest() for x in saved]
     if hashes[0]!=hashes[1]:raise RuntimeError('original coordinated save files differ')
-    here.mkdir(parents=True,exist_ok=False);ps=[];files=[];ports=(14580,14581)
+    here.mkdir(parents=True,exist_ok=False);ps=[];files=[];ports=(14580+opt.port_offset,14581+opt.port_offset)
     def positions(v):return (int(v[6]),int(v[7]),int(v[12]))
     def logs():return [(here/f'peer{i}.log').read_text(errors='replace') for i in (0,1)]
     def q(i,cmd,**a):
@@ -61,7 +66,7 @@ def run(opt):
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
-            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
             f=(here/f'peer{i}.log').open('w');files.append(f);ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
@@ -72,6 +77,32 @@ def run(opt):
             s=[q(i,'savestate_status') for i in (0,1)]
             return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==9 and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
+        if opt.boss_resume:
+            level=prior['level']
+            entry=re.compile(rf'BTJ_BOSS_NATIVE_ENTRY level={level} tick=(\d+) entry=([0-9a-f]+) args=([0-9a-f]+)/([0-9a-f]+)/([0-9a-f]+)/([0-9a-f]+) root=([0-9a-f]+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+            motion=re.compile(r'BTJ_BOSS_MOTION_PROBE level=(\d+) tick=(\d+) step=(\d+) input=([0-9a-f]+)/([0-9a-f]+) state=(\d+) frame=(\d+) position=(-?\d+)/(-?\d+) delta=(-?\d+)/(-?\d+) restored=(\d+) p1body=(\d+) dirty=(\d+) blocked=(\d+)/(\d+) charged=(\d+)/(\d+) cycles=(\d+)/(\d+) valid=(\d+)')
+            def post():return [t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+            def shared(pattern):
+                a,b=[pattern.findall(t)for t in post()];return [x for x in a if x in b]
+            first=wait(lambda:shared(entry),120)[0]
+            print('BOSS_NATIVE_RESTORED',first,flush=True)
+            # Original arena introduction uses native state 8. Wait for the
+            # canonical original player's idle state, not an injected state.
+            if level==12:
+                def idle():
+                    v=q(0,'read_ram',addr=hex(0x8005a268+0x404),len=4)
+                    return int.from_bytes(bytes.fromhex(v['hex']),'little') in (0,1,9)
+                try:wait(idle,100)
+                except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
+            start=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons='0xffef')
+            wait(lambda:q(1,'netplay_status')['tick']>=start+144,140)
+            q(1,'set_input',port=1,buttons='0xffff')
+            wait(lambda:q(1,'netplay_status')['tick']>=start+165,100)
+            ee=shared(entry);aa=shared(motion)
+            h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
+            passed=[x for x in aa if x[-1]=='1'];moved=[x for x in passed if x[3]!='0000' and (x[9]!='0'or x[10]!='0')]
+            report={'scope':'Cold stock coordinated boss checkpoint restore followed by independent actual P2 input in original motion diagnostic scope; no shared fight or independent view claim.','level':level,'source_controller_restored':first,'source_entries_matched':len(ee),'boss_motion_rows':aa,'valid_count':len(passed),'move_count':len(moved),'canonical_matched_samples':common,'ok':True,'motion_passed':len(passed)>=8 and len(moved)>=3}
+            (here/'boss-resume-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_NATIVE_RESUME_RESULT',len(passed),len(moved),len(common),flush=True);return
         def resumed():
             rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()]
             cand=[v for v in rr[0] if v in rr[1] and expected_step<=int(v[1])<=expected_step+6 and positions(v)[2]==expected_actor[2] and max(abs(positions(v)[j]-expected_actor[j]) for j in (0,1))<=180]
@@ -171,6 +202,61 @@ def run(opt):
                     (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('ORIGINAL_HANDOFF_NO_ACTOR',report['handoff_observation'],flush=True);return
                 new=outcome[1];assert new[3]=='1',new
                 print('ORIGINAL_HANDOFF_CONSTRUCTOR',new,flush=True)
+                if opt.require_boss_handoff:
+                    assert int(new[0]) in (12,13,14)
+                    entry=re.compile(r'BTJ_BOSS_NATIVE_ENTRY level=(\d+) tick=(\d+) entry=([0-9a-f]+) args=([0-9a-f]+)/([0-9a-f]+)/([0-9a-f]+)/([0-9a-f]+) root=([0-9a-f]+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+                    ret=re.compile(r'BTJ_BOSS_NATIVE_RETURN level=(\d+) tick=(\d+) entry=([0-9a-f]+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+                    first=wait(lambda:shared(entry),180)[0]
+                    start=int(first[1])
+                    if opt.require_boss_motion:
+                        # Wait for the original actor's controllable state, not an
+                        # injected state. The original controller's native state-8
+                        # introduction does not accept ordinary direction input.
+                        wait(lambda:q(0,'netplay_status')['tick']>=start+40,120)
+                        def original_controllable():
+                            field=q(0,'read_ram',addr=hex(0x8005a268+0x404),len=4)
+                            return int.from_bytes(bytes.fromhex(field['hex']),'little') in(0,1,9)
+                        wait(original_controllable,180)
+                        print('ORIGINAL_BOSS_CONTROLLABLE',q(0,'netplay_status')['tick'],flush=True)
+                        if opt.retain_boss:
+                            baseline=[q(i,'savestate_status')for i in(0,1)]
+                            q(0,'savestate',op='save',slot=9)
+                            def both_saved_boss():
+                                vv=[q(i,'savestate_status')for i in(0,1)]
+                                return vv if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['pending']==0 for x,y in zip(vv,baseline))else None
+                            wait(both_saved_boss,120)
+                            paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                            assert all(len(p)==1 for p in paths)
+                            hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                            targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                            assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                            save_receipt={'scope':'Actual stock coordinated boss checkpoint at controllable state after original Level04 handoff, development only.','level':int(new[0]),'constructor':new,'first_source_controller':first,'coordinated_stock_save_tick':int(targets[0][-1][1]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'ok':True}
+                            (here/'boss-save-receipt.json').write_text(json.dumps(save_receipt,indent=2,sort_keys=True));print('ORIGINAL_BOSS_SAVE',save_receipt,flush=True)
+                        q(1,'set_input',port=1,buttons='0xffef')
+                        move_start=q(1,'netplay_status')['tick']
+                        wait(lambda:q(1,'netplay_status')['tick']>=move_start+96,150)
+                        q(1,'set_input',port=1,buttons='0xffff')
+                        wait(lambda:q(1,'netplay_status')['tick']>=move_start+108,150)
+                    else:
+                        q(0,'set_input',port=1,buttons='0xffef')
+                        wait(lambda:q(0,'netplay_status')['tick']>=start+30,120)
+                        q(0,'set_input',port=1,buttons='0xffff')
+                        wait(lambda:q(0,'netplay_status')['tick']>=start+64,120)
+                    ee,rr=shared(entry),shared(ret)
+                    assert ee and rr and all(x[0]==new[0] for x in ee)
+                    post=[t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+                    a,b=map(digest_rows,post);common=sorted(set(a)&set(b));assert common and all(a[t]==b[t] for t in common)
+                    report.update({'next_constructor':new,'boss_source_entries':ee,'boss_source_returns':rr,'canonical_matched_samples':common,'boss_handoff_observed':True,'native_handoff':False})
+                    if opt.require_boss_motion:
+                        motion=re.compile(r'BTJ_BOSS_MOTION_PROBE level=(\d+) tick=(\d+) step=(\d+) input=([0-9a-f]+)/([0-9a-f]+) state=(\d+) frame=(\d+) position=(-?\d+)/(-?\d+) delta=(-?\d+)/(-?\d+) restored=(\d+) p1body=(\d+) dirty=(\d+) blocked=(\d+)/(\d+) charged=(\d+)/(\d+) cycles=(\d+)/(\d+) valid=(\d+)')
+                        aa,bb=[motion.findall(t)for t in post];assert aa==bb and aa,'native motion was not observed on identical peers'
+                        passed=[x for x in aa if x[-1]=='1']
+                        moved=[x for x in passed if x[3]!='0000' and (x[9]!='0' or x[10]!='0')]
+                        report['boss_motion_rows']=aa;report['boss_motion_valid_count']=len(passed);report['boss_motion_movement_count']=len(moved)
+                        report['boss_motion_probe_passed']=len(passed)>=8 and len(moved)>=3
+                        print('ORIGINAL_BOSS_MOTION',len(passed),'valid',len(moved),'movement',flush=True)
+
+                    (here/'results-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('ORIGINAL_BOSS_HANDOFF',new,'entries',len(ee),'returns',len(rr),'hashes',len(common),flush=True);return
                 initialized=wait(lambda:next((x for x in shared(boot) if x[0]==new[0]),None),180)
                 assert initialized[-1]==reward[0][3],(initialized,reward)
                 print('ORIGINAL_HANDOFF_BOOTSTRAP',initialized,flush=True)
@@ -506,6 +592,11 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
     p.add_argument('--save-next-stage',action='store_true',help='Retain authentic coordinated next-stage development save after result test')
+    p.add_argument('--retain-boss',action='store_true',help='Retain authentic coordinated development boss checkpoint before input test')
+    p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
+    p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--require-boss-motion',action='store_true',help='Also exercise original private-controller motion in diagnostic boss profile')
+    p.add_argument('--require-boss-handoff',action='store_true',help='Observe exact original boss construction and controller after stock handoff, not playable P2 combat')
     p.add_argument('--require-campaign-result',action='store_true',help='Require actual original result gate and attempt natural next-stage handoff')
     p.add_argument('--require-campaign-exit',action='store_true',help='Require actual original one-player reject and both-player exit admission')
     p.add_argument('--require-campaign-dual-action',action='store_true',help='Require two actual attacks and original range priority')
@@ -515,4 +606,10 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
-    run(p.parse_args())
+    a=p.parse_args()
+    if a.boss_resume and (a.previous or not a.save or not a.prior_receipt):p.error('boss-resume requires a private boss save and its verified receipt')
+    if a.require_boss_handoff and not a.require_campaign_result:p.error('boss-handoff requires campaign result')
+    if a.require_boss_motion and not a.require_boss_handoff:p.error('boss motion requires boss handoff')
+    if a.retain_boss and not a.require_boss_motion:p.error('retaining boss requires original boss motion qualification')
+    if not 0<=a.port_offset<=1000:p.error('port-offset outside local qualification range')
+    run(a)

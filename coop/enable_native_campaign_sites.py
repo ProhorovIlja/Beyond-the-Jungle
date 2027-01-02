@@ -87,3 +87,21 @@ for line in result.read_text().splitlines():
 lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines) if v.startswith('mod_instruction_sites = [')]
 if len(ix)!=1:raise SystemExit('missing original result instruction-hook config')
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16) for x in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(gates-current_int)])+'\n';p.write_text(''.join(lines))
+
+# Explicit qualification profile only; ordinary campaign config unchanged.
+if '--boss-handoff' in sys.argv[2:]:
+ controllers=Path(__file__).with_name('btj_native_boss_controller_contract.h')
+ factories=Path(__file__).with_name('btj_native_boss_factory_contract.h')
+ entry=set();ret=set()
+ for line in controllers.read_text().splitlines():
+  if line.startswith('    {'):
+   fields=re.findall(r'0x([0-9a-f]+)u',line);entry.add(int(fields[2],16));ret.add(int(fields[4],16))
+ for line in factories.read_text().splitlines():
+  if line.startswith('    {'):
+   fields=re.findall(r'0x([0-9a-f]+)u',line);entry.add(int(fields[4],16))
+ for key,sites in [('mod_function_entry_funcs',entry),('mod_instruction_sites',ret)]:
+  lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith(key+' = [')]
+  if len(ix)!=1:raise SystemExit('missing configuration: '+key)
+  i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16)for x in current}
+  lines[i]=key+' = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(sites-current_int)])+'\n'
+  p.write_text(''.join(lines))

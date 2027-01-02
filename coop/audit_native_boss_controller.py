@@ -39,6 +39,28 @@ def inspect(path):
             control_mask_uses={str(x):masks[x]for x in(0x4,0x8,0x10,0x20,0x40,0x80,0x800,0xf000,0x1000,0x2000,0x4000,0x8000)}))
     return dict(arena=path.stem,status='source candidates only; ownership and actual player call must be traced',candidates=rows)
 
+def contract(directory,factory_header):
+    """Emit the exact original hook identities, not arbitrary source code."""
+    from generate_native_boss_factory import derive
+    import re
+    sha=re.findall(r'"([0-9a-f]{64})"',factory_header.read_text())[0]
+    lines=['/* Original source player input candidates. Only experimental observation, no battle simulation. */',
+           'typedef struct {unsigned level;uint32_t gp,entry,call,ret,ret_word,root,table;const char *entry_sha,*call_sha;} NativeBossController;',
+           'static const NativeBossController native_boss_controllers[]={']
+    for i,(name,exe) in enumerate(NAMES):
+        f=derive(directory/exe,directory/(name+'.pft'),12+i,sha)
+        b,_,words=exe_words(directory/exe)
+        for x in inspect(directory/exe)['candidates']:
+            vals=[f['level'],f['gp'],x['controller'],x['caller'],x['return_pc'],words[(x['return_pc']-b)//4],f['root'],f['table']]
+            lines.append('    {'+','.join(f'0x{v:x}u'for v in vals)+',"'+x['controller_sha']+'","'+x['caller_sha']+'"},')
+    lines.append('};')
+    return '\n'.join(lines)+'\n'
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--private-exes',type=Path,required=True);a=p.parse_args()
-    print(json.dumps([inspect(a.private_exes/exe)for _,exe in NAMES],indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--private-exes',type=Path,required=True)
+    p.add_argument('--output-contract',type=Path);p.add_argument('--main-factory-header',type=Path)
+    a=p.parse_args()
+    if a.output_contract:
+        if not a.main_factory_header:p.error('--main-factory-header required')
+        a.output_contract.write_text(contract(a.private_exes,a.main_factory_header))
+    else:print(json.dumps([inspect(a.private_exes/exe)for _,exe in NAMES],indent=2))

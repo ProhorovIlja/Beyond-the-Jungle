@@ -634,6 +634,9 @@ static int guard(CPUState *cpu, uint32_t address, uint32_t expected,
  * Isolated body only, no registration in the world's original tables.
  * Allocator words and fifth argument are restored after ordinary return. */
 #include "btj_native_actor_factory.h"
+#ifdef BTJ_COOP_TEST_BOSS_HANDOFF
+#include "btj_native_boss_factory_contract.h"
+#endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
 #include "btj_native_actor_runtime.h"
 #include "btj_native_actor_bank.h"
@@ -647,8 +650,9 @@ static void try_private_constructor(CPUState *cpu, uint32_t source,
     const uint32_t tick=online?psx_netplay_sim_tick():UINT32_MAX;
     if(!online && (!opt || strcmp(opt,"1"))) return;
     if(ctor_attempted && (!online || ctor_tick==tick)) return;
-    if (!ram(source,1132u) || !ram(caller_sp,20u)) return;
-    if(!factory_template_identity(source,d->template_sha)) {
+    const unsigned template_bytes=d->template_bytes?d->template_bytes:1132u;
+    if (!ram(source,template_bytes) || !ram(caller_sp,20u)) return;
+    if(!factory_template_identity_n(source,d->template_sha,template_bytes)) {
         psx_mod_counter_add("btj.ingress.p2_template_reject",1);return;
     }
     /* 4 KiB descriptor+arena allocation: native constructor's measured
@@ -712,6 +716,10 @@ static void ctor_entry(CPUState *cpu,uint32_t address) {
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
     for(unsigned i=0;i<NATIVE_ACTOR_FACTORY_COUNT;++i){const NativeActorFactoryContract *q=&native_actor_factories[i];
         if(cpu->gpr[28]==q->gp&&address==q->entry&&cpu->gpr[31]==q->ret&&cpu->gpr[4]==q->root&&identity(q->entry,q->entry_sha)&&identity(q->call,q->call_sha)){d=q;break;}}
+#ifdef BTJ_COOP_TEST_BOSS_HANDOFF
+    if(!d)for(unsigned i=0;i<sizeof native_boss_factories/sizeof native_boss_factories[0];++i){const NativeActorFactoryContract *q=&native_boss_factories[i];
+        if(cpu->gpr[28]==q->gp&&address==q->entry&&cpu->gpr[31]==q->ret&&cpu->gpr[4]==q->root&&identity(q->entry,q->entry_sha)&&identity(q->call,q->call_sha)){d=q;break;}}
+#endif
 #else
     if(cpu->gpr[4]!=ROOT_SLOT||!guard(cpu,address,OBJECT_CTOR,ctor_sha,INIT_CALL,init_sha))return;
     d=&native_actor_factories[0];
@@ -2480,16 +2488,16 @@ static void enemy_damage_gate(CPUState *cpu,uint32_t address) {
 #endif
 #endif
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
-static int campaign_copy_native_pose(const NativeActorRuntimeContract *d,uint32_t s) {
+static int campaign_copy_native_body(uint32_t root,uint32_t table,uint32_t s) {
     uint32_t a[BODY_PARTS],b[BODY_PARTS],ac[BODY_PARTS],bc[BODY_PARTS],candidate[BODY_PARTS][NODE_BYTES/4u];
     for(unsigned i=0;i<BODY_PARTS;++i){
-        a[i]=psx_mod_read_word(d->table+i*4u);b[i]=psx_mod_read_word(private_table+i*4u);
+        a[i]=psx_mod_read_word(table+i*4u);b[i]=psx_mod_read_word(private_table+i*4u);
         if(!ram(a[i],NODE_BYTES)||b[i]<private_heap||b[i]>private_end-NODE_BYTES||
            (psx_mod_read_word(a[i])&0xffffu)!=i||(psx_mod_read_word(b[i])&0xffffu)!=i)return 0;
         ac[i]=psx_mod_read_word(a[i]+0x38u);bc[i]=psx_mod_read_word(b[i]+0x38u);
         if(psx_mod_read_word(a[i]+8u)!=psx_mod_read_word(b[i]+8u))return 0;
     }
-    if(a[0]!=psx_mod_read_word(d->root)||b[0]!=psx_mod_read_word(s))return 0;
+    if(a[0]!=psx_mod_read_word(root)||b[0]!=psx_mod_read_word(s))return 0;
     for(unsigned i=0;i<BODY_PARTS;++i)for(unsigned j=0;j<NODE_BYTES/4u;++j){
         uint32_t v=psx_mod_read_word(a[i]+j*4u);
         for(unsigned n=0;n<BODY_PARTS;++n){if(v>=a[n]&&v-a[n]<NODE_BYTES){v=b[n]+v-a[n];break;}if(ac[n]&&v==ac[n]){v=bc[n];break;}}
@@ -2507,7 +2515,7 @@ static int campaign_bootstrap(const NativeActorRuntimeContract *d,uint32_t tick)
     const uint32_t s=private_storage;
     if(!s||!private_table||ctor_failed||psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=d->level)return 0;
     if(psx_mod_read_word(s+P2_READY)==1u)return 1;
-    if(native_stage_read(d,0x804u)!=1u||native_stage_read(d,0x258u)!=UINT32_MAX||!campaign_copy_native_pose(d,s))return 0;
+    if(native_stage_read(d,0x804u)!=1u||native_stage_read(d,0x258u)!=UINT32_MAX||!campaign_copy_native_body(d->root,d->table,s))return 0;
     const uint32_t p2=psx_mod_read_word(s),x=psx_mod_read_word(p2+24u),z=psx_mod_read_word(p2+32u),base=native_stage_read(d,0x290u),anim=native_stage_read(d,0x288u);
     const uint32_t hp=native_stage_read(d,0x2bcu),lives=native_actor_lives(d);
     if(!hp||hp>255u||!lives||lives>99u)return 0;
@@ -2522,6 +2530,9 @@ static int campaign_bootstrap(const NativeActorRuntimeContract *d,uint32_t tick)
     fprintf(stderr,"BTJ_CAMPAIGN_BOOTSTRAP level=%u tick=%u p2=%d/%d/%d hp=%u lives=%u\n",d->level,tick,(int32_t)x,(int32_t)base,(int32_t)z,hp,psx_mod_read_word(s+P2_LIVES));
     return 1;
 }
+#endif
+#ifdef BTJ_COOP_TEST_BOSS_HANDOFF
+#include "btj_native_boss_observe.h"
 #endif
 static void update_entry(CPUState *cpu, uint32_t address) {
 #ifdef BTJ_COOP_TEST_NATIVE_CONTEXT_ONLY
@@ -5357,7 +5368,11 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
+#if defined(BTJ_COOP_TEST_BOSS_MOTION)
+        .compatibility_id="btj-native-coop-integrated-v69-boss-motion-fixture",
+#elif defined(BTJ_COOP_TEST_BOSS_HANDOFF)
+        .compatibility_id="btj-native-coop-integrated-v69-boss-handoff-fixture",
+#elif defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-exit-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_DUAL_ACTION_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-dual-action-fixture",
@@ -5479,6 +5494,13 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
        !psx_game_register_netplay_instruction(0x8004567cu,0x10620162u,native_checkpoint_eligibility)||
        !psx_game_register_netplay_instruction(0x80045780u,0x34020001u,native_checkpoint_witness)||
        !psx_game_register_netplay_instruction(0x800457a0u,0x8c620018u,native_checkpoint_copy))abort();
+#endif
+#ifdef BTJ_COOP_TEST_BOSS_HANDOFF
+    for(unsigned i=0;i<sizeof native_boss_factories/sizeof native_boss_factories[0];++i)
+        if(!psx_game_register_netplay_function_entry(native_boss_factories[i].entry,ctor_entry))abort();
+    for(unsigned i=0;i<NATIVE_BOSS_CONTROLLER_COUNT;++i)
+        if(!psx_game_register_netplay_function_entry(native_boss_controllers[i].entry,boss_controller_entry)||
+           !psx_game_register_netplay_instruction(native_boss_controllers[i].ret,native_boss_controllers[i].ret_word,boss_controller_return))abort();
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
     for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();

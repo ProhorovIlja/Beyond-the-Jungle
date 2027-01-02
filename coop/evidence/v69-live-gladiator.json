@@ -1,0 +1,30 @@
+{
+  "constructor": [
+    "12",
+    "4",
+    "4",
+    "1",
+    "9f000080"
+  ],
+  "coordinated_stock_save_tick": 1309,
+  "first_source_controller": [
+    "12",
+    "1204",
+    "8001c808",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "801cc24c",
+    "3072",
+    "1527",
+    "2048"
+  ],
+  "identical_save": true,
+  "level": 12,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "save_bytes": 1768622,
+  "save_sha256": "b73a22d9ae7d473ff38f1b829972060a9d2ad7882565c64364ff2abe3d429839",
+  "scope": "Actual stock coordinated boss checkpoint at controllable state after original Level04 handoff, development only."
+}

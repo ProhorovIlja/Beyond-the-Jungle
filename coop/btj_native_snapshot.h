@@ -42,7 +42,11 @@ static int btj_snapshot_shape(const BTJHostSnapshot *v) {
             v->ctor_failed || v->gpu_storage) return 0;
     } else if (v->storage!=btj_snapshot_reserved_actor ||
         v->table!=v->storage+16u || v->heap!=v->storage+128u ||
-        v->end!=v->heap+1424u || v->end>v->storage+ARENA_BYTES ||
+        (
+#ifdef BTJ_COOP_TEST_BOSS_HANDOFF
+        v->end!=v->heap+1408u &&
+#endif
+        v->end!=v->heap+1424u) || v->end>v->storage+ARENA_BYTES ||
         !v->generation || v->ctor_attempted!=1u || v->ctor_failed ||
         v->pose_attempted>1u) return 0;
     if (v->gpu_storage && v->gpu_storage!=btj_snapshot_reserved_gpu) return 0;

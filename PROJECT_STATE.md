@@ -542,3 +542,36 @@ v68 generalizes the existing original source exit fixture and qualification driv
 v68 also generalizes the existing native actor constructor to accept source-verified allocator base/cursor offsets and actual original template/heap lengths. Each of the three owned original boss overlays has the **same exact original Harry constructor body** as the main campaign; its native allocator's GP fields differ. Derived the actual three Harry callers, templates and allocator identities; the Gladiator's original 1116-byte template allocates 1408 bytes, Kryl and Baku each 1132/1424. Pinned actual original constructor batch 3/3: all three produced 15 native player nodes in the reserved private arena with zero charged cycles and unchanged P1 root. Main original constructor regression 11/11. Source controller candidate inventory records actual direct call/argument functions and GP accesses, not an ownership map; these boss factories are not enabled in the gameplay profile yet. Boss-specific original input/collision/combat/render/transition scopes still require integration; Gladiator's different heap size also requires snapshot shape adjustment before enabling. Evidence: coop/evidence/v68-original-boss-factories.json. Source only and private native qualification, no proprietary code/assets or private links committed.
 
 Fresh matching normal v68 peers also cold-restored the actual Level04 checkpoint: expected/restored actor coordinates and HP matched, actual P2 input moved the original actor, 24/24 original local views per seat and three shared canonical samples. This is a verified reusable development starting point immediately before the first boss route, not a released playable campaign.
+
+v69 original boss integration checkpoint: actual controlled native Level04 exit,
+stock results (both real confirmation edges) and original loader transitioned
+both matching peers to the real Gladiator arena, using the same original Harry
+factory with its native 1408-byte private heap and carried personal resources.
+Observed actual native boss input/actor-motion call pairs in all three source
+overlays (existing PSXRecomp hook / actor projection architecture, not invented
+mechanics). Distinct diagnostic profiles only. First attempt in genuine native
+intro state8 yielded 35/35 restored original controller+motion scopes, zero
+horizontal movement; no false pass. Waiting for the actual original player's
+controllable state9, then real P2 input, gave 35/35 valid native transactions,
+32 movement rows, P2 Z2048→6318 while P1 X3072/Z2047–2048, zero P1 body writes,
+blocked accesses or charged calls; 71 matching native controller entry/return
+pairs, 45 shared digest samples through tick1408. The actual original boss
+scene was retained using the pinned runtime coordinated save at tick1309;
+both saves byte-identical (private only). Fresh matching v69c peers loaded that
+checkpoint through the existing stock provider and performed 34/34 native
+motion transactions, 28 direction-driven movement rows and six matching
+canonical samples. Normal Level04 no-fixture cold regression: native motion,
+24/24 genuine local views per seat, zero renderer verifier mismatches. Original
+source factory batches: 11/11 main levels, 3/3 bosses; 91 Python tests.
+Source-only original password route proof verifies actual native US shell
+three boss selection IDs14/15/16, so future QA can avoid unnecessary repeated
+campaign traversals. Evidence: coop/evidence/v69-original-gladiator-handoff.json,
+v69-original-gladiator-motion-initial.json, v69-original-gladiator-motion.json,
+v69-live-gladiator.json, v69-cold-gladiator-motion.json,
+v69-normal-level04-regression.json and v69-source-boss-passwords.json.
+The native boss motion qualification is not yet a playable shared battle;
+source contact/intro completion, boss target/damage/defeat, independent native
+boss cameras/HUD, Kryl/Baku runtime and remaining campaign/WAN remain to
+integrate. No secondary features or original game data committed. Primary
+sources: https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/docs/MOD_PACKAGES.md
+(noncommercial pin unchanged) and https://github.com/mstan/MegaManX4Recomp/blob/4cd9fd9ff0da6b927e51ac374dc4525434398441/src/mods/mmx4_coop_plugin.c (MIT architecture precedent, no third-party title code copied).

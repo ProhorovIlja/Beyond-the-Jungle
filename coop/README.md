@@ -1264,3 +1264,73 @@ The exit fixture now selects an original main-level descriptor (02–11), armed 
 `generate_native_boss_factory.py` matches the same original Harry constructor in Gladiator, Kryl and Baku overlays, including each actual native allocator GP pair and private template identity. `qualify_native_effects_link.py --boss-factory-dir PRIVATE_SOURCE --build PRIVATE_BUILD --output PRIVATE_RUN --bios OWNED_BIOS` executes the same original native constructor helper in all three arenas: 3/3, regular main 11/11. Gladiator's source heap is 1408 bytes; the other two are1424. The boss descriptors are deliberately not installed in the player runtime yet. `audit_native_boss_controller.py` records source controller candidates; the distinct original boss input, personal-context, AI and rendering scopes must be connected and validated in real gameplay before enabling these descriptors. See `evidence/v68-original-boss-factories.json`.
 
 Fresh normal campaign-probe peers cold-restored the real Level04 save and verified original P2 movement and 24/24 original views per seat. The private checkpoint is intended for the next original boss integration tests, not distribution.
+
+### v69 original Gladiator handoff, source boss control/motion scopes
+
+The prior exact three-boss source factories are now registered only in separate
+`native-campaign-boss-handoff` and `native-campaign-boss-motion` diagnostics. The
+ordinary main campaign profile remains unchanged. The actual Level04 exit,
+original results panel and both original confirmation edges loaded the real
+Gladiator overlay; the original Harry constructor allocated the 15-node second
+body (1408 bytes) with carried personal resources. The actual original player
+controller ran on both peers, with 21 matching entry/return observations and
+40 matching canonical digest samples. See
+`evidence/v69-original-gladiator-handoff.json`.
+
+The original source controller and root motion routines in all three actual boss
+overlays are now identified with source-defined call pairs and exact SHA guards.
+The experimental motion profile uses the existing native actor-body remapping,
+personal-field projection, stock uncharged guest invocation and RAM/scratch/CPU
+transaction. It does not duplicate physics or accept speculative shared boss
+effects. Gladiator's original spawn animation state 8 was observed for 35
+successfully restored private source controller/motion iterations with real P2
+input (no blocked device accesses, no P1 body writes, no charged execution);
+no horizontal movement was observed in that introductory state. This is a safe
+native-scope result, not a playable boss or completed movement qualification.
+See `evidence/v69-original-gladiator-motion-initial.json`. Kryl/Baku movement
+field banks are provisional source candidates, not installed for gameplay.
+Source contracts regenerate from owned private overlays with
+`audit_native_boss_controller.py --output-contract ... --main-factory-header ...`
+and `generate_native_boss_motion.py --private-exes ... --output ...`.
+
+The original US shell contains three native boss password routes. The read-only
+`audit_native_boss_password_route.py` verifies the actual native compare and
+scene-select call (original scene IDs 14,15,16). This supports fast future
+qualification through the game's own password screen, not fabricated progression.
+See `evidence/v69-source-boss-passwords.json`. Do not copy game bytes into Git.
+Pinned sources: [PSXRecomp mod hook contract](https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/docs/MOD_PACKAGES.md),
+[MegaManX4Recomp native actor projection](https://github.com/mstan/MegaManX4Recomp/blob/4cd9fd9ff0da6b927e51ac374dc4525434398441/src/mods/mmx4_coop_plugin.c)
+(MIT; no third-party title code reused; unchanged PSXRecomp noncommercial pin).
+The source batch 11/11 main and 3/3 bosses, 91 Python tests, and an ordinary
+Level04 cold-load/movement regression (24/24 genuine local views each, zero view
+verification mismatches) passed. Boss AI targeting, actual combat effects,
+independent camera/HUD and remaining original campaign transitions still need
+runtime qualification.
+
+Follow-up qualification of the same original native scope waited for the
+canonical source player to reach the original controllable state (not an
+injected state). With real independent P2 direction input, 35/35 native
+controller+motion transactions passed, 32 with movement. The second original
+body moved along Z from 2048 to 6318; canonical P1 remained at X3072/Z2047–2048.
+71 matched native source controller entries/returns and 45 shared canonical
+digest samples through tick1408. Before P2 input, the actual stock coordinated
+save at tick1309 captured both matching peers at the controllable Gladiator
+arena (independent original 1408-byte factory shape). Both private save files
+were byte-identical. Fresh v69c peers successfully cold-loaded this real boss
+checkpoint and executed 34/34 isolated native motion steps (28 direction-driven
+movement rows, six matching canonical digest samples). Source actor projection
+rollback includes the initial original P2 pose copy. See
+`evidence/v69-original-gladiator-motion.json`,
+`evidence/v69-live-gladiator.json` and
+`evidence/v69-cold-gladiator-motion.json`. Motion remains a controlled
+native diagnostic, not yet full shared boss gameplay. This saves the entire
+earlier level/intro replay for future combat and own-view testing.
+
+Reproduce on the actual locally owned disc/BIOS and pinned kit:
+`BTJ_BUILD_MODE=native-campaign-boss-motion`, use
+`qualify_native_resume.py --campaign-probe 4 --require-campaign-result --require-boss-handoff --require-boss-motion --retain-boss`
+with a verified actual Level04 development save/receipt. For the retained real
+boss save use `--boss-resume --save PRIVATE_BOSS_PST --prior-receipt RECEIPT`.
+Both use matching actual game processes and the stock PSXRecomp save/load
+provider. The separate diagnostic profile compatibility IDs prevent accidental
+peer mixing with the ordinary experimental main campaign.

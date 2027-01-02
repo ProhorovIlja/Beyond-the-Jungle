@@ -121,7 +121,7 @@ int main(int argc,char **argv) {
         uint8_t before_body[BODY_PARTS*NODE_BYTES],after_body[BODY_PARTS*NODE_BYTES];
         int poseok=p1result&&!native_charged&&p1!=out.root&&body_snapshot(d->table,0,before_body);
         if(poseok){psx_mod_write_word(p1+24u,987u);psx_mod_write_word(p1+28u,345u);psx_mod_write_word(p1+32u,654u);poseok=body_snapshot(d->table,0,before_body);}
-        poseok=poseok&&campaign_copy_native_pose(r,storage)&&body_snapshot(d->table,0,after_body)&&!memcmp(before_body,after_body,sizeof before_body)&&
+        poseok=poseok&&campaign_copy_native_body(r->root,r->table,storage)&&body_snapshot(d->table,0,after_body)&&!memcmp(before_body,after_body,sizeof before_body)&&
             psx_mod_read_word(out.root+24u)==987u&&psx_mod_read_word(out.root+28u)==345u&&psx_mod_read_word(out.root+32u)==654u;
         cpu.gpr[31]=r->actor_return;int dispatch=native_stage_actor(&cpu,r->actor)==r;
         cpu.gpr[31]+=4u;dispatch=dispatch&&native_stage_actor(&cpu,r->actor)==NULL;cpu.gpr[31]-=4u;

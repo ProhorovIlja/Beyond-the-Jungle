@@ -771,3 +771,61 @@ transport, with two local views (left/right default; top/bottom optional).
   The reconstructed checkout requires a fresh native rebuild and rerun before
   it can be called qualified. The retained original checkpoint avoids
   repeating the boss or movie. The campaign is not yet a playable release.
+
+## 2027-01-02 v73: original Craters play + unified online native build
+
+Recovered the actual owned disc and BIOS from the user's existing split
+input, verified both pinned SHA-256 identities, rebuilt v72 with the original
+PSXRecomp generator, no recreation. The actual cold Craters constructor
+checkpoint reproduced the blocker: legacy PASSWORD/CONTINUE launched the
+original card-status workflow and left gameplay mode/step 0, not ready.
+
+The original no-card continuation after Cross is present in all eleven
+main overlays. The read-only audit validates exact source controller branch,
+Cross gate, mode, enable, step and native button-clear stores. The single
+new adapter admits only the new co-op stage's legacy password continuation
+with the actual original Cross edge, expected native mode and original
+register values; it changes one branch comparison register, not gameplay
+RAM. The original controller sets its normal mode, active flag, frame step,
+and clears its pads. No manual/in-level save is modified. Native solo remains
+without this netplay hook.
+
+**Actual native Craters passed:** stock saved after authentic Gladiator
+victory/constructor loaded on both fresh peers, original branch at
+0x8002e650 selected tick 272, original P2 bootstrap tick 275 at
+(-5385,0,-4598), 255 HP and 5 lives. Real P2 direction input reached
+(-3749,-4714), step 21, P1 body unmodified. 20 successful original render
+frames for each independent seat, 21 matched actor rows, and 11 matching
+canonical digests (ticks 0 through 320). See v73-craters-native-play.json.
+This qualifies actual Craters gameplay at the original start, not the
+whole level or campaign.
+
+**Faster breadth-first qualification:** read-only source audit verified the
+original shell password table and stock loader for all 14 playable scene
+IDs (11 normal, 3 bosses). Separate scene-route QA profile uses source
+identity and the actual New Game invocation to select a native scene ID,
+then all original world initialization and original pad/renderer tests.
+It never seeds actor or object state or enters a shipping profile. Direct
+scene qualification driver is added; live scene route validation remains
+pending. Do not equate static scene mapping with gameplay.
+
+**Unified online profile:** merged the companion v71 ICE/WSS/TURN and
+room epoch/rematch work from the user's second co-op chat without replacing
+v72 rollback or original source changes. The single non-placement
+native-campaign-probe build now includes the existing boss adapters and the
+main campaign, excludes all source-route/exit/crank placement fixtures,
+uses v73-campaign-probe-netepoch2 identity, and links actual pinned
+recomp-net with ICE + WSS available. Verified original-title Linux build
+and local capability report. The optional signaling/relay is not a
+dedicated gameplay server; direct P2P remains the goal. The companion
+six-match test uses synthetic state and local signaling fixtures, not
+retail game or WAN. The actual game still requires direct Internet,
+drop-in/out, both remaining boss gameplay, camera and complete campaign
+qualification. Boss death policy and modern user-visible save/result
+menus are not declared complete.
+
+98 original/contract unit tests and 12 imported companion tests passed.
+Source audits generated all 11 continuation branch identities and 14 native
+scene routes from the authorized original disc. Shell syntax and git
+diff check passed. All proprietary disc/BIOS/derived game data remain
+private; only source contracts, code and documented evidence are committed.

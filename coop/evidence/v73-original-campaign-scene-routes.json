@@ -1,0 +1,119 @@
+{
+  "scope": "Read-only actual original shell selection contract; runtime stage gameplay requires separate verification.",
+  "shell_loader": "0x80020780",
+  "shell_loader_sha256": "d9e63484933315144483374e6fe7883d474c6cc494184051c927c3e5bd826b27",
+  "native_compare_call": "0x80025f78",
+  "native_compare_sha256": "ffd5c79651a2f201c67894e3aaf545fc570ad0107a843f068e43e6ed2e927df0",
+  "native_password_loader_call": "0x80026004",
+  "native_password_loader_sha256": "69127928e740016a9ba84c3655f2f434cce351d710b42925a7bfb9ce2f374e29",
+  "native_menu_loader_calls": [
+    {
+      "pc": "0x80025c0c",
+      "sha256": "2f7f9fccd846151e789eadf24d6973ddd4ed1482e343fe963ceaf2a9490d97e5"
+    },
+    {
+      "pc": "0x8002df60",
+      "sha256": "c42dae4a04ef4e158537d55ed51333de7901af9b152250a6f01be50391687603"
+    }
+  ],
+  "playable_routes": [
+    {
+      "level": 1,
+      "kind": "main",
+      "native_scene": 3,
+      "source_password_address": "0x8005304c",
+      "source_entry_sha256": "524276a0169349eac11bb616240daa3075cb67b0ecee30959e619242976c88b4"
+    },
+    {
+      "level": 2,
+      "kind": "main",
+      "native_scene": 4,
+      "source_password_address": "0x80053059",
+      "source_entry_sha256": "d5d3608fe1b324589e22c4aca12db70b6ca6516b86240ee5bf10d65c2ca9c317"
+    },
+    {
+      "level": 3,
+      "kind": "main",
+      "native_scene": 5,
+      "source_password_address": "0x80053066",
+      "source_entry_sha256": "4378baa6f00ccb12f26c1bf414217ef6631751bc08186b713b8eded155024542"
+    },
+    {
+      "level": 4,
+      "kind": "main",
+      "native_scene": 6,
+      "source_password_address": "0x80053073",
+      "source_entry_sha256": "906bb356979a8dfccbfddaebcec6139411ef9906ee770d512d33a21eb70ac6be"
+    },
+    {
+      "level": 5,
+      "kind": "main",
+      "native_scene": 7,
+      "source_password_address": "0x80053080",
+      "source_entry_sha256": "06a642bb40703b960ea043f20432dbc4df02f85cb9293909c5925eadc840a42e"
+    },
+    {
+      "level": 6,
+      "kind": "main",
+      "native_scene": 8,
+      "source_password_address": "0x8005308d",
+      "source_entry_sha256": "71189419e42575f45659a718b56ea51e7a1206c6a4f7454e4033c6d970e6c600"
+    },
+    {
+      "level": 7,
+      "kind": "main",
+      "native_scene": 9,
+      "source_password_address": "0x8005309a",
+      "source_entry_sha256": "2cde701489c3dc03ea5297badd28fe04ed2d0c3c2d43d3c5f688734311193ea7"
+    },
+    {
+      "level": 8,
+      "kind": "main",
+      "native_scene": 10,
+      "source_password_address": "0x800530a7",
+      "source_entry_sha256": "64f5cf0aa7d364ea8fa6712f793aa4622fdb3446c62c8bdc57ae28ab61b30066"
+    },
+    {
+      "level": 9,
+      "kind": "main",
+      "native_scene": 11,
+      "source_password_address": "0x800530b4",
+      "source_entry_sha256": "5179a169d25965da82c0944c0482c8460603253f37e38ea0db330fb18b9a401e"
+    },
+    {
+      "level": 10,
+      "kind": "main",
+      "native_scene": 12,
+      "source_password_address": "0x800530c1",
+      "source_entry_sha256": "d4eac9ff591cdc5cb2800c998cefb09eebb3271c7aef181a2f0975b427bff4be"
+    },
+    {
+      "level": 11,
+      "kind": "main",
+      "native_scene": 13,
+      "source_password_address": "0x800530ce",
+      "source_entry_sha256": "6a8493199a11d9be5d87f39a8f520695310d808074c45766161d22c164bdb4b6"
+    },
+    {
+      "level": 12,
+      "kind": "boss",
+      "native_scene": 14,
+      "source_password_address": "0x800530db",
+      "source_entry_sha256": "0820d1e541e041d3ec461b108ba8344a93e79989b033fe05449de410f35bc360"
+    },
+    {
+      "level": 13,
+      "kind": "boss",
+      "native_scene": 15,
+      "source_password_address": "0x800530e8",
+      "source_entry_sha256": "7b366b2b49b44315492dacff13afc25e92aaf3dcfbe75edd93d46a7a9c70a309"
+    },
+    {
+      "level": 14,
+      "kind": "boss",
+      "native_scene": 16,
+      "source_password_address": "0x800530f5",
+      "source_entry_sha256": "bf81ccd65354914ca1a906bc72cff0ee9117dcad7541d2721000dba1b499d2d7"
+    }
+  ]
+}

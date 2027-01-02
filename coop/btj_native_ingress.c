@@ -5393,6 +5393,58 @@ static void local_view_flip(CPUState *cpu,uint32_t addr) {
     fprintf(stderr,"BTJ_LOCAL_VIEW_RESULT tick=%u ok=%d digest=%08x/%08x rect=%u/%u/%u/%u\n",tick,ok,before,after,rect.x,rect.y,rect.w,rect.h);
 }
 #endif
+#ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+/* On a newly constructed co-op level, the prior shared results choice is
+ * already the authoritative continuation. The legacy PASSWORD screen
+ * cannot own an independent memory card transaction for each seat.
+ * Admit actual Cross through the source no-card continue branch; original
+ * code alone restores its normal mode, active flag, frame step and inputs.
+ * Do not change any manual save or in-level pause branch. */
+typedef struct {uint32_t level,pc,word,mode_reg,minus_reg,restore_mode_reg,restore_active_reg;const char *sha;} NativePasswordContinue;
+#include "btj_native_password_continue_contract.h"
+static void campaign_password_continue(CPUState *cpu,uint32_t address) {
+    if(!cpu||!private_storage||!private_table||!psx_netplay_active()||native_projection_probe_active||
+       psx_mod_local_view_scope()||psx_mod_read_word(private_storage+P2_READY))return;
+    const unsigned level=psx_mod_read_word(private_storage+P2_CAMPAIGN_LEVEL);
+    if(!level||level>NATIVE_ACTOR_RUNTIME_COUNT)return;
+    const NativeActorRuntimeContract *d=&native_actor_runtimes[level-1u];
+    const NativePasswordContinue *r=&native_password_continue[level-1u];
+    if(r->level!=level||r->pc!=address||cpu->gpr[28]!=d->gp||!identity(r->pc,r->sha)||
+       native_stage_read(d,0x258u)!=0xffffffe2u||native_stage_read(d,0x804u)!=0u||
+       !(native_stage_read(d,0x704u)&0x40u)||cpu->gpr[r->mode_reg]!=0xffffffe2u||
+       cpu->gpr[r->minus_reg]!=0xfffffff1u)return;
+    if(r->restore_mode_reg!=2u&&(cpu->gpr[r->restore_mode_reg]!=UINT32_MAX||
+       cpu->gpr[r->restore_active_reg]!=1u))return;
+    cpu->gpr[r->mode_reg]=cpu->gpr[r->minus_reg];
+    if(trace())fprintf(stderr,"BTJ_NATIVE_PASSWORD_CONTINUE level=%u tick=%u source_branch=%08x\n",level,psx_netplay_sim_tick(),address);
+}
+#endif
+#ifdef BTJ_COOP_TEST_SCENE_ROUTE
+/* Qualification only: direct the original shell's genuine New Game
+ * invocation to one of the source password table's scene IDs (3..16).
+ * The original loader still reads the original disc and initializes
+ * the complete world/player state; no level RAM or mechanics are seeded. */
+static void campaign_source_scene_route(CPUState *cpu,uint32_t address) {
+    if(!cpu||address!=0x80020780u||!psx_netplay_active()||private_storage||
+       cpu->gpr[4]!=3u||!identity(address,"d9e63484933315144483374e6fe7883d474c6cc494184051c927c3e5bd826b27"))return;
+    const uint32_t ra=cpu->gpr[31];
+    if(ra==0x80025c14u){
+        if(!identity(ra-8u,"2f7f9fccd846151e789eadf24d6973ddd4ed1482e343fe963ceaf2a9490d97e5"))return;
+    }else if(ra==0x8002df68u){
+        if(!identity(ra-8u,"c42dae4a04ef4e158537d55ed51333de7901af9b152250a6f01be50391687603"))return;
+    }else return;
+    if(cpu->gpr[5]!=UINT32_MAX&&cpu->gpr[5]!=UINT32_MAX-1u)return;
+    const char *v=getenv("BTJ_COOP_TEST_SCENE");char *end=NULL;
+    if(!v||!*v)return;
+    const unsigned long level=strtoul(v,&end,10);
+    if(!end||*end||level<1ul||level>14ul)return;
+    cpu->gpr[4]=(uint32_t)level+2u;
+    /* Same source loader arguments as the original successful password. */
+    cpu->gpr[5]=UINT32_MAX;cpu->gpr[6]=0u;
+    fprintf(stderr,"BTJ_NATIVE_SOURCE_SCENE_ROUTE level=%lu scene=%u tick=%u source_call=%08x\n",
+            level,cpu->gpr[4],psx_netplay_sim_tick(),ra-8u);
+}
+#endif
 PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
     if(!btj_register_snapshot_provider()) {
@@ -5404,13 +5456,15 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_ROLLBACK)
-        .compatibility_id="btj-native-coop-integrated-v72-rollback-qualification",
+#if defined(BTJ_COOP_TEST_SCENE_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v73-scene-route-qa",
+#elif defined(BTJ_COOP_TEST_ROLLBACK)
+        .compatibility_id="btj-native-coop-integrated-v73-rollback-qualification",
 #elif defined(BTJ_COOP_TEST_BOSS_VALVE)
         .compatibility_id="btj-native-coop-integrated-v71-boss-chain-shared-fixture",
-#elif defined(BTJ_COOP_TEST_BOSS_MOTION)
-        .compatibility_id="btj-native-coop-integrated-v71-boss-contact-fixture",
-#elif defined(BTJ_COOP_TEST_BOSS_HANDOFF)
+#elif defined(BTJ_COOP_TEST_BOSS_MOTION) && !defined(BTJ_COOP_CAMPAIGN_UNIFIED)
+        .compatibility_id="btj-native-coop-integrated-v73-boss-contact-fixture",
+#elif defined(BTJ_COOP_TEST_BOSS_HANDOFF) && !defined(BTJ_COOP_CAMPAIGN_UNIFIED)
         .compatibility_id="btj-native-coop-integrated-v69-boss-handoff-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-exit-fixture",
@@ -5431,7 +5485,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v68-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v73-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5542,6 +5596,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
        !psx_game_register_netplay_instruction(0x80045780u,0x34020001u,native_checkpoint_witness)||
        !psx_game_register_netplay_instruction(0x800457a0u,0x8c620018u,native_checkpoint_copy))abort();
 #endif
+#ifdef BTJ_COOP_TEST_SCENE_ROUTE
+    if(!psx_game_register_netplay_function_entry(0x80020780u,campaign_source_scene_route))abort();
+#endif
 #ifdef BTJ_COOP_TEST_BOSS_HANDOFF
     for(unsigned i=0;i<sizeof native_boss_factories/sizeof native_boss_factories[0];++i)
         if(!psx_game_register_netplay_function_entry(native_boss_factories[i].entry,ctor_entry))abort();
@@ -5554,6 +5611,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #endif
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    for(unsigned i=0;i<sizeof native_password_continue/sizeof native_password_continue[0];++i){const NativePasswordContinue *r=&native_password_continue[i];if(!psx_game_register_netplay_instruction(r->pc,r->word,campaign_password_continue))abort();}
     for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();
     for(unsigned i=1;i<NATIVE_ACTOR_RUNTIME_COUNT;++i)for(unsigned j=0;j<2u;++j){
         const NativeMechanismBinding *b=&native_mechanism_bindings[i][j];

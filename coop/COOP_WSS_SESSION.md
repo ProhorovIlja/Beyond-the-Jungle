@@ -221,3 +221,16 @@ sessions, 48 peer match runs; 6 abrupt loss/rejoin cases. The negative
 baseline now explicitly shows the fresh guest's old LAUNCH accepted
 before Ready, and the assertion fails. The final patch chain was applied
 and compared byte-for-byte; mode tests 7/7 and identity tests 5/5.
+
+## v73: actual network exercised with checkpoint policy
+
+Ember v73 already merged the v71 online build and qualified original
+Craters start. The companion merge retains v73 source, imports fresh-seat
+launch protection, and updates the online identity to netepoch5.
+The production checkpoint header now drives the actual WSS/ICE fixture
+SAVE coordinator and recovery LOAD hash probe. In three hard guest
+loss cases the host starts a second SAVE to the alternate slot, simulates
+a partial serialized write, then restores the previous confirmed state to
+the new guest. All 6 scenarios passed, 24 peer runs, digest b828dbff.
+Native stock machine serialization/apply and real public WAN are not
+covered by this fixture. See COOP_CHECKPOINT_RECOVERY.md.

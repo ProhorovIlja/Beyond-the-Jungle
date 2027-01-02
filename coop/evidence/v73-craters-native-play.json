@@ -1,0 +1,555 @@
+{
+  "actor_moved": [
+    "335",
+    "21",
+    "8",
+    "3",
+    "1000",
+    "0000",
+    "-3749",
+    "-4714",
+    "90",
+    "0",
+    "-64",
+    "-64",
+    "255",
+    "0",
+    "0",
+    "0",
+    "1",
+    "0",
+    "0",
+    "0",
+    "573",
+    "3734",
+    "3354",
+    "1"
+  ],
+  "actor_paired_rows": 21,
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160,
+    192,
+    224,
+    256,
+    288,
+    320
+  ],
+  "initial": [
+    "275",
+    "-5385",
+    "0",
+    "-4598",
+    "255",
+    "5"
+  ],
+  "ok": true,
+  "original_mode_observations": [
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 0
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 9
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 20
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 30
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 39
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 46
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 52
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 58
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 69
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 80
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 91
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 102
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 114
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 126
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 137
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 151
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 164
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 0
+        }
+      ],
+      "tick": 182
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        }
+      ],
+      "tick": 194
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        }
+      ],
+      "tick": 207
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        }
+      ],
+      "tick": 220
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        }
+      ],
+      "tick": 232
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        }
+      ],
+      "tick": 243
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 1
+        }
+      ],
+      "tick": 256
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 0
+        },
+        {
+          "input": 0,
+          "mode": 4294967266,
+          "step": 0
+        }
+      ],
+      "tick": 267
+    },
+    {
+      "desync": [
+        0,
+        0
+      ],
+      "fields": [
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 1
+        },
+        {
+          "input": 0,
+          "mode": 4294967295,
+          "step": 1
+        }
+      ],
+      "tick": 274
+    }
+  ],
+  "password_continue_input_ticks": [
+    267
+  ],
+  "render_frames_per_seat": [
+    20,
+    20
+  ],
+  "scope": "Authentic original Level05 constructor stock checkpoint from Gladiator; actual original password continue and real P2 input."
+}

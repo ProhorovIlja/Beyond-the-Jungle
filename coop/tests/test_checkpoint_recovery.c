@@ -28,14 +28,16 @@ static int savestate_pending(void) { return pending; }
 static int psx_netplay_request_save(int slot) {
     ++saves; if (accept_save) {g_np.xfer=NP_XFER_SAVE_COORD; g_np.xfer_slot=slot;} return 1;
 }
+static void btj_cp_load_accepted(void);
 static int psx_netplay_request_load(int slot) {
-    ++loads; if (accept_load) {g_np.xfer=NP_XFER_LOAD_PROBE; g_np.xfer_slot=slot;} return 1;
+    ++loads; if (accept_load) {g_np.xfer=NP_XFER_LOAD_PROBE; g_np.xfer_slot=slot; btj_cp_load_accepted();} return 1;
 }
 #include "../btj_checkpoint_recovery.h"
 static int checks;
 #define CHECK(x) do { assert(x); ++checks; } while (0)
 static void reset(void) {
     memset(&btj_cp,0,sizeof(btj_cp)); memset(&g_np,0,sizeof(g_np));
+    btj_cp_startup_consumed=0; unsetenv("BTJ_COOP_CHECKPOINT_ALT_SLOT"); unsetenv("BTJ_COOP_RESUME_SLOT");
     strcpy(join.lobby_id,"room-A"); setenv("BTJ_COOP_CHECKPOINT_SLOT","11",1);
     connected=host=file_ok=accept_save=accept_load=1;
     busy=pending=saves=loads=0; file_size=262144; file_crc=0x1234;
@@ -67,7 +69,7 @@ int main(void) {
     reconnect(); busy=1; CHECK(btj_cp_poll() && !loads && btj_cp.resume);
     busy=0; CHECK(btj_cp_poll() && loads==1 && btj_cp.loading && !btj_cp.resume);
     btj_netplay_checkpoint_event(); CHECK(!btj_cp.pending);
-    g_np.xfer=NP_XFER_NONE; g_np.load_sync_done=1; CHECK(btj_cp_poll() && !btj_cp.loading && btj_cp.valid);
+    g_np.load_sync_done=1; btj_cp_load_complete(); g_np.xfer=NP_XFER_NONE; g_np.load_sync_done=0; CHECK(btj_cp_poll() && !btj_cp.loading && btj_cp.valid);
     reconnect(); CHECK(btj_cp_poll() && loads==2);
     g_np.xfer=NP_XFER_NONE; g_np.load_sync_done=0;
     CHECK(!btj_cp_poll() && g_np.load_apply_failed && !btj_cp.valid);
@@ -83,5 +85,18 @@ int main(void) {
     g_np.xfer=NP_XFER_NONE; CHECK(btj_cp_poll() && !btj_cp.saving); btj_cp_disconnected(); CHECK(!btj_cp.armed);
     reset(); btj_cp_begin(); commit(); ++file_crc; btj_cp_disconnected(); CHECK(!btj_cp.armed);
     reset(); btj_cp_begin(); commit(); btj_cp_disconnected(); btj_cp_end(); setenv("BTJ_COOP_CHECKPOINT_SLOT","10",1); btj_cp_begin(); CHECK(!btj_cp.resume);
+    reset(); setenv("BTJ_COOP_CHECKPOINT_ALT_SLOT","10",1); btj_cp_begin(); commit();
+    CHECK(btj_cp.committed_slot==11); btj_netplay_checkpoint_event(); CHECK(btj_cp_poll() && btj_cp.valid && btj_cp.write_slot==10);
+    g_np.xfer=NP_XFER_NONE; CHECK(btj_cp_poll() && !btj_cp.saving && btj_cp.committed_slot==11); reconnect();
+    CHECK(btj_cp_poll() && g_np.xfer_slot==11);
+    btj_cp_load_complete(); g_np.xfer=NP_XFER_NONE; CHECK(btj_cp_poll());
+    commit(); CHECK(btj_cp.committed_slot==10); commit(); CHECK(btj_cp.committed_slot==11);
+    CHECK(psx_netplay_request_load(3)); CHECK(!btj_cp.valid && !btj_cp.armed);
+    reset(); setenv("BTJ_COOP_CHECKPOINT_ALT_SLOT","11",1); btj_cp_begin(); CHECK(!btj_cp.enabled);
+    reset(); setenv("BTJ_COOP_CHECKPOINT_ALT_SLOT","10",1); setenv("BTJ_COOP_RESUME_SLOT","10",1);
+    btj_cp_begin(); CHECK(btj_cp.resume && btj_cp.valid && btj_cp.committed_slot==10); CHECK(btj_cp_poll() && loads==1);
+    btj_cp_load_complete(); g_np.xfer=NP_XFER_NONE; CHECK(btj_cp_poll()); btj_cp_end(); btj_cp_begin(); CHECK(!btj_cp.resume);
+    reset(); setenv("BTJ_COOP_RESUME_SLOT","3",1); btj_cp_begin(); CHECK(btj_cp.resume && !btj_cp.valid);
+    CHECK(!btj_cp_poll() && !loads);
     printf("checkpoint adapter: %d checks passed\n", checks);
 }

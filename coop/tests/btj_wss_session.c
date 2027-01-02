@@ -53,6 +53,48 @@ typedef struct Peer { RNetSession *s; int slot, published, invalid; rnet_u32 dig
 static Peer p;
 static unsigned char payload[BYTES];
 static int signal_failed, match_signals;
+/* Exercise the identical production checkpoint policy with real transport.
+ * Only PSX machine serialization is synthetic; files and transfers are real. */
+#define SAVESTATE_SLOTS 12
+enum { NP_XFER_NONE, NP_XFER_SAVE_COORD, NP_XFER_LOAD_PROBE };
+static struct { int local_slot, rollback, xfer, xfer_slot, load_sync_done, load_apply_failed; } g_np;
+static FILE *state_slots[SAVESTATE_SLOTS];
+static int savestate_slot_compatible(int slot, char *reason, size_t cap) {
+    (void)reason; (void)cap; return slot>=0 && slot<SAVESTATE_SLOTS && state_slots[slot];
+}
+static int np_slot_crc(int slot, uint32_t *sz, uint32_t *crc) {
+    FILE *f=state_slots[slot]; unsigned char buf[4096]; size_t n; uint32_t c=0xffffffffu, total=0;
+    if(!f || fseek(f,0,SEEK_SET)) return 0;
+    while((n=fread(buf,1,sizeof buf,f))) {
+        total+=(uint32_t)n;
+        for(size_t i=0;i<n;++i) {
+            c^=buf[i];
+            for(int j=0;j<8;++j)c=(c>>1)^((0u-(c&1u))&0xedb88320u);
+        }
+    }
+    if(ferror(f)) return 0;
+    *sz=total; *crc=~c; return total==BYTES;
+}
+static int np_xfer_busy(void) { return g_np.xfer!=NP_XFER_NONE || rnet_session_state_busy(p.s); }
+static int savestate_pending(void) { return 0; }
+static int psx_netplay_request_save(int slot) {
+    if(rnet_session_state_probe(p.s,RNET_STATE_OP_SAVE,(rnet_u8)slot,0,rnet_session_sim_tick(p.s))!=0) return 1;
+    g_np.xfer=NP_XFER_SAVE_COORD; g_np.xfer_slot=slot; return 1;
+}
+static void btj_cp_load_accepted(void);
+static int psx_netplay_request_load(int slot) {
+    uint32_t size,crc;
+    if(!np_slot_crc(slot,&size,&crc) ||
+       rnet_session_state_probe(p.s,RNET_STATE_OP_LOAD,(rnet_u8)slot,size,crc)!=0) return 1;
+    g_np.xfer=NP_XFER_LOAD_PROBE; g_np.xfer_slot=slot; btj_cp_load_accepted(); return 1;
+}
+#include "../btj_checkpoint_recovery.h"
+static void store_slot(int slot, const void *buf, size_t len) {
+    if(state_slots[slot]) fclose(state_slots[slot]);
+    state_slots[slot]=tmpfile();
+    assert(state_slots[slot] && fwrite(buf,1,len,state_slots[slot])==len && !fflush(state_slots[slot]));
+}
+
 static void signal_out(const RNetSignal *m,void *ctx) {
     (void)ctx;
     if(psx_lobby_send_signal((int)m->type,(int)m->flag,m->text)!=0) signal_failed=1;
@@ -188,8 +230,10 @@ int main(int argc,char **argv){
     end=psx_host_mono_ms()+10000;
     while(!psx_lobby_in_lobby() && psx_host_mono_ms()<end) assert(!pump());
     assert(psx_lobby_in_lobby() && psx_lobby_is_host()==!seat);
-    FILE *checkpoint=(!seat && recovery)?tmpfile():NULL;
-    if(!seat && recovery) assert(checkpoint);
+    g_np.local_slot=seat;
+    assert(!setenv("BTJ_COOP_CHECKPOINT_SLOT","2",1));
+    assert(!setenv("BTJ_COOP_CHECKPOINT_ALT_SLOT","3",1));
+    unsetenv("BTJ_COOP_RESUME_SLOT");
     unsigned last_sid=psx_lobby_join_info()->session_id;
     for(int round=replacement?1:0; round<(crash?1:2); ++round) {
     p.published=p.invalid=0; p.digest=2166136261u; match_signals=0;
@@ -245,29 +289,45 @@ int main(int argc,char **argv){
      * STATE_BEGIN can stall admission, so starting earlier deadlocks a
      * receiver still in tick_to(). */
     int coordinated=0;
-    if(!seat) assert(!rnet_session_state_probe(p.s,RNET_STATE_OP_SAVE,2,0,80));
+    int recover_load=recovery && round;
+    if(!seat) {
+        btj_cp_begin();
+        if(!round) {
+            btj_netplay_checkpoint_event(); assert(btj_cp_poll() && btj_cp.saving);
+            assert(g_np.xfer_slot==2);
+        } else if(recover_load) {
+            assert(btj_cp.resume && btj_cp.committed_slot==2);
+            assert(btj_cp_poll() && btj_cp.loading && g_np.xfer_slot==2);
+        } else assert(!rnet_session_state_probe(p.s,RNET_STATE_OP_SAVE,2,0,80));
+    }
     end=psx_host_mono_ms()+15000;
     while(!coordinated && psx_host_mono_ms()<end) {
         assert(!pump());
         if(!seat) {
             int match=0;
             if(rnet_session_state_probe_take_reply(p.s,&match)) {
-                assert(match);
+                assert(match==!recover_load);
                 rnet_session_state_probe_finish(p.s); coordinated=1;
             }
         } else {
             rnet_u8 op=255,slot=255; rnet_u32 size=1,crc=0;
             if(rnet_session_state_probe_pending(p.s,&op,&slot,&size,&crc)) {
-                assert(op==RNET_STATE_OP_SAVE && slot==2 && !size && crc==80);
-                assert(!rnet_session_state_probe_reply(p.s,1)); coordinated=1;
+                if(recover_load) {
+                    assert(op==RNET_STATE_OP_LOAD && slot==2 && size==BYTES && crc);
+                    assert(!rnet_session_state_probe_reply(p.s,0));
+                } else {
+                    assert(op==RNET_STATE_OP_SAVE && slot==2 && !size && crc==80);
+                    assert(!rnet_session_state_probe_reply(p.s,1));
+                }
+                coordinated=1;
             }
         }
     }
     assert(coordinated);
-    if(checkpoint && round) {
+    if(!seat && recover_load) {
         memset(payload,0,sizeof payload);
-        rewind(checkpoint);
-        assert(fread(payload,1,sizeof payload,checkpoint)==sizeof payload);
+        rewind(state_slots[2]);
+        assert(fread(payload,1,sizeof payload,state_slots[2])==sizeof payload);
     } else for(size_t i=0;i<sizeof payload;i++) payload[i]=(unsigned char)((i*17u+(i>>5))&255u);
     int op_expected=round ? RNET_STATE_OP_LOAD : RNET_STATE_OP_SAVE;
     if(!seat) assert(!rnet_session_state_begin(p.s,op_expected,2,payload,sizeof payload));
@@ -283,8 +343,10 @@ int main(int argc,char **argv){
         }
     }
     assert(completed);
-    if(checkpoint && !round) {
-        assert(fwrite(payload,1,sizeof payload,checkpoint)==sizeof payload && !fflush(checkpoint));
+    if(!seat && !round) {
+        store_slot(2,payload,sizeof payload);
+        g_np.xfer=NP_XFER_NONE; btj_cp_save_complete();
+        assert(btj_cp.valid && btj_cp.committed_slot==2);
     }
     if(round) {
         /* Same ready rendezvous and resync/prime calls as stock PSXRecomp
@@ -316,6 +378,14 @@ int main(int argc,char **argv){
         rnet_u8 initial[3]={(rnet_u8)(seat+1),0,(rnet_u8)(seat?0xA5:0x5A)};
         rnet_session_prime_delay_inputs(p.s,initial,sizeof initial);
         assert(rnet_session_sim_tick(p.s)==0);
+        /* Match stock callback order: first admitted tick, then clear the
+         * transient load_sync_done flag, then policy polls again. */
+        if(!seat && recover_load) {
+            tick_to(1); g_np.load_sync_done=1; btj_cp_load_complete();
+            g_np.xfer=NP_XFER_NONE; g_np.load_sync_done=0;
+            assert(btj_cp_poll() && !btj_cp.loading && !g_np.load_apply_failed);
+            printf("CHECKPOINT POLICY restored=2 partial_alternate_ignored=1\n");
+        }
         printf("LOAD SYNC seat=%d ready=1 resync=1\n",seat); fflush(stdout);
     }
     tick_to(TICKS); check_path(mode);
@@ -332,6 +402,11 @@ int main(int argc,char **argv){
             fflush(stdout); _exit(42);
         }
         assert(!seat);
+        /* Second real SAVE probe is accepted but the guest never replies.
+         * Simulate an interrupted serialized write to the alternate file. */
+        btj_netplay_checkpoint_event(); assert(btj_cp_poll() && btj_cp.saving);
+        assert(btj_cp.write_slot==3 && btj_cp.committed_slot==2 && btj_cp.valid);
+        store_slot(3,payload,4096);
         end=psx_host_mono_ms()+15000;
         while(!rnet_session_peer_disconnected(p.s,1200) && psx_host_mono_ms()<end) {
             assert(!pump());
@@ -345,6 +420,8 @@ int main(int argc,char **argv){
         assert(!rnet_session_peer_disconnected(p.s,0)); /* timeout, not BYE */
         assert(psx_lobby_connected());
         printf("HARD LOSS seat=%d timeout=1 bye=0 ticks=%d\n",seat,p.published); fflush(stdout);
+        btj_cp_disconnected(); assert(btj_cp.armed && btj_cp.committed_slot==2);
+        btj_cp_end(); g_np.xfer=NP_XFER_NONE;
         rnet_session_destroy(p.s); p.s=NULL;
         stock_rematch();
         assert(!psx_lobby_all_ready());
@@ -358,11 +435,12 @@ int main(int argc,char **argv){
     end=psx_host_mono_ms()+5000;
     while(!rnet_session_peer_disconnected(p.s,0) && psx_host_mono_ms()<end) assert(!pump());
     assert(rnet_session_peer_disconnected(p.s,0));
+    btj_cp_end(); g_np.xfer=NP_XFER_NONE;
     rnet_session_destroy(p.s); p.s=NULL;
     stock_rematch();
     assert(!psx_lobby_all_ready());
     atomic_store(&deny_direct,0);
     }
-    if(checkpoint) fclose(checkpoint);
+    for(int i=0;i<SAVESTATE_SLOTS;++i) if(state_slots[i]) fclose(state_slots[i]);
     psx_lobby_disconnect(); return 0;
 }

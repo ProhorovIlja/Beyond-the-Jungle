@@ -1,0 +1,167 @@
+mode=0 peer=0
+08:22:50 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:22:50 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=0 round=1
+08:22:50 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+btj: co-op checkpoint slot=2 committed=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+08:22:51 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:22:51 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=0 round=2
+08:22:51 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=1
+LAUNCH seat=1 session=1112820241 mode=0 round=1
+08:22:50 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+LAUNCH seat=1 session=1112820242 mode=0 round=2
+08:22:51 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+CHAIN PASS mode=0 signals=12 late_rtt=3 early_match=2 stale_epoch=2 digest=b828dbff
+mode=0 peer=0
+08:22:52 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:22:52 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=0 round=1
+08:22:52 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+btj: co-op checkpoint slot=2 committed=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+HARD LOSS seat=0 timeout=1 bye=0 ticks=162
+btj: co-op checkpoint recovery armed slot=2
+08:22:54 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:22:54 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=0 round=2
+08:22:54 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=1
+btj: co-op checkpoint slot=2 restored
+CHECKPOINT POLICY restored=2 partial_alternate_ignored=1
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=1
+LAUNCH seat=1 session=1112820241 mode=0 round=1
+08:22:52 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=2
+LAUNCH seat=1 session=1112820242 mode=0 round=2
+08:22:54 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+RECOVERY PASS mode=0 signals=12 late_rtt=4 early_match=2 stale_epoch=2 digest=b828dbff
+mode=1 peer=0
+08:22:55 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:22:55 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=1 round=1
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+btj: co-op checkpoint slot=2 committed=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1314
+08:22:57 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:22:57 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=1 round=2
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1970
+mode=1 peer=1
+LAUNCH seat=1 session=1112820242 mode=1 round=1
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1434
+LAUNCH seat=1 session=1112820243 mode=1 round=2
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=2144
+CHAIN PASS mode=1 signals=12 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=1 peer=0
+08:23:00 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:23:00 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=1 round=1
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+btj: co-op checkpoint slot=2 committed=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1365
+HARD LOSS seat=0 timeout=1 bye=0 ticks=163
+btj: co-op checkpoint recovery armed slot=2
+08:23:04 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:23:04 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=1 round=2
+INPUT seat=0 ticks=80 signals=2
+btj: co-op checkpoint slot=2 alternate=3 resume=1
+btj: co-op checkpoint slot=2 restored
+CHECKPOINT POLICY restored=2 partial_alternate_ignored=1
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1956
+mode=1 peer=1
+LAUNCH seat=1 session=1112820242 mode=1 round=1
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1472
+mode=1 peer=2
+LAUNCH seat=1 session=1112820243 mode=1 round=2
+INPUT seat=1 ticks=80 signals=2
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=2161
+RECOVERY PASS mode=1 signals=12 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=2 peer=0
+08:23:07 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:23:07 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=2 round=1
+INPUT seat=0 ticks=80 signals=4
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+btj: co-op checkpoint slot=2 committed=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=6 turn=1407
+08:23:10 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:23:10 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820244 mode=2 round=2
+INPUT seat=0 ticks=80 signals=4
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1696
+mode=2 peer=1
+LAUNCH seat=1 session=1112820243 mode=2 round=1
+INPUT seat=1 ticks=80 signals=4
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1588
+LAUNCH seat=1 session=1112820244 mode=2 round=2
+INPUT seat=1 ticks=80 signals=4
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1886
+CHAIN PASS mode=2 signals=20 late_rtt=4 early_match=2 stale_epoch=2 digest=b828dbff
+mode=2 peer=0
+08:23:14 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:23:14 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820243 mode=2 round=1
+INPUT seat=0 ticks=80 signals=4
+btj: co-op checkpoint slot=2 alternate=3 resume=0
+btj: co-op checkpoint slot=2 committed=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=6 turn=1338
+HARD LOSS seat=0 timeout=1 bye=0 ticks=162
+btj: co-op checkpoint recovery armed slot=2
+08:23:18 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:23:18 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820244 mode=2 round=2
+INPUT seat=0 ticks=80 signals=4
+btj: co-op checkpoint slot=2 alternate=3 resume=1
+btj: co-op checkpoint slot=2 restored
+CHECKPOINT POLICY restored=2 partial_alternate_ignored=1
+LOAD SYNC seat=0 ready=1 resync=1
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=7 turn=1721
+mode=2 peer=1
+LAUNCH seat=1 session=1112820243 mode=2 round=1
+INPUT seat=1 ticks=80 signals=4
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1437
+mode=2 peer=2
+LAUNCH seat=1 session=1112820244 mode=2 round=2
+INPUT seat=1 ticks=80 signals=4
+LOAD SYNC seat=1 ready=1 resync=1
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1936
+RECOVERY PASS mode=2 signals=20 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff

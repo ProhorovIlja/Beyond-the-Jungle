@@ -109,3 +109,28 @@ if '--boss-handoff' in sys.argv[2:]:
   i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16)for x in current}
   lines[i]=key+' = '+json.dumps(current+[f'0x{x:08X}' for x in sorted(sites-current_int)])+'\n'
   p.write_text(''.join(lines))
+
+# Only the explicit source-scene qualification profile can intercept the
+# original shell loader. No production profile registers this shortcut.
+if '--scene-route' in sys.argv[2:]:
+ lines=p.read_text().splitlines(keepends=True)
+ ix=[i for i,v in enumerate(lines) if v.startswith('mod_function_entry_funcs = [')]
+ if len(ix)!=1:raise SystemExit('missing original function-entry config')
+ i=ix[0];current=json.loads(lines[i].split('=',1)[1])
+ if 0x80020780 not in {int(x,16) for x in current}:current.append('0x80020780')
+ lines[i]='mod_function_entry_funcs = '+json.dumps(current)+'\n'
+ p.write_text(''.join(lines))
+
+# Source no-card continue branches; only fresh co-op stage gate may use them.
+password=Path(__file__).with_name('btj_native_password_continue_contract.h')
+gates=set()
+for line in password.read_text().splitlines():
+ if line.startswith('    {'):
+  fields=re.findall(r'0x([0-9a-f]+)u',line);gates.add(int(fields[1],16))
+assert len(gates)==11
+lines=p.read_text().splitlines(keepends=True)
+ix=[i for i,v in enumerate(lines)if v.startswith('mod_instruction_sites = [')]
+assert len(ix)==1
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16)for x in current}
+lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}'for x in sorted(gates-current_int)])+'\n'
+p.write_text(''.join(lines))

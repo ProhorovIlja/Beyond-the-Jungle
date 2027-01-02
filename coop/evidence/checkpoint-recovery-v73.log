@@ -1,0 +1,51 @@
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=1
+btj: co-op checkpoint slot=11 restored
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=1
+btj: co-op checkpoint recovery refused: slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=1
+btj: co-op checkpoint recovery refused: slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=1
+btj: co-op checkpoint recovery refused: slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=1
+btj: co-op checkpoint recovery refused: slot=11
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint slot=11 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=10 alternate=-1 resume=0
+btj: co-op checkpoint slot=11 alternate=10 resume=0
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint recovery armed slot=11
+btj: co-op checkpoint slot=11 alternate=10 resume=1
+btj: co-op checkpoint slot=11 restored
+btj: co-op checkpoint slot=10 committed=1
+btj: co-op checkpoint slot=11 committed=1
+btj: co-op checkpoint slot=11 alternate=10 resume=1
+btj: co-op checkpoint slot=10 restored
+btj: co-op checkpoint slot=11 alternate=10 resume=0
+btj: co-op checkpoint slot=11 alternate=-1 resume=1
+btj: co-op checkpoint recovery refused: slot=3
+checkpoint adapter: 96 checks passed

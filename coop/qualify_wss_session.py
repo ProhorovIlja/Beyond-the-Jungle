@@ -156,6 +156,7 @@ async def scenario(mode, cert, ctx, client, port, recovery=False):
                 expected=42 if recovery and i==1 else 0
                 assert procs[i].returncode==expected,(mode,i,room.errors)
                 if recovery and i==0: assert 'HARD LOSS seat=0 timeout=1 bye=0' in out.decode()
+                if recovery and i==0: assert 'CHECKPOINT POLICY restored=2 partial_alternate_ignored=1' in out.decode()
                 if not recovery or i!=1: assert f'LOAD SYNC seat={min(i,1)} ready=1 resync=1' in out.decode()
                 matches=list(re.finditer(r'DONE seat=(\d+) ticks=160 digest=([0-9a-f]{8}) state=262144 signals=(\d+) blocked=(\d+) turn=(\d+)',out.decode()))
                 assert len(matches)==(1 if recovery and i else 2)

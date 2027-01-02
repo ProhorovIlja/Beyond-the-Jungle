@@ -1,0 +1,27 @@
+{
+  "chain_commit": 1,
+  "coordinated_stock_save_tick": 422,
+  "count": 4,
+  "first_source_controller": [
+    "12",
+    "1204",
+    "8001c808",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "801cc24c",
+    "3072",
+    "1527",
+    "2048"
+  ],
+  "identical_save": true,
+  "level": 12,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "phase": 5,
+  "result_open": 1,
+  "save_bytes": 1842065,
+  "save_sha256": "d438b3d16e1ee04b02ce383e448e213110e71afbb9c1b423f43268b8cf746f27",
+  "scope": "Actual stock Gladiator checkpoint at original victory results, before either confirmation."
+}

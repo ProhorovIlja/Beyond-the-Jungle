@@ -623,3 +623,91 @@ nine matched canonical samples. Evidence: v70-original-boss-contact.json,
 v70-boss-untraced.json, v70-live-gladiator-four-valves.json,
 v70-phase5-original-personal-hit.json. Actual source boss defeat, independent
 views, personal death/respawn and final scene transition not yet qualified.
+
+## Online co-op boss lifecycle and result flow (user clarification, 2027-01-02)
+
+- Boss attempts are shared but do not grant mid-fight respawns. A defeated seat
+  waits for the surviving seat; reaching a crank or phase change never revives
+  it. If the surviving seat wins, both enter the original results flow. Only
+  when both seats are defeated may the original arena restart/continue path
+  run. Keep source damage, animations, attack selection and retry resources;
+  distinguish an actual native death from HP merely reaching zero.
+- For successful main levels and bosses, provide two independent votes:
+  Continue (next original stage) and Main Menu (return to original shell).
+  Show 1/2 then 2/2 on the corresponding option in original visual style.
+  Opposite votes do not launch anything. Use the original game font/assets and
+  original transition paths, not a new game/menu implementation.
+- Both online and offline single-player saves must use separate slots/namespaces.
+  Successful completion should automatically persist the shared co-op progress
+  at results, independent of the vote chosen. The old password is not required
+  for the ordinary save/load flow. The online menu will expose co-op New/Load
+  and ready admission, while offline saves are not overwritten.
+- Implementation priority: online co-op first. The current Gladiator chain
+  test is the two-alive-seat path; defeated-seat waiting, survivor victory,
+  both-dead native retry, co-op result UI and automatic progress save still
+  require integration and runtime proof. Do not claim these from the chain
+  and confirmation checks alone.
+- Keep ordinary New Game/Load Game outside Online Co-op as the unchanged solo
+  flow. Online Co-op has New/Continue/Load/Join and a lobby/friend list with
+  chosen display name, online/offline presence and invitations. Reuse pinned
+  PSXRecomp/recomp-ui lobby discovery, identity, ready, ICE/TURN and LAN work;
+  its stable authenticated account id and online-player records are already
+  available (not a label). Do not advertise guest-name identity as durable.
+- Allow an online host to start alone and a friend to join/leave during an
+  ordinary stage or boss attempt. Preserve the authoritative shared world and
+  existing personal state on reconnect. First admission during a boss is
+  allowed, but a seat defeated earlier in that same attempt stays defeated
+  after rejoin. The pinned runtime's existing fixed launch slot map and
+  coordinated snapshot barrier are reusable; its documented waiting-room
+  join is not proof of mid-session admission. Qualify dynamic membership and
+  snapshot transfer separately before claiming drop-in/drop-out.
+
+v71 reuses the actual original Gladiator chain contact and state-16 victory
+animation. The native source squared-radius check at 0x8002203c rejects P1
+until the independently projected original P2 contact has entered state16;
+both reach the original chain and source state16 commits once. A ready P2
+does not rerun shared result/scene logic. The original boss result gate
+reuses the existing campaign two-seat Cross intent and retains the actual
+source menu branch. Cold stock phase-five checkpoint tests: P1 first
+native gate mask1 rejected at t70, both admitted t76; reversed order P2
+first mask2 rejected at t67, both admitted t76. Original result opened
+after stock victory animation, P1 confirmed at t422 and waited until P2
+t449; second run t421/449. Both LAN peers match all captured canonical
+digests, including after the actual 24-bit FMV digest quiet interval.
+The final fixture retains a coordinated, byte-identical actual results
+checkpoint at t422 before any vote (private, not distributed). The source
+automatic FMV skip is offline-only in pinned PSXRecomp; physical Start
+presses did not prove a skip, no source movie is replaced. Initial handoff
+runs timed out at the native launcher CD-loading phase (both still active,
+no desync), not a crash or proof of missing native transition. Current
+long-timeout driver observes actual MDEC, XA and netplay progress.
+Native factory regression 11/11 main levels, 3/3 bosses; 94 Python tests.
+Source-only new boss fatal contract 3/3: Gladiator and Kryll original
+nonnegative HP survives, Baku original positive HP survives; verified
+original fatal animation, retry and life-debit sites rather than assuming
+identical mechanics. Evidence: coop/evidence/v71-original-gladiator-victory.json,
+v71-live-gladiator-results.json, v71-source-boss-death-paths.json. Source
+references: original retail US disc supplied locally; pinned PSXRecomp
+2bd04c41b43ff561c164bbf2810fd2eb58c5f570,
+https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/docs/NETPLAY.md;
+original documented chain exit (not code):
+https://gamefaqs.gamespot.com/ps/198296-pitfall-3d-beyond-the-jungle/faqs/53345.
+The no-placement boss profile cold-loaded that exact victory screen and
+actual P1 Cross t66 was rejected until P2 Cross t95; source continued only
+after both, 4/4 matching canonical digest samples through tick96. Long
+movie qualification: the original stock MDEC/XA movie completed normally,
+244 decodes on both peers, source XA off, no desync. Real original launcher
+then loaded Level05/Craters: both native factory logs give level5,
+previous12, generation5, carry1, root9f000080, 15 nodes/1424 bytes,
+zero charged constructor. The original next-stage actor therefore exists
+and its existing life/stock persistence was admitted. The following
+Level05 player-control bootstrap/render gate was not observed in the
+current qualification window; do not claim independent movement or
+camera on Craters from constructor alone. Added precise source bootstrap
+rejection diagnostics and a stock post-constructor checkpoint path for
+future runs. The private victory-result snapshot is retained and can be
+restored rather than repeating the entire boss.
+In the final extended original transition run, 92 captured canonical digest
+samples matched through tick3872. Native Level05 bootstrap was not observed
+before its 180-second gameplay qualification deadline. The final source
+rebuild with diagnostic-only bootstrap reporting linked successfully.

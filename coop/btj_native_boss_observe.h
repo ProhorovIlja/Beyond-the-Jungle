@@ -20,6 +20,21 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
     if(native_projection_probe_active)return;
     const NativeBossController *d=boss_controller(cpu,addr,0);if(!d)return;
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
+#ifdef BTJ_COOP_TEST_BOSS_VALVE
+    /* Separate controlled QA chord: actual original source coordinate only. */
+    PsxNetPad fixture_p1;
+    if(d->level==12u&&!psx_mod_read_word(private_storage+BOSS_CHAIN_COMMIT)&&psx_mod_read_word(d->gp+0x138u)==5u&&
+       psx_netplay_sim_pad(0,&fixture_p1)&&((~fixture_p1.buttons)&0xffffu)==6u){
+        const uint32_t root=psx_mod_read_word(d->root),x=psx_mod_read_word(0x800609d4u),z=psx_mod_read_word(0x800609dcu);
+        if(ram(root,NODE_BYTES)){
+            psx_mod_write_word(0x80051d04u,x);psx_mod_write_word(0x80051d0cu,z);
+            psx_mod_write_word(root+24u,x);psx_mod_write_word(root+32u,z);
+            psx_mod_write_word(d->gp+0x278u,0);psx_mod_write_word(d->gp+0x27cu,0);
+            cpu->gpr[4]=cpu->gpr[5]=0u;
+            if(trace())fprintf(stderr,"BTJ_BOSS_CHAIN_PLACE tick=%u seat=0 xyz=%d/%d\n",psx_netplay_sim_tick(),(int32_t)x,(int32_t)z);
+        }
+    }
+#endif
     boss_motion_probe(cpu,d);
 #endif
     if(!trace())return;

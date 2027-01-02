@@ -30,10 +30,10 @@ def run(opt):
         if not prior.get('identical_save') or prior['save_sha256']!=hashlib.sha256(saved[0].read_bytes()).hexdigest() or prior['save_bytes']!=saved[0].stat().st_size:raise RuntimeError('private save identity differs from verified receipt')
         tick=int(prior['coordinated_stock_save_tick'])
         if opt.boss_resume:
-            if prior.get('level') not in (12,13,14) or not prior.get('first_source_controller'):raise RuntimeError('not a verified native boss checkpoint')
+            if prior.get('level') not in (12,13,14) or not (prior.get('first_source_controller') or prior.get('next_constructor')):raise RuntimeError('not a verified native boss checkpoint')
             expected_step=0;expected_actor=(0,0,0)
         elif opt.stage_constructor_resume:
-            if prior.get('level')!=5 or not prior.get('next_constructor'):raise RuntimeError('not verified native constructor checkpoint')
+            if prior.get('level') not in range(2,12) or not prior.get('next_constructor'):raise RuntimeError('not verified native main-level constructor checkpoint')
             expected_step=0;expected_actor=(0,0,0)
         else:
             expected_step=int(prior['native_actor_saved_step']);expected_actor=tuple(prior['native_actor_saved_xy_hp'])
@@ -84,15 +84,21 @@ def run(opt):
             return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==9 and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
         if opt.stage_constructor_resume:
-            # Authentic stock Craters transition shows PASSWORD/CONTINUE
+            # Authentic stock stage transition may show PASSWORD/CONTINUE
             # (mode -30) before its ordinary actor loop. Use original input.
             def word(i,a,n=4):
                 return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(a),len=n)['hex']),'little')
             def post():return [t.split('peer ready, resuming lockstep')[-1]for t in logs()]
             def common_rows(p):
                 a,b=[p.findall(t)for t in post()];return [x for x in a if x in b]
-            boot=re.compile(r'BTJ_CAMPAIGN_BOOTSTRAP level=5 tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
-            gp=0x8008ba70;observed=[];last_poll=0.0;last_press=-999;press_tick=None;presses=[]
+            level=int(prior['level']);base=Path(__file__).parent
+            runtime=next(v for v in (base/'btj_native_actor_runtime_contract.h').read_text().splitlines() if v.startswith('    {.level=0x'+f'{level:x}'+'u,'))
+            field=lambda n:int(re.search(rf'\.{n}=0x([0-9a-f]+)u',runtime)[1],16)
+            gp,pressed=field('gp'),field('pressed')
+            stage=next(v for v in (base/'btj_native_stage_binding_contract.h').read_text().splitlines() if v.startswith('    {0x'+f'{level:x}'+'u,'))
+            fields=[int(v,16)for v in re.findall(r'0x([0-9a-f]+)u',stage)];step,mode=fields[1],fields[5]
+            boot=re.compile(rf'BTJ_CAMPAIGN_BOOTSTRAP level={level} tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
+            observed=[];last_poll=0.0;last_press=-999;press_tick=None;presses=[]
             def run_intro():
                 nonlocal last_poll,last_press,press_tick
                 rows=common_rows(boot)
@@ -101,9 +107,9 @@ def run(opt):
                 if now-last_poll<1.5:return None
                 last_poll=now
                 status=[q(i,'netplay_status')for i in(0,1)]
-                fields=[{k:word(i,gp+a)for k,a in [('mode',0x250),('step',0x7b8),('input',0x6c8)]}for i in(0,1)]
+                fields=[{k:word(i,gp+a)for k,a in [('mode',mode),('step',step),('input',pressed)]}for i in(0,1)]
                 tick=status[0]['tick'];observed.append(dict(tick=tick,fields=fields,desync=[x['desync']for x in status]))
-                print('STOCK_LEVEL05_INTRO',observed[-1],flush=True)
+                print(f'STOCK_LEVEL{level:02d}_INTRO',observed[-1],flush=True)
                 if press_tick is not None and tick>=press_tick+8:
                     q(0,'set_input',port=1,buttons='0xffff');press_tick=None
                 if press_tick is None and tick>=last_press+45 and all(v['mode']==0xffffffe2 and v['step']==0 for v in fields):
@@ -116,9 +122,9 @@ def run(opt):
             q(1,'set_input',port=1,buttons='0xffff')
             paired=[v for v in common_rows(NATIVE_PERSIST_PATTERN)if int(v[0])>=int(initial[0])]
             moved=[v for v in paired if v[-1]=='1' and max(abs(int(v[6])-int(initial[1])),abs(int(v[7])-int(initial[3])))>=180]
-            views=[re.findall(r'BTJ_CAMPAIGN_RENDER level=5 seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)',t)for t in post()]
+            views=[re.findall(rf'BTJ_CAMPAIGN_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)',t)for t in post()]
             h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
-            report={'scope':'Authentic original Level05 constructor stock checkpoint from Gladiator; actual original password continue and real P2 input.','initial':initial,'password_continue_input_ticks':presses,'original_mode_observations':observed,'actor_paired_rows':len(paired),'actor_moved':moved[-1]if moved else None,'render_frames_per_seat':[len(v)for v in views],'canonical_matched_samples':common,'ok':bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views))}
+            report={'scope':f'Authentic original Level{level:02d} constructor stock checkpoint; actual original continuation and real P2 input.','initial':initial,'password_continue_input_ticks':presses,'original_mode_observations':observed,'actor_paired_rows':len(paired),'actor_moved':moved[-1]if moved else None,'render_frames_per_seat':[len(v)for v in views],'canonical_matched_samples':common,'ok':bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views))}
             if opt.save_next_stage and report['ok']:
                 baseline=[q(i,'savestate_status')for i in (0,1)]
                 q(0,'savestate',op='save',slot=9)
@@ -134,10 +140,10 @@ def run(opt):
                 target=int(targets[0][-1][1])
                 rr=[NATIVE_PERSIST_PATTERN.findall(t)for t in logs()]
                 last=[next(v for v in reversed(r) if int(v[0])<target)for r in rr];assert last[0]==last[1]
-                receipt={'scope':'Actual stock Craters playable native state after original Gladiator transition and source continuation.','coordinated_stock_save_tick':target,'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'native_actor_saved_step':int(last[0][1]),'native_actor_saved_xy_hp':list(positions(last[0])),'level':5,'ok':True}
+                receipt={'scope':f'Actual stock Level{level:02d} playable native state after original source continuation.','coordinated_stock_save_tick':target,'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'native_actor_saved_step':int(last[0][1]),'native_actor_saved_xy_hp':list(positions(last[0])),'level':level,'ok':True}
                 shutil.copyfile(paths[0][0],here/'retained-playable-stage.pst')
                 (here/'retained-playable-stage.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));report['next_stage_save']=receipt
-            (here/'stage-constructor-resume.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('STOCK_LEVEL05_RESUMED',report,flush=True)
+            (here/'stage-constructor-resume.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(f'STOCK_LEVEL{level:02d}_RESUMED',report,flush=True)
             assert report['ok']
             return
         if opt.boss_resume:

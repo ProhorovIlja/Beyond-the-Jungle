@@ -1,0 +1,51 @@
+{
+  "scope": "Actual original pre-scene stock checkpoint restored in two fresh peers and actual source loader selection; not gameplay qualification.",
+  "original_fresh_route_tick": 2770,
+  "rows": [
+    {
+      "level": 9,
+      "scene": 11,
+      "source_call": "8002df60",
+      "coordinated_menu_load": true,
+      "actual_route_tick": 85,
+      "peer_match": true,
+      "gameplay_qualified": false
+    },
+    {
+      "level": 10,
+      "scene": 12,
+      "source_call": "8002df60",
+      "coordinated_menu_load": true,
+      "actual_route_tick": 85,
+      "peer_match": true,
+      "gameplay_qualified": false,
+      "runtime_result": "not qualified; peer exited during concurrent builder load"
+    },
+    {
+      "level": 11,
+      "scene": 13,
+      "source_call": "8002df60",
+      "coordinated_menu_load": true,
+      "actual_route_tick": 85,
+      "peer_match": true,
+      "gameplay_qualified": false,
+      "builder_watchdog_us": [
+        4074983
+      ],
+      "runtime_result": "not qualified; peer exited during concurrent builder load"
+    },
+    {
+      "level": 14,
+      "scene": 16,
+      "source_call": "8002df60",
+      "coordinated_menu_load": true,
+      "actual_route_tick": 85,
+      "peer_match": true,
+      "gameplay_qualified": false,
+      "builder_watchdog_us": [
+        4509308
+      ],
+      "runtime_result": "not qualified; peer exited during concurrent builder load"
+    }
+  ]
+}

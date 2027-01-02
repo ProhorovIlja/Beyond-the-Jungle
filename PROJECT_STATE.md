@@ -882,3 +882,33 @@ private; only source contracts, code and documented evidence are committed.
   independent original render outputs and equal sampled canonical
   hashes. Started at (-38359,-10787), reached (-38272,-10272), HP255;
   21 shared actor rows. See v73-source-direct-level08.json.
+
+### v73.2: retain actual original menu state and eliminate repeated boot
+
+Both native peers issued an actual original stock save while in the
+pre-scene menu at source tick 2687, before the next scene was selected.
+The 1,871,973-byte hashes matched, and the private original menu state is
+retained separately (v73-original-menu-checkpoint.json). Fresh independent
+peers then successfully loaded that authentic menu, pressed ordinary Cross,
+and reached the same original shell scene selection at tick 85 instead of
+the former fresh-boot tick 2770. The direct scene route driver has a
+cold-menu path with repeated bounded original Cross edges while waiting;
+the verified saved source state is reused, not artificially restored
+coordinates. The original source loader still loads each real scene.
+See v73-cold-source-menu-routes.json for observed routes; do not call a
+scene playable based only on native loader invocation.
+
+The same cold constructor recovery driver now derives the original GP,
+mode, frame step and input field from the existing per-level actor/stage
+contracts rather than hardcoding Craters. It can reuse any authenticated
+main-level constructor checkpoint, and a boss source constructor
+checkpoint for the original boss controller observation. Actual further
+gameplay is still required.
+
+The original menu cold-load source dispatch reached levels 9, 10, 11 and
+boss 14 at the same tick 85 in both peers. Running five original two-peer
+sessions concurrently exceeded the cloud builder's sustained capacity;
+the runtime starvation watchdog aborted peers after 4–5 seconds without
+heartbeat (not a qualified gameplay result). The one-shot remaining
+matrix now defaults to a single pair at a time when passed --levels,
+reusing the same actual pre-scene snapshot; no scheduled/automatic jobs.

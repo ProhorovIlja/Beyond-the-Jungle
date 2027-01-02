@@ -1,0 +1,14 @@
+{
+  "authentic_pre_scene_menu": true,
+  "coordinated_stock_save_tick": 2687,
+  "identical_save": true,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "save_bytes": 1871973,
+  "save_sha256": "31e18676c2829377f8c379654283be506a197ad4153b7e285433346dbd13ea70",
+  "scope": "Actual stock original pre-scene menu snapshot; no selector has executed.",
+  "source_frames": [
+    2682,
+    2681
+  ]
+}

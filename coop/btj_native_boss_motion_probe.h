@@ -22,6 +22,8 @@ _Static_assert(BOSS_FINISH_P1_FRAME+4u<=ARENA_BYTES,"boss finish anchor");
 _Static_assert(BOSS_BANK+60u*4u<=BOSS_STEPS&&BOSS_LAST+4u<=0x1200u,"boss movement bank");
 #include "btj_native_boss_phase.h"
 #include "btj_native_kryll_gun.h"
+#include "btj_native_scourge_hit.h"
+#include "btj_native_kryll_contact.h"
 #ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
 #include "btj_native_boss_lifecycle.h"
 #endif
@@ -247,6 +249,19 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         (!psx_mod_read_word(d->gp+0x2e8u)&&psx_mod_read_word(d->gp+0x360u)!=19u&&
          !psx_mod_read_word(d->gp+0x1a8u)&&!psx_mod_read_word(d->gp+0x160u)&&
          (int32_t)psx_mod_read_word(d->gp+0x324u)>=3);
+    uint32_t scourge_target[3]={0};
+    const unsigned scourge_joints=level==14u?scourge_rebase_targets(before,scourge_target):0u;
+#ifdef BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE
+    scourge_fixture_enabled=level==14u&&steps&&held==0x8003u?scourge_joints:0u;
+    scourge_fixture_placed=0u;memcpy(scourge_fixture_xyz,scourge_target,sizeof scourge_target);
+#endif
+    NativeScourgeHit scourge=scourge_hit_begin(level);
+    NativeKryllContact djinn=kryll_contact_begin(level);
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    kryll_djinn_fixture=level==13u&&steps&&held==0x8003u;
+    kryll_djinn_placed=0u;kryll_djinn_point=0u;
+    if(kryll_djinn_fixture&&trace())fprintf(stderr,"BTJ_KRYLL_DJINN_CONTACT tick=%u count=%u type=%u active=%u cooldown=%u mode=%u enabled=%d\n",tick,djinn.count,psx_mod_read_byte(KRYLL_ENEMY_BASE),djinn.active[0],djinn.cool[0],psx_mod_read_word(KRYLL_GP+0x370u),contact_enabled);
+#endif
     /* Original native contact for each arena; Kryll and Bakuu include every
      * direct native HP debit call here. Use the existing personal actor
      * scope, exact original eligibility and original renderer output. */
@@ -263,6 +278,18 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         if(trace())fprintf(stderr,"BTJ_KRYLL_AMMO_CONTACT tick=%u expected=%u actual=%u called=%d\n",tick,pickup_fixture_index,psx_mod_read_word(KRYLL_GP+0x2b4u),contact_called);
     }
 #endif
+    kryll_contact_capture(&djinn);
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    if(kryll_djinn_placed)for(unsigned k=0;k<3;++k)psx_mod_write_word(0x8005fd80u+4u*k,kryll_djinn_old[k]);
+    if(kryll_djinn_point)for(unsigned k=0;k<3;++k)psx_mod_write_word(kryll_djinn_point+4u+4u*k,kryll_djinn_point_old[k]);
+    kryll_djinn_placed=kryll_djinn_fixture=kryll_djinn_point=0u;
+#endif
+    scourge_hit_capture(&scourge);
+#ifdef BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE
+    if(scourge_fixture_placed)for(unsigned k=0;k<3u;++k)psx_mod_write_word(0x80054df0u+4u*k,scourge_fixture_original[k]);
+    scourge_fixture_enabled=scourge_fixture_placed=0u;
+#endif
+
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
     uint32_t camera_bank[BOSS_CAMERA_FIELDS]={0};uint64_t camera_cycles=0;
     const unsigned blocked_before=probe_blocked_reads+probe_blocked_writes;
@@ -310,7 +337,20 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
             level,tick,steps+1u,h,(int32_t)world_before[0],(int32_t)world_before[1],(int32_t)world_before[2],(int32_t)world_after[0],(int32_t)world_after[1],(int32_t)world_after[2],p1same,ok);
     }
     if(!ok)return;
-    if(!kryll_gun_commit(&gun,s))return;
+    if(!kryll_gun_commit(&gun,s)||!kryll_contact_commit(&djinn,
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+        boss_lifecycle_mask(s)&1u
+#else
+        0u
+#endif
+    ))return;
+    if(!scourge_hit_commit(&scourge,
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+        boss_lifecycle_mask(s)&1u
+#else
+        0u
+#endif
+    ))return;
     if(level==13u&&!gun.active)psx_mod_write_word(s+KRYLL_P2_COOLDOWN,psx_mod_read_word(s+KRYLL_P2_COOLDOWN)+1u);
     if(camera_ok){
         for(unsigned i=0;i<camera->count;++i)psx_mod_write_word(s+BOSS_CAMERA_BANK+4u*i,camera_bank[i]);

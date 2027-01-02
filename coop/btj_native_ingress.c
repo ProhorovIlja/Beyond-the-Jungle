@@ -5323,15 +5323,21 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
 #include "btj_native_enemy_binding.h"
 #include "btj_native_mechanism_binding.h"
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
-static void boss_result_confirm(CPUState *cpu,uint32_t address) {
-    const uint32_t s=private_storage,gp=0x8005a268u;
-    const unsigned choice=psx_mod_read_word(gp+0x1c4u);
-    if(!psx_mod_read_word(s+BOSS_CHAIN_COMMIT)||psx_mod_read_word(gp+0x1c0u)!=1u||
-       (address==0x80030dc0u?choice!=2u:choice!=3u))return;
-    /* Reuse the main campaign readiness gate on the genuine boss result
-     * branch. Choice changes reset confirmations; death menus are untouched. */
+#include "btj_native_boss_result_contract.h"
+static void boss_result_vote(CPUState *cpu,unsigned choice){
+    const uint32_t s=private_storage;
     const uint32_t prior=psx_mod_read_word(s+P2_RESULT_STATE);
-    const uint32_t state0=(prior>>16)==choice?(prior&0xffffu):RESULT_ACTIVE;
+    uint32_t state0=(prior>>16)==choice?(prior&0xffffu):(RESULT_ACTIVE|(prior&RESULT_BONUS));
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+    /* Reuse the coordinated native result save on the authored victory
+     * screen. The deterministic latch stays in the shared actor arena. */
+    if(!(state0&RESULT_BONUS)){
+        state0|=RESULT_BONUS;
+        btj_autosave_note(2u,psx_mod_read_word(s+P2_CAMPAIGN_LEVEL),0u,psx_netplay_sim_tick());
+        psx_mod_write_word(s+P2_RESULT_STATE,state0|(choice<<16));
+    }
+    btj_autosave_tick();
+#endif
     const unsigned edge=cpu->gpr[2]!=0u;
     PsxNetPad second;
     if(!psx_netplay_actor_pad_for_port(1,&second)){cpu->gpr[2]=0u;return;}
@@ -5341,6 +5347,27 @@ static void boss_result_confirm(CPUState *cpu,uint32_t address) {
     cpu->gpr[2]=(state&RESULT_DONE)?0x40u:0u;
     if(trace()&&((state0&3u)!=(state&3u)||(state&RESULT_DONE)||!(state0&RESULT_P2_ARMED)))
         fprintf(stderr,"BTJ_BOSS_RESULT_READY tick=%u choice=%u mask=%u admit=%u p1edge=%u p2held=%u\n",psx_netplay_sim_tick(),choice,state&3u,(state&RESULT_DONE)!=0u,edge,held);
+}
+static void boss_other_result_site(CPUState *cpu,uint32_t address){
+    const uint32_t s=private_storage;
+    if(!cpu||!s||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active())return;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    for(unsigned i=0;i<sizeof native_other_boss_results/sizeof native_other_boss_results[0];++i){
+        const NativeBossResult *r=&native_other_boss_results[i];
+        if(level!=r->level||address!=r->pc||cpu->gpr[28]!=r->gp||!identity(r->pc,r->sha))continue;
+        if(psx_mod_read_word(r->gp+r->menu)!=2u||psx_mod_read_word(r->gp+r->active)!=1u||
+           psx_mod_read_word(r->gp+r->choice)!=r->selection||psx_mod_read_word(r->outcome)!=2u||
+           psx_mod_read_word(r->hits)<r->required)return;
+        boss_result_vote(cpu,r->selection);return;
+    }
+}
+static void boss_result_confirm(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage,gp=0x8005a268u;
+    const unsigned choice=psx_mod_read_word(gp+0x1c4u);
+    if(!psx_mod_read_word(s+BOSS_CHAIN_COMMIT)||psx_mod_read_word(gp+0x1c0u)!=1u||
+       (address==0x80030dc0u?choice!=2u:choice!=3u))return;
+    /* Same exact readiness logic for all three authored result paths. */
+    boss_result_vote(cpu,choice);
 }
 #endif
 
@@ -5548,10 +5575,12 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-#if defined(BTJ_COOP_TEST_KRYLL_GUN_FIXTURE)
-        .compatibility_id="btj-native-coop-integrated-v79-kryll-gun-fixture",
+#if defined(BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE)
+        .compatibility_id="btj-native-coop-integrated-v80-scourge-hit-fixture",
+#elif defined(BTJ_COOP_TEST_KRYLL_GUN_FIXTURE)
+        .compatibility_id="btj-native-coop-integrated-v80-kryll-gun-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v79-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v80-campaign-probe",
 #endif
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
@@ -5686,8 +5715,18 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
            !psx_game_register_netplay_function_filter(r->drawot,boss_draw_dma)||
            !psx_game_register_netplay_function_filter(r->drawsync,boss_draw_dma))abort();
     }
+    for(unsigned i=0;i<sizeof native_other_boss_results/sizeof native_other_boss_results[0];++i)
+        if(!psx_game_register_netplay_instruction(native_other_boss_results[i].pc,native_other_boss_results[i].word,boss_other_result_site))abort();
     for(unsigned i=0;i<sizeof native_boss_hud_sites/sizeof native_boss_hud_sites[0];++i)
         if(!psx_game_register_netplay_function_filter(native_boss_hud_sites[i].entry,boss_draw_hud))abort();
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    if(!psx_game_register_netplay_instruction(0x8002d3d4u,0x00004021u,kryll_hit_fixture_gate))abort();
+    if(!psx_game_register_netplay_instruction(0x8002d74cu,0x8ee20000u,kryll_djinn_gate))abort();
+    if(!psx_game_register_netplay_instruction(0x8002d7d8u,0x3c028008u,kryll_djinn_gate))abort();
+#endif
+#ifdef BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE
+    if(!psx_game_register_netplay_instruction(0x80020a60u,0x3c028006u,scourge_fixture_gate))abort();
+#endif
     for(unsigned i=0;i<sizeof native_kryll_script_sites/sizeof native_kryll_script_sites[0];++i)
         if(!psx_game_register_netplay_instruction(native_kryll_script_sites[i].pc,native_kryll_script_sites[i].word,boss_shared_gate))abort();
     for(unsigned i=0;i<sizeof native_boss_aim/sizeof native_boss_aim[0];++i)

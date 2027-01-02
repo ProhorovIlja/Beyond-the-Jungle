@@ -1,0 +1,51 @@
+{
+  "canonical_match": true,
+  "canonical_samples": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160,
+    192,
+    224,
+    256,
+    288,
+    320,
+    352,
+    384,
+    416,
+    448
+  ],
+  "level": 13,
+  "ok": true,
+  "restored_result_menu": [
+    [
+      2,
+      2
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "scope": "Fresh two-peer restore of original Kryll victory autosave in normal no-fixture build. P2 alone did not admit original source Continue; P1 then admitted source branch. Actual following scene still pending unless constructor separately observed.",
+  "votes": [
+    [
+      "67",
+      "2",
+      "2",
+      "0",
+      "0",
+      "1"
+    ],
+    [
+      "73",
+      "2",
+      "3",
+      "1",
+      "1",
+      "0"
+    ]
+  ]
+}

@@ -24,8 +24,8 @@ class NativeBossShared(unittest.TestCase):
         self.assertIn('Kryll gun fixture requires private LAN campaign QA',source)
         self.assertIn('BTJ_COOP_TEST_KRYLL_GUN_FIXTURE 1',source)
         ingress=(ROOT/'btj_native_ingress.c').read_text()
-        self.assertIn('v79-kryll-gun-fixture',ingress)
-        self.assertIn('v79-campaign-probe',ingress)
+        self.assertRegex(ingress,r'v[0-9]+-kryll-gun-fixture')
+        self.assertRegex(ingress,r'v[0-9]+-campaign-probe')
     def test_invalid_visual_packet_fault_cannot_halt_simulation(self):
         patch=(ROOT/'psxrecomp-local-view-gpu-fault.patch').read_text()
         self.assertIn('!psx_mod_local_view_scope() || !s_abort_armed',patch)

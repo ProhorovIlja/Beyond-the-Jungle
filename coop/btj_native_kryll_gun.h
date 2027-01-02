@@ -126,3 +126,38 @@ static int kryll_gun_commit(const NativeKryllGun *g,uint32_t s) {
     if(trace()&&g->shot)fprintf(stderr,"BTJ_KRYLL_STOCK tick=%u p1=%u/%u p2=%u/%u\n",psx_netplay_sim_tick(),g->owner_ammo,psx_mod_read_word(KRYLL_AMMO),g->ammo_before,psx_mod_read_word(s+KRYLL_P2_AMMO));
     return ok;
 }
+#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+/* This qualification hook does not fabricate a projectile or a hit. It
+ * runs after the original cannon projectile/status/cooldown tests, at
+ * the actual source's per-projectile collision loop. Move an already
+ * fired projectile to an existing native body joint for a direct
+ * representative collision qualification. */
+static void kryll_hit_fixture_gate(CPUState *cpu,uint32_t pc){
+    const uint32_t s=private_storage;
+    if(!cpu||!s||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active()||
+       psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=13u||cpu->gpr[28]!=KRYLL_GP||pc!=0x8002d3d4u||
+       !identity(pc,"169bcc41effda98448002d0443fc4fb1392cd14724054d082f6f29fb3b0f121b")||
+       !identity(0x8002d500u,"d2e22e0c6d1e7579ea7579a1375b8e5b5c90e505a96d04d15c00b3ddcf969cfc"))return;
+    PsxNetPad pad;int active=0;
+    for(unsigned i=0;i<2;++i)if(psx_netplay_sim_pad(i,&pad)&&((~pad.buttons)&0xffffu)==0x8003u)active=1;
+    if(!active)return;
+    const uint32_t off=cpu->gpr[17];
+    if(off%KRYLL_PROJECTILE_BYTES||off>=KRYLL_PROJECTILE_COUNT*KRYLL_PROJECTILE_BYTES)return;
+    const uint32_t shot=KRYLL_PROJECTILES+off,root=psx_mod_read_word(KRYLL_GP+0x6a8u);
+    if(psx_mod_read_half(shot)!=0u||psx_mod_read_half(shot+2u)!=0u||
+       !(psx_mod_read_half(shot+6u)&2u)||!ram(root,0x38u))return;
+    const uint32_t joints=psx_mod_read_word(root+0x34u);
+    if(!ram(joints,13u*16u)||!psx_mod_read_word(0x80070c18u))return;
+    for(unsigned i=0;i<13u;++i){
+        uint32_t v[3];int valid=1;
+        for(unsigned k=0;k<3u;++k){
+            const int64_t w=(int32_t)psx_mod_read_word(joints+16u*i+4u*k)+(int32_t)psx_mod_read_word(0x8005f580u+4u*k);
+            if(w<-100000||w>100000)valid=0;v[k]=(uint32_t)w;
+        }
+        if(!valid)continue;
+        for(unsigned k=0;k<3u;++k)psx_mod_write_word(shot+16u+4u*k,v[k]);
+        if(trace())fprintf(stderr,"BTJ_KRYLL_HIT_FIXTURE tick=%u projectile=%u joint=%u target=%d/%d/%d pre_hits=%u\n",psx_netplay_sim_tick(),off/KRYLL_PROJECTILE_BYTES,i,(int32_t)v[0],(int32_t)v[1],(int32_t)v[2],psx_mod_read_word(0x80070b78u));
+        return;
+    }
+}
+#endif

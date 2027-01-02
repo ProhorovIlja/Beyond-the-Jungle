@@ -28,12 +28,12 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
                 cpu->gpr[18]=constant;psx_mod_write_word(s+KRYLL_PICKUP_RULE,rule);
                 if(trace())fprintf(stderr,"BTJ_KRYLL_PICKUP_SOURCE tick=%u seat=1 index=%u\n",psx_netplay_sim_tick(),constant);
             }
-            if(type==1u&&rhs==11u&&constant==8u&&psx_mod_read_word(0x80070dd0u)&&kryll_gun_occupied(s)&&boss_bank_word(d,s,KRYLL_GP+0x370u)==8u)cpu->gpr[18]=8u;
+            if(type==1u&&rhs==11u&&constant==8u&&(psx_mod_read_word(0x80070dd0u)||psx_mod_read_word(0x8006e968u)>0u)&&kryll_gun_occupied(s)&&boss_bank_word(d,s,KRYLL_GP+0x370u)==8u)cpu->gpr[18]=8u;
             /* The shared encounter sees remaining charges of either
              * operator, while each native fire retains its personal stock. */
-            if(type==5u&&param==200u&&psx_mod_read_word(0x80070dd0u)&&kryll_gun_occupied(s)){
+            if(type==5u&&param==200u&&(psx_mod_read_word(0x80070dd0u)||psx_mod_read_word(0x8006e968u)>0u)&&kryll_gun_occupied(s)){
                 const uint32_t p2=psx_mod_read_word(s+KRYLL_P2_AMMO);
-                if(cpu->gpr[18]<p2)cpu->gpr[18]=p2;
+                if(psx_mod_read_word(KRYLL_GP+0x370u)!=8u||cpu->gpr[18]<p2)cpu->gpr[18]=p2;
             }
         }else if(pc==0x8003ac20u){
             if(psx_mod_read_word(s+KRYLL_PICKUP_RULE)==rule){

@@ -312,6 +312,100 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
+            if opt.boss_result_resume:
+                assert level in (12,13,14)
+                vote=re.compile(r'BTJ_BOSS_RESULT_READY tick=(\d+) choice=(\d+) mask=(\d+) admit=(\d+) p1edge=(\d+) p2held=(\d+)')
+                fields={12:(0x8005a428,0x8005a42c),13:(0x80067aa0,0x80067a90),14:(0x8005c888,0x8005c890)}[level]
+                def source_result():return [[readword(a,4,i) for a in fields] for i in(0,1)]
+                before=source_result();print('BOSS_RESULT_RESTORED',before,flush=True)
+                def accepted(mask,admit):return any(v[2:4]==(str(mask),str(admit))for v in shared(vote))
+                # Hold the physical confirm until the ORIGINAL result
+                # handler actually observes it. A transition can sample
+                # the pad infrequently while a movie/fade is executing.
+                q(1,'set_input',port=1,buttons='0xffff')
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+9,120)
+                q(1,'set_input',port=1,buttons='0xbfff')
+                wait(lambda:accepted(2,0),120)
+                q(1,'set_input',port=1,buttons='0xffff')
+                still=source_result();assert still==before
+                q(0,'set_input',port=1,buttons='0xbfff')
+                wait(lambda:accepted(3,1),120)
+                q(0,'set_input',port=1,buttons='0xffff')
+                try:wait(lambda:readword(0x9f0017fc)!=level,180)
+                except RuntimeError:pass
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                report=dict(scope='Fresh restored original victory autosave; P2 alone holds vote, then real P1 confirm admits the original transition.',level=level,before=before,after_p2=still,votes=shared(vote),next_level=readword(0x9f0017fc),canonical_matches=common,canonical_match=match,ok=match and accepted(2,0) and accepted(3,1))
+                (here/'boss-result-resume.json').write_text(json.dumps(report,indent=2));print('BOSS_RESULT_RESUME',report,flush=True);return
+            if opt.scourge_hit_fixture:
+                assert level==14
+                wait(lambda:readword(0x9f0011f0)>4,100)
+                pat=re.compile(r'BTJ_SCOURGE_HIT_COMMIT tick=(\d+) hits=(\d+)/(\d+) recovery=(\d+) impact=(\d+) slot=(\d+) ok=(\d+)')
+                place=re.compile(r'BTJ_SCOURGE_HIT_PLACE tick=(\d+) mode=(\d+) anim=(\d+) joints=(\d+) target=(-?\d+)/(-?\d+)/(-?\d+)')
+                def success():return [x for x in shared(pat) if x[-1]=='1' and int(x[2])==int(x[1])+1]
+                goal=3 if opt.scourge_phase_fixture else 2
+                for attempt in range(16 if opt.scourge_phase_fixture else 6):
+                    if opt.scourge_phase_fixture:
+                        if len(success())>=goal:break
+                        try:
+                            last_diag=[-100]
+                            def vulnerable():
+                                tick=q(1,'netplay_status')['tick']
+                                if tick-last_diag[0]>=96:
+                                    last_diag[0]=tick
+                                    base=0x80063d2c
+                                    g=[1,4,5,11,20,21,50,51,53,69,209,229,230,233,238]
+                                    print('SCOURGE_AUTHORED_STATE',tick,{i:readword(base+40*i) for i in g},
+                                          'p1mode',readword(0x8005ca88),'p2mode',readword(0x9f001148),flush=True)
+                                return readword(0x8006625c)==0 and readword(0x8005c928)==0 and readword(0x80065e4c)!=0 and readword(0x9f001148) in (0,1,2)
+                            wait(vulnerable,240)
+                        except RuntimeError as err:
+                            print('SCOURGE_SOURCE_WINDOW_NOT_READY',str(err),[readword(a) for a in (0x80065dd4,0x8006625c,0x8005c928,0x80065e4c,0x9f001148,0x80063dcc,0x80065eec,0x80065f14)],flush=True);break
+                        print('SCOURGE_SOURCE_WINDOW',attempt,[readword(a) for a in (0x80065dd4,0x8006625c,0x8005c928,0x80065e4c,0x9f001148,0x80063dcc,0x80065eec,0x80065f14)],flush=True)
+                    q(1,'set_input',port=1,buttons='0x7ffc')
+                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+24 or len(success())>=goal,100)
+                    q(1,'set_input',port=1,buttons='0xffff')
+                    if len(success())>=goal:break
+                    start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+(18 if opt.scourge_phase_fixture else 48),120)
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+32,100)
+                hits=[readword(0x80065dd4,4,i) for i in(0,1)]
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                report=dict(scope='Controlled positional contact at the exact original hit-test boundary; actual P2 physical attack, original collision, authored hit counter, recovery and impact factory. No phase or hit-count writes by fixture.',level=14,phase=[readword(a) for a in (0x80063dcc,0x80065eec,0x80065f14,0x8006625c,0x8005c928)],goal=goal,placements=shared(place),hits=hits,hit_rows=success(),all_hit_rows=shared(pat),canonical_matches=common,canonical_match=match,ok=match and len(success())>=goal and hits[0]==hits[1] and hits[0]>=goal)
+                (here/'scourge-hit-fixture.json').write_text(json.dumps(report,indent=2));print('SCOURGE_HIT_FIXTURE_RESULT',report,flush=True);return
+            if opt.scourge_source_inspect:
+                assert level==14
+                wait(lambda:readword(0x9f0011f0)>4,100)
+                import struct
+                def block(addr,n):
+                    return bytes.fromhex(q(0,'read_ram',addr=hex(addr),len=n)['hex'])
+                def signed(addr,n=4):
+                    return int.from_bytes(block(addr,n),'little',signed=True)
+                def point(addr):
+                    return list(struct.unpack('<3i',block(addr,12)))
+                rows=[]
+                start=q(0,'netplay_status')['tick']
+                for i in range(4):
+                    frame=q(0,'netplay_status')['tick']
+                    form=readword(0x800730ac);ptr=readword(0x80053578 if form==0 else 0x800534e8)
+                    tab=0x800534aa if form==0 else 0x80053488
+                    idx=signed(tab,2)
+                    joint=readword(ptr+4*idx) if 0x80000000<=ptr<=0x801fff00 and 0<=idx<128 else 0
+                    xyz=point(joint+0x28) if 0x80000000<=joint<=0x801fff00 else []
+                    origin=point(0x80054500)
+                    row=dict(tick=frame,form=form,ptr=hex(ptr),joint=hex(joint),joint_index=idx,local_joint=xyz,origin=origin,
+                      world_joint=[x+y for x,y in zip(xyz,origin)],actor=point(0x80054df0),hp=readword(0x8005c9cc),mode=readword(0x8005ca88),state=readword(0x8005c9dc),
+                      hits=readword(0x80065dd4),invulnerable=readword(0x8006625c),cooldown=readword(0x8005c928),
+                      contact=readword(0x8005c728+0x2e8),enable=readword(0x80065e4c),native_attack=readword(readword(0x8005c728+0xb8)+0x1aa,2))
+                    count=readword(0x8005c924+form,1)
+                    row['count']=count;row['joints']=[]
+                    for k in range(min(count,24)):
+                        ix=signed(tab+2*k,2)
+                        jp=readword(ptr+4*ix) if 0x80000000<=ptr<=0x801fff00 and 0<=ix<128 else 0
+                        if 0x80000000<=jp<=0x801fff00: row['joints'].append([ix,hex(jp),point(jp+0x28)])
+                    row['boss_position']=point(0x80073074)
+                    row['model_ptrs']=[hex(readword(0x800534e8+i*16)) for i in range(10)]
+                    rows.append(row);print('SCOURGE_SOURCE',row,flush=True)
+                    wait(lambda:q(0,'netplay_status')['tick']>=frame+36,80)
+                (here/'scourge-source-inspect.json').write_text(json.dumps(rows,indent=2));return
             if opt.kryll_source_inspect:
                 assert level==13
                 wait(lambda:readword(0x9f0011f0)>4,100)
@@ -337,6 +431,73 @@ def run(opt):
                 stock=[[readword(0x800708a8,4,i),readword(0x9f001340,4,i)]for i in(0,1)]
                 report=dict(scope='Controlled availability and actual positional contact with original type-4 ammo mechanism; original authored script grants ammo, no injected stock.',pickup=pickup,stock=stock,canonical_match=match,canonical_matches=common,ok=match and stock==[[0,5],[0,5]])
                 (here/'kryll-pickup-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_PICKUP_FIXTURE_RESULT',report,flush=True);return
+            if opt.kryll_victory_fixture:
+                assert level==13
+                wait(lambda:readword(0x9f0011f0)>4,100)
+                init=re.compile(r'BTJ_KRYLL_GUN_FIXTURE tick=(\d+) index=(\d+) ammo=5')
+                dual=re.compile(r'BTJ_KRYLL_DUAL_FIXTURE tick=(\d+) index=(\d+) p1=(\d+) p2=(\d+)')
+                collision=re.compile(r'BTJ_KRYLL_HIT_FIXTURE tick=(\d+) projectile=(\d+) joint=(\d+) target=(-?\d+)/(-?\d+)/(-?\d+) pre_hits=(\d+)')
+                vote=re.compile(r'BTJ_BOSS_RESULT_READY tick=(\d+) choice=(\d+) mask=(\d+) admit=(\d+) p1edge=(\d+) p2held=(\d+)')
+                def advance(n):
+                    t=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=t+n,160)
+                def source_state():
+                    return [readword(0x80070b78),readword(0x8006e968),readword(0x80070e70),readword(0x80070c40),readword(0x80067c60),readword(0x9f001148),readword(0x800708a8),readword(0x9f001340)]
+                # Complete the source Fire Djinn opener using P2's original
+                # physical melee input; do not write encounter stage or enemy HP.
+                djinn=re.compile(r'BTJ_KRYLL_DJINN_HIT tick=(\d+) index=(\d+) hits=(\d+)/(\d+)')
+                opening=[]
+                for attempt in range(16):
+                    st=[readword(a) for a in (0x8006e968,0x8007d81c,0x8007d828,0x8007d82c,0x9f001148)]
+                    print('KRYLL_DJINN_BEFORE',attempt,st,flush=True)
+                    if st[0]>0:break
+                    if st[1]==0:
+                        advance(30);opening.append([st,[readword(a) for a in (0x8006e968,0x8007d81c,0x8007d828,0x8007d82c,0x9f001148)]]);continue
+                    q(1,'set_input',port=1,buttons='0x7ffc');advance(16)
+                    q(1,'set_input',port=1,buttons='0xffff');advance(18)
+                    end=[readword(a) for a in (0x8006e968,0x8007d81c,0x8007d828,0x8007d82c,0x9f001148)]
+                    opening.append([st,end]);print('KRYLL_DJINN_AFTER',attempt,end,flush=True)
+                opening_pass=readword(0x8006e968)>0
+                if not opening_pass:
+                    h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                    report=dict(scope='Original Fire Djinn contact, controlled P2 position and native pickaxe point, actual pad attack. Original tally and encounter stage not injected.',opening=opening,djinn=shared(djinn),canonical_matches=common,canonical_match=match,ok=False)
+                    (here/'kryll-victory-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_OPENING_RESULT',report,flush=True);return
+                wait(lambda:readword(0x80070c40)!=0,150)
+                q(1,'set_input',port=1,buttons='0xfffc');wait(lambda:shared(init),80);q(1,'set_input',port=1,buttons='0xffff');advance(6)
+                q(0,'set_input',port=1,buttons='0xfffc');wait(lambda:shared(dual),80);q(0,'set_input',port=1,buttons='0xffff');advance(54)
+                rows=[]
+                for attempt in range(10):
+                    st=source_state();print('KRYLL_VICTORY_BEFORE',attempt,st,flush=True)
+                    if st[0]>=7:break
+                    try:wait(lambda:readword(0x80070c40)!=0 and readword(0x80067c60)==8 and readword(0x9f001148)==8,120)
+                    except RuntimeError:
+                        print('KRYLL_NATIVE_OPERATORS_NOT_READY',source_state(),flush=True);break
+                    # The stock boss has one common hit-recovery gate.
+                    # Alternate seats so two otherwise valid projectiles
+                    # do not spend a charge on the same recovery window.
+                    seat=attempt%2
+                    if not st[6+seat]:seat=1-seat
+                    if not st[6+seat]:break
+                    try:wait(lambda:readword(0x80070c18)!=0,100)
+                    except RuntimeError:print('KRYLL_SOURCE_VULNERABILITY_NOT_READY',source_state(),flush=True);break
+                    q(seat,'set_input',port=1,buttons='0x7ffc');advance(24)
+                    q(seat,'set_input',port=1,buttons='0xffff');advance(18)
+                    end=source_state();rows.append([st,end]);print('KRYLL_VICTORY_AFTER',attempt,end,flush=True)
+                final=source_state();result=False;votes=[];next_state=None
+                if final[0]>=7:
+                    try:
+                        wait(lambda:readword(0x80070e70)==2 and readword(0x80067aa0)==2 and readword(0x80067a90)==2,180)
+                        result=True;print('KRYLL_NATIVE_RESULT',source_state(),flush=True)
+                        q(1,'set_input',port=1,buttons='0xbfff');advance(12);q(1,'set_input',port=1,buttons='0xffff')
+                        wait(lambda:any(x[1:4]==('2','2','0')for x in shared(vote)),80)
+                        q(0,'set_input',port=1,buttons='0xbfff');advance(8);q(0,'set_input',port=1,buttons='0xffff')
+                        votes=shared(vote)
+                        try:wait(lambda:readword(0x9f0017fc)!=13,180)
+                        except RuntimeError:pass
+                        next_state=readword(0x9f0017fc)
+                    except RuntimeError as err:print('KRYLL_RESULT_WAIT',str(err),flush=True)
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                report=dict(scope='Controlled source cannon modes and stock, actual ordinary two-seat firing; only already allocated original projectiles placed at original live mesh collision points. Source hit counter, phase and result remain original; no direct hit/phase/outcome writes.',level=13,opening=opening,opening_pass=opening_pass,djinn=shared(djinn),raw_rows=rows,final=final,collision=shared(collision),result=result,votes=votes,next_level=next_state,canonical_matches=common,canonical_match=match,ok=match and final[0]>=7 and result and any(x[2:4]==('3','1')for x in votes))
+                (here/'kryll-victory-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_VICTORY_FIXTURE_RESULT',report,flush=True);return
             if opt.kryll_gun_fixture:
                 assert level==13
                 wait(lambda:readword(0x9f0011f0)>4,100)
@@ -1325,6 +1486,7 @@ def run(opt):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--boss-result-resume',action='store_true',help='Resume coordinated original boss victory autosave and hold real two-seat confirms')
     p.add_argument('--load-slot',type=int,choices=range(10),default=9)
     p.add_argument('--previous',type=Path,help='Private prior run directory with both original saves and logs')
     p.add_argument('--save',type=Path,help='Private byte-identical coordinated stock save retained from prior run')
@@ -1365,9 +1527,13 @@ if __name__=='__main__':
     p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--kryll-victory-fixture',action='store_true')
     p.add_argument('--kryll-dual-fixture',action='store_true')
     p.add_argument('--kryll-pickup-fixture',action='store_true')
     p.add_argument('--kryll-gun-fixture',action='store_true')
+    p.add_argument('--scourge-phase-fixture',action='store_true')
+    p.add_argument('--scourge-hit-fixture',action='store_true')
+    p.add_argument('--scourge-source-inspect',action='store_true')
     p.add_argument('--kryll-source-inspect',action='store_true')
     p.add_argument('--boss-render-smoke',action='store_true',help='Qualify original independent boss scene images and confirmed shared hashes')
     p.add_argument('--boss-natural-wait',action='store_true',help='Normal unified native-dead P2 wait without fixture')

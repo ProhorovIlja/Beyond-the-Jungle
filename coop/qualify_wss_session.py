@@ -9,7 +9,7 @@ class Room:
         self.mode=mode; self.turn_port=turn_port
         self.peers={}; self.ready={}; self.seats=set(); self.ops=[]; self.signals=0
         self.started=False; self.caps={}; self.lock=asyncio.Lock(); self.errors=[]; self.late=[]; self.replayed=0; self.early=0; self.stale=0; self.guest_launched=False
-        self.session=0x42544A10+mode
+        self.session=0x42544A10+mode; self.starts=0; self.last_launch={}
     def state(self, op, name=None):
         slots=[dict(slot=i,player_id=f'peer{i}',display_name=f'peer{i}',
                     ready=self.ready.get(f'peer{i}',False)) for i in range(2) if f'peer{i}' in self.seats]
@@ -59,11 +59,15 @@ class Room:
                         self.ready[name]=msg['ready']; await self.broadcast('lobby_update')
                         self.ops.append((name,op))
                     elif op=='start':
-                        assert name=='peer0' and self.seats=={'peer0','peer1'} and all(self.ready.values()) and not self.started
+                        assert name=='peer0' and self.seats=={'peer0','peer1'} and len(self.ready)==2 and all(self.ready.values())
                         self.caps=msg.get('match_caps',self.caps)
                         assert self.caps.get('force_turn',False)==(self.mode==1),self.caps
-                        self.started=True
-                        await self.send('peer0',dict(self.state('launch','peer0'),transport='ice'))
+                        self.starts+=1; self.session+=1; self.ready.clear()
+                        self.started=True; self.guest_launched=False
+                        if self.last_launch:
+                            for n, old in self.last_launch.items(): await self.send(n,old)
+                        self.last_launch['peer0']=dict(self.state('launch','peer0'),transport='ice')
+                        await self.send('peer0',self.last_launch['peer0'])
                         self.ops.append((name,op))
                         # Deliberately delay guest LAUNCH until the host's first game SDP.
                     elif op=='signal':
@@ -72,7 +76,7 @@ class Room:
                         if other in self.seats:
                             signal=dict(op='signal',lobby_id='test-room',
                                 from_player_id=name,type=msg['type'],flag=msg.get('flag',0),text=msg['text'])
-                            if not self.started and (msg.get('flag',0)&0x100):
+                            if msg.get('flag',0)&0x100:
                                 self.late.append((other,signal))
                             else:
                                 if self.started: self.signals+=1
@@ -82,7 +86,8 @@ class Room:
                                     stale=dict(signal,text=f'BTJ1{self.session-1:08x}:'+signal['text'][13:])
                                     await self.send(other,stale); self.stale+=1
                                     await self.send(other,signal); self.early+=1
-                                    await self.send('peer1',dict(self.state('launch','peer1'),transport='ice'))
+                                    self.last_launch['peer1']=dict(self.state('launch','peer1'),transport='ice')
+                                    await self.send('peer1',self.last_launch['peer1'])
                                     self.guest_launched=True
                                     for target, old in self.late:
                                         await self.send(target,old); self.replayed+=1
@@ -110,18 +115,21 @@ async def scenario(mode, cert, ctx, client, port):
                 proc=await asyncio.create_subprocess_exec(client,f'wss://localhost:{webport}/peer{i}',str(i),str(mode),
                     env=dict(os.environ,BTJ_WSS_CA_FILE=str(cert)),stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE)
                 procs.append(proc)
-            results=await asyncio.wait_for(asyncio.gather(*(p.communicate() for p in procs)),45)
+            results=await asyncio.wait_for(asyncio.gather(*(p.communicate() for p in procs)),90)
             digests=[]
             for i,(out,err) in enumerate(results):
                 print(f'mode={mode} peer={i}\n{out.decode()}',end='',flush=True)
                 if procs[i].returncode:
                     print(err.decode(),flush=True)
                 assert procs[i].returncode==0,(mode,i,room.errors)
-                m=re.search(r'DONE seat=(\d+) ticks=160 digest=([0-9a-f]{8}) state=262144 signals=(\d+) blocked=(\d+) turn=(\d+)',out.decode())
-                assert m and int(m[1])==i and int(m[3])>0 and (not mode or int(m[5])>0)
-                digests.append(m[2])
-            assert len(set(digests))==1 and room.started and room.signals>0 and room.replayed>0 and room.early==1 and room.stale==1
+                matches=list(re.finditer(r'DONE seat=(\d+) ticks=160 digest=([0-9a-f]{8}) state=262144 signals=(\d+) blocked=(\d+) turn=(\d+)',out.decode()))
+                assert len(matches)==2
+                for m in matches:
+                    assert int(m[1])==i and int(m[3])>0 and (not mode or int(m[5])>0)
+                    digests.append(m[2])
+            assert len(set(digests))==1 and room.started and room.signals>0 and room.replayed>0 and room.early==2 and room.stale==2 and room.starts==2
             assert not room.errors,room.errors
+            assert room.ops.count(("peer0","start"))==2 and room.ops.count(("peer0","create"))==1 and room.ops.count(("peer1","join"))==1
             assert {('peer0','create'),('peer1','join'),('peer0','set_ready'),('peer1','set_ready'),('peer0','start'),
                 ('peer0','get_turn_credentials'),('peer1','get_turn_credentials')}<=set(room.ops)
             print(f'CHAIN PASS mode={mode} signals={room.signals} late_rtt={room.replayed} early_match={room.early} stale_epoch={room.stale} digest={digests[0]}',flush=True)

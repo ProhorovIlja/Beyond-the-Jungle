@@ -2515,10 +2515,21 @@ static int campaign_bootstrap(const NativeActorRuntimeContract *d,uint32_t tick)
     const uint32_t s=private_storage;
     if(!s||!private_table||ctor_failed||psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=d->level)return 0;
     if(psx_mod_read_word(s+P2_READY)==1u)return 1;
-    if(native_stage_read(d,0x804u)!=1u||native_stage_read(d,0x258u)!=UINT32_MAX||!campaign_copy_native_body(d->root,d->table,s))return 0;
+    const uint32_t step=native_stage_read(d,0x804u),mode=native_stage_read(d,0x258u);
+    if(step!=1u||mode!=UINT32_MAX){
+        if(trace()&&!(tick&31u))fprintf(stderr,"BTJ_CAMPAIGN_BOOTSTRAP_WAIT level=%u tick=%u step=%u mode=%08x\n",d->level,tick,step,mode);
+        return 0;
+    }
+    if(!campaign_copy_native_body(d->root,d->table,s)){
+        if(trace()&&!(tick&31u))fprintf(stderr,"BTJ_CAMPAIGN_BOOTSTRAP_WAIT level=%u tick=%u reason=native_body_identity root=%08x\n",d->level,tick,psx_mod_read_word(d->root));
+        return 0;
+    }
     const uint32_t p2=psx_mod_read_word(s),x=psx_mod_read_word(p2+24u),z=psx_mod_read_word(p2+32u),base=native_stage_read(d,0x290u),anim=native_stage_read(d,0x288u);
     const uint32_t hp=native_stage_read(d,0x2bcu),lives=native_actor_lives(d);
-    if(!hp||hp>255u||!lives||lives>99u)return 0;
+    if(!hp||hp>255u||!lives||lives>99u){
+        if(trace()&&!(tick&31u))fprintf(stderr,"BTJ_CAMPAIGN_BOOTSTRAP_WAIT level=%u tick=%u reason=native_personal hp=%u lives=%u\n",d->level,tick,hp,lives);
+        return 0;
+    }
     psx_mod_write_word(s+P2_SPAWN_X,x);psx_mod_write_word(s+P2_SPAWN_Z,z);
     psx_mod_write_word(s+P2_VERTICAL_BASE,base);psx_mod_write_word(s+P2_GROUND_Y,base);
     psx_mod_write_word(s+P2_ANIM_Y,anim);psx_mod_write_word(s+P2_HEADING,native_stage_read(d,0x284u)&4095u);
@@ -5284,6 +5295,28 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
 #include "btj_native_world_binding.h"
 #include "btj_native_enemy_binding.h"
 #include "btj_native_mechanism_binding.h"
+#ifdef BTJ_COOP_TEST_BOSS_MOTION
+static void boss_result_confirm(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage,gp=0x8005a268u;
+    const unsigned choice=psx_mod_read_word(gp+0x1c4u);
+    if(!psx_mod_read_word(s+BOSS_CHAIN_COMMIT)||psx_mod_read_word(gp+0x1c0u)!=1u||
+       (address==0x80030dc0u?choice!=2u:choice!=3u))return;
+    /* Reuse the main campaign readiness gate on the genuine boss result
+     * branch. Choice changes reset confirmations; death menus are untouched. */
+    const uint32_t prior=psx_mod_read_word(s+P2_RESULT_STATE);
+    const uint32_t state0=(prior>>16)==choice?(prior&0xffffu):RESULT_ACTIVE;
+    const unsigned edge=cpu->gpr[2]!=0u;
+    PsxNetPad second;
+    if(!psx_netplay_actor_pad_for_port(1,&second)){cpu->gpr[2]=0u;return;}
+    const unsigned held=(native_mask((uint32_t)(~second.buttons)&0xffffu)&0x40u)!=0u;
+    const uint32_t state=native_result_intent(state0,edge,held);
+    psx_mod_write_word(s+P2_RESULT_STATE,state|(choice<<16));
+    cpu->gpr[2]=(state&RESULT_DONE)?0x40u:0u;
+    if(trace()&&((state0&3u)!=(state&3u)||(state&RESULT_DONE)||!(state0&RESULT_P2_ARMED)))
+        fprintf(stderr,"BTJ_BOSS_RESULT_READY tick=%u choice=%u mask=%u admit=%u p1edge=%u p2held=%u\n",psx_netplay_sim_tick(),choice,state&3u,(state&RESULT_DONE)!=0u,edge,held);
+}
+#endif
+
 #include "btj_native_pickup_binding.h"
 #endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
@@ -5369,9 +5402,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #if defined(BTJ_COOP_TEST_BOSS_VALVE)
-        .compatibility_id="btj-native-coop-integrated-v70-boss-valve-shared-fixture",
+        .compatibility_id="btj-native-coop-integrated-v71-boss-chain-shared-fixture",
 #elif defined(BTJ_COOP_TEST_BOSS_MOTION)
-        .compatibility_id="btj-native-coop-integrated-v70-boss-contact-fixture",
+        .compatibility_id="btj-native-coop-integrated-v71-boss-contact-fixture",
 #elif defined(BTJ_COOP_TEST_BOSS_HANDOFF)
         .compatibility_id="btj-native-coop-integrated-v69-boss-handoff-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)

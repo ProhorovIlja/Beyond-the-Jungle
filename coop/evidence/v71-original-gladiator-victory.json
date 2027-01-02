@@ -1,0 +1,1393 @@
+{
+  "full_next_stage_gameplay_passed": false,
+  "next_original_stage_constructor_passed": true,
+  "no_placement_cold_result_passed": true,
+  "original_movie_completed": true,
+  "original_movie_skip_not_proven": true,
+  "runs": [
+    {
+      "canonical_matched_samples": [
+        0,
+        32,
+        64,
+        96,
+        128,
+        160,
+        192,
+        224,
+        256,
+        288,
+        320,
+        352,
+        384,
+        416,
+        448,
+        480,
+        512,
+        544,
+        576,
+        608,
+        640,
+        1632,
+        1664,
+        1696,
+        1728
+      ],
+      "chain_commit": [
+        "BTJ_BOSS_CHAIN_COMMIT tick=76 native_state=16"
+      ],
+      "chain_gate": [
+        "BTJ_BOSS_CHAIN_GATE tick=70 mask=1 admit=0 radius_dist=0",
+        "BTJ_BOSS_CHAIN_GATE tick=73 mask=1 admit=0 radius_dist=0",
+        "BTJ_BOSS_CHAIN_GATE tick=76 mask=3 admit=1 radius_dist=0"
+      ],
+      "chain_ready": [
+        "BTJ_BOSS_CHAIN_READY tick=76 seat=1 native_state=16"
+      ],
+      "mode": "OpenGL P1 first",
+      "result": [
+        "BTJ_BOSS_RESULT_READY tick=417 choice=2 mask=0 admit=0 p1edge=0 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=422 choice=2 mask=1 admit=0 p1edge=1 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=449 choice=2 mask=3 admit=1 p1edge=0 p2held=1"
+      ]
+    },
+    {
+      "canonical_matched_samples": [
+        0,
+        32,
+        64,
+        96,
+        128,
+        160,
+        192,
+        224,
+        256,
+        288,
+        320,
+        352,
+        384,
+        416,
+        448,
+        480,
+        512,
+        544,
+        576,
+        608,
+        640,
+        1632,
+        1664,
+        1696,
+        1728,
+        1760,
+        1792
+      ],
+      "chain_commit": [
+        "BTJ_BOSS_CHAIN_COMMIT tick=76 native_state=16"
+      ],
+      "chain_gate": [
+        "BTJ_BOSS_CHAIN_GATE tick=67 mask=2 admit=0 radius_dist=21136385",
+        "BTJ_BOSS_CHAIN_GATE tick=70 mask=2 admit=0 radius_dist=21136385",
+        "BTJ_BOSS_CHAIN_GATE tick=73 mask=2 admit=0 radius_dist=21136385",
+        "BTJ_BOSS_CHAIN_GATE tick=76 mask=3 admit=1 radius_dist=0"
+      ],
+      "chain_ready": [
+        "BTJ_BOSS_CHAIN_READY tick=67 seat=1 native_state=16"
+      ],
+      "handoff": {
+        "chain_commit": "76",
+        "chain_gate_rows": [
+          [
+            "67",
+            "2",
+            "0",
+            "21136385"
+          ],
+          [
+            "70",
+            "2",
+            "0",
+            "21136385"
+          ],
+          [
+            "73",
+            "2",
+            "0",
+            "21136385"
+          ],
+          [
+            "76",
+            "3",
+            "1",
+            "0"
+          ]
+        ],
+        "netplay_status": [
+          {
+            "active": 1,
+            "architecture": "p2p",
+            "desync": 0,
+            "desync_tick": 0,
+            "host": 1,
+            "id": 1,
+            "local_hash": 0,
+            "max_players": 2,
+            "ok": true,
+            "players": 2,
+            "remote_hash": 0,
+            "remote_lead": 2,
+            "resolved_through": 1805,
+            "rollback": 0,
+            "stall": "ok",
+            "tick": 1806
+          },
+          {
+            "active": 1,
+            "architecture": "p2p",
+            "desync": 0,
+            "desync_tick": 0,
+            "host": 0,
+            "id": 1,
+            "local_hash": 0,
+            "max_players": 2,
+            "ok": true,
+            "players": 2,
+            "remote_hash": 0,
+            "remote_lead": 2,
+            "resolved_through": 1805,
+            "rollback": 0,
+            "stall": "ok",
+            "tick": 1806
+          }
+        ],
+        "ok": false,
+        "p1_result": [
+          "421",
+          "2",
+          "1",
+          "0",
+          "1",
+          "0"
+        ],
+        "p2_result": [
+          "449",
+          "2",
+          "3",
+          "1",
+          "0",
+          "1"
+        ],
+        "pc_gp": [
+          [
+            "0x80012FC4",
+            "0x80015558"
+          ],
+          [
+            "0x80012FC4",
+            "0x80015558"
+          ]
+        ],
+        "scope": "Original two-seat Gladiator chain and result confirmed; next constructor not observed."
+      },
+      "mode": "OpenGL P2 first, original Start presses",
+      "result": [
+        "BTJ_BOSS_RESULT_READY tick=417 choice=2 mask=0 admit=0 p1edge=0 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=421 choice=2 mask=1 admit=0 p1edge=1 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=449 choice=2 mask=3 admit=1 p1edge=0 p2held=1"
+      ]
+    },
+    {
+      "canonical_matched_samples": [
+        0,
+        32,
+        64,
+        96,
+        128,
+        160,
+        192,
+        224,
+        256,
+        288,
+        320,
+        352,
+        384,
+        416,
+        448,
+        480,
+        512,
+        544,
+        576,
+        608,
+        640,
+        1632,
+        1664,
+        1696
+      ],
+      "chain_commit": [
+        "BTJ_BOSS_CHAIN_COMMIT tick=76 native_state=16"
+      ],
+      "chain_gate": [
+        "BTJ_BOSS_CHAIN_GATE tick=70 mask=1 admit=0 radius_dist=0",
+        "BTJ_BOSS_CHAIN_GATE tick=73 mask=1 admit=0 radius_dist=0",
+        "BTJ_BOSS_CHAIN_GATE tick=76 mask=3 admit=1 radius_dist=0"
+      ],
+      "chain_ready": [
+        "BTJ_BOSS_CHAIN_READY tick=76 seat=1 native_state=16"
+      ],
+      "handoff": {
+        "chain_commit": "76",
+        "chain_gate_rows": [
+          [
+            "70",
+            "1",
+            "0",
+            "0"
+          ],
+          [
+            "73",
+            "1",
+            "0",
+            "0"
+          ],
+          [
+            "76",
+            "3",
+            "1",
+            "0"
+          ]
+        ],
+        "netplay_status": [
+          {
+            "active": 1,
+            "architecture": "p2p",
+            "desync": 0,
+            "desync_tick": 0,
+            "host": 1,
+            "id": 1,
+            "local_hash": 0,
+            "max_players": 2,
+            "ok": true,
+            "players": 2,
+            "remote_hash": 0,
+            "remote_lead": 1,
+            "resolved_through": 1717,
+            "rollback": 0,
+            "stall": "ok",
+            "tick": 1719
+          },
+          {
+            "active": 1,
+            "architecture": "p2p",
+            "desync": 0,
+            "desync_tick": 0,
+            "host": 0,
+            "id": 1,
+            "local_hash": 0,
+            "max_players": 2,
+            "ok": true,
+            "players": 2,
+            "remote_hash": 0,
+            "remote_lead": 3,
+            "resolved_through": 1717,
+            "rollback": 0,
+            "stall": "ok",
+            "tick": 1718
+          }
+        ],
+        "ok": false,
+        "p1_result": [
+          "420",
+          "2",
+          "1",
+          "0",
+          "1",
+          "0"
+        ],
+        "p2_result": [
+          "448",
+          "2",
+          "3",
+          "1",
+          "0",
+          "1"
+        ],
+        "pc_gp": [
+          [
+            "0x8001042C",
+            "0x80015558"
+          ],
+          [
+            "0x80010A2C",
+            "0x80015558"
+          ]
+        ],
+        "scope": "Original two-seat Gladiator chain and result confirmed; next constructor not observed."
+      },
+      "mode": "software P1 first",
+      "result": [
+        "BTJ_BOSS_RESULT_READY tick=417 choice=2 mask=0 admit=0 p1edge=0 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=420 choice=2 mask=1 admit=0 p1edge=1 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=448 choice=2 mask=3 admit=1 p1edge=0 p2held=1"
+      ]
+    },
+    {
+      "actual_next_constructor": "BTJ_CAMPAIGN_CONSTRUCTOR level=5 previous=12 generation=5 carry=1 root=9f000080",
+      "bootstrap_wait_timed_out": true,
+      "canonical_matched_samples": [
+        0,
+        32,
+        64,
+        96,
+        128,
+        160,
+        192,
+        224,
+        256,
+        288,
+        320,
+        352,
+        384,
+        416,
+        448,
+        480,
+        512,
+        544,
+        576,
+        608,
+        640,
+        1632,
+        1664,
+        1696,
+        1728,
+        1760,
+        1792,
+        1824,
+        1856,
+        1888,
+        1920,
+        1952,
+        1984,
+        2016,
+        2048,
+        2080,
+        2112,
+        2144,
+        2176,
+        2208,
+        2240,
+        2272,
+        2304,
+        2336,
+        2368,
+        2400,
+        2432,
+        2464,
+        2496,
+        2528,
+        2560,
+        2592,
+        2624,
+        2656,
+        2688,
+        2720,
+        2752,
+        2784,
+        2816,
+        2848,
+        2880,
+        2912,
+        2944,
+        2976,
+        3008,
+        3040,
+        3072,
+        3104,
+        3136,
+        3168,
+        3200,
+        3232,
+        3264,
+        3296,
+        3328,
+        3360,
+        3392,
+        3424,
+        3456,
+        3488,
+        3520,
+        3552,
+        3584,
+        3616,
+        3648,
+        3680,
+        3712,
+        3744,
+        3776,
+        3808,
+        3840,
+        3872
+      ],
+      "chain_commit": [
+        "BTJ_BOSS_CHAIN_COMMIT tick=76 native_state=16"
+      ],
+      "chain_gate": [
+        "BTJ_BOSS_CHAIN_GATE tick=70 mask=1 admit=0 radius_dist=0",
+        "BTJ_BOSS_CHAIN_GATE tick=73 mask=1 admit=0 radius_dist=0",
+        "BTJ_BOSS_CHAIN_GATE tick=76 mask=3 admit=1 radius_dist=0"
+      ],
+      "chain_ready": [
+        "BTJ_BOSS_CHAIN_READY tick=76 seat=1 native_state=16"
+      ],
+      "level05_bootstrap_observed": false,
+      "level05_control_and_views_qualified": false,
+      "mode": "OpenGL P1 first, retained result",
+      "movie_progress": [
+        {
+          "cd_irqs": [
+            132,
+            133
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            0,
+            0
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            453,
+            454
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            143,
+            143
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            0,
+            0
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            478,
+            479
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            167,
+            170
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            0,
+            0
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            505,
+            506
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            196,
+            196
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            0,
+            0
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            572,
+            572
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            205,
+            204
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            0,
+            0
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            643,
+            642
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            334,
+            332
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            13,
+            13
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            697,
+            697
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            462,
+            461
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            27,
+            27
+          ],
+          "stalls": [
+            "wait_remote_input",
+            "ok"
+          ],
+          "ticks": [
+            753,
+            752
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            592,
+            593
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            41,
+            41
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            807,
+            808
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            722,
+            724
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            55,
+            55
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            863,
+            864
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            861,
+            864
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            68,
+            68
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            917,
+            918
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1005,
+            1006
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            82,
+            82
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            972,
+            973
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1136,
+            1138
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            95,
+            95
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1023,
+            1023
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1274,
+            1277
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            108,
+            108
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1076,
+            1078
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1413,
+            1412
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            121,
+            121
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1130,
+            1129
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1556,
+            1556
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            135,
+            135
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1185,
+            1185
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1698,
+            1700
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            149,
+            149
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1240,
+            1240
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1849,
+            1848
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            163,
+            163
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1298,
+            1297
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            1998,
+            1997
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            178,
+            178
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1355,
+            1354
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            2144,
+            2144
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            192,
+            192
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1411,
+            1412
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            2288,
+            2286
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            206,
+            205
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1467,
+            1466
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            2424,
+            2422
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            219,
+            219
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1519,
+            1518
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            2572,
+            2570
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            233,
+            233
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1577,
+            1576
+          ],
+          "xa": [
+            1,
+            1
+          ]
+        },
+        {
+          "cd_irqs": [
+            2699,
+            2699
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1640,
+            1640
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            2787,
+            2787
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1708,
+            1708
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            2787,
+            2787
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1734,
+            1734
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            2838,
+            2838
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1760,
+            1760
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            2902,
+            2903
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1786,
+            1786
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            2967,
+            2966
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1812,
+            1812
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3027,
+            3027
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            1887,
+            1887
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3054,
+            3052
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2052,
+            2051
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3263,
+            3259
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2143,
+            2142
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3418,
+            3418
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2230,
+            2231
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3504,
+            3504
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2315,
+            2316
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3619,
+            3621
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2402,
+            2402
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3830,
+            3830
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2494,
+            2494
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        },
+        {
+          "cd_irqs": [
+            3993,
+            3993
+          ],
+          "desync": [
+            0,
+            0
+          ],
+          "mdec_decodes": [
+            244,
+            244
+          ],
+          "stalls": [
+            "ok",
+            "ok"
+          ],
+          "ticks": [
+            2585,
+            2584
+          ],
+          "xa": [
+            0,
+            0
+          ]
+        }
+      ],
+      "native_factory_result": "BTJ_P2_CTOR valid=1 root=9f000080 nodes=15 bytes=1424 charged=0",
+      "result": [
+        "BTJ_BOSS_RESULT_READY tick=417 choice=2 mask=0 admit=0 p1edge=0 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=426 choice=2 mask=1 admit=0 p1edge=1 p2held=0",
+        "BTJ_BOSS_RESULT_READY tick=453 choice=2 mask=3 admit=1 p1edge=0 p2held=1"
+      ]
+    }
+  ],
+  "scope": "Actual stock four-valve checkpoint restored on paired native LAN peers. Controlled original chain-coordinate placement, actual source contact and original result input only. Movie digest quiet is not desync.",
+  "source_factory_boss_passed": 3,
+  "source_factory_main_passed": 11,
+  "unit_tests_passed": 94
+}

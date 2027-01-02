@@ -16,8 +16,13 @@ def generate(path):
  # Actual final native 3D proximity test and original phase-five personal hit state store.
  assert word(0x8002e614)==0x8c63e474 and word(0x8002e630)==0x8c63e478 and word(0x8002e648)==0x8c63e47c
  assert word(0x8002e684)==0xaf820404 and word(0x8002e698)==0xaf8002f4
+ # Separate original chain escape from phase-five attack. Verify the actual
+ # native 2D radius comparison, state-16 store and result choice gates.
+ assert word(0x80021fc8)==0x34120010 and word(0x800220ac)==0xaf920404
+ assert word(0x8002202c)==0x344249ef and word(0x80022038)==0x0053102b
+ assert word(0x80030dbc)==0x30a20040
  sites=(0x8002b134,0x8002b150,0x8002b16c,0x8002b178,0x8002b194,0x8002cc90,0x8002cc94,0x8002ccac,
-        0x8002e61c,0x8002e638,0x8002e658,0x8002e67c,0x8002e684,0x8002e6a0)
+        0x8002e61c,0x8002e638,0x8002e658,0x8002e67c,0x8002e684,0x8002e6a0,0x8002203c,0x800220c8,0x80030dc0,0x80030ddc)
  out=['/* Generated original target input/return sites; no game code body. */',
       'typedef struct {uint32_t pc,word;const char *sha;} NativeBossTargetSite;',
       'static const NativeBossTargetSite native_boss_target_sites[]={']

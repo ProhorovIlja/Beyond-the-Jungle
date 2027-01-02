@@ -1,4 +1,4 @@
-# End-to-end online session qualification (v70 companion)
+# End-to-end online session qualification (v70–v71 companion)
 
 ## Actual defect and solution
 
@@ -81,7 +81,7 @@ The exact Rust server was reviewed at a39d1d448df914602fb00078fb62ce6a42eb0f4f:
 its existing int flag, signal relay and ICE fallback fit the client changes.
 It was not built here (Rust/CMake/Ninja unavailable); the fixture is not
 proof of production service behavior. Full native title/CMake/Windows
-build, real internet/NAT, actual game STATE, hard reconnect/rematch and
+build, real internet/NAT, actual game STATE, hard reconnect and
 production TLS/TURN deployment remain unqualified. No playable build.
 
 ## v70 integration
@@ -96,3 +96,51 @@ References:
 - https://github.com/RetroPortingToolKit/recomp-net-server/blob/a39d1d448df914602fb00078fb62ce6a42eb0f4f/src/ws_lobby.rs
 - https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/runtime/src/psx_netplay.c
 - https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/runtime/src/mod_netplay.c
+
+## v71: two sequential sessions in one room
+
+The stock server already allocates a strictly increasing session ID and
+clears all seats' ready bits when a launch commits. The previous section
+describes netepoch1. The updated online profile is **netepoch2** (offline
+unchanged), and includes:
+
+- Native client: reject host start before both seated players confirm,
+  reject consecutive in-flight start, disallow re-ready during active match,
+  clear local readiness and queued signals when returning to waiting room.
+- Native client: require matching room ID and a fresh monotonically
+  increasing LAUNCH session ID; discard stale/duplicate launches and old
+  match signals, including between matches. A stale lobby update cannot
+  change an active session's ID.
+- Optional upstream server patch (required for server-enforced readiness):
+  only matching BTJ netepoch2 profiles require two ready seated players, no
+  spectators, host authorization, checked at both prepare and commit;
+  a concurrent launch with a changed previous session ID is refused.
+  Other titles keep their upstream behavior. The verified source blob
+  is 64fbadfc8102148c810d62a34ab2e856ea5be881. The Rust patch applies cleanly
+  and includes an upstream-style unit test; Rust toolchain is unavailable
+  here, so no claim of Rust build/test or service deployment.
+  To apply and run the test on a clean pinned checkout, explicitly run
+  `bash coop/prepare_online_lobby.sh PINNED_RECOMP_NET_SERVER_CHECKOUT`.
+
+Expanded actual two-process chain test: each of the 3 routes launches
+twice over the same original WSS connections without recreating/rejoining
+the room. Both peers admit 160 ticks per match and verify the full
+262144-byte synthetic state (SAVE then LOAD); each sends and receives
+BYE before returning. Fixture clears ready as upstream does and replays
+previous LAUNCH, old SDP and delayed RTT. 6 matches total, 12 peer runs,
+same input digest b828dbff in every run. Direct peer UDP blocking and
+actual TURN traffic proven in automatic fallback; WSS 5/5 + two
+native-client regressions and profile mode 7/7, identity 5/5.
+Evidence: `evidence/wss-rematch-qualification.log`,
+`evidence/wss-rematch-regression.log`.
+
+The actual native game menu soft-return and boss/results flow still need
+end-to-end testing against the production Rust server, as do WAN,
+disconnect/rejoin during a level, and the Windows title build. SAVE/LOAD
+here uses synthetic bytes, not a game save. This is not a downloadable
+game or a production service. No background jobs.
+
+Base Ember v71 e668cad4117dd5e8e1e2f9f4ede2ce1e61f3b3e0; no builder
+changes between v70 and v71 in Ember's tree. All original v71 changes
+are retained. The companion branch changes only the online layer and
+build integration.

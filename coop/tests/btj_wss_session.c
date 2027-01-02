@@ -178,21 +178,29 @@ int main(int argc,char **argv){
     end=psx_host_mono_ms()+10000;
     while(!psx_lobby_in_lobby() && psx_host_mono_ms()<end) assert(!pump());
     assert(psx_lobby_in_lobby() && psx_lobby_is_host()==!seat);
+    unsigned last_sid=0;
+    for(int round=0; round<2; ++round) {
+    p.published=p.invalid=0; p.digest=2166136261u; match_signals=0;
+    atomic_store(&blocked,0); atomic_store(&to_turn,0);
+    if(!seat) assert(psx_lobby_request_start(&caps)<0);
     assert(!psx_lobby_set_ready(1));
     end=psx_host_mono_ms()+10000;
     int start_sent=0;
     while(!psx_lobby_launch_pending() && psx_host_mono_ms()<end) {
         assert(!pump());
         if(!seat && !start_sent && psx_lobby_all_ready()) {
-            assert(!psx_lobby_request_start(&caps)); start_sent=1;
+            assert(!psx_lobby_request_start(&caps)); assert(psx_lobby_request_start(&caps)<0); start_sent=1;
         }
     }
     assert(psx_lobby_launch_pending());
     PsxLobbyJoinInfo join=*psx_lobby_join_info();
     assert(join.transport_ice && !join.transport_host && join.player_count==2 && join.local_slot==seat && join.session_id);
+    assert(join.session_id>last_sid); last_sid=join.session_id;
+    assert(!psx_lobby_all_ready());
+    assert(psx_lobby_set_ready(1)<0);
     assert(psx_lobby_match_caps()->force_turn==(mode==1));
     psx_lobby_clear_launch_pending();
-    printf("LAUNCH seat=%d session=%u mode=%d\n",seat,join.session_id,mode); fflush(stdout);
+    printf("LAUNCH seat=%d session=%u mode=%d round=%d\n",seat,join.session_id,mode,round+1); fflush(stdout);
     if(mode) {
         atomic_store(&deny_direct,1);
         assert(verify_block());
@@ -217,14 +225,15 @@ int main(int argc,char **argv){
     tick_to(80); check_path(mode);
     printf("INPUT seat=%d ticks=80 signals=%d\n",seat,match_signals); fflush(stdout);
     for(size_t i=0;i<sizeof payload;i++) payload[i]=(unsigned char)((i*17u+(i>>5))&255u);
-    if(!seat) assert(!rnet_session_state_begin(p.s,RNET_STATE_OP_SAVE,2,payload,sizeof payload));
+    int op_expected=round ? RNET_STATE_OP_LOAD : RNET_STATE_OP_SAVE;
+    if(!seat) assert(!rnet_session_state_begin(p.s,op_expected,2,payload,sizeof payload));
     end=psx_host_mono_ms()+25000;
     int completed=0;
     while(psx_host_mono_ms()<end && !completed) {
         assert(!pump());
         rnet_u8 op=255,slot=255; const void *buf=NULL; size_t len=0;
         if(rnet_session_state_take_ready(p.s,&op,&slot,&buf,&len)) {
-            assert(op==RNET_STATE_OP_SAVE && slot==2);
+            assert(op==op_expected && slot==2);
             if(seat) assert(buf && len==sizeof payload && !memcmp(buf,payload,len));
             rnet_session_state_finish(p.s,0); completed=1;
         }
@@ -239,5 +248,14 @@ int main(int argc,char **argv){
     /* Brief bounded grace for the other peer's final input delivery. */
     end=psx_host_mono_ms()+500;
     while(psx_host_mono_ms()<end) { if(pump()) break; }
-    rnet_session_destroy(p.s); psx_lobby_disconnect(); return 0;
+    assert(rnet_session_send_bye(p.s)==0);
+    end=psx_host_mono_ms()+5000;
+    while(!rnet_session_peer_disconnected(p.s,0) && psx_host_mono_ms()<end) assert(!pump());
+    assert(rnet_session_peer_disconnected(p.s,0));
+    rnet_session_destroy(p.s); p.s=NULL;
+    psx_lobby_resume_waiting_room_rtt();
+    assert(!psx_lobby_all_ready());
+    atomic_store(&deny_direct,0);
+    }
+    psx_lobby_disconnect(); return 0;
 }

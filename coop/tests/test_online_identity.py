@@ -5,9 +5,9 @@ class IdentityTest(unittest.TestCase):
     def test_exact(self):
         src=b'.compatibility_id="btj-native-coop-integrated-v68-campaign-probe",\n.compatibility_id="btj-native-coop-integrated-v68-campaign-fixture",'
         out=apply(src)
-        self.assertIn(b'v68-campaign-probe-netepoch1"',out)
+        self.assertIn(b'v68-campaign-probe-netepoch2"',out)
         self.assertIn(b'v68-campaign-fixture"',out)
-        self.assertEqual(out.replace(b'-netepoch1',b''),src)
+        self.assertEqual(out.replace(b'-netepoch2',b''),src)
     def test_duplicate(self):
         with self.assertRaises(ValueError): apply(b'.compatibility_id="btj-native-coop-integrated-v68-campaign-probe" '*2)
     def test_missing(self):

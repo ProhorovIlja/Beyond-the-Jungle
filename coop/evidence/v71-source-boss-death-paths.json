@@ -1,0 +1,78 @@
+{
+  "profiles": [
+    {
+      "animation_complete_gate": "0x8001cf28",
+      "debit": "0x8002748c",
+      "fatal_branch": "0x8002749c",
+      "fatal_mode": "0x8005a66c",
+      "fatal_value": 13,
+      "gp": "0x8005a268",
+      "hp": "0x8005a4fc",
+      "level": 12,
+      "native_retry_counter": "0x8005a500",
+      "native_survives": "hp>=0",
+      "original_death_handler": "0x8001cee8",
+      "original_life_debit": "0x80029ea0",
+      "original_retry": "0x80029e48",
+      "source": "pitfall_gladlev_boss.exe",
+      "source_identity": {
+        "0x8001cee8": "15066e0f80a855ad1b07700af8ddb15eef4fdda41be4cf779ff419e70835cad5",
+        "0x8001cf28": "59b3fc0ab18aa79e72226cd1d55d2f4a67fd13b98d0c75589887b7e9828f7576",
+        "0x8002748c": "3a3949be52b17df666beda755588085d100be1b53f45bcf199b8513fc477086a",
+        "0x8002749c": "751254779a6e299bd87c2b491888c9094216c2b42c53a66f32bf8d171770d6b4",
+        "0x80029e48": "5dfc909ff325b62d4a1fc7f578ce114ac4dd1601340be6bc8ae875d2ab108281",
+        "0x80029ea0": "dafc590f99d3214e1a71b8e134e884f76f0785c35e529363d300e6acdddfa94b"
+      }
+    },
+    {
+      "animation_complete_gate": "0x8001e16c",
+      "debit": "0x8003597c",
+      "fatal_branch": "0x8003598c",
+      "fatal_mode": "0x80067c60",
+      "fatal_value": 19,
+      "gp": "0x800678f0",
+      "hp": "0x80067b94",
+      "level": 13,
+      "native_retry_counter": "0x80067b98",
+      "native_survives": "hp>=0",
+      "original_death_handler": "0x8001e0ec",
+      "original_life_debit": "0x8001e1f4",
+      "original_retry": "0x8001e1c4",
+      "source": "pitfall_kryllev_boss2.exe",
+      "source_identity": {
+        "0x8001e0ec": "2ad941af3550cae78aff25f0b0979923b358ee165a1d8db91eea5fdd1ca68b5d",
+        "0x8001e16c": "55256e21a477e6c716ffc12a694172d35d2ebd8234bc6d56c88d25ad2850b7ce",
+        "0x8001e1c4": "86a2738b6f48a636ae4119054e24c46f1274c231b923b98c92d64f92fa56a49e",
+        "0x8001e1f4": "caa2e321ae550b0e0c099920e2642d967f64d9561138100ab292aabb04e4815b",
+        "0x8003597c": "2a286b23ed40398771bb59eb0ef414328aef74f8cfc714107beb9659b5d10d13",
+        "0x8003598c": "71b4ceb6808a7339924571cc891f8ab4a48da051a411d5db822c52b3183f1779"
+      }
+    },
+    {
+      "animation_complete_gate": "0x8001cee0",
+      "debit": "0x80029b80",
+      "fatal_branch": "0x80029b90",
+      "fatal_mode": "0x8005ca88",
+      "fatal_value": 19,
+      "gp": "0x8005c728",
+      "hp": "0x8005c9cc",
+      "level": 14,
+      "native_retry_counter": "0x8005c9d0",
+      "native_survives": "hp>0",
+      "original_death_handler": "0x8001ceb8",
+      "original_life_debit": "0x8001cff0",
+      "original_retry": "0x8001cee8",
+      "source": "pitfall_bakulev_boss4.exe",
+      "source_identity": {
+        "0x8001ceb8": "4dea2c69539c5df1313161ffa9eb8eb71635fbbeac5777aa647c63b3e374b50c",
+        "0x8001cee0": "a48fb6fc782417d93fcaec987fdf15edf43a3d3beaef26cea9ceb447011fdfa0",
+        "0x8001cee8": "c40ad0969f3dca69f86f01ea5cee4382f1ceba0039cc94977053b47c296cc343",
+        "0x8001cff0": "660d6b44d8d7a489c41a3cf7c54e44633b3c3444c51e5f8ec36a4a4f68fa8167",
+        "0x80029b80": "770e7c50f52ab2c277862b90e02e2f8ed0de5d5769879660428cefd9924d67f9",
+        "0x80029b90": "767f710cd18e4816ae3b05c221b90f6f7cc148f3162ebdd7f785146d7183e3ea"
+      }
+    }
+  ],
+  "scope": "Original source-only boss fatal/retry contract. No cooperative lifecycle runtime coverage.",
+  "source_passed": 3
+}

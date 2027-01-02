@@ -34,7 +34,7 @@ static void boss_final_site(CPUState *cpu,uint32_t address,const NativeBossMotio
     }
     const uint64_t dist1=boss_distance3(ref,p1),dist2=boss_distance3(ref,p2);
     if(address==0x8002e61cu){
-        unsigned seat=(dist2<dist1&&dist1!=UINT64_MAX&&dist2!=UINT64_MAX)?1u:0u;
+        unsigned seat=(!psx_mod_read_word(s+BOSS_CHAIN_READY)&&dist2<dist1&&dist1!=UINT64_MAX&&dist2!=UINT64_MAX)?1u:0u;
         psx_mod_write_word(s+BOSS_FINISH_SEAT,seat);psx_mod_write_word(s+BOSS_FINISH_TICK,tick);
     }
     if(psx_mod_read_word(s+BOSS_FINISH_TICK)!=tick)return;
@@ -72,16 +72,34 @@ static void boss_final_site(CPUState *cpu,uint32_t address,const NativeBossMotio
         }
     }
 }
+static void boss_result_confirm(CPUState *cpu,uint32_t address);
 static void boss_target_site(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;
     if(!cpu||native_projection_probe_active||!psx_netplay_active()||!s||
-        psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=12u||cpu->gpr[28]!=0x8005a268u||
-        !psx_mod_read_word(s+BOSS_STEPS))return;
+        psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=12u||cpu->gpr[28]!=0x8005a268u)return;
     const NativeBossMotion *d=&native_boss_motion[0];
     const NativeBossTargetSite *site=NULL;
     for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)
         if(native_boss_target_sites[i].pc==address){site=&native_boss_target_sites[i];break;}
     if(!site||!identity(site->pc,site->sha))return;
+    if(address==0x8002203cu){
+        /* Source already computed its own P1 distance. No synthetic exit:
+         * suppress only admission until P2 has genuinely reached the chain. */
+        const unsigned p1=cpu->gpr[2]==0u,p2=psx_mod_read_word(s+BOSS_CHAIN_READY)==1u;
+        if(!p2)cpu->gpr[2]=1u;
+        if(trace()&&(p1||p2))fprintf(stderr,"BTJ_BOSS_CHAIN_GATE tick=%u mask=%u admit=%u radius_dist=%u\n",
+            psx_netplay_sim_tick(),p1|(p2<<1),p1&&p2,cpu->gpr[19]);
+        return;
+    }
+    if(address==0x800220c8u){
+        if(psx_mod_read_word(d->state)==16u&&psx_mod_read_word(s+BOSS_CHAIN_READY)==1u){
+            psx_mod_write_word(s+BOSS_CHAIN_COMMIT,1u);
+            if(trace())fprintf(stderr,"BTJ_BOSS_CHAIN_COMMIT tick=%u native_state=16\n",psx_netplay_sim_tick());
+        }
+        return;
+    }
+    if(address==0x80030dc0u||address==0x80030ddcu){boss_result_confirm(cpu,address);return;}
+    if(!psx_mod_read_word(s+BOSS_STEPS))return;
     if(address>=0x8002e61cu&&address<=0x8002e6a0u){boss_final_site(cpu,address,d,s);return;}
     const uint32_t tick=psx_netplay_sim_tick();
     const uint32_t p1x=psx_mod_read_word(0x8006e404u),p1z=psx_mod_read_word(0x8006e40cu),
@@ -89,7 +107,7 @@ static void boss_target_site(CPUState *cpu,uint32_t address) {
     const uint32_t bx=psx_mod_read_word(0x8006d8a4u),bz=psx_mod_read_word(0x8006d8acu);
     const uint64_t dist1=boss_distance2(bx,bz,p1x,p1z),dist2=boss_distance2(bx,bz,p2x,p2z);
     if(address==0x8002b134u){
-        const unsigned seat=dist2<dist1&&dist2!=UINT64_MAX&&dist1!=UINT64_MAX?1u:0u;
+        const unsigned seat=!psx_mod_read_word(s+BOSS_CHAIN_READY)&&dist2<dist1&&dist2!=UINT64_MAX&&dist1!=UINT64_MAX?1u:0u;
         psx_mod_write_word(s+BOSS_TARGET_SEAT,seat);
         psx_mod_write_word(s+BOSS_TARGET_TICK,tick);
     }

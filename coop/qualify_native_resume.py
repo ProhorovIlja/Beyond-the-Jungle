@@ -67,7 +67,7 @@ def run(opt):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
             env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
-            f=(here/f'peer{i}.log').open('w');files.append(f);ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
+            f=(here/f'peer{i}.log').open('w');files.append(f);render_args=['--headless','--renderer','software'] if opt.boss_software else ['--headless-opengl','--renderer','opengl'];ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay',*render_args,'--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
             return s if all(a['active'] and a['players']==2 and a['tick']>=80 and not a['desync'] for a in s) else None
@@ -114,7 +114,166 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
-            if opt.require_boss_final:
+            if opt.require_boss_victory:
+                assert level==12 and prior.get('phase')==5 and prior.get('count')==4
+                gate=re.compile(r'BTJ_BOSS_CHAIN_GATE tick=(\d+) mask=(\d+) admit=(\d+) radius_dist=(\d+)')
+                ready_chain=re.compile(r'BTJ_BOSS_CHAIN_READY tick=(\d+) seat=1 native_state=16')
+                chain_commit=re.compile(r'BTJ_BOSS_CHAIN_COMMIT tick=(\d+) native_state=16')
+                if prior.get('chain_commit')==1 and prior.get('result_open')==1:
+                    # Cold restore the genuine native results checkpoint,
+                    # not a reconstructed phase/animation/state.
+                    assert [readword(0x9f001224,4,i)for i in(0,1)]==[1,1]
+                    assert [readword(0x8005a268+0x1c0,4,i)for i in(0,1)]==[1,1]
+                    commit='retained'
+                else:
+                    # Two independent native contacts with the original chain,
+                    # using controlled coordinates only in the QA build.
+                    wait(lambda:shared(motion),120)
+                    if opt.boss_p2_first:
+                        q(1,'set_input',port=1,buttons='0xfff9')
+                        wait(lambda:shared(ready_chain),120)
+                        q(1,'set_input',port=1,buttons='0xffff')
+                        blocked=wait(lambda:[v for v in shared(gate)if v[1:3]==('2','0')],120)[0]
+                        q(0,'set_input',port=1,buttons='0xfff9')
+                    else:
+                        q(0,'set_input',port=1,buttons='0xfff9')
+                        blocked=wait(lambda:[v for v in shared(gate)if v[1:3]==('1','0')],120)[0]
+                        q(1,'set_input',port=1,buttons='0xfff9')
+                        wait(lambda:shared(ready_chain),120)
+                    print('ORIGINAL_CHAIN_ONE_BLOCKED',blocked,flush=True)
+                    commit=wait(lambda:shared(chain_commit),120)[0]
+                    q(0,'set_input',port=1,buttons='0xffff');q(1,'set_input',port=1,buttons='0xffff')
+                    print('ORIGINAL_CHAIN_BOTH_ADMITTED',commit,flush=True)
+                result=re.compile(r'BTJ_BOSS_RESULT_READY tick=(\d+) choice=(\d+) mask=(\d+) admit=(\d+) p1edge=(\d+) p2held=(\d+)')
+                if commit!='retained':wait(lambda:shared(result),180)
+                if opt.boss_retain_result:
+                    baseline=[q(i,'savestate_status')for i in(0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def both_saved_at_result():
+                        status=[q(i,'savestate_status')for i in(0,1)]
+                        return status if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(status,baseline))else None
+                    wait(both_saved_at_result,120)
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                    save_receipt={'scope':'Actual stock Gladiator checkpoint at original victory results, before either confirmation.','level':level,'first_source_controller':prior['first_source_controller'],'coordinated_stock_save_tick':int(targets[0][-1][1]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'phase':readword(0x8005a268+0x138),'count':readword(0x8005a268+0x168),'chain_commit':readword(0x9f001224),'result_open':readword(0x8005a268+0x1c0),'ok':True}
+                    shutil.copyfile(paths[0][0],here/'retained-boss-result.pst')
+                    (here/'retained-boss-result.json').write_text(json.dumps(save_receipt,indent=2,sort_keys=True));print('ORIGINAL_BOSS_RESULT_SAVE',save_receipt,flush=True)
+                q(0,'set_input',port=1,buttons='0xbfff')
+                one=wait(lambda:[v for v in shared(result)if v[2:4]==('1','0')],120)[0]
+                q(0,'set_input',port=1,buttons='0xffff')
+                wait(lambda:q(0,'netplay_status')['tick']>=int(one[0])+24,120)
+                assert [readword(0x8005a268+0x1c0,4,i)for i in(0,1)]==[1,1]
+                q(1,'set_input',port=1,buttons='0xbfff')
+                both=wait(lambda:[v for v in shared(result)if v[2:4]==('3','1')],120)[0]
+                q(1,'set_input',port=1,buttons='0xffff')
+                print('ORIGINAL_BOSS_RESULT_BOTH',one,both,flush=True)
+                if opt.boss_result_only:
+                    t=int(both[0]);wait(lambda:q(0,'netplay_status')['tick']>=t+9,90)
+                    h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
+                    statuses=[q(i,'netplay_status')for i in(0,1)]
+                    assert all(v['active']and not v['desync']for v in statuses)
+                    report={'scope':'Cold stock victory result restore; no placement fixture required. Actual original two-seat confirmation gate, no following-stage claim.','chain_commit':commit,'p1_result':one,'p2_result':both,'canonical_matched_samples':common,'netplay_status':statuses,'ok':True}
+                    (here/'boss-result-only-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));return
+                ctor=re.compile(r'BTJ_CAMPAIGN_CONSTRUCTOR level=(\d+) previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
+                if opt.boss_skip_movie:
+                    # Optional genuine original skip input after the result
+                    # has already been accepted by both seats. No scene write.
+                    for _ in range(3):
+                        if any(v[0]=='5' and v[1]=='12' for v in shared(ctor)):break
+                        q(0,'set_input',port=1,buttons='0xfff7')
+                        t=q(0,'netplay_status')['tick']
+                        wait(lambda:q(0,'netplay_status')['tick']>=t+18,90)
+                        q(0,'set_input',port=1,buttons='0xffff')
+                        t=q(0,'netplay_status')['tick']
+                        wait(lambda:q(0,'netplay_status')['tick']>=t+18,90)
+                progress=[];last_poll=0.0
+                def next_or_observe():
+                    nonlocal last_poll
+                    found=[v for v in shared(ctor)if v[0]=='5' and v[1]=='12']
+                    if found:return found
+                    if time.monotonic()-last_poll>=10:
+                        last_poll=time.monotonic()
+                        statuses=[q(i,'netplay_status')for i in(0,1)]
+                        media=[q(i,'fmv_state')for i in(0,1)]
+                        observation={'ticks':[v['tick']for v in statuses],'stalls':[v['stall']for v in statuses],
+                            'desync':[v['desync']for v in statuses],'mdec_decodes':[v['mdec_decode_count']for v in media],
+                            'xa':[v['xa_stream_active']for v in media],'cd_irqs':[v['cd_irq_delivered']for v in media]}
+                        progress.append(observation)
+                        print('ORIGINAL_MOVIE_PROGRESS',observation,flush=True)
+                        (here/'boss-movie-progress.json').write_text(json.dumps(progress,indent=2))
+                    return None
+                try:next_actor=wait(next_or_observe,600)[0]
+                except RuntimeError:
+                    st=[q(i,'netplay_status')for i in(0,1)]
+                    regs=[q(i,'get_registers')for i in(0,1)]
+                    report={'scope':'Original two-seat Gladiator chain and result confirmed; next constructor not observed.','chain_gate_rows':shared(gate),'chain_commit':commit,'p1_result':one,'p2_result':both,'netplay_status':st,'pc_gp':[(r['pc'],r['gpr'][28])for r in regs],'movie_progress':progress,'ok':False}
+                    (here/'boss-victory-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_HANDOFF_NOT_OBSERVED',report,flush=True);return
+                boot=re.compile(r'BTJ_CAMPAIGN_BOOTSTRAP level=5 tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
+                assert next_actor[3]=='1',next_actor
+                # Preserve the real next source overlay before trying any
+                # later control/renderer checks, so a failed assertion does
+                # not force another whole movie playback.
+                if opt.save_next_stage:
+                    gp=0x8008ba70
+                    stage_source=wait(lambda:all(q(i,'get_registers')['gpr'][28].lower()==hex(gp)for i in(0,1)),90)
+                    baseline=[q(i,'savestate_status')for i in(0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def both_constructor_saved():
+                        status=[q(i,'savestate_status')for i in(0,1)]
+                        return status if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(status,baseline))else None
+                    wait(both_constructor_saved,120)
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                    receipt={'scope':'Actual stock next stage constructor checkpoint, before gameplay qualification.','level':5,'next_constructor':next_actor,'coordinated_stock_save_tick':int(targets[0][-1][1]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'ok':True}
+                    shutil.copyfile(paths[0][0],here/'retained-next-constructor.pst')
+                    (here/'retained-next-constructor.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));print('ORIGINAL_NEXT_CONSTRUCTOR_SAVE',receipt,flush=True)
+                def stage_observe():
+                    rows=shared(boot)
+                    if rows:return rows
+                    return None
+                try:booted=wait(stage_observe,180)[0]
+                except RuntimeError:
+                    gp=0x8008ba70
+                    fields=[gp+x for x in (0x7b8,0x250,0x2b4,0x274)]+[0x9f00007c]
+                    obs={'scope':'Real next stage constructor observed, original gameplay bootstrap not qualified.','next_original_actor':next_actor,'stage_fields':[[readword(x,4,i)for x in fields]for i in(0,1)],'registers':[(q(i,'get_registers')['pc'],q(i,'get_registers')['gpr'][28])for i in(0,1)],'ok':False}
+                    (here/'boss-victory-receipt.json').write_text(json.dumps(obs,indent=2,sort_keys=True));print('ORIGINAL_NEXT_STAGE_BOOTSTRAP_NOT_OBSERVED',obs,flush=True);return
+                q(1,'set_input',port=1,buttons='0xffef')
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+60,120)
+                q(1,'set_input',port=1,buttons='0xffff')
+                rows=[NATIVE_PERSIST_PATTERN.findall(t)for t in post()]
+                paired=[v for v in rows[0]if v in rows[1] and int(v[0])>=int(booted[0])]
+                moved=[v for v in paired if v[-1]=='1' and max(abs(int(v[6])-int(booted[1])),abs(int(v[7])-int(booted[3])))>=180]
+                assert moved,'P2 original movement not observed on Level05'
+                render=re.compile(r'BTJ_CAMPAIGN_RENDER level=5 seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
+                views=[render.findall(t)for t in post()]
+                if not opt.boss_software:assert all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views)
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
+                report={'scope':'Actual stock Gladiator checkpoint, original chain contacts, original victory animation/result branch and original next-stage loader; controlled chain coordinates only.','level':level,'chain_gate_rows':shared(gate),'chain_ready':shared(ready_chain),'chain_commit':commit,'p1_result':one,'p2_result':both,'next_original_actor':next_actor,'next_bootstrap':booted,'canonical_matched_samples':common,'movie_progress':progress,'next_actor_paired_rows':len(paired),'next_actor_moved':moved[-1],'next_render_frames_per_seat':[len(v)for v in views],'ok':True}
+                if opt.save_next_stage:
+                    baseline=[q(i,'savestate_status')for i in(0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def both_saved():
+                        status=[q(i,'savestate_status')for i in(0,1)]
+                        return status if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(status,baseline))else None
+                    wait(both_saved,120)
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                    target=int(targets[0][-1][1])
+                    rr=[NATIVE_PERSIST_PATTERN.findall(t)for t in logs()];last=[next(v for v in reversed(r) if int(v[0])<target)for r in rr];assert last[0]==last[1]
+                    save_receipt={'scope':'Actual stock coordinated Level05 checkpoint after original Gladiator victory and both result confirmations.','coordinated_stock_save_tick':target,'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'native_actor_saved_step':int(last[0][1]),'native_actor_saved_xy_hp':list(positions(last[0])),'level':5,'ok':True}
+                    (here/'next-stage-save-receipt.json').write_text(json.dumps(save_receipt,indent=2,sort_keys=True));report['next_stage_save']=save_receipt
+                (here/'boss-victory-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_ORIGINAL_VICTORY',report,flush=True)
+                return
+            elif opt.require_boss_final:
                 assert prior.get('phase')==5 and prior.get('count')==4
                 # The native final check uses actual animated geometry,
                 # not an idle-state gate. Keep the authentic own animation.
@@ -722,6 +881,12 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
     p.add_argument('--save-next-stage',action='store_true',help='Retain authentic coordinated next-stage development save after result test')
     p.add_argument('--retain-boss',action='store_true',help='Retain authentic coordinated development boss checkpoint before input test')
+    p.add_argument('--boss-result-only',action='store_true',help='Stop after actual source two-seat result confirmation (cold result checkpoint)')
+    p.add_argument('--boss-retain-result',action='store_true',help='Retain authentic native coordinated victory results checkpoint before voting')
+    p.add_argument('--boss-software',action='store_true',help='Use the pinned stock software renderer for FMV diagnostic')
+    p.add_argument('--boss-p2-first',action='store_true',help='Use P2 chain contact before P1 in controlled QA')
+    p.add_argument('--boss-skip-movie',action='store_true',help='Use original Start skip input after shared boss confirmation')
+    p.add_argument('--require-boss-victory',action='store_true',help='Qualify original Gladiator chain escape, two confirmations and actual Level05 handoff')
     p.add_argument('--require-boss-final',action='store_true',help='Exercise the original phase-five native proximity attack from the retained phase5 checkpoint')
     p.add_argument('--boss-untraced',action='store_true',help='Use no input-trace instrumentation and read actual canonical actor memory')
     p.add_argument('--retain-boss-after-valves',action='store_true',help='Retain stock coordinated checkpoint after four native world transitions')
@@ -748,6 +913,7 @@ if __name__=='__main__':
     if a.require_boss_handoff and not a.require_campaign_result:p.error('boss-handoff requires campaign result')
     if a.require_boss_motion and not a.require_boss_handoff:p.error('boss motion requires boss handoff')
     if a.retain_boss and not a.require_boss_motion:p.error('retaining boss requires original boss motion qualification')
+    if a.require_boss_victory and not a.boss_resume:p.error('boss victory requires retained phase-five checkpoint')
     if a.require_boss_final and not a.boss_resume:p.error('phase-five attack requires a retained boss checkpoint')
     if a.boss_untraced and not a.boss_resume:p.error('boss-untraced requires boss-resume')
     if a.retain_boss_after_valves and not (a.require_boss_valve and a.all_boss_valves):p.error('retain after valves requires all four')

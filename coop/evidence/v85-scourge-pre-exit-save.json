@@ -1,0 +1,12 @@
+{
+  "scope": "Private genuine source chute travel before exit, no user mid-boss save.",
+  "level": 14,
+  "first_source_controller": "8001c85c",
+  "coordinated_stock_save_tick": 757,
+  "identical_save": true,
+  "save_sha256": "98e58ea5081389f6e174d2b7a2d8c5b3ace84509a57ffa2f05a2cb4f9afb6ece",
+  "save_bytes": 1800187,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot08.pst",
+  "hits": 3,
+  "ok": true
+}

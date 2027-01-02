@@ -16,6 +16,8 @@
 #define BOSS_FINISH_P1_FRAME 0x121cu
 #define BOSS_CHAIN_READY 0x1220u
 #define BOSS_CHAIN_COMMIT 0x1224u
+#define BOSS_CHUTE_EXIT_READY 0x126cu
+_Static_assert(BOSS_CHUTE_EXIT_READY+4u<=ARENA_BYTES,"source chute readiness");
 _Static_assert(BOSS_CHAIN_COMMIT+4u<=ARENA_BYTES,"boss chain state");
 _Static_assert(BOSS_FINISH_P1_FRAME+4u<=ARENA_BYTES,"boss finish anchor");
 
@@ -49,7 +51,7 @@ static void scourge_chute_enter(uint32_t root,unsigned seat) {
     const int leave=(command==27u&&psx_mod_read_word(0x80065f64u)==41u);
     const int late=(psx_mod_read_word(0x80065dfcu)==1u&&(command==25u||(mode==25u&&tz<12)));
     if(!leave&&!late)return;
-    if(tx>=6&&tx<=8&&tz>=12&&tz<=61){
+    if(!leave&&tx>=6&&tx<=8&&tz>=12&&tz<=61){
         const uint32_t t=map+12u*((unsigned)tz*16u+(unsigned)tx);
         if((psx_mod_read_byte(t+2u)&1u)&&psx_mod_read_byte(t+4u)==64u&&psx_mod_read_byte(t+5u)>0u)return;
     }
@@ -58,11 +60,64 @@ static void scourge_chute_enter(uint32_t root,unsigned seat) {
     const unsigned col=tx<6?6u:tx>8?8u:(unsigned)tx;
     const uint32_t tile=map+12u*(12u*16u+col);
     if(!(psx_mod_read_byte(tile+2u)&1u)||psx_mod_read_byte(tile+4u)!=64u||!psx_mod_read_byte(tile+5u))return;
-    const uint32_t nx=col*1024u+512u,nz=12u*1024u+64u;
+    /* The original shared animation starts on the approach immediately
+     * before the conveyor, not on the moving surface itself. Starting
+     * too early on row 12 can reach region 21 before Baku's stock frame
+     * 215 End-of-Line action executes, preventing the next arena setup. */
+    const unsigned row=leave?11u:12u;
+    if(leave&&psx_mod_read_byte(map+12u*(row*16u+col))!=29u)return;
+    const uint32_t nx=col*1024u+512u,nz=row*1024u+64u;
     psx_mod_write_word(0x80054df0u,nx);psx_mod_write_word(0x80054df8u,nz);
     psx_mod_write_word(root+24u,nx-psx_mod_read_word(0x80054500u));
     psx_mod_write_word(root+32u,nz-psx_mod_read_word(0x80054508u));
-    if(trace())fprintf(stderr,"BTJ_SCOURGE_CHUTE_ENTRY tick=%u seat=%u source_tile=%u/12 xyz=%d/%d -> %u/%u\n",psx_netplay_sim_tick(),seat,col,x,z,nx,nz);
+    if(trace())fprintf(stderr,"BTJ_SCOURGE_CHUTE_ENTRY tick=%u seat=%u source_tile=%u/%u xyz=%d/%d -> %u/%u\n",psx_netplay_sim_tick(),seat,col,row,x,z,nx,nz);
+}
+/* Native phase-5 source action attaches Harry to a real mechanism
+ * through global 223. The stock mechanism renderer is skipped/culls
+ * geometry when the primary actor is dead or far away. Refresh the
+ * original mechanism vertices in the already isolated P2 camera/actor
+ * transaction before native motion reads that source attachment. */
+/* Source "Set Harry to Fall" requests authored mechanism 13 by
+ * global 223. The single-player scene assumes Harry is centered on it;
+ * independent co-op lanes can leave the survivor outside its footprint.
+ * Align only to the actual requested source mechanism's authored X/Z.
+ * Source controller/motion still own the fall, attachment and landing. */
+static void scourge_section_attach(uint32_t root,unsigned seat) {
+    if(psx_mod_read_word(0x80063dccu)!=5u||(int32_t)psx_mod_read_word(0x8005c9ccu)<=0||
+       (seat?((root&3u)||root<private_heap||root>private_end-NODE_BYTES):!ram(root,NODE_BYTES)))return;
+    const uint32_t i=psx_mod_read_word(0x80066004u),n=psx_mod_read_word(0x8005c914u);
+    if(i!=13u||i>=n||n>256u)return;
+    const uint32_t obj=0x8007ad04u+i*76u;
+    if(psx_mod_read_byte(obj)!=22u)return;
+    const uint32_t x=psx_mod_read_word(obj+4u),z=psx_mod_read_word(obj+12u);
+    if(x>16384u||z<60000u||z>70000u)return;
+    psx_mod_write_word(0x80054df0u,x);psx_mod_write_word(0x80054df8u,z);
+    psx_mod_write_word(root+24u,x-psx_mod_read_word(0x80054500u));
+    psx_mod_write_word(root+32u,z-psx_mod_read_word(0x80054508u));
+    if(trace())fprintf(stderr,"BTJ_SCOURGE_ATTACH_ENTRY tick=%u seat=%u index=%u xz=%u/%u\n",psx_netplay_sim_tick(),seat,i,x,z);
+}
+static int scourge_mechanism_refresh(CPUState *cpu,const NativeBossMotion *d,uint32_t ret,uint64_t *cycles) {
+    if(d->level!=14u)return 0;
+    /* The attachment persists into the next fight. Reuse the stock
+     * refresh whenever any authored attachment remains active, not only
+     * the transitional phase, so the first combat tick sees valid data. */
+    int32_t index=(int32_t)psx_mod_read_word(0x80066004u);
+    if(index<0)index=(int32_t)psx_mod_read_word(d->gp+0x2d0u);
+    const uint32_t count=psx_mod_read_word(d->gp+0x1ecu);
+    if(index<0||(uint32_t)index>=count||count>256u)return 0;
+    if(!identity(0x8001f464u,"40bcc14573459031519cd2defe1b2c818a6f1bb3ef03f66e630e512e0f0be935")||
+       !identity(0x8001bc3cu,"f39904111f227934cfddcbb55c2ed9e2b110953ee690f4154a276bb9f5ed4434"))return 0;
+    const uint32_t obj=0x8007ad04u+76u*(uint32_t)index;
+    const uint32_t model=psx_mod_read_word(obj+0x34u);
+    const uint32_t vertex=ram(model,16u)?psx_mod_read_word(model+4u):0u;
+    const int32_t old=ram(vertex,16u)?(int32_t)psx_mod_read_word(vertex+8u):0;
+    int charged=0;
+    (void)psx_mod_call_guest_uncharged_counted(cpu,0x8001f464u,ret,2u,0u,0u,0u,1000000u,&charged,cycles);
+    const uint32_t refreshed=ram(model,16u)?psx_mod_read_word(model+4u):0u;
+    const int32_t y=ram(refreshed,16u)?(int32_t)psx_mod_read_word(refreshed+8u):0;
+    if(trace())fprintf(stderr,"BTJ_SCOURGE_MECHANISM_NATIVE tick=%u index=%d model=%08x vertex=%08x/%08x y=%d/%d cycles=%llu charged=%d\n",psx_netplay_sim_tick(),index,model,vertex,refreshed,old,y,(unsigned long long)*cycles,charged);
+    if(trace())fprintf(stderr,"BTJ_SCOURGE_MECHANISM_BOUNDS tick=%u index=%d type=%u record=%d/%d/%d actor=%d/%d/%d origin=%d/%d/%d vertex=%d/%d/%d\n",psx_netplay_sim_tick(),index,psx_mod_read_byte(obj),(int32_t)psx_mod_read_word(obj+4u),(int32_t)psx_mod_read_word(obj+8u),(int32_t)psx_mod_read_word(obj+12u),(int32_t)psx_mod_read_word(0x80054df0u),(int32_t)psx_mod_read_word(0x80054df4u),(int32_t)psx_mod_read_word(0x80054df8u),(int32_t)psx_mod_read_word(0x80054500u),(int32_t)psx_mod_read_word(0x80054504u),(int32_t)psx_mod_read_word(0x80054508u),ram(refreshed,16u)?(int32_t)psx_mod_read_word(refreshed+4u):0,y,ram(refreshed,16u)?(int32_t)psx_mod_read_word(refreshed+12u):0);
+    return !charged&&*cycles&&ram(refreshed,16u)&&y>-1000000&&y<1000000?1:-1;
 }
 static void boss_motion_probe(CPUState *cpu,const NativeBossController *control) {
     if(native_projection_probe_active||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
@@ -257,7 +312,10 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     uint64_t control_cycles=0,motion_cycles=0,mech_cycles=0;int charged1=0,charged2=0;
     const int gun_geometry=kryll_gun_refresh(cpu,&gun,control->ret,&mech_cycles);
-    if(gun.geometry){
+    uint64_t scourge_mech_cycles=0;
+    const int scourge_geometry=scourge_mechanism_refresh(cpu,d,control->ret,&scourge_mech_cycles);
+    if(level==14u&&scourge_geometry>0)scourge_section_attach(p2,1u);
+    if(gun.geometry||scourge_geometry>0){
         memcpy(projected,g_psx_ram,bytes);
         *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
         cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
@@ -265,7 +323,13 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
 #ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
     if(steps&&held==BOSS_DAMAGE_QA_CHORD)(void)boss_lifecycle_fixture_damage(cpu,boss_lifecycle(level),control->ret,1u);
 #endif
+    const uint32_t sc_phase=level==14u?psx_mod_read_word(0x80063dccu):0u;
+    const uint32_t sc_command=level==14u?psx_mod_read_word(0x80065f3cu):0u;
+    const uint32_t sc_anim=level==14u?psx_mod_read_word(0x80065f64u):0u;
+    const uint32_t sc_before=level==14u?psx_mod_read_word(0x8005ca88u):0u;
     (void)psx_mod_call_guest_uncharged_counted(cpu,control->entry,control->ret,held_native,pressed_native,probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged1,&control_cycles);
+    const uint32_t sc_controller=level==14u?psx_mod_read_word(0x8005ca88u):0u;
+    const uint32_t sc_controller_anim=level==14u?psx_mod_read_word(0x8005c9dcu):0u;
     kryll_gun_capture(&gun,projected);
     *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
@@ -295,6 +359,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     }
 #endif
     const uint32_t state_before_contact=psx_mod_read_word(d->state);
+    const uint32_t sc_motion=level==14u?psx_mod_read_word(0x8005ca88u):0u;
     const uint32_t hp_after_motion=psx_mod_read_word(hp_address);
     const uint32_t phase_before=gladiator?psx_mod_read_word(d->gp+0x138u):0u;
     const uint32_t action=gladiator?psx_mod_read_word(d->gp+0x300u):0u,tile_x=gladiator?psx_mod_read_word(d->gp+0x790u):0u,tile_z=gladiator?psx_mod_read_word(d->gp+0x794u):0u;
@@ -350,6 +415,8 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
 #endif
 
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
+    if(level==14u&&trace()&&(sc_phase==4u||sc_anim==42u))
+        fprintf(stderr,"BTJ_SCOURGE_SCRIPT_SEQUENCE tick=%u phase=%u command=%d anim=%d mode=%u/%u/%u/%u state=%u/%u/%u frame=%u input=%u contact=%d\n",tick,sc_phase,(int32_t)sc_command,(int32_t)sc_anim,sc_before,sc_controller,sc_motion,psx_mod_read_word(0x8005ca88u),sc_controller_anim,state_before_contact,psx_mod_read_word(d->state),psx_mod_read_word(d->frame),player_enabled,contact_called);
 #ifdef BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE
     /* Private representative traversal qualification at the original
      * authored chute exit box. Source region lookup and authored rule
@@ -397,7 +464,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     for(unsigned i=0;i<256u;++i){if(psx_mod_read_word(0x1f800000u+i*4u)!=scratch[i])psx_mod_write_word(0x1f800000u+i*4u,scratch[i]);if(psx_mod_read_word(0x1f800000u+i*4u)!=scratch[i])restored=0;}
     for(unsigned i=0;i<ARENA_BYTES/4u;++i){if(psx_mod_read_word(s+i*4u)!=ext[i])psx_mod_write_word(s+i*4u,ext[i]);if(psx_mod_read_word(s+i*4u)!=ext[i])restored=0;}
     free(before);free(projected);
-    const int ok=gun_geometry&&restored&&root_ok&&!old_body_words&&!charged1&&!charged2&&control_cycles&&motion_cycles&&(!contact_called||(!contact_charged&&contact_cycles))&&!probe_blocked_reads&&!probe_blocked_writes;
+    const int ok=gun_geometry&&scourge_geometry>=0&&restored&&root_ok&&!old_body_words&&!charged1&&!charged2&&control_cycles&&motion_cycles&&(!contact_called||(!contact_charged&&contact_cycles))&&!probe_blocked_reads&&!probe_blocked_writes;
     if(trace())fprintf(stderr,"BTJ_BOSS_MOTION_PROBE level=%u tick=%u step=%u input=%04x/%04x state=%u frame=%u position=%d/%d delta=%d/%d restored=%d p1body=%u dirty=%u blocked=%u/%u charged=%d/%d cycles=%llu/%llu valid=%d\n",
       level,tick,steps+1u,h,pr,state,frame,(int32_t)nx,(int32_t)nz,(int32_t)(nx-x),(int32_t)(nz-z),restored,old_body_words,other_words,probe_blocked_reads,probe_blocked_writes,charged1,charged2,(unsigned long long)control_cycles,(unsigned long long)motion_cycles,ok);
     if(trace())fprintf(stderr,"BTJ_BOSS_CONTACT tick=%u step=%u called=%d hp=%d/%d/%d p1hp=%d cycles=%llu charged=%d restored=%d valid=%d\n",

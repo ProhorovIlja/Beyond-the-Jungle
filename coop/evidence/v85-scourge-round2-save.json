@@ -1,0 +1,12 @@
+{
+  "scope": "Private genuine source phase 6 after first chute, no player mid-boss save.",
+  "level": 14,
+  "first_source_controller": "8001c85c",
+  "coordinated_stock_save_tick": 117,
+  "identical_save": true,
+  "save_sha256": "c7da648896e4ceef6dd23c360b27b21ac68f23a18bd0a713bc75252d8a2ecad4",
+  "save_bytes": 1758589,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "hits": 3,
+  "ok": true
+}

@@ -31,6 +31,12 @@ def generate(directory):
  out+=['};',f'static const NativeBossSharedGate native_scourge_script_site={{14u,0x{pc:08x}u,0x{w[(pc-b)//4]:08x}u,0u,"{hashlib.sha256(d[pc-b:pc-b+32]).hexdigest()}"}};']
  pc=0x8001bda8
  out.append(f'static const NativeBossSharedGate native_scourge_world_site={{14u,0x{pc:08x}u,0x{w[(pc-b)//4]:08x}u,0u,"{hashlib.sha256(d[pc-b:pc-b+32]).hexdigest()}"}};')
+ pc=0x8001bc20
+ out.append(f'static const NativeBossSharedGate native_scourge_mechanism_world_site={{14u,0x{pc:08x}u,0x{w[(pc-b)//4]:08x}u,0u,"{hashlib.sha256(d[pc-b:pc-b+32]).hexdigest()}"}};')
+ out.append('static const NativeBossSharedGate native_scourge_distance_sites[]={')
+ for pc,offset in ((0x80023a3c,8),(0x80023a54,0),(0x80023a70,4)):
+  out.append(f'    {{14u,0x{pc:08x}u,0x{w[(pc-b)//4]:08x}u,{offset}u,"{hashlib.sha256(d[pc-b:pc-b+32]).hexdigest()}"}},')
+ out.append('};')
  return '\n'.join(out)+'\n' 
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--private-exes',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();a.output.write_text(generate(a.private_exes))

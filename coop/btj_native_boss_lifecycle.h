@@ -38,6 +38,7 @@ static void boss_lifecycle_pre(const NativeBossController *control) {
         psx_mod_write_word(s+BOSS_RETRY_GENERATION,psx_mod_read_word(s+BOSS_RETRY_GENERATION)+1u);
         psx_mod_write_word(s+BOSS_STEPS,0u);psx_mod_write_word(s+BOSS_LAST,0u);
         psx_mod_write_word(s+BOSS_CHAIN_READY,0u);psx_mod_write_word(s+BOSS_CHAIN_COMMIT,0u);
+        psx_mod_write_word(s+BOSS_CHUTE_EXIT_READY,0u);
         if(d->level==13u){
             psx_mod_write_word(s+KRYLL_P2_AMMO,0u);psx_mod_write_word(s+KRYLL_P2_COOLDOWN,0u);
             psx_mod_write_word(s+KRYLL_PICKUP_RULE,0u);psx_mod_write_word(s+KRYLL_PICKUP_ACTIVE,0u);

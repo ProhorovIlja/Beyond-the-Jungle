@@ -35,6 +35,19 @@ static void boss_draw_capture(CPUState *cpu,uint32_t address){
     if(!cpu||!s||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active()||!psx_mod_read_word(s+BOSS_CAMERA_VALID))return;
     const NativeBossRender *r=boss_render_binding(psx_mod_read_word(s+P2_CAMPAIGN_LEVEL));
     if(!r||address!=r->start||cpu->gpr[28]!=r->gp||!boss_render_identity(r))return;
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    /* A dead primary must not keep the original world/model update
+     * anchored to a remote corpse. At the exact stock frame start,
+     * reuse the already calculated original survivor camera before
+     * the original matrix and model/geometry generation. This is the
+     * authoritative shared frame, not a second enemy/world update.
+     * The dead local seat spectates the survivor, with its own HUD. */
+    if(r->level==14u&&boss_lifecycle_mask(s)==1u&&psx_mod_read_word(s+P2_HEALTH)>0u){
+        const NativeBossCamera *c=boss_camera_binding(r->level);
+        if(boss_camera_project(c,s)&&trace()&&!(psx_netplay_sim_tick()&31u))
+            fprintf(stderr,"BTJ_SCOURGE_SURVIVOR_VIEW tick=%u origin=%d/%d/%d\n",psx_netplay_sim_tick(),(int32_t)psx_mod_read_word(c->origin),(int32_t)psx_mod_read_word(c->origin+4u),(int32_t)psx_mod_read_word(c->origin+8u));
+    }
+#endif
     b->valid=0;
     if(psx_mod_read_word(r->gp+r->menu)||psx_mod_read_word(r->gp+r->choice)>=2u||
        psx_mod_read_word(s+P2_READY)!=1u||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;

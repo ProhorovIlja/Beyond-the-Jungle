@@ -15,7 +15,7 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
      * its original actor-mode operand from the actual surviving seat.
      * Each authored condition, comparison, action and phase stays stock.
      * Both-dead is deliberately NOT redirected. */
-    if(level==14u&&cpu->gpr[28]==0x8005c728u&&pc==native_scourge_world_site.pc&&identity(pc,native_scourge_world_site.sha)){
+    if(level==14u&&cpu->gpr[28]==0x8005c728u&&((pc==native_scourge_world_site.pc&&identity(pc,native_scourge_world_site.sha))||(pc==native_scourge_mechanism_world_site.pc&&identity(pc,native_scourge_mechanism_world_site.sha)))){
         /* The original fatal damage routine clears gp+0x158, which
          * skips the stock shared world/effect/timer update block. Restore
          * only its branch operand while the other seat truly survives;
@@ -27,6 +27,22 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
             if(trace()&&!(psx_netplay_sim_tick()&31u))fprintf(stderr,"BTJ_BOSS_WORLD_SURVIVOR level=14 tick=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(SCOURGE_HITS));
         }
         return;
+    }
+    /* The original shared boss world update computes actor-to-boss
+     * distances and publishes authored global 233 from the primary XYZ.
+     * After a primary death, provide the same native subtraction operands
+     * from the survivor. Original multiply, shift, global stores, AI and
+     * object update are untouched and remain single-copy. */
+    if(level==14u&&cpu->gpr[28]==0x8005c728u){
+        for(unsigned i=0;i<sizeof native_scourge_distance_sites/sizeof native_scourge_distance_sites[0];++i){
+            const NativeBossSharedGate *a=&native_scourge_distance_sites[i];
+            if(pc!=a->pc||!identity(pc,a->sha))continue;
+            if(boss_lifecycle_mask(s)==1u&&(int32_t)psx_mod_read_word(0x8005c9ccu)<=0&&psx_mod_read_word(s+P2_HEALTH)>0u){
+                cpu->gpr[3]=boss_bank_word(&native_boss_motion[2],s,0x80054df0u+a->reg);
+                if(trace()&&!(psx_netplay_sim_tick()&31u))fprintf(stderr,"BTJ_SCOURGE_DISTANCE_NATIVE tick=%u axis=%u value=%d\n",psx_netplay_sim_tick(),a->reg,(int32_t)cpu->gpr[3]);
+            }
+            return;
+        }
     }
     if(level==14u&&cpu->gpr[28]==0x8005c728u&&pc==native_scourge_script_site.pc&&identity(pc,native_scourge_script_site.sha)){
         if(boss_lifecycle_mask(s)==1u){
@@ -50,6 +66,24 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
                 if(rhs==5u&&psx_mod_read_half(cond+6u)==239u)cpu->gpr[17]=survivor_x;
                 if(trace()&&type==1u&&mode!=19u&&psx_mod_read_half(cond+6u)==19u&&psx_mod_read_word(cond+8u)==0u)
                     fprintf(stderr,"BTJ_BOSS_SCRIPT_SURVIVOR level=14 tick=%u source_mode=%u survivor_mode=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(0x8005ca88u),mode,psx_mod_read_word(SCOURGE_HITS));
+            }
+        }
+        /* This exact original region-21 rule must not pre-empt the
+         * earlier authored End-of-Line rule at Baku frame 215. Two
+         * independently controlled actors can hit the narrow region
+         * early; retain the genuine region result in canonical rollback
+         * state and admit it only after the stock timer action fired. */
+        const uint32_t cond=cpu->gpr[19],phase=psx_mod_read_word(0x80063dccu);
+        if(phase!=3u||boss_lifecycle_mask(s)==3u)psx_mod_write_word(s+BOSS_CHUTE_EXIT_READY,0u);
+        else if(ram(cond,12u)&&psx_mod_read_byte(cond)==0u&&psx_mod_read_byte(cond+4u)==7u&&
+                psx_mod_read_half(cond+6u)==21u&&psx_mod_read_word(cond+8u)==0u&&psx_mod_read_word(0x80065dfcu)==1u){
+            const int32_t frame=(int32_t)psx_mod_read_word(0x80065f14u);
+            if(cpu->gpr[18]==21u&&frame>=0){
+                if(!psx_mod_read_word(s+BOSS_CHUTE_EXIT_READY)&&trace())fprintf(stderr,"BTJ_SCOURGE_EXIT_WAIT tick=%u source_frame=%d\n",psx_netplay_sim_tick(),frame);
+                psx_mod_write_word(s+BOSS_CHUTE_EXIT_READY,1u);cpu->gpr[18]=0xffffffffu;
+            }else if(frame<0&&psx_mod_read_word(s+BOSS_CHUTE_EXIT_READY)){
+                cpu->gpr[18]=21u;
+                if(trace())fprintf(stderr,"BTJ_SCOURGE_EXIT_ADMIT tick=%u source_frame=%d\n",psx_netplay_sim_tick(),frame);
             }
         }
         return;

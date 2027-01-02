@@ -5576,11 +5576,11 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
 #if defined(BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE)
-        .compatibility_id="btj-native-coop-integrated-v84-scourge-hit-fixture",
+        .compatibility_id="btj-native-coop-integrated-v85-scourge-hit-fixture",
 #elif defined(BTJ_COOP_TEST_KRYLL_GUN_FIXTURE)
-        .compatibility_id="btj-native-coop-integrated-v84-kryll-gun-fixture",
+        .compatibility_id="btj-native-coop-integrated-v85-kryll-gun-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v84-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v85-campaign-probe",
 #endif
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
@@ -5729,6 +5729,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #endif
     if(!psx_game_register_netplay_instruction(native_scourge_script_site.pc,native_scourge_script_site.word,boss_shared_gate))abort();
     if(!psx_game_register_netplay_instruction(native_scourge_world_site.pc,native_scourge_world_site.word,boss_shared_gate))abort();
+    if(!psx_game_register_netplay_instruction(native_scourge_mechanism_world_site.pc,native_scourge_mechanism_world_site.word,boss_shared_gate))abort();
+    for(unsigned i=0;i<sizeof native_scourge_distance_sites/sizeof native_scourge_distance_sites[0];++i)
+        if(!psx_game_register_netplay_instruction(native_scourge_distance_sites[i].pc,native_scourge_distance_sites[i].word,boss_shared_gate))abort();
     for(unsigned i=0;i<sizeof native_kryll_script_sites/sizeof native_kryll_script_sites[0];++i)
         if(!psx_game_register_netplay_instruction(native_kryll_script_sites[i].pc,native_kryll_script_sites[i].word,boss_shared_gate))abort();
     for(unsigned i=0;i<sizeof native_boss_aim/sizeof native_boss_aim[0];++i)

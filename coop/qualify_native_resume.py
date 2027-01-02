@@ -354,6 +354,45 @@ def run(opt):
                 h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
                 report=dict(scope='Fresh restored original victory autosave; P2 alone holds vote, then real P1 confirm admits the original transition. Completion of following native scene is a distinct check.',level=level,before=before,after_p2=still,votes=shared(vote),next_level=readword(0x9f0017fc),next_constructor=next_ctor,transition_progress=progress,transition_pass=bool(next_ctor),canonical_matches=common,canonical_match=match,ok=match and accepted(2,0) and accepted(3,1))
                 (here/'boss-result-resume.json').write_text(json.dumps(report,indent=2));print('BOSS_RESULT_RESUME',report,flush=True);return
+            if opt.scourge_route2_inspect:
+                assert level==14 and readword(0x80065dd4)==6
+                ptr=readword(0x8005ccfc);rows=[];active=[]
+                for z in range(65,147):
+                    raw=bytes.fromhex(q(0,'read_ram',addr=hex(ptr+192*z),len=192)['hex'])
+                    records=[]
+                    for x in range(5,11):
+                        t=raw[x*12:(x+1)*12]
+                        records.append([x,t[0],t[2],t[3],t[4],t[5]])
+                        if t[2]&1:active.append([x,z,t[0],t[2],t[4],t[5]])
+                    rows.append([z,records])
+                report=dict(scope='Derived original stage-7 conveyor tile facts from authenticated source after sixth contact.',level=14,phase=readword(0x80063dcc),hits=readword(0x80065dd4),actor=[readword(a)for a in (0x9f001184,0x9f001188,0x9f00118c)],active=active,rows=rows)
+                (here/'scourge-route2-inspect.json').write_text(json.dumps(report,indent=2));print('SCOURGE_ROUTE2_MAP',report,flush=True);return
+            if opt.scourge_transition_observe:
+                assert level==14 and readword(0x80065dd4)==3
+                start=q(1,'netplay_status')['tick'];samples=[];last=[-99];seen=[False]
+                def finish():
+                    tick=q(1,'netplay_status')['tick'];phase=readword(0x80063dcc)
+                    if phase>=4:seen[0]=True
+                    if tick-last[0]>=6:
+                        last[0]=tick;row=[tick,phase,readword(0x9f001148),readword(0x9f001124),readword(0x80065f3c),readword(0x80065f64),readword(0x80066194),readword(0x9f001260),[readword(a) for a in (0x9f001184,0x9f001188,0x9f00118c)],readword(0x80065e4c),readword(0x8006625c),dict(boss_anim=readword(0x80073063,1),boss_frame=readword(0x80073062,1),boss_type=readword(0x80073060,1),group3=readword(0x800608d8),boss_frame_counter=readword(0x80065f14),region=readword(0x9f0012f0),source_primary_hp=readword(0x8005c9cc),source_p2_hp=readword(0x9f000920))]
+                        samples.append(row);print('SCOURGE_NATIVE_TRANSITION',row,flush=True)
+                    return phase>=6 or (seen[0] and phase<4) or tick-start>=360
+                wait(finish,260)
+                final=[readword(a)for a in (0x80063dcc,0x80065dd4,0x9f001260,0x80065e4c)]
+                d0,d1=map(digest_rows,post());common=sorted(set(d0)&set(d1));match=bool(common and all(d0[t]==d1[t] for t in common))
+                report=dict(scope='Normal original source transition from authentic pre-exit chute save; no fixture teleports or writes.',samples=samples,final=final,sequence=shared(re.compile(r'BTJ_SCOURGE_SCRIPT_SEQUENCE tick=(\d+) phase=(\d+) command=(-?\d+) anim=(-?\d+) mode=(\d+)/(\d+)/(\d+)/(\d+) state=(\d+)/(\d+)/(\d+) frame=(\d+) input=(\d+) contact=(\d+)')),native_distance=shared(re.compile(r'BTJ_SCOURGE_DISTANCE_NATIVE tick=(\d+) axis=(\d+) value=(-?\d+)')),canonical_matches=common,canonical_match=match,ok=match and final[0]>=6 and final[1]==3)
+                if report['ok'] or (final[0]==5 and readword(0x9f001148)==0 and readword(0x9f000920)>0 and final[2]==1):
+                    baseline=[q(i,'savestate_status') for i in(0,1)];q(0,'savestate',op='save',slot=9)
+                    def complete():
+                        st=[q(i,'savestate_status')for i in(0,1)]
+                        return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline)) else None
+                    wait(complete,120);paths=[next((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                    hashes=[hashlib.sha256(x.read_bytes()).hexdigest()for x in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    receipt=dict(scope=f'Private genuine source phase {final[0]} after first chute, no player mid-boss save.',level=14,first_source_controller='8001c85c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),hits=3,ok=True)
+                    label='scourge-second-combat' if final[0]>=6 else 'scourge-second-landing'
+                    shutil.copyfile(paths[0],here/f'{label}.pst');(here/f'{label}.json').write_text(json.dumps(receipt,indent=2));report['retained']=receipt
+                (here/'scourge-transition-observe.json').write_text(json.dumps(report,indent=2));print('SCOURGE_TRANSITION_RESULT',report,flush=True);return
             if opt.scourge_section_route:
                 assert level==14 and readword(0x80065dd4)==3
                 place=re.compile(r'BTJ_SCOURGE_SECTION_PLACE tick=(\d+) region=(\d+) xz=(-?\d+)/(-?\d+)')
@@ -395,6 +434,21 @@ def run(opt):
                 # inventing a forward velocity or manufacturing a phase.
                 travel=[];start=q(1,'netplay_status')['tick'];last=[-96]
                 steering=[];last_steer=[-99];last_wire=['0xffff']
+                end_checkpoint=[False]
+                def retain_end():
+                    if not opt.scourge_native_only or end_checkpoint[0] or not (58000<=pos()[2]<60000):return
+                    end_checkpoint[0]=True
+                    baseline=[q(i,'savestate_status') for i in(0,1)];q(0,'savestate',op='save',slot=8)
+                    def complete():
+                        st=[q(i,'savestate_status')for i in(0,1)]
+                        return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==8 and x['pending']==0 for x,y in zip(st,baseline)) else None
+                    wait(complete,120);paths=[next((here/f'data{i}'/'solo-cards').rglob('*slot08.pst'))for i in(0,1)]
+                    hashes=[hashlib.sha256(x.read_bytes()).hexdigest()for x in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=8 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets) and targets[0][-1][1]==targets[1][-1][1]
+                    receipt=dict(scope='Private genuine source chute travel before exit, no user mid-boss save.',level=14,first_source_controller='8001c85c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),hits=3,ok=True)
+                    shutil.copyfile(paths[0],here/'scourge-chute-end.pst');(here/'scourge-chute-end.json').write_text(json.dumps(receipt,indent=2));print('SCOURGE_NATIVE_CHUTE_END_SAVE',receipt,flush=True)
+
                 def native_steer(tick):
                     # Observe the real original tile table ahead of Harry;
                     # type 46 is the broken floor encountered in the
@@ -444,6 +498,7 @@ def run(opt):
                         data=[tick,pos(),support,readword(0x8005ca00),readword(0x80065f14),readword(0x9f0012f0),readword(0x80063dcc),dict(source_tile=hex(tile),tile_words=[readword(tile+k*4) for k in range(3)] if 0x80000000<=tile<=0x801fff00 else [],source_conveyor_enabled=readword(0x8005ca64),personal_object_contact=readword(0x9f001138),primary_object_contact=readword(0x8005c9f8),source_position=[readword(a) for a in (0x80054df0,0x80054df4,0x80054df8)],source_global210=readword(0x80065dfc))]
                         travel.append(data);print('SCOURGE_CHUTE_NATIVE_RIDE',data,flush=True)
                     native_steer(tick)
+                    retain_end()
                     return readword(0x80063dcc)>=4 or tick>=start+(960 if opt.scourge_native_only else 520) or (pos()[2]>=target[1]-1200 and readword(0x9f001148) in(25,26))
                 try:wait(riding,420 if opt.scourge_native_only else 180)
                 except RuntimeError:pass
@@ -1750,6 +1805,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--scourge-section-route',action='store_true')
+    p.add_argument('--scourge-transition-observe',action='store_true')
+    p.add_argument('--scourge-route2-inspect',action='store_true')
     p.add_argument('--scourge-conveyor-inspect',action='store_true')
     p.add_argument('--scourge-native-only',action='store_true')
     p.add_argument('--kryll-platform-inspect',action='store_true')

@@ -34,6 +34,8 @@ class NativeBossContacts(unittest.TestCase):
         self.assertIn('native_scourge_script_site',src)
         self.assertIn('native_scourge_world_site',src)
         self.assertIn('cpu->gpr[2]=1u;',src)
+        self.assertIn('native_scourge_distance_sites',src)
+        self.assertIn('cpu->gpr[3]=boss_bank_word(&native_boss_motion[2],s,0x80054df0u+a->reg)',src)
     def test_scourge_chute_uses_source_conveyor_at_script_entry(self):
         src=(ROOT/'btj_native_boss_motion_probe.h').read_text()
         helper=src.split('static void scourge_chute_enter',1)[1].split('static void boss_motion_probe',1)[0]
@@ -48,6 +50,17 @@ class NativeBossContacts(unittest.TestCase):
         gate=(ROOT/'btj_native_boss_shared_gates.h').read_text()
         self.assertIn('psx_mod_read_half(cond+2u)==239u',gate)
         self.assertIn('boss_bank_word(d,s,0x80054df0u)',gate)
+        self.assertIn('BOSS_CHUTE_EXIT_READY',gate)
+        self.assertIn('psx_mod_read_word(0x80065f14u)',gate)
+        self.assertIn('cpu->gpr[18]=21u',gate)
+        self.assertIn('native_scourge_mechanism_world_site',gate)
+        self.assertIn('scourge_geometry>=0',src)
+        self.assertIn('scourge_section_attach(p2,1u)',src)
+        self.assertIn('psx_mod_call_guest_uncharged_counted(cpu,0x8001f464u',src)
+        view=(ROOT/'btj_native_boss_render.h').read_text()
+        self.assertIn('r->level==14u&&boss_lifecycle_mask(s)==1u',view)
+        self.assertIn('boss_camera_project(c,s)',view)
+
     def test_fixtures_are_build_guarded(self):
         s=(ROOT/'btj_native_ingress.c').read_text()
         self.assertIn('#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE',s)

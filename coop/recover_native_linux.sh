@@ -40,6 +40,9 @@ if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-rematch-ready.patch"
   git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-rejoin-epoch.patch"
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-rejoin-epoch.patch"
+  git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-checkpoint-recovery.patch"
+  git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-checkpoint-recovery.patch"
+  cp "$source_dir/btj_checkpoint_recovery.h" "$kit/psxrecomp/runtime/src/"
   cp "$source_dir/btj_wss.c" "$source_dir/btj_wss.h" "$kit/psxrecomp/runtime/src/"
 fi
 for patch in reserved-actor-input netplay-instruction-hooks netplay-overlay-instructions; do
@@ -112,6 +115,7 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
 esac
 # Wire phase epoch is incompatible with clients from the old experimental profile.
 if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
+  python "$source_dir/btj_checkpoint_ingress.py" "$kit/btj_native_ingress.c"
   python "$source_dir/btj_online_identity.py" "$kit/btj_native_ingress.c"
 fi
 git -C "$kit" diff --check

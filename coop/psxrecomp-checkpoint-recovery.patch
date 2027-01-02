@@ -1,0 +1,63 @@
+--- a/runtime/src/psx_netplay.c
++++ b/runtime/src/psx_netplay.c
+@@ -494,6 +494,7 @@
+ void psx_netplay_ice_stash_discard(void) {}
+ int  psx_netplay_ice_stash_held(void) { return 0; }
+ void psx_netplay_shutdown(void) {}
++void btj_netplay_checkpoint_event(void) {}
+ void psx_netplay_cold_reset(void) {}
+ void psx_netplay_stage_local(const PsxNetPad *pad) { (void)pad; }
+ void psx_netplay_pad_trace_dev(int card, int fallback, int sdl_start,
+@@ -1299,6 +1300,8 @@
+            rnet_session_state_take_ready(g_np.session, NULL, NULL, NULL, NULL);
+ }
+ 
++#include "btj_checkpoint_recovery.h"
++
+ static void np_enter_guest_sandbox(void)
+ {
+     /* Prefer memcard/save ROOT (pre-BIOS-token). savestate_dir() may already
+@@ -3706,7 +3709,10 @@
+     if (!psx_netplay_active()) return 0;
+     /* timeout_ms == 0: BYE / peer_gone only (no silence timeout). Used during
+      * load barriers where INPUT is suppressed for seconds. */
+-    return rnet_session_peer_disconnected(g_np.session, (rnet_u64)timeout_ms);
++    int lost = rnet_session_peer_disconnected(g_np.session, (rnet_u64)timeout_ms);
++    if (lost && timeout_ms && !rnet_session_peer_disconnected(g_np.session, 0))
++        btj_cp_disconnected();
++    return lost;
+ }
+ 
+ void psx_netplay_touch_peer_liveness(void)
+@@ -4631,6 +4637,7 @@
+          * even for the frames before seat 1's card lands. */
+         if (g_np.guest_memcard && !g_np.host_card_sandbox)
+             np_enter_host_card_sandbox();
++        btj_cp_begin();
+         return;
+     }
+     if (g_np.guest_sandbox)
+@@ -4743,6 +4750,7 @@
+     g_diag_summary_written = 0;
+     g_diag_last_write_ms = 0;
+     if (g_np.session) {
++        btj_cp_end();
+         (void)rnet_session_send_bye(g_np.session);
+         rnet_session_destroy(g_np.session);
+         g_np.session = NULL;
+@@ -5138,6 +5146,7 @@
+  * invent can refill before the 20s watchdog. */
+ static void np_note_save_complete(void)
+ {
++    btj_cp_save_complete();
+     if (!g_np.rollback)
+         return;
+     psx_netplay_rb_clear_fmv_desync_hold("netplay save complete");
+@@ -5338,6 +5347,7 @@
+     /* Both peers stall until initial memcard hash-agree / transfer finishes. */
+     if (!g_np.mc_sync_done)
+         return 0;
++    if (!btj_cp_poll()) return 0;
+ 
+     /* Post-load: allow admit only while savestate_poll still needs guest
+      * cycles. After restore (or during ready rendezvous) freeze the sim clock

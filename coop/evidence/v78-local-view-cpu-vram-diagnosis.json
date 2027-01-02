@@ -1,0 +1,36 @@
+{
+  "runs": [
+    {
+      "cpu_vram_guard_observed": [
+        0,
+        0
+      ],
+      "different": [
+        32,
+        64,
+        96,
+        128
+      ],
+      "matched": [
+        0
+      ],
+      "run": "net-v78-render-bakuu7"
+    },
+    {
+      "cpu_vram_guard_observed": [
+        41,
+        41
+      ],
+      "different": [],
+      "matched": [
+        0,
+        32,
+        64,
+        96,
+        128
+      ],
+      "run": "net-v78-render-bakuu8"
+    }
+  ],
+  "scope": "Actual Bakuu native view before and after explicit authoritative CPU VRAM restoration; final framework checkpoint validated in native-view receipts."
+}

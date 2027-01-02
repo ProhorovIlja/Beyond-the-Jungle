@@ -101,7 +101,7 @@ static void boss_aim_site(CPUState *cpu,uint32_t address) {
 static void boss_result_confirm(CPUState *cpu,uint32_t address);
 static void boss_target_site(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;
-    if(!cpu||native_projection_probe_active||!psx_netplay_active()||!s||
+    if(!cpu||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active()||!s||
         psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=12u||cpu->gpr[28]!=0x8005a268u)return;
     const NativeBossMotion *d=&native_boss_motion[0];
     const NativeBossTargetSite *site=NULL;

@@ -312,6 +312,27 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
+            if opt.boss_render_smoke:
+                camera=re.compile(rf'BTJ_BOSS_CAMERA_NATIVE level={level} tick=(\d+) p1=(-?\d+)/(-?\d+)/(-?\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) distance=(\d+) cycles=(\d+) restored=(\d+)')
+                render=re.compile(rf'BTJ_BOSS_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) bodies=(\d+) body_delta=(\d+) submits=(\d+) packets=(\d+) rejected=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
+                wait(lambda:shared(camera),80)
+                start=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons='0xffbf')
+                wait(lambda:q(1,'netplay_status')['tick']>=start+80,120)
+                q(1,'set_input',port=1,buttons='0xffff')
+                post_logs=post();views=[render.findall(t)for t in post_logs]
+                cams=shared(camera)
+                good=[[v for v in rows if v[2:4]==('1','3') and int(v[4]) and int(v[5]) and int(v[6])==2 and int(v[7]) and v[8]=='0' and v[9]==v[10] and v[11]=='1']for rows in views]
+                d0,d1=map(digest_rows,post_logs);samples=sorted(set(d0)&set(d1));matching=all(d0[t]==d1[t] for t in samples)
+                stat=[];captures=[]
+                for seat in (0,1):
+                    stat.append(q(seat,'render_pass_stats'))
+                    ring=q(seat,'present_image_ring_stats')
+                    if ring.get('count',0):
+                        path=here/f'boss-seat{seat}-present.png'
+                        data=q(seat,'present_image_ring_get',sequence=ring['newest_sequence'],path=str(path))
+                        captures.append(dict(seat=seat,capture=data,sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+                report=dict(scope='Actual original native boss camera and current native ordering-table scene image, including source P2 model packets; no independent HUD or full fight claim.',level=level,camera_matched=len(cams),camera_independent_rows=sum(x[1:4]!=x[4:7] for x in cams),camera_examples=cams[:4]+cams[-4:],render_frames=[len(v)for v in views],render_valid=[len(v)for v in good],render_examples=[v[:2]+v[-2:]for v in good],canonical_samples=samples,canonical_match=matching,render_stats=stat,presented=captures,ok=len(samples)>=3 and matching and len(cams)>=8 and all(len(v)>=6 for v in good) and all(t.get('verify_mismatch',0)==0 for t in stat))
+                (here/'boss-render-smoke.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_RENDER_SMOKE',report,flush=True);return
             if opt.boss_natural_wait:
                 # Normal unified build, original retained source death state;
                 # no fixture chord or health write. Living P1 continues.
@@ -1282,6 +1303,7 @@ if __name__=='__main__':
     p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--boss-render-smoke',action='store_true',help='Qualify original independent boss scene images and confirmed shared hashes')
     p.add_argument('--boss-natural-wait',action='store_true',help='Normal unified native-dead P2 wait without fixture')
     p.add_argument('--boss-lifecycle-first-seat',type=int,choices=(0,1),default=0)
     p.add_argument('--qualify-boss-lifecycle',action='store_true',help='Controlled original native damage/retry fixture through both pads')

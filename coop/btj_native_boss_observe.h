@@ -17,7 +17,7 @@ static const NativeBossController *boss_controller(CPUState *cpu,uint32_t addr,i
 #include "btj_native_boss_target.h"
 #endif
 static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
-    if(native_projection_probe_active)return;
+    if(native_projection_probe_active||psx_mod_local_view_scope())return;
     const NativeBossController *d=boss_controller(cpu,addr,0);if(!d)return;
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
 #ifdef BTJ_COOP_TEST_BOSS_VALVE
@@ -55,7 +55,7 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
         (int32_t)psx_mod_read_word(root+24u),(int32_t)psx_mod_read_word(root+28u),(int32_t)psx_mod_read_word(root+32u));
 }
 static void boss_controller_return(CPUState *cpu,uint32_t addr) {
-    if(native_projection_probe_active)return;
+    if(native_projection_probe_active||psx_mod_local_view_scope())return;
     const NativeBossController *d=boss_controller(cpu,addr,1);if(!d||!trace())return;
     const uint32_t root=psx_mod_read_word(d->root);
     if(!ram(root,NODE_BYTES))return;

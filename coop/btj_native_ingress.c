@@ -5316,6 +5316,9 @@ static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #include "btj_native_render_binding.h"
+#ifdef BTJ_COOP_TEST_BOSS_MOTION
+#include "btj_native_boss_render.h"
+#endif
 #include "btj_native_world_binding.h"
 #include "btj_native_enemy_binding.h"
 #include "btj_native_mechanism_binding.h"
@@ -5513,7 +5516,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
 #if defined(BTJ_COOP_TEST_BOSS_SURVIVOR_FIXTURE)
-        .compatibility_id="btj-native-coop-integrated-v77-boss-survivor-qa",
+        .compatibility_id="btj-native-coop-integrated-v78-boss-survivor-qa",
 #elif defined(BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE)
         .compatibility_id="btj-native-coop-integrated-v75-boss-lifecycle-qa",
 #elif defined(BTJ_COOP_TEST_SCENE_ROUTE)
@@ -5545,7 +5548,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v77-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v78-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5670,6 +5673,15 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     for(unsigned i=0;i<sizeof native_boss_lifecycle/sizeof native_boss_lifecycle[0];++i)
         if(!psx_game_register_netplay_instruction(native_boss_lifecycle[i].gate,native_boss_lifecycle[i].gate_word,boss_lifecycle_gate))abort();
 #endif
+    for(unsigned i=0;i<sizeof native_boss_renders/sizeof native_boss_renders[0];++i){
+        const NativeBossRender *r=&native_boss_renders[i];
+        if(!psx_game_register_netplay_instruction(r->start,r->start_word,boss_draw_capture)||
+           !psx_game_register_netplay_function_entry(r->flip,boss_draw_flip)||
+           !psx_game_register_netplay_function_entry(r->body,boss_draw_body)||
+           !psx_game_register_netplay_function_filter(r->vsync,boss_draw_vsync)||
+           !psx_game_register_netplay_function_filter(r->drawot,boss_draw_dma)||
+           !psx_game_register_netplay_function_filter(r->drawsync,boss_draw_dma))abort();
+    }
     for(unsigned i=0;i<sizeof native_boss_aim/sizeof native_boss_aim[0];++i)
         if(!psx_game_register_netplay_instruction(native_boss_aim[i].pc,native_boss_aim[i].word,boss_aim_site))abort();
     for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)

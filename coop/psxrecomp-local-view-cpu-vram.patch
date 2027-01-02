@@ -1,0 +1,103 @@
+diff --git a/runtime/src/render_pass.c b/runtime/src/render_pass.c
+index fc83d5b..6dbf1ad 100644
+--- a/runtime/src/render_pass.c
++++ b/runtime/src/render_pass.c
+@@ -45,6 +45,8 @@ extern int gpu_render_projective_begin(void);
+ extern void gpu_render_projective_end(void);
+ 
+ extern uint8_t *memory_get_ram_ptr(void);
++extern uint16_t *gpu_get_vram_ptr(void);
++extern uint32_t gpu_get_vram_bytes(void);
+ extern uint8_t *memory_get_scratchpad_ptr(void);
+ /* Live main-RAM geometry (psx_ram_geometry.c): 2 MiB retail, or 8 MiB with
+  * the opt-in 8 MB RAM mod. Latched by memory_init() once per boot, so it
+@@ -259,12 +261,15 @@ typedef struct RenderPassCheckpoint {
+     int      dispatch_depth, call_bail;
+     uint32_t dma_len;
+     uint32_t ram_bytes;               /* live RAM geometry at the checkpoint */
++    uint32_t cpu_vram_bytes;          /* authoritative software VRAM, local view only */
+     RenderPassNesting nest;
+ } RenderPassCheckpoint;
+ 
+ static uint8_t *s_ram_copy;          /* s_ram_copy_cap bytes */
+ static uint32_t s_ram_copy_cap;
+ static uint8_t *s_dma_copy;
++static uint8_t *s_cpu_vram_copy;
++static uint32_t s_cpu_vram_cap;
+ static RenderPassCheckpoint s_ck;
+ static PsxCycleFreeze s_freeze;
+ static jmp_buf s_abort_jmp;
+@@ -599,6 +604,8 @@ static uint64_t state_hash(const CPUState *cpu) {
+     h = fnv(h, cpu->gte_data, sizeof cpu->gte_data);
+     h = fnv(h, cpu->gte_ctrl, sizeof cpu->gte_ctrl);
+     h = fnv(h, memory_get_ram_ptr(), memory_get_ram_bytes());
++    if (s_ck.cpu_vram_bytes)
++        h = fnv(h, gpu_get_vram_ptr(), s_ck.cpu_vram_bytes);
+     h = fnv(h, memory_get_scratchpad_ptr(), RP_SPAD_SIZE);
+     {
+         const uint64_t mh = render_pass_mod_arenas_hash();
+@@ -645,16 +652,18 @@ static uint64_t state_hash(const CPUState *cpu) {
+  * when a previous eye of the same pair already captured this exact machine
+  * state. The per-eye arms are never skipped: the GPU transaction snapshot and
+  * gte_precision_checkpoint_begin() bound the pass and end with the restore. */
+-static int checkpoint_save(const CPUState *cpu, int reuse) {
++static int checkpoint_save(const CPUState *cpu, int reuse, int own_view) {
+     uint32_t dma_len = dma_snapshot_bytes();
+     /* The whole live RAM: a pass's stores fold through the same geometry
+      * (render_pass_store_to), so every byte one can reach is in here. */
+     uint32_t ram_bytes = memory_get_ram_bytes();
++    const uint32_t vram_bytes = own_view ? gpu_get_vram_bytes() : 0u;
+     s_checkpoint_failure = NULL;
+     /* A reused baseline must own its buffers and describe this machine (RAM
+      * and DMA geometry cannot change inside a session). */
+     int can_reuse = reuse && s_ram_copy && s_dma_copy &&
+-                    s_ck.ram_bytes == ram_bytes && s_ck.dma_len == dma_len;
++                    s_ck.ram_bytes == ram_bytes && s_ck.dma_len == dma_len &&
++                    s_ck.cpu_vram_bytes == vram_bytes;
+     if (!can_reuse) {
+         if (s_ram_copy_cap < ram_bytes) {
+             uint8_t *p = (uint8_t *)realloc(s_ram_copy, ram_bytes);
+@@ -662,6 +671,12 @@ static int checkpoint_save(const CPUState *cpu, int reuse) {
+             s_ram_copy = p;
+             s_ram_copy_cap = ram_bytes;
+         }
++        if (vram_bytes > s_cpu_vram_cap) {
++            uint8_t *p = (uint8_t *)realloc(s_cpu_vram_copy, vram_bytes);
++            if (!p) { s_checkpoint_failure = "checkpoint_cpu_vram"; return 0; }
++            s_cpu_vram_copy = p;
++            s_cpu_vram_cap = vram_bytes;
++        }
+         if (!s_dma_copy) {
+             s_dma_copy = (uint8_t *)malloc(dma_len);
+             if (!s_dma_copy) { s_checkpoint_failure = "checkpoint_dma"; return 0; }
+@@ -675,6 +690,12 @@ static int checkpoint_save(const CPUState *cpu, int reuse) {
+         s_ck.cpu = *cpu;
+         s_ck.ram_bytes = ram_bytes;
+         memcpy(s_ram_copy, memory_get_ram_ptr(), ram_bytes);
++        /* Local views are presentation-only. Native SDK DMA/fill paths
++         * can still touch software VRAM even when the GL journal rolls back.
++         * Capture the authoritative image alongside the existing RAM/DMA
++         * checkpoint, including watchdog/fault landings. */
++        s_ck.cpu_vram_bytes = vram_bytes;
++        if (vram_bytes) memcpy(s_cpu_vram_copy, gpu_get_vram_ptr(), vram_bytes);
+         memcpy(s_ck.spad, memory_get_scratchpad_ptr(), RP_SPAD_SIZE);
+         memcpy(s_ck.icache, g_psx_icache_tv, sizeof s_ck.icache);
+         s_ck.i_stat = i_stat;
+@@ -699,6 +720,8 @@ static int checkpoint_save(const CPUState *cpu, int reuse) {
+ 
+ static void checkpoint_restore(CPUState *cpu) {
+     gpu_pass_checkpoint_restore();
++    if (s_ck.cpu_vram_bytes)
++        memcpy(gpu_get_vram_ptr(), s_cpu_vram_copy, s_ck.cpu_vram_bytes);
+     (void)dma_snapshot_read(s_dma_copy, s_ck.dma_len);
+     timers_set_snapshot(s_ck.t_counter, s_ck.t_mode, s_ck.t_target,
+                         s_ck.t_irq, s_ck.t_frac);
+@@ -939,7 +962,7 @@ static int render_transaction(struct CPUState *cpu, const PSXModRenderPass *pass
+     const int trace_extract = eye >= 0 && !reuse_baseline &&
+                               psx_frame_trace_enabled();
+     const uint64_t extract_t0 = trace_extract ? gl_renderer_perf_ticks() : 0;
+-    if (!checkpoint_save(cpu, reuse_baseline)) {
++    if (!checkpoint_save(cpu, reuse_baseline, eye == RP_EYE_LOCAL)) {
+         gl_renderer_pass_begin_diag(&s_attempt.gl);
+         s_stats.checkpoint_refused++;
+         /* Capture the rejection status before rolling the GL transaction back. */

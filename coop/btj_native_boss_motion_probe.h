@@ -3,6 +3,7 @@
  * execute with the private body and source-derived movement fields. Main RAM,
  * CPU and scratchpad are restored; no boss/world effects are accepted here. */
 #include "btj_native_boss_motion_contract.h"
+#include "btj_native_boss_camera.h"
 #include "btj_native_boss_contact_contract.h"
 #define BOSS_BANK 0x1100u
 #define BOSS_STEPS 0x11f0u
@@ -99,6 +100,8 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         for(unsigned i=0;i<BODY_PARTS;++i)if(v==p1table[i]){psx_mod_write_word(d->gp+off,psx_mod_read_word(private_table+i*4u));break;}
     }
     if(steps)for(unsigned i=0;i<d->count;++i)psx_mod_write_word(d->bank[i],psx_mod_read_word(s+BOSS_BANK+i*4u));
+    const NativeBossCamera *camera=boss_camera_binding(level);
+    const int camera_bound=boss_camera_project(camera,s);
 #ifdef BTJ_COOP_TEST_BOSS_VALVE
     /* Controlled QA only: use a real enabled original type-4 crank record.
      * Actual original contact/activation tests and real pad button stay intact. */
@@ -191,6 +194,11 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         (void)psx_mod_call_guest_uncharged_counted(cpu,contact->entry,contact->ret,0u,0u,0u,0u,1000000u,&contact_charged,&contact_cycles);
     }
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
+    uint32_t camera_bank[BOSS_CAMERA_FIELDS]={0};uint64_t camera_cycles=0;
+    const unsigned blocked_before=probe_blocked_reads+probe_blocked_writes;
+    *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
+    cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
+    const int camera_ok=camera_bound&&boss_camera_native(cpu,d,camera,camera_bank,&camera_cycles)&&blocked_before==probe_blocked_reads+probe_blocked_writes;
 #ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
     const NativeBossLifecycle *death=boss_lifecycle(level);
     const uint32_t mode_after_contact=psx_mod_read_word(death->mode);
@@ -232,6 +240,14 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
             level,tick,steps+1u,h,(int32_t)world_before[0],(int32_t)world_before[1],(int32_t)world_before[2],(int32_t)world_after[0],(int32_t)world_after[1],(int32_t)world_after[2],p1same,ok);
     }
     if(!ok)return;
+    if(camera_ok){
+        for(unsigned i=0;i<camera->count;++i)psx_mod_write_word(s+BOSS_CAMERA_BANK+4u*i,camera_bank[i]);
+        psx_mod_write_word(s+BOSS_CAMERA_VALID,1u);psx_mod_write_word(s+BOSS_CAMERA_TICK,tick);
+        if(trace())fprintf(stderr,"BTJ_BOSS_CAMERA_NATIVE level=%u tick=%u p1=%d/%d/%d p2=%d/%d/%d distance=%u cycles=%llu restored=%d\n",
+            level,tick,(int32_t)psx_mod_read_word(camera->origin),(int32_t)psx_mod_read_word(camera->origin+4u),(int32_t)psx_mod_read_word(camera->origin+8u),
+            (int32_t)boss_camera_saved(camera,camera_bank,camera->origin),(int32_t)boss_camera_saved(camera,camera_bank,camera->origin+4u),(int32_t)boss_camera_saved(camera,camera_bank,camera->origin+8u),
+            boss_camera_saved(camera,camera_bank,camera->gp+camera->distance),(unsigned long long)camera_cycles,restored);
+    }else if(trace())fprintf(stderr,"BTJ_BOSS_CAMERA_REJECT level=%u tick=%u bound=%d cycles=%llu blocked=%u/%u\n",level,tick,camera_bound,(unsigned long long)camera_cycles,blocked_before,probe_blocked_reads+probe_blocked_writes);
     if(gladiator&&phase_after!=phase_before){
         if(!action||!contact_called||phase_after!=phase_before+1u||
            !boss_commit_phase(cpu,control,d,phase_before,phase_code,phase_last,tile_x,tile_z))return;

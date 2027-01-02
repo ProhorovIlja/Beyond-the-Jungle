@@ -38,7 +38,7 @@ static void boss_lifecycle_pre(const NativeBossController *control) {
         psx_mod_write_word(s+BOSS_RETRY_GENERATION,psx_mod_read_word(s+BOSS_RETRY_GENERATION)+1u);
         psx_mod_write_word(s+BOSS_STEPS,0u);psx_mod_write_word(s+BOSS_LAST,0u);
         psx_mod_write_word(s+BOSS_CHAIN_READY,0u);psx_mod_write_word(s+BOSS_CHAIN_COMMIT,0u);
-        psx_mod_write_word(s+BOSS_FINISH_VALID,0u);psx_mod_write_word(s+P2_READY,0u);psx_mod_write_word(s+P2_HELD,0u);
+        psx_mod_write_word(s+BOSS_FINISH_VALID,0u);psx_mod_write_word(s+BOSS_CAMERA_VALID,0u);psx_mod_write_word(s+P2_READY,0u);psx_mod_write_word(s+P2_HELD,0u);
         if(trace())fprintf(stderr,"BTJ_BOSS_NATIVE_RETRY_DONE level=%u tick=%u native_hp=%d mode=%u generation=%u\n",d->level,psx_netplay_sim_tick(),hp,mode,psx_mod_read_word(s+BOSS_RETRY_GENERATION));
     }else boss_lifecycle_mark(d,0u,hp,mode);
 }

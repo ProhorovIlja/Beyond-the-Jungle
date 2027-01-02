@@ -1160,3 +1160,55 @@ resume receipts are also retained. Level09 clean stock rollback-mode run
 (no impairment) passed 12 changing inputs, reached352+, confirmed samples
 224,256,288,320, both resolved351 and no desync. This resolves the clean
 Level09 rollback-mode check, not the failed overflowing impairment test.
+
+### v78 — original boss cameras and native scene views; local GPU isolation
+
+The existing original-motion scope now also captures a compact private
+original camera bank for each of the three boss overlays. Kryll/Bakuu use
+their own original region selectors and follow-camera calls; Gladiator uses
+the original selector and exact inline follow span. No new camera geometry,
+physics or boss logic. Native camera selection and smoothing remain in the
+original functions; the actor arena and state provider retain the per-seat
+camera bank for cold load and rollback. Retry clears the private camera.
+
+The local presentation path reuses pinned PSXRecomp's draw-entry replay and
+own-view transaction (see upstream [RENDER_PASSES.md](https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/docs/RENDER_PASSES.md)).
+Stock boss frame spans are guarded against the real overlays. The original
+body renderer inserts the other native Harry's original model/pose into
+the native ordering table. The boss double-buffered loop submits the
+previous frame's tables while constructing the current frame; the local
+pass instead submits the two exact current source tables, retaining the
+native scene/model/HUD packets. Render-time SDK waits cannot advance
+frozen guest time. The existing GPU linked-list DMA path drains those
+native packet chains in the isolated pass; late direct text/flip timing
+does not run in this replay. No proprietary content is committed.
+
+Actual Bakuu pre-fix local render produced valid image/packet output but
+canonical RAM and AV digests disagreed from tick32. Direct measurement
+showed original SDK commands also wrote authoritative software VRAM
+despite GL rollback. Explicit raw VRAM restoration re-established the
+canonical checks; the final fix belongs to the existing PSXRecomp local
+view checkpoint (CPU VRAM capture/restore through ordinary and watchdog
+landings, included in restore verifier; no change to stereo/solo modes).
+Both actual independent Bakuu images now commit with 26 valid passes each,
+27 matched original camera calculations, state digests equal at 0/32/64,
+zero verifier mismatches. Distinct actual presented PNG hashes retained.
+Kryll likewise passes 25 valid scene images per seat, 27 matched original
+camera calculations, identical canonical samples 0/32/64, distinct local
+presented images. No synthetic room geometry, no assumed camera based on
+player proximity. The source result and remaining full shared combat
+mechanics still need work; these are source-scene image smoke tests, not
+complete battles or per-seat final HUD qualification.
+
+The user reaffirmed that the complete online campaign takes precedence.
+Optional LAN/split-screen, UI/graphics and other port features follow.
+Text/voice chat and a level editor/community marketplace are not wanted.
+Zero Frame is deferred until the entire Pitfall project is complete.
+Gladiator's original inline camera and scene likewise passed native two-seat
+view smoke from the authentic retained original checkpoint. See
+v78-gladiator-native-view.json. All three source arenas use one shared
+adapter; exact counts in their receipts. Source tests: 108 + 12 passed.
+Ordinary Level07 regression on the same rebuilt unified native executable
+also passed after a cold stock restore: 12 original full scene/HUD views
+per seat, 25 paired actor rows, matching canonical samples 0/32/64 and
+zero verifier mismatches. See v78-level07-native-view-regression.json.

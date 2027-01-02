@@ -107,6 +107,11 @@ if '--boss-handoff' in sys.argv[2:]:
  for line in aim.read_text().splitlines():
   if line.startswith('    {'):
    fields=re.findall(r'0x([0-9a-f]+)u',line);ret.add(int(fields[1],16))
+ render=Path(__file__).with_name('btj_native_boss_render_contract.h')
+ for line in render.read_text().splitlines():
+  if line.startswith('    {'):
+   fields=[int(v,16) for v in re.findall(r'0x([0-9a-f]+)u',line.split(',"')[0])]
+   ret.add(fields[2]);entry.update((fields[5],fields[6],fields[12],fields[15],fields[16]))
  for key,sites in [('mod_function_entry_funcs',entry),('mod_instruction_sites',ret)]:
   lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith(key+' = [')]
   if len(ix)!=1:raise SystemExit('missing configuration: '+key)

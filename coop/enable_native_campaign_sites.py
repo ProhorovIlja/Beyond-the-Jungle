@@ -111,7 +111,7 @@ if '--boss-handoff' in sys.argv[2:]:
  for line in result.read_text().splitlines():
   if line.startswith('    {'):
    ret.add(int(re.findall(r'0x([0-9a-f]+)u',line)[0],16))
- ret.update((0x80020a60,0x8002d3d4,0x8002d74c,0x8002d7d8,0x8002bfa0)) # private source-contact boundary; no callback in normal build
+ ret.update((0x80020a60,0x8002d3d4,0x8002d74c,0x8002d7d8,0x8002bfa0,0x8001bda8)) # private source-contact boundary; no callback in normal build
  shared=Path(__file__).with_name('btj_native_boss_shared_gates_contract.h')
  for line in shared.read_text().splitlines():
   if line.startswith('    {'):

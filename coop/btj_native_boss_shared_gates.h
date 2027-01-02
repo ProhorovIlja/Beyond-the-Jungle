@@ -15,6 +15,19 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
      * its original actor-mode operand from the actual surviving seat.
      * Each authored condition, comparison, action and phase stays stock.
      * Both-dead is deliberately NOT redirected. */
+    if(level==14u&&cpu->gpr[28]==0x8005c728u&&pc==native_scourge_world_site.pc&&identity(pc,native_scourge_world_site.sha)){
+        /* The original fatal damage routine clears gp+0x158, which
+         * skips the stock shared world/effect/timer update block. Restore
+         * only its branch operand while the other seat truly survives;
+         * the original primary death contact and animation stay untouched. */
+        if(boss_lifecycle_mask(s)==1u&&!cpu->gpr[2]&&!psx_mod_read_word(0x8005c888u)&&!psx_mod_read_word(0x8005ca10u)&&
+           psx_mod_read_word(0x8005ca88u)==19u&&
+           boss_bank_word(&native_boss_motion[2],s,0x8005ca88u)!=19u&&psx_mod_read_word(s+P2_HEALTH)>0u){
+            cpu->gpr[2]=1u;
+            if(trace()&&!(psx_netplay_sim_tick()&31u))fprintf(stderr,"BTJ_BOSS_WORLD_SURVIVOR level=14 tick=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(SCOURGE_HITS));
+        }
+        return;
+    }
     if(level==14u&&cpu->gpr[28]==0x8005c728u&&pc==native_scourge_script_site.pc&&identity(pc,native_scourge_script_site.sha)){
         if(boss_lifecycle_mask(s)==1u){
             const uint32_t cond=cpu->gpr[19];

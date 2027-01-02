@@ -31,6 +31,8 @@ class NativeBossContacts(unittest.TestCase):
         self.assertIn('boss_lifecycle_mask(s)==1u',src)
         self.assertIn('if(type==1u)cpu->gpr[18]=mode;',src)
         self.assertIn('native_scourge_script_site',src)
+        self.assertIn('native_scourge_world_site',src)
+        self.assertIn('cpu->gpr[2]=1u;',src)
     def test_fixtures_are_build_guarded(self):
         s=(ROOT/'btj_native_ingress.c').read_text()
         self.assertIn('#ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE',s)

@@ -484,6 +484,39 @@ def run(opt):
                 stock=[[readword(0x800708a8,4,i),readword(0x9f001340,4,i)]for i in(0,1)]
                 report=dict(scope='Controlled availability and actual positional contact with original type-4 ammo mechanism; original authored script grants ammo, no injected stock.',pickup=pickup,stock=stock,canonical_match=match,canonical_matches=common,ok=match and stock==[[0,5],[0,5]])
                 (here/'kryll-pickup-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_PICKUP_FIXTURE_RESULT',report,flush=True);return
+            if opt.kryll_natural_mount:
+                assert level==13 and readword(0x8006e968)>=2
+                def advance(n):
+                    t=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=t+n,150)
+                def state():return [readword(a) for a in (0x80070c40,0x80070dd0,0x9f001148,0x9f001138,0x9f00113c,0x9f001340)]
+                pickup=re.compile(r'BTJ_KRYLL_PICKUP_COMMIT tick=(\d+) seat=1 p1=(\d+) p2=(\d+)')
+                place=re.compile(r'BTJ_KRYLL_MOUNT_PLACE tick=(\d+) platform=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+                print('KRYLL_NATURAL_PRE',state(),flush=True)
+                if not state()[-1]:
+                    q(1,'set_input',port=1,buttons='0xfff9');wait(lambda:shared(pickup),100);q(1,'set_input',port=1,buttons='0xffff');advance(36)
+                print('KRYLL_NATURAL_PICKUP',state(),flush=True)
+                records=[]
+                for idx in (0,1,63,64):
+                    a=0x800852c0+76*idx;records.append([idx,readword(a),*[readword(a+4+4*k) for k in range(3)]])
+                print('KRYLL_NATIVE_PLATFORM_RECORDS',records,flush=True)
+                trials=[];mounted=False
+                for i in range(4):
+                    q(1,'set_input',port=1,buttons=hex(0xffff^(9+i)));advance(12);q(1,'set_input',port=1,buttons='0xffff');advance(36)
+                    st=state();print('KRYLL_NATURAL_TILE',i,st,flush=True)
+                    trials.append([i,st])
+                    if st[2] not in(0,1) or st[4] not in(0,1,63,64):continue
+                    options=readword(0x800679a0);jump=readword(options+0x1a8,2)
+                    direction=0x2000 if st[4] in(0,63) else 0x8000
+                    held=jump|direction;wire=0xffff^(((held&255)<<8)|(held>>8))
+                    q(1,'set_input',port=1,buttons=hex(wire));advance(12);q(1,'set_input',port=1,buttons='0xffff')
+                    try:wait(lambda:state()[2] in(7,8),60)
+                    except RuntimeError:continue
+                    print('KRYLL_NATIVE_MOUNT_ENTER',state(),flush=True)
+                    try:wait(lambda:state()[2]==8,100);mounted=True;break
+                    except RuntimeError:pass
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                report=dict(scope='Actual original ammo grant and source platform contact. Fixture positions only at authored platform; no mode/stock/index writes. Native jump/direction must enter mode 7 then 8.',records=records,trials=trials,placements=shared(place),pickup=shared(pickup),final=state(),canonical_matches=common,canonical_match=match,ok=match and mounted)
+                (here/'kryll-natural-mount.json').write_text(json.dumps(report,indent=2));print('KRYLL_NATURAL_MOUNT_RESULT',report,flush=True);return
             if opt.kryll_victory_fixture:
                 assert level==13
                 wait(lambda:readword(0x9f0011f0)>4,100)
@@ -515,6 +548,22 @@ def run(opt):
                     report=dict(scope='Original Fire Djinn contact, controlled P2 position and native pickaxe point, actual pad attack. Original tally and encounter stage not injected.',opening=opening,djinn=shared(djinn),canonical_matches=common,canonical_match=match,ok=False)
                     (here/'kryll-victory-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_OPENING_RESULT',report,flush=True);return
                 wait(lambda:readword(0x80070c40)!=0,150)
+                if opt.kryll_opening_save:
+                    # Stock coordinated save at actual authored phase 2,
+                    # before any controlled cannon mode / reserve setup.
+                    baseline=[q(i,'savestate_status') for i in(0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def complete():
+                        st=[q(i,'savestate_status')for i in(0,1)]
+                        return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline)) else None
+                    wait(complete,120)
+                    paths=[next((here/f'data{i}'/'solo-cards').rglob('*slot09.pst')) for i in (0,1)]
+                    hashes=[hashlib.sha256(x.read_bytes()).hexdigest()for x in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets) and targets[0][-1][1]==targets[1][-1][1]
+                    receipt=dict(scope='Private actual original encounter phase 2, following three native Fire Djinn hits by P2. No cannon or stage writes.',level=13,first_source_controller='8001da5c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),state=source_state(),opening=opening,djinn=shared(djinn),ok=True)
+                    shutil.copyfile(paths[0],here/'kryll-opening.pst');(here/'kryll-opening.json').write_text(json.dumps(receipt,indent=2))
+                    print('KRYLL_OPENING_SAVED',receipt,flush=True);return
                 q(1,'set_input',port=1,buttons='0xfffc');wait(lambda:shared(init),80);q(1,'set_input',port=1,buttons='0xffff');advance(6)
                 q(0,'set_input',port=1,buttons='0xfffc');wait(lambda:shared(dual),80);q(0,'set_input',port=1,buttons='0xffff');advance(54)
                 rows=[]
@@ -1539,6 +1588,8 @@ def run(opt):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--kryll-opening-save',action='store_true')
+    p.add_argument('--kryll-natural-mount',action='store_true')
     p.add_argument('--scourge-survivor',action='store_true',help='Verify original scripted restart when only one seat died')
     p.add_argument('--scourge-goal',type=int,choices=(3,6,10),default=3)
     p.add_argument('--scourge-retain',action='store_true',help='Retain private coordinated QA saves after genuine source hits; not a player feature')

@@ -5,7 +5,7 @@ class NativeBossShared(unittest.TestCase):
     def test_native_health_render_and_script_guards(self):
         contract=(ROOT/'btj_native_boss_shared_gates_contract.h').read_text()
         self.assertEqual(contract.count('},'),6)
-        self.assertEqual(len(re.findall(r'"[0-9a-f]{64}"',contract)),10)
+        self.assertEqual(len(re.findall(r'"[0-9a-f]{64}"',contract)),11)
         render=(ROOT/'btj_native_boss_render.h').read_text()
         self.assertIn('psx_mod_call_guest(cpu,h->entry,h->call+8u',render)
         self.assertIn('psx_mod_write_word(gp+h->hp,old)',render)

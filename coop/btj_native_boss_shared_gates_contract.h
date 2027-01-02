@@ -12,3 +12,4 @@ static const NativeBossSharedGate native_kryll_script_sites[]={
     {13u,0x8003ac28u,0x8f8300ecu,0u,"17059c4049da6396e91a0905e2c1b141694b421af3d21d8ab5a00cfb1f6cabc7"},
 };
 static const NativeBossSharedGate native_scourge_script_site={14u,0x8002bfa0u,0x8e640008u,0u,"5fbc0b191b74cd980a03e07477c6bfe7545a1c808702ab56091cdc0cf6da13a4"};
+static const NativeBossSharedGate native_scourge_world_site={14u,0x8001bda8u,0x10400028u,0u,"6202ede3702ec85685e28888b45f005839c7788eeac4714d61006b07aff0d8d4"};

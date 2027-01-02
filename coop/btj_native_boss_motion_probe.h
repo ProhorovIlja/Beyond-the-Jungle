@@ -161,6 +161,22 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     const uint32_t held_native=h,pressed_native=pr;
 #endif
 #ifdef BTJ_COOP_TEST_KRYLL_GUN_FIXTURE
+    /* Controlled QA positioning at one of the source cannon-adjacent
+     * platform records. Do not write source contact, movement mode,
+     * mount index, gun-enabled flag or reserve. The stock controller,
+     * collision and input gate must establish those on subsequent frames. */
+    if(level==13u&&steps&&(held==9u||held==10u||held==11u||held==12u)){
+        const unsigned candidates[4]={0u,1u,63u,64u};
+        const unsigned i=candidates[held-9u],n=psx_mod_read_word(KRYLL_GP+0x14cu);
+        const uint32_t obj=0x800852c0u+76u*i;
+        if(i<n&&n<=512u&&psx_mod_read_half(obj+2u)!=1u){
+            for(unsigned k=0;k<3u;++k){
+                uint32_t v=psx_mod_read_word(obj+4u+4u*k);
+                psx_mod_write_word(d->position+4u*k,v);psx_mod_write_word(p2+24u+4u*k,v);
+            }
+            if(trace())fprintf(stderr,"BTJ_KRYLL_MOUNT_PLACE tick=%u platform=%u xyz=%d/%d/%d\n",tick,i,(int32_t)psx_mod_read_word(d->position),(int32_t)psx_mod_read_word(d->position+4u),(int32_t)psx_mod_read_word(d->position+8u));
+        }
+    }
     /* Private LAN-only starting-condition fixture: use the actual type-5
      * cannon and a stocked magazine. The original controller must fire,
      * allocate and debit the shot; no projectile or victory is injected. */

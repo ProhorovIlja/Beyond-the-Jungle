@@ -104,6 +104,7 @@ def run(opt):
                     # The exact original source Level09 frame-effect loop
                     # reads these two terrain extents and its counters.
                     fields=[dict(frame=r['frame'],pc=r['pc'],gp=r['gpr'][28],s6=r['gpr'][22],s7=r['gpr'][23],
+                                 sp=r['gpr'][29],ra=r['gpr'][31],epc=r['cop0_epc'],sr=r['cop0_sr'],cause=r['cop0_cause'],
                                  dim_x=word(i,0x8010fc2c,2),dim_z=word(i,0x8010fc30,2),
                                  mode=word(i,0x8007dac0+0x26c),step=word(i,0x8007dac0+0x7e8))
                             for i,r in enumerate(regs)]

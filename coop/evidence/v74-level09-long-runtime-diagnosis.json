@@ -1019,6 +1019,493 @@
       "scenario": "GL / P1 moving, P2 neutral, long",
       "start": 1,
       "wire": "0xffef"
+    },
+    {
+      "common_digests": [
+        0,
+        32,
+        64
+      ],
+      "digest_match": true,
+      "irq_samples": [
+        {
+          "cycles_to_next_event": {
+            "cdrom": 4294967295,
+            "cycles_to_next_event": 503700,
+            "dma": 4294967295,
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "sio": 4294967295,
+            "timers": 114653991
+          },
+          "irq_exc_stats": {
+            "cycle": 2406529318,
+            "deliveries": 131,
+            "exc_cycles": 2940908,
+            "exits": 130,
+            "frame": 161,
+            "id": 1,
+            "ok": true,
+            "src": {
+              "cdrom": {
+                "cyc": 79637,
+                "n": 45
+              },
+              "dma": {
+                "cyc": 6199,
+                "n": 5
+              },
+              "gpu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "lightpen": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "spu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sw": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr2": {
+                "cyc": 0,
+                "n": 0
+              },
+              "vblank": {
+                "cyc": 2855072,
+                "n": 80
+              }
+            }
+          },
+          "irq_state": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000001"
+          }
+        },
+        {
+          "cycles_to_next_event": {
+            "cdrom": 4294967295,
+            "cycles_to_next_event": 302284,
+            "dma": 4294967295,
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000021",
+            "id": 1,
+            "ok": true,
+            "sio": 4294967295,
+            "timers": 27605245
+          },
+          "irq_exc_stats": {
+            "cycle": 2634167580,
+            "deliveries": 131,
+            "exc_cycles": 2940908,
+            "exits": 130,
+            "frame": 161,
+            "id": 1,
+            "ok": true,
+            "src": {
+              "cdrom": {
+                "cyc": 79637,
+                "n": 45
+              },
+              "dma": {
+                "cyc": 6199,
+                "n": 5
+              },
+              "gpu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "lightpen": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "spu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sw": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr2": {
+                "cyc": 0,
+                "n": 0
+              },
+              "vblank": {
+                "cyc": 2855072,
+                "n": 80
+              }
+            }
+          },
+          "irq_state": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000021",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000021"
+          }
+        }
+      ],
+      "last_actor_rows": [
+        [
+          "69",
+          "26",
+          "8",
+          "0",
+          "1000",
+          "0000",
+          "11488",
+          "-746",
+          "90",
+          "-1",
+          "-635",
+          "-635",
+          "255",
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "0",
+          "0",
+          "468",
+          "3004",
+          "3355",
+          "1"
+        ],
+        [
+          "72",
+          "27",
+          "8",
+          "1",
+          "1000",
+          "0000",
+          "11578",
+          "-747",
+          "90",
+          "-1",
+          "-633",
+          "-633",
+          "255",
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "0",
+          "0",
+          "468",
+          "3173",
+          "3349",
+          "1"
+        ],
+        [
+          "75",
+          "28",
+          "8",
+          "2",
+          "1000",
+          "0000",
+          "11668",
+          "-748",
+          "90",
+          "-1",
+          "-630",
+          "-630",
+          "255",
+          "0",
+          "0",
+          "0",
+          "1",
+          "0",
+          "0",
+          "0",
+          "471",
+          "1855",
+          "3349",
+          "1"
+        ]
+      ],
+      "last_fields": [
+        {
+          "dim_x": 2,
+          "dim_z": 16,
+          "frame": 161,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x80069CA0",
+          "s6": "0x00000004",
+          "s7": "0x00000000",
+          "step": 1
+        },
+        {
+          "dim_x": 2,
+          "dim_z": 16,
+          "frame": 161,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x80069B4C",
+          "s6": "0x0000000C",
+          "s7": "0x00000001",
+          "step": 1
+        }
+      ],
+      "last_tick": [
+        79,
+        79
+      ],
+      "ok": false,
+      "renderer": "opengl",
+      "scenario": "GL / shared personal-contact scope omitted (QA only), long",
+      "start": 1,
+      "wire": "0xffef"
+    },
+    {
+      "irq_samples": [
+        {
+          "irq_exc_stats": {
+            "cycle": 2456020628,
+            "deliveries": 138,
+            "exc_cycles": 2945495,
+            "exits": 137,
+            "frame": 166,
+            "id": 1,
+            "ok": true,
+            "src": {
+              "cdrom": {
+                "cyc": 92463,
+                "n": 52
+              },
+              "dma": {
+                "cyc": 6199,
+                "n": 5
+              },
+              "gpu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "lightpen": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "spu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sw": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr2": {
+                "cyc": 0,
+                "n": 0
+              },
+              "vblank": {
+                "cyc": 2846833,
+                "n": 80
+              }
+            }
+          },
+          "irq_state": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000001"
+          }
+        },
+        {
+          "irq_exc_stats": {
+            "cycle": 2479792392,
+            "deliveries": 138,
+            "exc_cycles": 2945495,
+            "exits": 137,
+            "frame": 166,
+            "id": 1,
+            "ok": true,
+            "src": {
+              "cdrom": {
+                "cyc": 92463,
+                "n": 52
+              },
+              "dma": {
+                "cyc": 6199,
+                "n": 5
+              },
+              "gpu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "lightpen": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sio1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "spu": {
+                "cyc": 0,
+                "n": 0
+              },
+              "sw": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr0": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr1": {
+                "cyc": 0,
+                "n": 0
+              },
+              "tmr2": {
+                "cyc": 0,
+                "n": 0
+              },
+              "vblank": {
+                "cyc": 2846833,
+                "n": 80
+              }
+            }
+          },
+          "irq_state": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000001"
+          }
+        }
+      ],
+      "last_fields": [
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 166,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x80069C40",
+          "ra": "0x80069B78",
+          "s6": "0x00000008",
+          "s7": "0x00000000",
+          "sp": "0x8007CE3C",
+          "sr": "0x40020404",
+          "step": 1
+        },
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 165,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x8006CEDC",
+          "ra": "0x80069AEC",
+          "s6": "0x00000000",
+          "s7": "0x00000000",
+          "sp": "0x8007CE04",
+          "sr": "0x40020404",
+          "step": 1
+        }
+      ],
+      "last_tick": [
+        79,
+        79
+      ],
+      "ok": false,
+      "scenario": "unified GL / actual P2 input; read-only exception EPC witness at stalled tick",
+      "scope": "Read-only observed stalled tick, not claims about full cause.",
+      "source_epc": "0x80065c58 (original VSync negative-mode query path)"
     }
   ],
   "scope": "Same authentic coordinated Level09 ready checkpoint; stock canonical gameplay with one real peer input; no source RAM placement. Short passes do not resolve longer failure. Audio filters and effect suppression were diagnostic only and were removed from normal build."

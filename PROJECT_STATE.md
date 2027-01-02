@@ -959,3 +959,9 @@ comparison data: v74-level09-long-runtime-diagnosis.json. QA isolation controls
 are restricted to the scene-route profile. Unit checks: 98 + 12 passed;
 Linux unified build succeeded. No game asset, BIOS or raw saved bytes committed.
 Unified-profile Bakuu cold-load also completed: 43 valid rows, 13 horizontal input movements, 4 matched canonical samples (v74-unified-bakuu-motion.json).
+A separate QA run omitting shared personal-contact projection also stalled at
+the same tick; it is not the cause by itself. A stock unified replay captured
+both peers' identical original exception EPC 0x80065c58 (native VSync
+negative-mode query), SR IEc=0, VBlank pending. The precise stuck original
+interrupt callbacks and same EPC are now recorded; no speculative source
+or BIOS patch is being asserted. See v74-level09-long-runtime-diagnosis.json.

@@ -14,13 +14,15 @@ static const NativeBossController *boss_controller(CPUState *cpu,uint32_t addr,i
 }
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
 #include "btj_native_boss_motion_probe.h"
+#include "btj_native_boss_target.h"
 #endif
 static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
     if(native_projection_probe_active)return;
-    const NativeBossController *d=boss_controller(cpu,addr,0);if(!d||!trace())return;
+    const NativeBossController *d=boss_controller(cpu,addr,0);if(!d)return;
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
     boss_motion_probe(cpu,d);
 #endif
+    if(!trace())return;
     const uint32_t root=psx_mod_read_word(d->root);
     if(!ram(root,NODE_BYTES))return;
     fprintf(stderr,"BTJ_BOSS_NATIVE_ENTRY level=%u tick=%u entry=%08x args=%08x/%08x/%08x/%08x root=%08x xyz=%d/%d/%d\n",

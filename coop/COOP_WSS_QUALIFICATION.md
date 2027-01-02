@@ -70,3 +70,8 @@ necessary. No merge, game assets, private key or user data included.
 - [curl_ws_send](https://curl.se/libcurl/c/curl_ws_send.html)
 - [curl_ws_recv](https://curl.se/libcurl/c/curl_ws_recv.html)
 - [TLS verification](https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYPEER.html)
+
+## Follow-up
+
+See [COOP_WSS_SESSION.md](COOP_WSS_SESSION.md) for the actual two-process
+WSS→lobby→ICE→input→STATE chain, phase-race fix and v70 integration.

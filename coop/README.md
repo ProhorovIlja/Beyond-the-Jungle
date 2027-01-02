@@ -1334,3 +1334,100 @@ boss save use `--boss-resume --save PRIVATE_BOSS_PST --prior-receipt RECEIPT`.
 Both use matching actual game processes and the stock PSXRecomp save/load
 provider. The separate diagnostic profile compatibility IDs prevent accidental
 peer mixing with the ordinary experimental main campaign.
+
+### v70 original Gladiator shared world (all four crank transitions)
+
+The actual original Gladiator controller/contact/AI remains authoritative.
+The source-qualified target adapter selects the closest of the two actual
+native actor output positions at the original squared-distance and heading
+arithmetic sites. The original boss AI executes exactly once. The original
+secondary aim branch uses the same selected actor, with no second AI.
+The fixture uses the existing actor-pose bank and actual original controller;
+no physics, animation or target-angle algorithm was recreated.
+
+The actual source player-contact routine is invoked inside the reversible
+private actor scope only under its original source eligibility conditions.
+The original native HP debit, hurt/action state and movement results remain
+personal; the source first boss HP is 64 (not the main-level 255). A real
+two-peer no-placement route observed three native P2-only damage debits
+64→62→60→58 while P1 stayed64. Both target seats were actually selected;
+81/81 original native squared-distance outputs matched the selected actor,
+82/82 original contact scopes restored P1, and 10 canonical digest samples
+matched. See `evidence/v70-original-boss-contact-initial.json`.
+
+Gladiator's actual objective is the four original type-4 crank objects. The
+source contact handler activates each using the game's own action input,
+native range/tile eligibility, source calls and original phase helper. A
+disposable P2 contact preview is accepted only when the original operation
+actually advances the expected phase. Then the exact original shared phase
+routine executes in canonical state once, preserving the original P1 actor
+bank/body/health and temporary guest CPU/stack/scratch. Source phase-code
+writes outside the helper are accepted only from the actual witnessed native
+contact branch. A simultaneous P1 action in the same original tile retains
+canonical P1 priority. No hand-coded valve mechanics or synthesized world
+phase are used.
+
+In a single actual two-peer test from the retained native Gladiator checkpoint,
+the separate controlled fixture selected the four *existing enabled original*
+type-4 records (slots6,1,5,7). Real independent P2 Square input, not a phase
+write, triggered each original transition: 1→2 at tick102, 2→3 at264,
+3→4 at440, 4→5 at599. Native shared count1/2/3/4, both peers read phase5,
+P1 actual HP and position unchanged during every shared commit, no blocked
+device access or charged guest call. The original secondary aim was observed
+54 times; 190/190 native distance outputs matched, both target seats selected,
+191 native actor scope results and 21 canonical digest samples through tick640
+matched. This is a complete *four-crank objective* qualification under
+controlled placement, not natural arena traversal, a complete playable boss,
+or a claim about independent boss views/respawn/final scene transition.
+
+Reproduce with locally owned original disc/BIOS, pinned kit and actual retained
+Gladiator development save/receipt. For genuine no-placement directions and
+contact: `BTJ_BUILD_MODE=native-campaign-boss-motion`, use
+`qualify_native_resume.py --boss-resume --require-boss-target --require-boss-contact`.
+For the separate source crank fixture:
+`BTJ_BUILD_MODE=native-campaign-boss-valve`,
+`qualify_native_resume.py --boss-resume --require-boss-target --require-boss-valve --all-boss-valves`.
+The original source Square mapping is read from the game's actual controller
+settings; the placement chord is explicitly fixture-only and never shipped
+in the normal main campaign profile. Source generator contracts are derived
+from owned private original overlays. The main campaign no-placement regression
+still cold-restores Level04, moves actual P2, and produces 24/24 genuine local
+views per seat with zero verifier mismatches. 93 Python tests passed.
+Evidence: `v70-original-boss-target.json`, `v70-original-four-valves.json`,
+`v70-normal-level04-regression.json`. The current boss profile remains
+experimental; original independent boss rendering, personal fatal/respawn,
+actual final handoff, Kryl/Baku and WAN remain to qualify.
+Primary references (unchanged pins/licenses): [PSXRecomp native hook contract](https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/docs/MOD_PACKAGES.md),
+[MegaManX4Recomp native projection precedent](https://github.com/mstan/MegaManX4Recomp/blob/4cd9fd9ff0da6b927e51ac374dc4525434398441/src/mods/mmx4_coop_plugin.c).
+Original title-specific routines are executed directly from the locally owned
+game; no third-party title code or proprietary assets are committed.
+
+Final qualification follow-ups:
+- The final no-placement boss contact build repeated all three actual P2 HP
+  debits 64→62→60→58 while P1 stayed64, 83/83 contact scopes and 83 matching
+  original distance calculations. See `v70-original-boss-contact.json`.
+- Simulation is independent of diagnostic trace. With input trace disabled,
+  actual native P2 input initialized and advanced the private actor to
+  X3072/Z2413, step35 identically on both peers, six matching canonical
+  samples. See `v70-boss-untraced.json`.
+- Actual repeated all-four native source world commits and coordinated save
+  target632 produced byte-identical private stock checkpoints at phase5/count4.
+  See `v70-live-gladiator-four-valves.json`. Neutral continuation observed
+  the original arena still in phase5 (not automatically completed) through
+  tick1390; final boss defeat/scene handoff not claimed.
+- The original phase-five 3D proximity branch is a *personal boss hit*, not
+  the victory trigger: source state14/15 eventually calls native HP debit.
+  Captured P2's actual original animated anchor, selected it at the exact
+  original 3D arithmetic, restored P1's original state/frame while committing
+  the actual original selected P2 hit state and one shared boss attack.
+  From the actual retained four-crank checkpoint, the controlled placement
+  fixture used the moving original reference (no source phase/state edits);
+  at t90 native squared distance859 (threshold499999), original P2 state14,
+  original P1 state9/frame8 preserved. Original P2 animation advanced to
+  state15 and the source controller debited 62→58 at t217; P1 stayed62.
+  91 paired native actor steps, nine matched canonical samples. See
+  `v70-phase5-original-personal-hit.json`.
+  Reproduce with the separate boss-valve diagnostic build and
+  `--boss-resume --require-boss-final` from the verified four-crank save/receipt.
+  The original final defeat condition, source results/scene transition,
+  independent boss cameras and fatal/respawn are still unqualified.

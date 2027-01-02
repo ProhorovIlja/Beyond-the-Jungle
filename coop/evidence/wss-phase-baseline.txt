@@ -1,0 +1,4 @@
+LAUNCH seat=0 session=1112820240 mode=0
+07:05:57 WARN    agent.c:1296: STUN remote ufrag check failed, expected="9JHa", actual="huPX"
+07:05:57 ERROR   agent.c:588: Remote candidate added after remote gathering done
+btj_wss_session: coop/tests/btj_wss_session.c:135: tick_to: Assertion `p.published==target && !p.invalid' failed.

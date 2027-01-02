@@ -3,12 +3,22 @@
  * execute with the private body and source-derived movement fields. Main RAM,
  * CPU and scratchpad are restored; no boss/world effects are accepted here. */
 #include "btj_native_boss_motion_contract.h"
+#include "btj_native_boss_contact_contract.h"
 #define BOSS_BANK 0x1100u
 #define BOSS_STEPS 0x11f0u
 #define BOSS_LAST 0x11f4u
+#define BOSS_FINISH_ANCHOR 0x1200u
+#define BOSS_FINISH_SEAT 0x120cu
+#define BOSS_FINISH_TICK 0x1210u
+#define BOSS_FINISH_VALID 0x1214u
+#define BOSS_FINISH_P1_STATE 0x1218u
+#define BOSS_FINISH_P1_FRAME 0x121cu
+_Static_assert(BOSS_FINISH_P1_FRAME+4u<=ARENA_BYTES,"boss finish anchor");
+
 _Static_assert(BOSS_BANK+60u*4u<=BOSS_STEPS&&BOSS_LAST+4u<=0x1200u,"boss movement bank");
+#include "btj_native_boss_phase.h"
 static void boss_motion_probe(CPUState *cpu,const NativeBossController *control) {
-    if(native_projection_probe_active||!trace()||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
+    if(native_projection_probe_active||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
     const unsigned level=control->level;const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     /* The first original boss is the runtime qualification target. Other
      * source candidates are intentionally refused until their ownership is proven. */
@@ -45,8 +55,51 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
         for(unsigned i=0;i<BODY_PARTS;++i)if(v==p1table[i]){psx_mod_write_word(d->gp+off,psx_mod_read_word(private_table+i*4u));break;}
     }
     if(steps)for(unsigned i=0;i<d->count;++i)psx_mod_write_word(d->bank[i],psx_mod_read_word(s+BOSS_BANK+i*4u));
+#ifdef BTJ_COOP_TEST_BOSS_VALVE
+    /* Controlled QA only: use a real enabled original type-4 crank record.
+     * Actual original contact/activation tests and real pad button stay intact. */
+    int placed=0;
+    if(steps&&held==5u){
+        const unsigned n=psx_mod_read_word(d->gp+0x128u),phase=psx_mod_read_word(d->gp+0x138u);
+        if(phase==5u&&psx_mod_read_word(d->gp+0x34cu)==0u&&psx_mod_read_word(s+BOSS_FINISH_VALID)==1u){
+            /* Controlled QA placement at the original final 3D geometry
+             * reference, not a phase or personal hit-state write. Original motion and
+             * proximity computation still own the result. */
+            const uint32_t vx=psx_mod_read_word(0x80067f84u),vy=psx_mod_read_word(0x80067f88u),vz=psx_mod_read_word(0x80067f8cu);
+            const uint32_t ax=psx_mod_read_word(s+BOSS_FINISH_ANCHOR),ay=psx_mod_read_word(s+BOSS_FINISH_ANCHOR+4u),az=psx_mod_read_word(s+BOSS_FINISH_ANCHOR+8u);
+            const uint32_t dx=vx-ax,dy=vy-ay,dz=vz-az;
+            psx_mod_write_word(d->position,psx_mod_read_word(d->position)+dx);psx_mod_write_word(d->position+8u,psx_mod_read_word(d->position+8u)+dz);
+            psx_mod_write_word(d->position+4u,psx_mod_read_word(d->position+4u)+dy);
+            psx_mod_write_word(d->gp+0x910u,psx_mod_read_word(d->gp+0x910u)+dy);
+            psx_mod_write_word(p2+24u,psx_mod_read_word(p2+24u)+dx);psx_mod_write_word(p2+28u,psx_mod_read_word(p2+28u)+dy);psx_mod_write_word(p2+32u,psx_mod_read_word(p2+32u)+dz);
+            psx_mod_write_word(d->gp+0x278u,0);psx_mod_write_word(d->gp+0x27cu,0);
+            if(trace())fprintf(stderr,"BTJ_BOSS_FINAL_PLACE tick=%u reference=%d/%d/%d dy=%d\n",tick,(int32_t)vx,(int32_t)vy,(int32_t)vz,(int32_t)dy);
+            placed=1;
+        }else if(n<=256u&&phase>=1u&&phase<=4u){
+            const NativeBossPhase *route=&native_boss_phases[phase-1u];
+            for(unsigned k=0;k<n;++k){
+                const uint32_t obj=0x8006eaacu+0x3cu*k;
+                if(psx_mod_read_byte(obj)!=4u||!psx_mod_read_byte(obj+1u))continue;
+                const uint32_t vx=psx_mod_read_word(obj+4u),vz=psx_mod_read_word(obj+12u);
+                if((vx>>10)!=route->tile_x||(vz>>10)!=route->tile_z)continue;
+                psx_mod_write_word(d->position,vx);psx_mod_write_word(d->position+8u,vz);
+                psx_mod_write_word(p2+24u,vx);psx_mod_write_word(p2+32u,vz);
+                psx_mod_write_word(d->gp+0x278u,0);psx_mod_write_word(d->gp+0x27cu,0);
+                fprintf(stderr,"BTJ_BOSS_VALVE_PLACE tick=%u phase=%u slot=%u xyz=%d/%d/%d\n",tick,phase,k,(int32_t)vx,(int32_t)psx_mod_read_word(p2+28u),(int32_t)vz);
+                placed=1;break;
+            }
+        }
+    }
+#endif
     const uint32_t x=psx_mod_read_word(p2+24u),z=psx_mod_read_word(p2+32u);
+    const uint32_t hp_before=psx_mod_read_word(d->gp+0x294u);
+
     const uint32_t h=native_mask(held)&0xf0ffu,pr=native_mask(held&~old)&0xf0ffu;
+#ifdef BTJ_COOP_TEST_BOSS_VALVE
+    const uint32_t held_native=placed?0u:h,pressed_native=placed?0u:pr;
+#else
+    const uint32_t held_native=h,pressed_native=pr;
+#endif
     memcpy(projected,g_psx_ram,bytes);
     probe_saved_cpu=*cpu;probe_blocked_reads=probe_blocked_writes=0;
     probe_private_start=s&0x1fffffffu;probe_private_end=probe_private_start+ARENA_BYTES;
@@ -54,11 +107,31 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     uint64_t control_cycles=0,motion_cycles=0;int charged1=0,charged2=0;
-    (void)psx_mod_call_guest_uncharged_counted(cpu,control->entry,control->ret,h,pr,probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged1,&control_cycles);
+    (void)psx_mod_call_guest_uncharged_counted(cpu,control->entry,control->ret,held_native,pressed_native,probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged1,&control_cycles);
     *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     (void)psx_mod_call_guest_uncharged_counted(cpu,d->motion,d->ret,0u,0u,0u,0u,1000000u,&charged2,&motion_cycles);
+    const uint32_t hp_after_motion=psx_mod_read_word(d->gp+0x294u);
+    const uint32_t phase_before=psx_mod_read_word(d->gp+0x138u);
+    const uint32_t action=psx_mod_read_word(d->gp+0x300u),tile_x=psx_mod_read_word(d->gp+0x790u),tile_z=psx_mod_read_word(d->gp+0x794u);
+
+    uint64_t contact_cycles=0;int contact_charged=0,contact_called=0;
+    if(identity(BOSS_CONTACT_ENTRY,boss_contact_entry_sha)&&identity(BOSS_CONTACT_CALL,boss_contact_call_sha)&&
+       identity(BOSS_CONTACT_GATE,boss_contact_gate_sha)&&identity(BOSS_DAMAGE_ENTRY,boss_damage_entry_sha)&&
+       psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x41cu)&&!psx_mod_read_word(d->gp+0x1bcu)&&
+       (int32_t)psx_mod_read_word(d->gp+0x1c4u)<2){
+        *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
+        cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
+        contact_called=1;
+        (void)psx_mod_call_guest_uncharged_counted(cpu,BOSS_CONTACT_ENTRY,BOSS_CONTACT_RET,0u,0u,0u,0u,1000000u,&contact_charged,&contact_cycles);
+    }
+    const uint32_t hp_after_contact=psx_mod_read_word(d->gp+0x294u);
+    const uint32_t phase_after=psx_mod_read_word(d->gp+0x138u);
+    const uint32_t phase_code=psx_mod_read_word(d->gp+0x13cu),phase_last=psx_mod_read_word(d->gp+0x194u);
+
     const uint32_t nx=psx_mod_read_word(p2+24u),nz=psx_mod_read_word(p2+32u);
+    uint32_t finish_anchor[3];for(unsigned i=0;i<3u;++i)finish_anchor[i]=psx_mod_read_word(0x8006e474u+i*4u);
+
     const uint32_t state=psx_mod_read_word(d->state),frame=psx_mod_read_word(d->frame);
     const int root_ok=psx_mod_read_word(control->root)==p2&&psx_mod_read_word(control->table)==p2;
     unsigned old_body_words=0,other_words=0;
@@ -74,11 +147,23 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     for(unsigned i=0;i<256u;++i){if(psx_mod_read_word(0x1f800000u+i*4u)!=scratch[i])psx_mod_write_word(0x1f800000u+i*4u,scratch[i]);if(psx_mod_read_word(0x1f800000u+i*4u)!=scratch[i])restored=0;}
     for(unsigned i=0;i<ARENA_BYTES/4u;++i){if(psx_mod_read_word(s+i*4u)!=ext[i])psx_mod_write_word(s+i*4u,ext[i]);if(psx_mod_read_word(s+i*4u)!=ext[i])restored=0;}
     free(before);free(projected);
-    const int ok=restored&&root_ok&&!old_body_words&&!charged1&&!charged2&&control_cycles&&motion_cycles&&!probe_blocked_reads&&!probe_blocked_writes;
-    fprintf(stderr,"BTJ_BOSS_MOTION_PROBE level=%u tick=%u step=%u input=%04x/%04x state=%u frame=%u position=%d/%d delta=%d/%d restored=%d p1body=%u dirty=%u blocked=%u/%u charged=%d/%d cycles=%llu/%llu valid=%d\n",
+    const int ok=restored&&root_ok&&!old_body_words&&!charged1&&!charged2&&control_cycles&&motion_cycles&&(!contact_called||(!contact_charged&&contact_cycles))&&!probe_blocked_reads&&!probe_blocked_writes;
+    if(trace())fprintf(stderr,"BTJ_BOSS_MOTION_PROBE level=%u tick=%u step=%u input=%04x/%04x state=%u frame=%u position=%d/%d delta=%d/%d restored=%d p1body=%u dirty=%u blocked=%u/%u charged=%d/%d cycles=%llu/%llu valid=%d\n",
       level,tick,steps+1u,h,pr,state,frame,(int32_t)nx,(int32_t)nz,(int32_t)(nx-x),(int32_t)(nz-z),restored,old_body_words,other_words,probe_blocked_reads,probe_blocked_writes,charged1,charged2,(unsigned long long)control_cycles,(unsigned long long)motion_cycles,ok);
+    if(trace())fprintf(stderr,"BTJ_BOSS_CONTACT tick=%u step=%u called=%d hp=%d/%d/%d p1hp=%d cycles=%llu charged=%d restored=%d valid=%d\n",
+       tick,steps+1u,contact_called,(int32_t)hp_before,(int32_t)hp_after_motion,(int32_t)hp_after_contact,
+       (int32_t)psx_mod_read_word(d->gp+0x294u),(unsigned long long)contact_cycles,contact_charged,restored,ok);
+    if(trace()&&(action||phase_before!=phase_after))
+        fprintf(stderr,"BTJ_BOSS_VALVE_PROBE tick=%u phase=%u/%u action=%u tile=%u/%u phasecode=%u last=%u valid=%d\n",
+            tick,phase_before,phase_after,action,tile_x,tile_z,phase_code,phase_last,ok);
     if(!ok)return;
+    if(phase_after!=phase_before){
+        if(!action||!contact_called||phase_after!=phase_before+1u||
+           !boss_commit_phase(cpu,control,d,phase_before,phase_code,phase_last,tile_x,tile_z))return;
+    }
     for(unsigned i=0;i<d->count;++i)psx_mod_write_word(s+BOSS_BANK+i*4u,bank[i]);
     for(unsigned i=0;i<heap_bytes/4u;++i)psx_mod_write_word(private_heap+i*4u,body[i]);
+    for(unsigned i=0;i<3u;++i)psx_mod_write_word(s+BOSS_FINISH_ANCHOR+i*4u,finish_anchor[i]);
+    psx_mod_write_word(s+BOSS_FINISH_VALID,1u);
     psx_mod_write_word(s+BOSS_STEPS,steps+1u);psx_mod_write_word(s+BOSS_LAST,tick);psx_mod_write_word(s+P2_HELD,held);
 }

@@ -1,0 +1,25 @@
+{
+  "coordinated_stock_save_tick": 632,
+  "count": 4,
+  "first_source_controller": [
+    "12",
+    "1204",
+    "8001c808",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "801cc24c",
+    "3072",
+    "1527",
+    "2048"
+  ],
+  "identical_save": true,
+  "level": 12,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "ok": true,
+  "phase": 5,
+  "save_bytes": 1814455,
+  "save_sha256": "c60d0f8e4986e041ed1b7f2089b098a2f0781f6cee901c92698ee54738219df3",
+  "scope": "Actual stock coordinated boss checkpoint after all four native shared valve transitions; development only."
+}

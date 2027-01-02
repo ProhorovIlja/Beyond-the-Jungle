@@ -575,3 +575,51 @@ boss cameras/HUD, Kryl/Baku runtime and remaining campaign/WAN remain to
 integrate. No secondary features or original game data committed. Primary
 sources: https://github.com/RetroPortingToolKit/psxrecomp/blob/2bd04c41b43ff561c164bbf2810fd2eb58c5f570/docs/MOD_PACKAGES.md
 (noncommercial pin unchanged) and https://github.com/mstan/MegaManX4Recomp/blob/4cd9fd9ff0da6b927e51ac374dc4525434398441/src/mods/mmx4_coop_plugin.c (MIT architecture precedent, no third-party title code copied).
+
+v70 original Gladiator shared combat/objective: connected native closest-target
+selection at the original distance/heading instructions (one canonical boss
+AI execution; native angle and secondary aim functions unchanged), original
+per-player source collision/contact and native HP debit using the prior
+original actor projection. In actual independent directions-only two-peer
+test, P2 HP64→62→60→58 while original P1 HP stayed64; 82/82 original
+contact scopes, 81/81 source native distance outputs, both target seats,
+10 matched canonical digest samples. The actual original four-crank objective
+was then qualified in one matching two-peer session with controlled original
+type4 placements at slots6,1,5,7 and actual P2 Square input.
+Four original contact/phase helper transitions 1→2→3→4→5 at ticks
+102/264/440/599, shared count4/phase5 on both clients, P1 original actor body,
+HP and coordinates preserved during each commit. Source shared native phase
+routine runs canonically once only after the actual source P2 contact preview
+witnesses the corresponding phase advancement. No new mechanics or synthetic
+phase writes. Ordinary main Level04 cold-load/movement regression passed
+24/24 actual per-seat views, zero verifier mismatches. All-crank run:
+190/190 actual native distance outputs, both targets, 54 secondary aim
+observations, 191 native motion rows, 21 matched canonical samples through
+640; 93 Python tests. The complete native objective is demonstrated under
+controlled source placement, not full natural traversal/boss completion.
+Boss independent local view, fatal/respawn, shared finish/results/next
+original scene and Kryl/Baku runtime remain pending. No proprietary game
+data or private checkpoints in Git. Evidence: coop/evidence/v70-original-
+boss-target.json, v70-original-boss-contact-initial.json,
+v70-original-four-valves.json, v70-normal-level04-regression.json.
+
+v70 follow-ups: final directions-only boss build repeated three actual P2
+damage debits 64→62→60→58, P1 remained64, 83/83 source contact/distance
+outputs. Input tracing removed as simulation dependency; with trace disabled
+actual stock two-peer load and real P2 input produced identical private
+actor X3072/Z2413 step35 and six matched canonical samples.
+Repeated all-four source objective produced authentic coordinated stock
+checkpoint at t632, both bytes identical, actual phase5/count4. Neutral
+continuation to t1390 remained original boss phase5, no final defeat claim.
+Original phase-five moving reference 3D native proximity is a personal hit
+(state14/15 ends in native health debit), not the victory gate. Exact source
+3D arithmetic now selects actual native P2 animated anchor when closer;
+original shared boss attack advances once, original P1 state/frame restored.
+Actual cold stock phase5 checkpoint, controlled native reference placement:
+t90 source squared distance859 (threshold499999), original P2 state14,
+P1 actual state9/frame8 retained. Native P2 controller animation continued
+and source HP62→58 at t217 with P1 still62, 91 paired native motion rows,
+nine matched canonical samples. Evidence: v70-original-boss-contact.json,
+v70-boss-untraced.json, v70-live-gladiator-four-valves.json,
+v70-phase5-original-personal-hit.json. Actual source boss defeat, independent
+views, personal death/respawn and final scene transition not yet qualified.

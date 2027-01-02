@@ -88,3 +88,20 @@ See evidence/wss-checkpoint-rotation.log and evidence/checkpoint-recovery-v73*.
 See COOP_WSS_SESSION.md for the previous hard-loss tests and references.
 Online-only non-fixture delay-sync profile remains the build gate until
 native rollback recovery is actually qualified.
+
+## v73.1 concurrent integration
+
+Ember advanced to dcfb298be0a73be807769303c6742ef6ce08ec39 while the
+checkpoint work was running. Retain its full tree, native Craters action
+and playable state evidence, native direct Level06/Level08 and boss13
+entry evidence. Both branches independently added the stock SAVE tick
+coordination to the network harness. The combined harness keeps the
+more complete hard rejoin/alternate checkpoint policy and incorporates
+Ember's tick-timeout diagnostics and coordination trace. Its Python
+runner already prints all peer output before assertions. The native
+title ingress and builder baseline were unchanged by v73.1.
+
+Final combined v73.1 rerun (wss-checkpoint-rotation-v731.log) passed all
+six scenarios with all three alternate-write failure cases restoring slot
+2, 24 peer runs and digest b828dbff. Together with the preceding run:
+12 scenarios, 24 sessions, 48 peer runs, six deliberate hard guest losses.

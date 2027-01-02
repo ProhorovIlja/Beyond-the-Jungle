@@ -5,7 +5,7 @@ Each route starts the stock game and sends the original menu input. The
 instrumented shell loader chooses the source-proven actual scene ID.
 No gameplay RAM or actor coordinates are written by this driver.
 """
-import argparse,json,os,re,socket,subprocess,time
+import argparse,hashlib,json,os,re,shutil,socket,subprocess,time
 from pathlib import Path
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 from qualify_live_evidence import digest_rows
@@ -52,22 +52,65 @@ def qualify(opt,level):
         raise RuntimeError('timeout')
     def inp(i,b):q(i,'set_input',port=1,buttons=hex(b))
     def word(i,a):return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(a),len=4)['hex']),'little')
+    def coordinated_save(label,extra):
+        baseline=[q(i,'savestate_status')for i in (0,1)]
+        q(0,'savestate',op='save',slot=9)
+        def done():
+            st=[q(i,'savestate_status')for i in (0,1)]
+            return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline))else None
+        wait(done,120)
+        paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in (0,1)]
+        assert all(len(p)==1 for p in paths)
+        hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+        targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+        assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+        receipt=dict(extra,coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_bytes=paths[0][0].stat().st_size,save_sha256=hashes[0],native_save_relative_path=str(paths[0][0].relative_to(here/'data0'/'solo-cards')),ok=True)
+        shutil.copyfile(paths[0][0],here/f'{label}.pst')
+        (here/f'{label}.json').write_text(json.dumps(receipt,indent=2,sort_keys=True))
+        print('RETAINED_NATIVE_STOCK',label,receipt,flush=True)
+        return receipt
+    menu=None
+    if opt.menu_save:
+        menu=json.loads(opt.menu_receipt.read_text())
+        if not menu.get('authentic_pre_scene_menu') or not menu.get('identical_save') or menu['save_sha256']!=hashlib.sha256(opt.menu_save.read_bytes()).hexdigest():raise RuntimeError('invalid original pre-scene stock checkpoint')
     try:
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
+            if menu:
+                dest=mc/menu['native_save_relative_path'];dest.parent.mkdir(parents=True)
+                shutil.copyfile(opt.menu_save,dest)
             env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{net[i]}',PSX_NET_PEER=f'127.0.0.1:{net[1-i]}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_SCENE=str(level),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
             f=(here/f'peer{i}.log').open('w');files.append(f)
             ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         route=re.compile(rf'BTJ_NATIVE_SOURCE_SCENE_ROUTE level={level} scene={level+2} tick=(\d+) source_call=([0-9a-f]+)')
         ctor=re.compile(rf'BTJ_CAMPAIGN_CONSTRUCTOR level={level} previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
-        boot=[];idx=0;last=0
+        if menu:
+            wait(lambda:all(q(i,'netplay_status')['active'] and q(i,'netplay_status')['tick']>=80 for i in (0,1)),180)
+            before=[q(i,'savestate_status')for i in (0,1)]
+            q(0,'savestate',op='load',slot=9)
+            def loaded():
+                st=[q(i,'savestate_status')for i in (0,1)]
+                return st if all(x['generation']>y['generation'] and x['last_op']=='load' and x['last_ok']==1 and x['pending']==0 for x,y in zip(st,before))else None
+            wait(loaded,120);print('AUTHENTIC_PRE_SCENE_LOADED',level,flush=True)
+        boot=[];idx=0;last=0;retained=False
         for t,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:
             boot.extend([(t,b),(t+7,65535)])
         def stock_menu():
-            nonlocal idx,last
+            nonlocal idx,last,retained
             rows=both(route)
             if rows:inp(0,0xffff);return rows
             frames=[q(i,'get_registers')['frame']for i in (0,1)];now=min(frames)
+            if menu:
+                tick=min(q(i,'netplay_status')['tick']for i in (0,1))
+                if idx==0 and tick>=20:inp(0,0xbfff);idx=1
+                elif idx==1 and tick>=35:inp(0,0xffff);idx=2
+                return None
+            if opt.retain_menu and not retained and 2680<=now<2765:
+                # The stock source route is not yet selected. Preserve this
+                # exact original pre-Cross state on both independent peers.
+                coordinated_save('retained-pre-scene-menu',dict(authentic_pre_scene_menu=True,source_frames=frames,scope='Actual stock original pre-scene menu snapshot; no selector has executed.'))
+                retained=True
+                frames=[q(i,'get_registers')['frame']for i in (0,1)];now=min(frames)
             while idx<len(boot)and now>=boot[idx][0]:
                 inp(0,boot[idx][1]);idx+=1
             if now-last>=300:
@@ -77,6 +120,8 @@ def qualify(opt,level):
         actual_ctor=wait(lambda:both(ctor),220)[0];print('ACTUAL_SOURCE_CONSTRUCTOR',level,actual_ctor,flush=True)
         receipt=dict(level=level,source_route=actual_route,original_constructor=actual_ctor,gameplay_qualified=False)
         (here/'constructor.json').write_text(json.dumps(receipt,indent=2))
+        if opt.retain_stage:
+            receipt['constructor_save']=coordinated_save('retained-constructor',dict(level=level,source_route=actual_route,next_constructor=[str(level),*actual_ctor],scope='Actual stock original direct scene constructor; before gameplay qualification.'))
         if level>11:
             entry=re.compile(rf'BTJ_BOSS_NATIVE_ENTRY level={level} tick=(\d+) entry=([0-9a-f]+)')
             receipt['original_boss_controller']=wait(lambda:both(entry),120)[0]
@@ -120,6 +165,10 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
     p.add_argument('--level',type=int,choices=range(2,15),required=True);p.add_argument('--port-offset',type=int,default=200)
+    p.add_argument('--retain-menu',action='store_true',help='Retain authentic original pre-scene menu for broad smoke tests')
+    p.add_argument('--menu-save',type=Path);p.add_argument('--menu-receipt',type=Path)
+    p.add_argument('--retain-stage',action='store_true',help='Retain authentic stock constructor state before gameplay')
     a=p.parse_args()
+    if bool(a.menu_save)!=bool(a.menu_receipt):p.error('supply both private original menu snapshot and receipt')
     if b'btj-native-coop-integrated-v73-scene-route-qa\0' not in a.exe.read_bytes():p.error('requires dedicated source route QA profile')
     qualify(a,a.level)

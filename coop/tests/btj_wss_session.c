@@ -181,6 +181,12 @@ static void tick_to(int target) {
         rnet_u32 t=rnet_session_sim_tick(p.s);
         if(t<(rnet_u32)target && rnet_session_try_admit(p.s,t)) rnet_session_advance(p.s);
     }
+    if(p.published!=target || p.invalid) {
+        RNetSessionStats stats={0};
+        rnet_session_get_stats(p.s,&stats);
+        fprintf(stderr,"TICK_TIMEOUT seat=%d target=%d published=%d invalid=%d sim=%u running=%d desync=%d path=%s\n",
+                p.slot,target,p.published,p.invalid,rnet_session_sim_tick(p.s),stats.is_running,stats.input_desync,stats.ice_path);
+    }
     assert(p.published==target && !p.invalid);
 }
 static void check_path(int mode) {
@@ -324,6 +330,7 @@ int main(int argc,char **argv){
         }
     }
     assert(coordinated);
+    printf("COORDINATED seat=%d sim=%u op=%s\n",seat,rnet_session_sim_tick(p.s),recover_load?"load":"save"); fflush(stdout);
     if(!seat && recover_load) {
         memset(payload,0,sizeof payload);
         rewind(state_slots[2]);

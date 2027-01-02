@@ -119,6 +119,24 @@ def run(opt):
             views=[re.findall(r'BTJ_CAMPAIGN_RENDER level=5 seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)',t)for t in post()]
             h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
             report={'scope':'Authentic original Level05 constructor stock checkpoint from Gladiator; actual original password continue and real P2 input.','initial':initial,'password_continue_input_ticks':presses,'original_mode_observations':observed,'actor_paired_rows':len(paired),'actor_moved':moved[-1]if moved else None,'render_frames_per_seat':[len(v)for v in views],'canonical_matched_samples':common,'ok':bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views))}
+            if opt.save_next_stage and report['ok']:
+                baseline=[q(i,'savestate_status')for i in (0,1)]
+                q(0,'savestate',op='save',slot=9)
+                def saved_now():
+                    st=[q(i,'savestate_status')for i in (0,1)]
+                    return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline))else None
+                wait(saved_now,120)
+                paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in (0,1)]
+                assert all(len(p)==1 for p in paths)
+                hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                target=int(targets[0][-1][1])
+                rr=[NATIVE_PERSIST_PATTERN.findall(t)for t in logs()]
+                last=[next(v for v in reversed(r) if int(v[0])<target)for r in rr];assert last[0]==last[1]
+                receipt={'scope':'Actual stock Craters playable native state after original Gladiator transition and source continuation.','coordinated_stock_save_tick':target,'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'native_actor_saved_step':int(last[0][1]),'native_actor_saved_xy_hp':list(positions(last[0])),'level':5,'ok':True}
+                shutil.copyfile(paths[0][0],here/'retained-playable-stage.pst')
+                (here/'retained-playable-stage.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));report['next_stage_save']=receipt
             (here/'stage-constructor-resume.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('STOCK_LEVEL05_RESUMED',report,flush=True)
             assert report['ok']
             return

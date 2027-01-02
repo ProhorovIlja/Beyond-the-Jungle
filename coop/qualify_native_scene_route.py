@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Fast, original-loader campaign smoke route. QA executable only.
+
+Each route starts the stock game and sends the original menu input. The
+instrumented shell loader chooses the source-proven actual scene ID.
+No gameplay RAM or actor coordinates are written by this driver.
+"""
+import argparse,json,os,re,socket,subprocess,time
+from pathlib import Path
+from qualify_live_receipt import NATIVE_PERSIST_PATTERN
+from qualify_live_evidence import digest_rows
+
+def qualify(opt,level):
+    kit,exe,disc,bios=[getattr(opt,k).resolve() for k in ('kit','exe','disc','bios')]
+    here=(opt.output/f'level{level:02d}').resolve();here.mkdir(parents=True,exist_ok=False)
+    ports=[14580+opt.port_offset+2*level+i for i in (0,1)]
+    net=[29120+opt.port_offset+2*level+i for i in (0,1)]
+    ps=[];files=[]
+    base=Path(__file__).parent
+    runtime=(base/'btj_native_actor_runtime_contract.h').read_text().splitlines()[level+1] if level<=11 else ''
+    stage=(base/'btj_native_stage_binding_contract.h').read_text().splitlines()
+    def field(name):return int(re.search(rf'\.{name}=0x([0-9a-f]+)u',runtime)[1],16)
+    gp=field('gp') if runtime else 0
+    if runtime:
+        row=next(x for x in stage if re.match(r'^\s*\{0x'+f'{level:x}'+r'u,',x))
+        v=[int(x,16)for x in re.findall(r'0x([0-9a-f]+)u',row)]
+        step,mode=v[1],v[5]
+    def q(i,cmd,**a):
+        with socket.create_connection(('127.0.0.1',ports[i]),timeout=4) as s:
+            s.sendall((json.dumps(dict(cmd=cmd,id=1,**a))+'\n').encode());data=b''
+            while len(data)<65536:
+                part=s.recv(8192)
+                if not part:break
+                data+=part
+                try:r=json.loads(data)
+                except ValueError:continue
+                if not r.get('ok'):raise RuntimeError(str(r))
+                return r
+        raise RuntimeError(cmd)
+    def logs():return [(here/f'peer{i}.log').read_text(errors='replace')for i in (0,1)]
+    def both(pattern):
+        a,b=[pattern.findall(t)for t in logs()];return [x for x in a if x in b]
+    def wait(fn,secs):
+        end=time.monotonic()+secs
+        while time.monotonic()<end:
+            if any(p.poll()is not None for p in ps):raise RuntimeError('peer exited')
+            try:
+                r=fn()
+                if r:return r
+            except (OSError,ValueError,RuntimeError):pass
+            time.sleep(.15)
+        raise RuntimeError('timeout')
+    def inp(i,b):q(i,'set_input',port=1,buttons=hex(b))
+    def word(i,a):return int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(a),len=4)['hex']),'little')
+    try:
+        for i in (0,1):
+            d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
+            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{net[i]}',PSX_NET_PEER=f'127.0.0.1:{net[1-i]}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_SCENE=str(level),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            f=(here/f'peer{i}.log').open('w');files.append(f)
+            ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
+        route=re.compile(rf'BTJ_NATIVE_SOURCE_SCENE_ROUTE level={level} scene={level+2} tick=(\d+) source_call=([0-9a-f]+)')
+        ctor=re.compile(rf'BTJ_CAMPAIGN_CONSTRUCTOR level={level} previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
+        boot=[];idx=0;last=0
+        for t,b in [(443,65527),(1880,65527),(1890,49151),(2765,49151),(3260,65527),(3270,49151)]:
+            boot.extend([(t,b),(t+7,65535)])
+        def stock_menu():
+            nonlocal idx,last
+            rows=both(route)
+            if rows:inp(0,0xffff);return rows
+            frames=[q(i,'get_registers')['frame']for i in (0,1)];now=min(frames)
+            while idx<len(boot)and now>=boot[idx][0]:
+                inp(0,boot[idx][1]);idx+=1
+            if now-last>=300:
+                print('STOCK_MENU',level,frames,flush=True);last=now
+            return None
+        actual_route=wait(stock_menu,480)[0];print('ACTUAL_SOURCE_ROUTE',level,actual_route,flush=True)
+        actual_ctor=wait(lambda:both(ctor),220)[0];print('ACTUAL_SOURCE_CONSTRUCTOR',level,actual_ctor,flush=True)
+        receipt=dict(level=level,source_route=actual_route,original_constructor=actual_ctor,gameplay_qualified=False)
+        (here/'constructor.json').write_text(json.dumps(receipt,indent=2))
+        if level>11:
+            entry=re.compile(rf'BTJ_BOSS_NATIVE_ENTRY level={level} tick=(\d+) entry=([0-9a-f]+)')
+            receipt['original_boss_controller']=wait(lambda:both(entry),120)[0]
+            print('BOSS_SOURCE_CONTROLLER',level,receipt['original_boss_controller'],flush=True)
+        else:
+            bootstrap=re.compile(rf'BTJ_CAMPAIGN_BOOTSTRAP level={level} tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
+            prev=-999;press=None;seen=[]
+            def continue_source():
+                nonlocal prev,press
+                rows=both(bootstrap)
+                if rows:return rows
+                status=[q(i,'netplay_status')for i in (0,1)];tick=status[0]['tick']
+                if press is not None and tick>=press+8:inp(0,0xffff);press=None
+                modes=[word(i,gp+mode)for i in (0,1)];steps=[word(i,gp+step)for i in (0,1)]
+                if press is None and tick>=prev+45 and modes==[0xffffffe2]*2 and steps==[0,0]:
+                    inp(0,0xbfff);press=prev=tick;seen.append(tick);print('STOCK_PASSWORD_CONTINUE',level,tick,flush=True)
+                return None
+            initial=wait(continue_source,220)[0];inp(0,0xffff);inp(1,0xffef)
+            start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+60,120);inp(1,0xffff)
+            rows=[v for v in both(NATIVE_PERSIST_PATTERN)if int(v[0])>=int(initial[0])]
+            moved=[v for v in rows if v[-1]=='1' and max(abs(int(v[6])-int(initial[1])),abs(int(v[7])-int(initial[3])))>=180]
+            render=re.compile(rf'BTJ_CAMPAIGN_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
+            views=[render.findall(t)for t in logs()]
+            receipt.update(initial=initial,password_continue_ticks=seen,actor_samples=len(rows),moved=moved[-1]if moved else None,views=list(map(len,views)),gameplay_qualified=bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7')and x[9]==x[10]and x[11]=='1'for x in v)for v in views)))
+        h0,h1=map(digest_rows,logs());common=sorted(set(h0)&set(h1));receipt['matching_digest_ticks']=common
+        receipt['digest_match']=bool(common and all(h0[t]==h1[t]for t in common))
+        receipt['status']=[q(i,'netplay_status')for i in (0,1)]
+        (here/'receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));print('SOURCE_SMOKE',receipt,flush=True)
+        return receipt
+    finally:
+        for i,p in enumerate(ps):
+            if p.poll()is None:
+                try:q(i,'quit')
+                except (OSError,RuntimeError):pass
+        for p in ps:
+            try:p.wait(timeout=10)
+            except subprocess.TimeoutExpired:p.terminate();p.wait(timeout=5)
+        for f in files:f.close()
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--level',type=int,choices=range(2,15),required=True);p.add_argument('--port-offset',type=int,default=200)
+    a=p.parse_args()
+    if b'btj-native-coop-integrated-v73-scene-route-qa\0' not in a.exe.read_bytes():p.error('requires dedicated source route QA profile')
+    qualify(a,a.level)

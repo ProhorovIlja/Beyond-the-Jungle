@@ -1,0 +1,97 @@
+--- a/src/ws_lobby.rs
++++ b/src/ws_lobby.rs
+@@ -3569,6 +3569,25 @@
+     Ok(())
+ }
+ 
++// Only the Beyond the Jungle online profile opts in to this 2-seat rule.
++fn btj_requires_ready(lobby: &Lobby) -> bool {
++    lobby.game_version.starts_with("btj-native-coop-integrated-v")
++        && lobby.game_version.ends_with("-campaign-probe-netepoch2")
++}
++
++fn btj_ready_for_start(lobby: &Lobby) -> Result<(), &'static str> {
++    if !btj_requires_ready(lobby) {
++        return Ok(());
++    }
++    if lobby.max_slots != 2 || player_count(lobby) != 2 || lobby.spectator_count() != 0 {
++        return Err("need_players");
++    }
++    if !lobby.slots.iter().flatten().all(|seat| seat.ready) {
++        return Err("need_ready");
++    }
++    Ok(())
++}
++
+ /// Launch a lobby on the host relay, or on ICE when `allow_ice` and the
+ /// host relay is not available (`start_transport`).
+ ///
+@@ -3601,6 +3620,13 @@
+         let Some(lobby) = g.lobbies.get(&lid) else {
+             break 'prep Err("gone");
+         };
++        if btj_requires_ready(lobby) && initiator != Some(lobby.host_player_id.as_str()) {
++            break 'prep Err("not_host");
++        }
++        if let Err(code) = btj_ready_for_start(lobby) {
++            break 'prep Err(code);
++        }
++        let previous_sid = lobby.session_id;
+         let n = player_count(lobby);
+         if n < 2 {
+             break 'prep Err("need_players");
+@@ -3648,10 +3674,10 @@
+          * confused with packets from the previous delay-sync session. */
+         let sid = g.next_session;
+         g.next_session = g.next_session.saturating_add(1);
+-        Ok((sid, n, host_spectates, transport))
++        Ok((sid, n, host_spectates, transport, previous_sid))
+     };
+ 
+-    let (sid, n, host_spectates, transport) = match prepared {
++    let (sid, n, host_spectates, transport, previous_sid) = match prepared {
+         Ok(v) => v,
+         Err(code) => return Err(code),
+     };
+@@ -3672,6 +3698,15 @@
+         let Some(lobby) = g.lobbies.get_mut(&lid) else {
+             break 'out StartOut::Err("gone");
+         };
++        if btj_requires_ready(lobby) && initiator != Some(lobby.host_player_id.as_str()) {
++            break 'out StartOut::Err("not_host");
++        }
++        if let Err(code) = btj_ready_for_start(lobby) {
++            break 'out StartOut::Err(code);
++        }
++        if btj_requires_ready(lobby) && lobby.session_id != previous_sid {
++            break 'out StartOut::Err("stale_start");
++        }
+         if let Some(caps) = fresh_caps {
+             lobby.match_caps = Some(caps);
+         }
+@@ -5890,6 +5925,25 @@
+     }
+ 
+     #[test]
++    fn btj_two_seats_must_confirm_every_match() {
++        let mut l = lobby(2, 0);
++        l.game_version = "btj-native-coop-integrated-v71-campaign-probe-netepoch2".into();
++        assert_eq!(btj_ready_for_start(&l), Err("need_players"));
++        l.slots[0] = Some(slot("host"));
++        l.slots[1] = Some(slot("guest"));
++        assert_eq!(btj_ready_for_start(&l), Err("need_ready"));
++        l.slots[0].as_mut().unwrap().ready = true;
++        assert_eq!(btj_ready_for_start(&l), Err("need_ready"));
++        l.slots[1].as_mut().unwrap().ready = true;
++        assert_eq!(btj_ready_for_start(&l), Ok(()));
++        l.started = true;
++        for seat in l.slots.iter_mut().flatten() { seat.ready = false; }
++        assert_eq!(btj_ready_for_start(&l), Err("need_ready"));
++        l.game_version = "other-game".into();
++        assert_eq!(btj_ready_for_start(&l), Ok(()));
++    }
++
++    #[test]
+     fn seat_indices_do_not_collide() {
+         /* The two tables share one integer namespace. Player seats must stay
+          * where they always were, or every existing client's `slot` changes

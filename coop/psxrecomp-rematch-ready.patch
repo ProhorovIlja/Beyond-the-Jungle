@@ -1,0 +1,157 @@
+--- a/runtime/src/psx_lobby_client.c
++++ b/runtime/src/psx_lobby_client.c
+@@ -303,6 +303,8 @@
+     int local_ready;
+     int all_ready;
+     int launch_pending;
++    uint32_t last_launch_sid;
++    int start_pending;
+     PsxLobbyMatchCaps match_caps;
+     PsxLobbyModOffer mod_offer;
+     PsxLobbyModPkg need_mods[PSX_LOBBY_MAX_MODS];
+@@ -3597,6 +3599,8 @@
+         g_lc.is_host = 1;
+         g_lc.join.ok = 1;
+         g_lc.launch_pending = 0;
++        g_lc.last_launch_sid = 0;
++        g_lc.start_pending = 0;
+         g_lc.all_ready = 0;
+         member_rtt_clear();
+         json_get_str(json, "lobby_id", g_lc.join.lobby_id, sizeof(g_lc.join.lobby_id));
+@@ -3651,6 +3655,8 @@
+         g_lc.is_host = 0;
+         g_lc.join.ok = 1;
+         g_lc.launch_pending = 0;
++        g_lc.last_launch_sid = 0;
++        g_lc.start_pending = 0;
+         g_lc.all_ready = 0;
+         member_rtt_clear();
+         json_get_str(json, "lobby_id", g_lc.join.lobby_id, sizeof(g_lc.join.lobby_id));
+@@ -3669,6 +3675,8 @@
+         return;
+     }
+     if (strcmp(op, "lobby_update") == 0) {
++        uint32_t sid = (uint32_t)json_get_int(json, "session_id", (int)g_lc.join.session_id);
++        if (g_lc.ice_rtt_suspended && sid != g_lc.join.session_id) return;
+         g_lc.in_lobby = 1;
+         json_get_str(json, "host_endpoint", g_lc.join.host_endpoint, sizeof(g_lc.join.host_endpoint));
+         json_get_str(json, "guest_endpoint", g_lc.join.guest_endpoint, sizeof(g_lc.join.guest_endpoint));
+@@ -3688,6 +3696,12 @@
+     if (strcmp(op, "launch") == 0) {
+         char relay_endpoint[PSX_LOBBY_ENDPOINT_LEN];
+         char transport_kind[16];
++        char lid[PSX_LOBBY_ID_LEN];
++        uint32_t sid = (uint32_t)json_get_int(json, "session_id", 0);
++        json_get_str(json, "lobby_id", lid, sizeof lid);
++        if (!g_lc.in_lobby || strcmp(lid, g_lc.join.lobby_id) ||
++            !sid || sid <= g_lc.last_launch_sid || g_lc.ice_rtt_suspended) return;
++        g_lc.start_pending = 0;
+         json_get_str(json, "host_endpoint", g_lc.join.host_endpoint, sizeof(g_lc.join.host_endpoint));
+         json_get_str(json, "guest_endpoint", g_lc.join.guest_endpoint, sizeof(g_lc.join.guest_endpoint));
+         relay_endpoint[0] = '\0';
+@@ -3766,6 +3780,9 @@
+             }
+             g_lc.join.last_error[0] = '\0';
+             g_lc.launch_pending = 1;
++            g_lc.last_launch_sid = sid;
++            g_lc.all_ready = 0;
++            g_lc.local_ready = 0;
+             g_lc.ice_rtt_suspended = 1;
+             lobby_ice_rtt_close();
+             lobby_rtt_close();
+@@ -3831,6 +3848,9 @@
+         }
+         g_lc.join.last_error[0] = '\0';
+         g_lc.launch_pending = 1;
++        g_lc.last_launch_sid = sid;
++        g_lc.all_ready = 0;
++        g_lc.local_ready = 0;
+         /* Match owns WS ICE signals until rematch — clear_launch_pending must
+          * not revive the waiting-room probe (it was stealing match candidates). */
+         g_lc.ice_rtt_suspended = 1;
+@@ -3966,6 +3986,7 @@
+                 if (strlen(text_buf)>=2048 + BTJ_MATCH_PREFIX_LEN ||
+                     !read_match_epoch(text_buf,&sid)) return;
+                 if (!g_lc.ice_rtt_suspended) {
++                    if (sid <= g_lc.last_launch_sid) return;
+                     enqueue_early_match(sid,type,flag,text_buf+BTJ_MATCH_PREFIX_LEN);
+                     return;
+                 }
+@@ -3983,6 +4004,7 @@
+     }
+     if (strcmp(op, "error") == 0) {
+         char code[64];
++        g_lc.start_pending = 0;
+         json_get_str(json, "code", code, sizeof(code));
+         strncpy(g_lc.join.last_error, code, sizeof(g_lc.join.last_error) - 1);
+         g_lc.join.last_error[sizeof(g_lc.join.last_error) - 1] = '\0';
+@@ -4041,6 +4063,8 @@
+         g_lc.local_ready = 0;
+         g_lc.all_ready = 0;
+         g_lc.launch_pending = 0;
++        g_lc.last_launch_sid = 0;
++        g_lc.start_pending = 0;
+         memset(&g_lc.join, 0, sizeof(g_lc.join));
+         match_caps_clear(&g_lc.match_caps);
+         member_rtt_clear();
+@@ -5144,6 +5168,8 @@
+     g_lc.local_ready = 0;
+     g_lc.all_ready = 0;
+     g_lc.launch_pending = 0;
++    g_lc.last_launch_sid = 0;
++    g_lc.start_pending = 0;
+     g_lc.ice_signal_accept = 0;
+     psx_lobby_clear_signals();
+     match_caps_clear(&g_lc.match_caps);
+@@ -5383,7 +5409,8 @@
+ 
+ int psx_lobby_all_ready(void)
+ {
+-    return g_lc.all_ready != 0 && g_lc.in_lobby && g_lc.join.player_count >= 2;
++    return g_lc.all_ready != 0 && g_lc.local_ready && g_lc.in_lobby &&
++           !g_lc.ice_rtt_suspended && !g_lc.launch_pending && g_lc.join.player_count >= 2;
+ }
+ 
+ void psx_lobby_set_bios_offer(const PsxLobbyBiosOffer *offer)
+@@ -5684,8 +5711,10 @@
+     if (!psx_lobby_connected() || !g_lc.in_lobby) {
+         return -1;
+     }
++    if (ready && (g_lc.ice_rtt_suspended || g_lc.launch_pending)) return -1;
+     if (psx_lobby_ready_message(ready, msg, sizeof(msg)) != 0) return -1;
+-    queue_send(msg);
++    if (!queue_send(msg)) return -1;
++    if (!ready) { g_lc.local_ready = 0; g_lc.all_ready = 0; }
+     flush_pending();
+     return 0;
+ }
+@@ -5711,7 +5740,9 @@
+     char msg[PSX_LOBBY_START_JSON_CAP];
+     PsxLobbyMatchCaps caps_local;
+     const PsxLobbyMatchCaps *send = NULL;
+-    if (!psx_lobby_connected() || !g_lc.in_lobby || !g_lc.is_host) {
++    if (!psx_lobby_connected() || !g_lc.in_lobby || !g_lc.is_host ||
++        !psx_lobby_all_ready() || g_lc.start_pending ||
++        g_lc.join.player_count != 2 || g_lc.join.max_slots != 2) {
+         return -1;
+     }
+     if (match_caps && match_caps->valid) {
+@@ -5736,6 +5767,7 @@
+     }
+     if (psx_lobby_start_message(send, msg, sizeof(msg)) != 0) return -1;
+     if (!queue_send(msg)) return -1;
++    g_lc.start_pending = 1;
+     if (send) g_lc.match_caps = caps_local;
+     flush_pending();
+     return 0;
+@@ -5884,6 +5916,10 @@
+ void psx_lobby_resume_waiting_room_rtt(void)
+ {
+     clear_early_match();
++    psx_lobby_clear_signals();
++    g_lc.start_pending = 0;
++    g_lc.all_ready = 0;
++    g_lc.local_ready = 0;
+     g_lc.ice_rtt_suspended = 0;
+     lobby_ice_rtt_close();
+     lobby_rtt_close();

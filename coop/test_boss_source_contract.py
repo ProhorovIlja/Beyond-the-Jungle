@@ -21,7 +21,8 @@ class BossSourceContract(unittest.TestCase):
     def test_motion_never_enabled_in_ordinary_ingress(self):
         i=Path(__file__).with_name('btj_native_ingress.c').read_text()
         self.assertIn('#ifdef BTJ_COOP_TEST_BOSS_HANDOFF\n#include "btj_native_boss_observe.h"',i)
-        self.assertIn('v71-boss-contact-fixture',i)
+        self.assertRegex(i,r'v[0-9]+-boss-contact-fixture')
+        self.assertIn('defined(BTJ_COOP_TEST_BOSS_MOTION) && !defined(BTJ_COOP_CAMPAIGN_UNIFIED)',i)
     def test_native_target_and_four_crank_contracts(self):
         target=Path(__file__).with_name('btj_native_boss_target_contract.h').read_text()
         self.assertEqual(len(re.findall(r'^[ ]+\{0x',target,re.M)),18)

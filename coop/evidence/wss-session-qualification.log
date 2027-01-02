@@ -1,0 +1,35 @@
+mode=0 peer=0
+07:10:50 ERROR   udp.c:524: getifaddrs failed, errno=1
+07:10:50 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820240 mode=0
+07:10:50 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=1
+LAUNCH seat=1 session=1112820240 mode=0
+07:10:50 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+CHAIN PASS mode=0 signals=6 late_rtt=1 early_match=1 stale_epoch=1 digest=b828dbff
+mode=1 peer=0
+07:10:51 ERROR   udp.c:524: getifaddrs failed, errno=1
+07:10:51 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=1
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1216
+mode=1 peer=1
+LAUNCH seat=1 session=1112820241 mode=1
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=1296
+CHAIN PASS mode=1 signals=6 late_rtt=3 early_match=1 stale_epoch=1 digest=b828dbff
+mode=2 peer=0
+07:10:53 ERROR   udp.c:524: getifaddrs failed, errno=1
+07:10:53 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=2
+INPUT seat=0 ticks=80 signals=4
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1330
+mode=2 peer=1
+LAUNCH seat=1 session=1112820242 mode=2
+INPUT seat=1 ticks=80 signals=4
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=4 blocked=9 turn=1417
+CHAIN PASS mode=2 signals=10 late_rtt=3 early_match=1 stale_epoch=1 digest=b828dbff

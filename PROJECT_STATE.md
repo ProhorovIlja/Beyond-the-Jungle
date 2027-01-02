@@ -711,3 +711,63 @@ In the final extended original transition run, 92 captured canonical digest
 samples matched through tick3872. Native Level05 bootstrap was not observed
 before its 180-second gameplay qualification deadline. The final source
 rebuild with diagnostic-only bootstrap reporting linked successfully.
+
+
+## 2027-01-02 v72: native rollback qualification and Craters transition
+
+Online campaign remains priority one; original input, actor, scene, contact,
+and result functions are the implementation, not separate recreated mechanics.
+LAN and split-screen are later: reuse the same shared simulation and network
+transport, with two local views (left/right default; top/bottom optional).
+
+### Player-visible rules
+- Boss death: no respawn or valve checkpoints; surviving player may win, both
+  dead restart the original fight. Drop-in is allowed, but disconnect/rejoin
+  cannot revive a defeated seat or bypass the fight.
+- Results: two explicit matching votes, Continue or Main Menu, with 1/2 and
+  2/2 feedback using original-style assets. Preserve solo flow.
+- Separate solo and online saves; preserve existing manual save mechanism,
+  autosave at original checkpoints and result completion. The native stock
+  snapshots are internal rollback/recovery/testing tools, not arbitrary
+  player quicksave/quickload; no mid-boss save abuse.
+- Keep gameplay P2P without a dedicated server. Continue the pinned
+  PSXRecomp/recomp-net and retcomm-rbengine implementations; use GGPO and
+  GGRS as references for verified gaps, not replacement dependencies.
+  Reference: https://github.com/pond3r/ggpo/blob/master/doc/DeveloperGuide.md
+  and https://github.com/gschup/ggrs/blob/main/docs/setup.md .
+
+### Actual native two-process observations (2027-01-02)
+- With the original Level04 stock checkpoint, the isolated rollback QA profile
+  first entered stock rollback mode but failed repeated native snapshot saves
+  because the original pickup begin/end can straddle a runtime snapshot
+  boundary. The source award baseline/ledger guard now admits only a verified
+  no-selected-item, no-checkpoint, no-new-grant boundary; it rejects a partial
+  source award. Normal delay profile remains unchanged and is not promoted.
+- The actual corrected build restored Level04 and moved P2 using original
+  actor input, 25/25 original local view frames, confirmed digest samples
+  0/32/64; 75 snapshot writes per seat, no post-load write failures. Pinned
+  recomp-net impairment was 100 ms one-way, 25 ms jitter and 5% datagram
+  loss per direction (approximately 200 ms RTT).
+- Actual stronger link test: 300 ms one-way, 200 ms jitter, 10% loss, 24
+  alternating native input changes. 170 snapshot writes each; 47 matching
+  native actor samples; confirmed canonical digest ticks 0/32/64/96/128.
+  Both peers reported zero desync. No misprediction or post-LOAD restore
+  was observed; therefore actual rollback resimulation is NOT qualified,
+  nor is WAN play. Do not equate entering rollback mode with rollback
+  recovery qualification. See compact evidence receipt.
+- An authentic Gladiator results stock load followed the entire original FMV
+  and Level05 constructor. Both saved the same 1,750,045-byte original
+  post-constructor state at coordinated tick 2123. Exact SHA-256 is in the
+  receipt; the private development checkpoint is retained separately.
+  Original Craters shows PASSWORD/CONTINUE (mode -30, step 0), confirmed
+  by original screen and disassembly: source controller checks Cross at
+  0x8002e678, mode -30 at 0x8002e680. This is not a new game mechanic.
+  Cold-resume driver successfully loaded that stock checkpoint on both seats,
+  but the cloud builder stopped before the original gameplay qualification
+  finished. Next: continue through the observed source menu with actual
+  Cross, then check original P2 movement and two original-camera outputs.
+- Cloud workspace was lost after these tests, so the narrow source changes
+  were reconstructed from the tested code/observations and preserved here.
+  The reconstructed checkout requires a fresh native rebuild and rerun before
+  it can be called qualified. The retained original checkpoint avoids
+  repeating the boss or movie. The campaign is not yet a playable release.

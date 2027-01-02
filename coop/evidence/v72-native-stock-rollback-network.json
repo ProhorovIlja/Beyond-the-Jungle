@@ -1,0 +1,125 @@
+{
+  "scope": "Actual two native stock runtime instances, isolated rollback QA build, original Level04 stock checkpoint; compact observed evidence retained after builder workspace loss.",
+  "normal": {
+    "one_way_latency_ms": 100,
+    "jitter_ms": 25,
+    "datagram_loss_percent": 5,
+    "rollback_mode_both": true,
+    "stock_load_both": true,
+    "original_p2_movement": true,
+    "source_position_before": [
+      -21920,
+      -17576
+    ],
+    "source_position_after": [
+      -21920,
+      -17756
+    ],
+    "original_render_frames": [
+      25,
+      25
+    ],
+    "canonical_matched_samples": [
+      0,
+      32,
+      64
+    ],
+    "post_load_snapshot_writes": [
+      75,
+      75
+    ],
+    "post_load_snapshot_failures": [
+      0,
+      0
+    ],
+    "post_load_snapshot_waits": [
+      0,
+      0
+    ],
+    "post_load_snapshot_restores": [
+      0,
+      0
+    ]
+  },
+  "stress": {
+    "one_way_latency_ms": 300,
+    "jitter_ms": 200,
+    "datagram_loss_percent": 10,
+    "real_input_changes": 24,
+    "actor_samples": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33,
+      36,
+      39,
+      42,
+      45,
+      48,
+      51,
+      54,
+      57,
+      60,
+      63,
+      66,
+      69,
+      72,
+      75,
+      78,
+      81,
+      84,
+      87,
+      90,
+      93,
+      96,
+      99,
+      102,
+      105,
+      108,
+      111,
+      114,
+      117,
+      120,
+      123,
+      126,
+      129,
+      132,
+      135,
+      138
+    ],
+    "confirmed_canonical_matches": [
+      0,
+      32,
+      64,
+      96,
+      128
+    ],
+    "snapshot_writes": [
+      170,
+      170
+    ],
+    "mispredict_max": [
+      0,
+      0
+    ],
+    "post_load_snapshot_restores": [
+      0,
+      0
+    ],
+    "desync": [
+      0,
+      0
+    ]
+  },
+  "actual_resimulation_observed": false,
+  "wan_qualified": false,
+  "source_reconstructed_rebuild_pending": true
+}

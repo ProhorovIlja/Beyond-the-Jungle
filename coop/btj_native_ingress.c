@@ -5281,6 +5281,9 @@ static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
 #if !defined(BTJ_COOP_NATIVE_INTEGRATED) || defined(BTJ_COOP_TEST_FIXTURE)
 #error "Snapshot provider requires non-fixture integrated co-op"
 #endif
+#ifdef BTJ_COOP_TEST_ROLLBACK
+static int campaign_pickup_snapshot_safe(void);
+#endif
 #include "btj_native_snapshot.h"
 typedef struct {const PSXModRenderPass *rect;BTJViewHostCheckpoint host;int escaped;} BTJGuardedView;
 static int local_view_draw_guarded(CPUState *cpu,void *user,uint32_t alpha) {
@@ -5401,7 +5404,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_BOSS_VALVE)
+#if defined(BTJ_COOP_TEST_ROLLBACK)
+        .compatibility_id="btj-native-coop-integrated-v72-rollback-qualification",
+#elif defined(BTJ_COOP_TEST_BOSS_VALVE)
         .compatibility_id="btj-native-coop-integrated-v71-boss-chain-shared-fixture",
 #elif defined(BTJ_COOP_TEST_BOSS_MOTION)
         .compatibility_id="btj-native-coop-integrated-v71-boss-contact-fixture",
@@ -5497,7 +5502,14 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #else
         .compatibility_id="btj-native-coop-context-v45",
 #endif
+#ifdef BTJ_COOP_TEST_ROLLBACK
+#if !defined(BTJ_COOP_EXPERIMENTAL_CAMPAIGN) || !defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
+#error "Rollback qualification requires the stock snapshot provider and original campaign"
+#endif
+        .rollback_supported=1,
+#else
         .rollback_supported=0,
+#endif
 #ifdef BTJ_COOP_EXPERIMENTAL_RECOVERY
 #ifndef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
 #error "Recovery qualification requires the stock snapshot provider"

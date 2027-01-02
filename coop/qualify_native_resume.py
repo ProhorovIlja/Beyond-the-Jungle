@@ -66,7 +66,7 @@ def run(opt):
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
-            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
             f=(here/f'peer{i}.log').open('w');files.append(f);ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay','--headless-opengl','--renderer','opengl','--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
@@ -79,6 +79,25 @@ def run(opt):
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
         if opt.boss_resume:
             level=prior['level']
+            def readword(addr,n=4,seat=0):
+                v=q(seat,'read_ram',addr=hex(addr),len=n)
+                return int.from_bytes(bytes.fromhex(v['hex']),'little')
+            if opt.boss_untraced:
+                # The candidate is the authentic canonical mod arena in the
+                # retained stock checkpoint, not a trace or injected state.
+                root=int(prior.get('constructor',['','','','','9f000080'])[-1],16)
+                def snapshot():
+                    return [[readword(root+24,4,i),readword(root+32,4,i),readword(0x9f0011f0,4,i)]for i in(0,1)]
+                before_move=snapshot()
+                q(1,'set_input',port=1,buttons='0xffef')
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+144,140)
+                q(1,'set_input',port=1,buttons='0xffff')
+                start=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=start+24,100)
+                after_move=snapshot()
+                h0,h1=map(digest_rows,[t.split('peer ready, resuming lockstep')[-1]for t in logs()]);common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t]for t in common)
+                report={'scope':'No input trace; actual stock native boss checkpoint, real P2 input and direct canonical actor memory read.','before':before_move,'after':after_move,'canonical_matched_samples':common,
+                        'ok':before_move[0]==before_move[1] and after_move[0][:2]==after_move[1][:2] and before_move[0][:2]!=after_move[0][:2] and min(x[2]for x in after_move)>0}
+                (here/'boss-untraced-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_UNTRACED',report,flush=True);return
             entry=re.compile(rf'BTJ_BOSS_NATIVE_ENTRY level={level} tick=(\d+) entry=([0-9a-f]+) args=([0-9a-f]+)/([0-9a-f]+)/([0-9a-f]+)/([0-9a-f]+) root=([0-9a-f]+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
             motion=re.compile(r'BTJ_BOSS_MOTION_PROBE level=(\d+) tick=(\d+) step=(\d+) input=([0-9a-f]+)/([0-9a-f]+) state=(\d+) frame=(\d+) position=(-?\d+)/(-?\d+) delta=(-?\d+)/(-?\d+) restored=(\d+) p1body=(\d+) dirty=(\d+) blocked=(\d+)/(\d+) charged=(\d+)/(\d+) cycles=(\d+)/(\d+) valid=(\d+)')
             def post():return [t.split('peer ready, resuming lockstep')[-1] for t in logs()]
@@ -94,15 +113,125 @@ def run(opt):
                     return int.from_bytes(bytes.fromhex(v['hex']),'little') in (0,1,9)
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
-            start=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons='0xffef')
-            wait(lambda:q(1,'netplay_status')['tick']>=start+144,140)
-            q(1,'set_input',port=1,buttons='0xffff')
-            wait(lambda:q(1,'netplay_status')['tick']>=start+165,100)
+            start=q(1,'netplay_status')['tick']
+            if opt.require_boss_final:
+                assert prior.get('phase')==5 and prior.get('count')==4
+                # The native final check uses actual animated geometry,
+                # not an idle-state gate. Keep the authentic own animation.
+                wait(lambda:shared(motion),120)
+                q(1,'set_input',port=1,buttons='0xfffa')
+                place_final=re.compile(r'BTJ_BOSS_FINAL_PLACE tick=(\d+) reference=(-?\d+)/(-?\d+)/(-?\d+) dy=(-?\d+)')
+                wait(lambda:shared(place_final),120)
+                final_commit=re.compile(r'BTJ_BOSS_FINAL_COMMIT tick=(\d+) seat=(\d+) state=(\d+) frame=(\d+) bossstate=7 p1state=(\d+) p1frame=(\d+)')
+                witness=wait(lambda:shared(final_commit),180)
+                q(1,'set_input',port=1,buttons='0xffff')
+                print('ORIGINAL_BOSS_FINAL_COMMIT',witness,flush=True)
+                start=q(0,'netplay_status')['tick'];wait(lambda:q(0,'netplay_status')['tick']>=start+180,150)
+            elif opt.require_boss_valve:
+                optptr=readword(0x8005a268+0xc);action_mask=readword(optptr+0x1aa,2)
+                wire=((action_mask&0xff)<<8)|((action_mask>>8)&0xff)
+                print('BOSS_ORIGINAL_ACTION_MASK',hex(action_mask),hex(wire),flush=True)
+                def drive(mask,duration):
+                    begin=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons=hex(mask))
+                    wait(lambda:q(1,'netplay_status')['tick']>=begin+duration,120)
+                q(1,'set_input',port=1,buttons='0xffef')
+                wait(lambda:shared(motion),120)
+                for phase in range(1,5 if opt.all_boss_valves else 2):
+                    if phase>1:
+                        # Wait for the acting character's actual source animation
+                        # to release its action state; never inject idle/state.
+                        def ready_actor():
+                            rows=shared(motion)
+                            return rows and int(rows[-1][5]) in (0,1,9)
+                        wait(ready_actor,120)
+                    q(1,'set_input',port=1,buttons='0xfffa')
+                    placement=re.compile(rf'BTJ_BOSS_VALVE_PLACE tick=(\d+) phase={phase} slot=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+                    wait(lambda:shared(placement),120)
+                    drive(0xffff,12);q(1,'set_input',port=1,buttons=hex(0xffff^wire))
+                    commit_gate=re.compile(rf'BTJ_BOSS_VALVE_COMMIT tick=(\d+) phase={phase}/{phase+1}.* ok=1')
+                    wait(lambda:shared(commit_gate),120)
+                    q(1,'set_input',port=1,buttons='0xffff')
+                    drive(0xffff,24)
+                if opt.retain_boss_after_valves:
+                    # Stock coordinated save, after four actual native world
+                    # transitions, while original boss overlay is resident.
+                    assert opt.all_boss_valves
+                    baseline=[q(i,'savestate_status')for i in(0,1)]
+                    q(0,'savestate',op='save',slot=9)
+                    def both_saved():
+                        status=[q(i,'savestate_status')for i in(0,1)]
+                        return status if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(status,baseline))else None
+                    wait(both_saved,120)
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                    save_receipt={'scope':'Actual stock coordinated boss checkpoint after all four native shared valve transitions; development only.','level':level,'first_source_controller':prior['first_source_controller'],'coordinated_stock_save_tick':int(targets[0][-1][1]),'identical_save':True,'save_sha256':hashes[0],'save_bytes':paths[0][0].stat().st_size,'native_save_relative_path':str(paths[0][0].relative_to(here/'data0'/'solo-cards')),'phase':readword(0x8005a268+0x138),'count':readword(0x8005a268+0x168),'ok':True}
+                    (here/'boss-finish-save-receipt.json').write_text(json.dumps(save_receipt,indent=2,sort_keys=True));print('ORIGINAL_BOSS_FINISH_SAVE',save_receipt,flush=True)
+                drive(0xffff,30)
+            elif opt.require_boss_contact:
+                # Genuine source directions only: move away first to retain P1
+                # as the closer target, then advance across the arena.
+                for mask,duration in [('0xffbf',42),('0xffef',120),('0xffdf',75),('0xffef',45),('0xffff',30)]:
+                    begin=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons=mask)
+                    wait(lambda:q(1,'netplay_status')['tick']>=begin+duration,180)
+            else:
+                q(1,'set_input',port=1,buttons='0xffef')
+                wait(lambda:q(1,'netplay_status')['tick']>=start+144,140)
+                q(1,'set_input',port=1,buttons='0xffff')
+                wait(lambda:q(1,'netplay_status')['tick']>=start+165,100)
             ee=shared(entry);aa=shared(motion)
             h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
             passed=[x for x in aa if x[-1]=='1'];moved=[x for x in passed if x[3]!='0000' and (x[9]!='0'or x[10]!='0')]
             report={'scope':'Cold stock coordinated boss checkpoint restore followed by independent actual P2 input in original motion diagnostic scope; no shared fight or independent view claim.','level':level,'source_controller_restored':first,'source_entries_matched':len(ee),'boss_motion_rows':aa,'valid_count':len(passed),'move_count':len(moved),'canonical_matched_samples':common,'ok':True,'motion_passed':len(passed)>=8 and len(moved)>=3}
-            (here/'boss-resume-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_NATIVE_RESUME_RESULT',len(passed),len(moved),len(common),flush=True);return
+            if opt.require_boss_target:
+                target=re.compile(r'BTJ_BOSS_TARGET tick=(\d+) seat=(\d+) boss=(-?\d+)/(-?\d+) p1=(-?\d+)/(-?\d+) p2=(-?\d+)/(-?\d+) distance=(\d+) angle=(\d+) expected=(\d+)')
+                secondary=re.compile(r'BTJ_BOSS_SECONDARY_TARGET tick=(\d+) seat=(\d+) angle=(\d+)')
+                rows=shared(target);sec=shared(secondary)
+                okrows=[x for x in rows if x[8]==x[10] and 0<=int(x[9])<=4095]
+                seats=sorted({int(x[1])for x in okrows})
+                report.update(boss_target_rows=rows,boss_target_matching_native_distance=len(okrows),boss_target_seats=seats,boss_secondary_target_rows=sec,
+                              boss_target_passed=bool(rows)and len(okrows)==len(rows)and 1 in seats)
+                print('BOSS_TARGET_RESULT',len(rows),len(okrows),seats,'secondary',len(sec),flush=True)
+            if opt.require_boss_contact or opt.require_boss_final:
+                contact=re.compile(r'BTJ_BOSS_CONTACT tick=(\d+) step=(\d+) called=(\d+) hp=(-?\d+)/(-?\d+)/(-?\d+) p1hp=(-?\d+) cycles=(\d+) charged=(\d+) restored=(\d+) valid=(\d+)')
+                cr=shared(contact);actual=[x for x in cr if x[2]=='1' and x[-1]=='1']
+                hits=[x for x in actual if int(x[5])<int(x[4]) or int(x[4])<int(x[3])]
+                report.update(boss_contact_rows=cr,boss_contact_valid=len(actual),boss_contact_damage_rows=hits,
+                              boss_contact_passed=bool(actual),boss_contact_damage_observed=bool(hits))
+                print('BOSS_CONTACT_RESULT',len(cr),len(actual),'damage',len(hits),flush=True)
+            if opt.require_boss_final:
+                final_gate=re.compile(r'BTJ_BOSS_FINAL_GATE tick=(\d+) seat=(\d+) native=(\d+) expected=(\d+) threshold=(\d+) p1=(-?\d+)/(-?\d+)/(-?\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) reference=(-?\d+)/(-?\d+)/(-?\d+)')
+                gates=shared(final_gate);commits=shared(final_commit)
+                report.update(boss_final_gates=gates,boss_final_commits=commits,
+                    boss_final_passed=bool(commits)and any(x[1]=='1' and x[2]==x[3] and int(x[2])<=int(x[4])for x in gates) and any(x[1]=='1' and x[2]=='14' and x[4]!='14'for x in commits))
+            if opt.require_boss_valve:
+                place=re.compile(r'BTJ_BOSS_VALVE_PLACE tick=(\d+) phase=(\d+) slot=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+                valve=re.compile(r'BTJ_BOSS_VALVE_PROBE tick=(\d+) phase=(\d+)/(\d+) action=(\d+) tile=(\d+)/(\d+) phasecode=(\d+) last=(\d+) valid=(\d+)')
+                vr=shared(valve);pp=shared(place)
+                advancement=[x for x in vr if int(x[2])==int(x[1])+1 and x[-1]=='1']
+                commit=re.compile(r'BTJ_BOSS_VALVE_COMMIT tick=(\d+) phase=(\d+)/(\d+) valve_count=(\d+) p1hp=(\d+)/(\d+) p1=(-?\d+)/(-?\d+)/(-?\d+)/(-?\d+) body=(\d+) blocked=(\d+)/(\d+) charged=(\d+) cycles=(\d+) ok=(\d+)')
+                commits=shared(commit)
+                passed_commit=[x for x in commits if x[-1]=='1' and int(x[2])==int(x[1])+1 and x[3]==x[1] and x[4]==x[5] and x[6:8]==x[8:10]]
+                phase_live=[int.from_bytes(bytes.fromhex(q(i,'read_ram',addr=hex(0x8005a268+0x138),len=4)['hex']),'little') for i in(0,1)]
+                report.update(boss_valve_placements=pp,boss_valve_rows=vr,boss_valve_preview_advances=advancement,boss_valve_commits=commits,boss_valve_passed=bool(passed_commit)and phase_live==[int(passed_commit[-1][2])]*2,boss_valve_live_phase=phase_live)
+                print('BOSS_VALVE_RESULT',len(pp),len(vr),'native phase preview',len(advancement),'shared commits',len(passed_commit),'live',phase_live,flush=True)
+            (here/'boss-resume-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_NATIVE_RESUME_RESULT',len(passed),len(moved),len(common),flush=True)
+            if opt.observe_boss_finish:
+                observations=[];ctor=re.compile(r'BTJ_CAMPAIGN_CONSTRUCTOR level=(\d+) previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
+                for _ in range(12):
+                    start=q(0,'netplay_status')['tick'];wait(lambda:q(0,'netplay_status')['tick']>=start+60,120)
+                    new=[x for x in shared(ctor)if x[1]==str(level)and x[0]!=str(level)]
+                    if new:
+                        observations.append({'next_original_actor':new[0]});break
+                    regs=q(0,'get_registers')
+                    vals=[readword(0x8005a268+x)for x in(0x138,0x168,0x1bc,0x1c0,0x1c4,0x404,0x34c)]
+                    observations.append({'tick':q(0,'netplay_status')['tick'],'gp':regs['gpr'][28],'phase_count_mode_status_choice_playerstate_bossstate':vals})
+                    print('ORIGINAL_BOSS_FINISH_OBSERVATION',observations[-1],flush=True)
+                report['boss_finish_observations']=observations
+                (here/'boss-resume-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True))
+            return
         def resumed():
             rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()]
             cand=[v for v in rr[0] if v in rr[1] and expected_step<=int(v[1])<=expected_step+6 and positions(v)[2]==expected_actor[2] and max(abs(positions(v)[j]-expected_actor[j]) for j in (0,1))<=180]
@@ -593,6 +722,14 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
     p.add_argument('--save-next-stage',action='store_true',help='Retain authentic coordinated next-stage development save after result test')
     p.add_argument('--retain-boss',action='store_true',help='Retain authentic coordinated development boss checkpoint before input test')
+    p.add_argument('--require-boss-final',action='store_true',help='Exercise the original phase-five native proximity attack from the retained phase5 checkpoint')
+    p.add_argument('--boss-untraced',action='store_true',help='Use no input-trace instrumentation and read actual canonical actor memory')
+    p.add_argument('--retain-boss-after-valves',action='store_true',help='Retain stock coordinated checkpoint after four native world transitions')
+    p.add_argument('--observe-boss-finish',action='store_true',help='Observe native victory/scene state without forcing a transition')
+    p.add_argument('--all-boss-valves',action='store_true',help='Use all four actual source crank placements in one original boss world')
+    p.add_argument('--require-boss-valve',action='store_true',help='Controlled placement at actual original valve then source action button')
+    p.add_argument('--require-boss-contact',action='store_true',help='Exercise original isolated boss contact and damage through real directions')
+    p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
     p.add_argument('--require-boss-motion',action='store_true',help='Also exercise original private-controller motion in diagnostic boss profile')
@@ -611,5 +748,9 @@ if __name__=='__main__':
     if a.require_boss_handoff and not a.require_campaign_result:p.error('boss-handoff requires campaign result')
     if a.require_boss_motion and not a.require_boss_handoff:p.error('boss motion requires boss handoff')
     if a.retain_boss and not a.require_boss_motion:p.error('retaining boss requires original boss motion qualification')
+    if a.require_boss_final and not a.boss_resume:p.error('phase-five attack requires a retained boss checkpoint')
+    if a.boss_untraced and not a.boss_resume:p.error('boss-untraced requires boss-resume')
+    if a.retain_boss_after_valves and not (a.require_boss_valve and a.all_boss_valves):p.error('retain after valves requires all four')
+    if a.observe_boss_finish and not a.boss_resume:p.error('observe boss finish requires boss-resume')
     if not 0<=a.port_offset<=1000:p.error('port-offset outside local qualification range')
     run(a)

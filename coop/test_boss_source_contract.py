@@ -21,5 +21,18 @@ class BossSourceContract(unittest.TestCase):
     def test_motion_never_enabled_in_ordinary_ingress(self):
         i=Path(__file__).with_name('btj_native_ingress.c').read_text()
         self.assertIn('#ifdef BTJ_COOP_TEST_BOSS_HANDOFF\n#include "btj_native_boss_observe.h"',i)
-        self.assertIn('v69-boss-motion-fixture',i)
+        self.assertIn('v70-boss-contact-fixture',i)
+    def test_native_target_and_four_crank_contracts(self):
+        target=Path(__file__).with_name('btj_native_boss_target_contract.h').read_text()
+        self.assertEqual(len(re.findall(r'^[ ]+\{0x',target,re.M)),14)
+        phase=Path(__file__).with_name('btj_native_boss_phase_contract.h').read_text()
+        self.assertEqual(re.findall(r'^[ ]+\{(\d+)u,(\d+)u,(\d+)u,',phase,re.M),
+                         [('1','1','9'),('2','9','1'),('3','9','9'),('4','1','1')])
+        src=Path(__file__).with_name('btj_native_ingress.c').read_text()
+        self.assertTrue(all(len(x)<=63 for x in re.findall(r'compatibility_id="([^"]+)"',src)))
+    def test_motion_not_conditioned_on_diagnostic_trace(self):
+        src=Path(__file__).with_name('btj_native_boss_observe.h').read_text()
+        self.assertIn('if(!d)return;',src)
+        self.assertLess(src.index('boss_motion_probe(cpu,d);'),src.index('if(!trace())return;'))
+        self.assertNotIn('native_projection_probe_active||!trace()',Path(__file__).with_name('btj_native_boss_motion_probe.h').read_text())
 if __name__=='__main__':unittest.main()

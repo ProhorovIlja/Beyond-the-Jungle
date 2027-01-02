@@ -5368,8 +5368,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_BOSS_MOTION)
-        .compatibility_id="btj-native-coop-integrated-v69-boss-motion-fixture",
+#if defined(BTJ_COOP_TEST_BOSS_VALVE)
+        .compatibility_id="btj-native-coop-integrated-v70-boss-valve-shared-fixture",
+#elif defined(BTJ_COOP_TEST_BOSS_MOTION)
+        .compatibility_id="btj-native-coop-integrated-v70-boss-contact-fixture",
 #elif defined(BTJ_COOP_TEST_BOSS_HANDOFF)
         .compatibility_id="btj-native-coop-integrated-v69-boss-handoff-fixture",
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_EXIT_ROUTE)
@@ -5501,6 +5503,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     for(unsigned i=0;i<NATIVE_BOSS_CONTROLLER_COUNT;++i)
         if(!psx_game_register_netplay_function_entry(native_boss_controllers[i].entry,boss_controller_entry)||
            !psx_game_register_netplay_instruction(native_boss_controllers[i].ret,native_boss_controllers[i].ret_word,boss_controller_return))abort();
+#ifdef BTJ_COOP_TEST_BOSS_MOTION
+    for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)
+        if(!psx_game_register_netplay_instruction(native_boss_target_sites[i].pc,native_boss_target_sites[i].word,boss_target_site))abort();
+#endif
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
     for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();

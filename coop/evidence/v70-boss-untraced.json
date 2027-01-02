@@ -1,0 +1,36 @@
+{
+  "after": [
+    [
+      3072,
+      2413,
+      35
+    ],
+    [
+      3072,
+      2413,
+      35
+    ]
+  ],
+  "before": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160
+  ],
+  "ok": true,
+  "scope": "No input trace; actual stock native boss checkpoint, real P2 input and direct canonical actor memory read."
+}

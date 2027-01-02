@@ -31,6 +31,9 @@ if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
   net="$kit/psxrecomp/lib/recomp-net"
   git -C "$net" apply --check "$source_dir/recomp-net-turn-sdp-filter.patch"
   git -C "$net" apply "$source_dir/recomp-net-turn-sdp-filter.patch"
+  git -C "$net" apply --check "$source_dir/recomp-net-auth-https.patch"
+  git -C "$net" apply "$source_dir/recomp-net-auth-https.patch"
+  cp "$source_dir/btj_auth_https.h" "$net/src/auth/"
   git -C "$net" diff --check
   git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-wss-lobby.patch"
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-wss-lobby.patch"
@@ -38,7 +41,7 @@ if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-ice-room-phase.patch"
   git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-rematch-ready.patch"
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-rematch-ready.patch"
-  for patch in rejoin-epoch checkpoint-recovery; do
+  for patch in rejoin-epoch account-origin checkpoint-recovery; do
     git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-$patch.patch"
     git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-$patch.patch"
   done

@@ -303,6 +303,7 @@ int main(int argc,char **argv){
             assert(g_np.xfer_slot==2);
         } else if(recover_load) {
             assert(btj_cp.resume && btj_cp.committed_slot==2);
+            assert(!strcmp(btj_cp.guest_account,"test-guest-account"));
             assert(btj_cp_poll() && btj_cp.loading && g_np.xfer_slot==2);
         } else assert(!rnet_session_state_probe(p.s,RNET_STATE_OP_SAVE,2,0,80));
     }

@@ -4,6 +4,8 @@
  * No disk format, actor data, network messages, or game progression logic here. */
 static struct {
     char room[PSX_LOBBY_ID_LEN];
+    char guest_account[PSX_LOBBY_ID_LEN];
+    int guest_known;
     int enabled, slot, alternate, committed_slot, write_slot;
     int pending, saving, valid, armed, resume, loading, issuing_load;
     uint32_t size, crc;
@@ -17,6 +19,21 @@ static const char *btj_cp_room(void)
     if (!psx_lobby_connected() || !psx_lobby_in_lobby() ||
         !psx_lobby_is_host() || !j || !j->lobby_id[0]) return NULL;
     return j->lobby_id;
+}
+
+/* Use server-stamped member account, never the display name or ephemeral
+ * connection ID. Empty account is an anonymous seat, not authenticated. */
+static int btj_cp_guest(char out[PSX_LOBBY_ID_LEN])
+{
+    int count=0;
+    out[0]=0;
+    for(int i=0;i<psx_lobby_member_count();++i) {
+        PsxLobbyMember m;
+        if(!psx_lobby_member_get(i,&m) || m.is_spectator || m.slot!=1) continue;
+        if(!m.player_id[0] || ++count!=1) return 0;
+        snprintf(out,PSX_LOBBY_ID_LEN,"%s",m.account);
+    }
+    return count==1;
 }
 
 static int btj_cp_parse_slot(const char *v)
@@ -51,8 +68,18 @@ static void btj_cp_begin(void)
     const char *alt_value = getenv("BTJ_COOP_CHECKPOINT_ALT_SLOT");
     int alt = btj_cp_parse_slot(alt_value);
     const char *room = btj_cp_room();
+    char guest[PSX_LOBBY_ID_LEN];
+    int known=btj_cp_guest(guest);
     int resume = btj_cp.armed && room && !strcmp(room, btj_cp.room) &&
                  slot == btj_cp.slot && alt == btj_cp.alternate;
+    if (resume && (!known || (btj_cp.guest_account[0] &&
+                            strcmp(guest,btj_cp.guest_account)))) {
+        /* Keep the same-room ticket so the correct player can retry. */
+        btj_cp.enabled=0;
+        g_np.load_apply_failed=1;
+        printf("btj: co-op recovery refused: guest account mismatch or missing seat\n");
+        return;
+    }
     if (!resume) memset(&btj_cp, 0, sizeof(btj_cp));
     if (slot < 0 || (alt_value && (alt < 0 || alt == slot)) ||
         !room || strlen(room) >= sizeof(btj_cp.room) ||
@@ -62,6 +89,8 @@ static void btj_cp_begin(void)
     }
     memcpy(btj_cp.room, room, strlen(room) + 1);
     btj_cp.enabled = 1;
+    btj_cp.guest_known=known;
+    if (!resume) snprintf(btj_cp.guest_account,sizeof btj_cp.guest_account,"%s",guest);
     btj_cp.slot = slot;
     btj_cp.alternate = alt;
     btj_cp.armed = 0;
@@ -93,7 +122,7 @@ static void btj_cp_end(void)
 static void btj_cp_disconnected(void)
 {
     const char *room = btj_cp_room();
-    if (btj_cp.enabled && room && !strcmp(room, btj_cp.room) &&
+    if (btj_cp.enabled && btj_cp.guest_known && room && !strcmp(room, btj_cp.room) &&
         btj_cp_same_file()) {
         btj_cp.armed = 1;
         printf("btj: co-op checkpoint recovery armed slot=%d\n", btj_cp.committed_slot);
@@ -150,6 +179,14 @@ static int btj_cp_poll(void)
     if (btj_cp.loading && g_np.xfer == NP_XFER_NONE) goto failed;
     if (np_xfer_busy() || savestate_pending()) return 1;
     if (btj_cp.resume) {
+        char guest[PSX_LOBBY_ID_LEN];
+        if (!btj_cp_guest(guest) || (btj_cp.guest_account[0] &&
+                                     strcmp(guest,btj_cp.guest_account))) {
+            btj_cp.resume=0;
+            btj_cp.armed=btj_cp_same_file();
+            g_np.load_apply_failed=1;
+            return 0;
+        }
         btj_cp.resume = 0;
         if (!btj_cp_same_file()) goto failed;
         btj_cp.issuing_load = 1;

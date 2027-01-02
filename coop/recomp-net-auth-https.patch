@@ -1,0 +1,319 @@
+--- a/src/auth/rnet_auth.c
++++ b/src/auth/rnet_auth.c
+@@ -16,6 +16,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
++#include "btj_auth_https.h"
+ 
+ #if defined(_WIN32)
+ #include <winsock2.h>
+@@ -197,15 +198,8 @@
+ #define SECRET_LEGACY_NAME "netplay_secret"
+ 
+ static void secret_path(char *out, size_t cap) {
+-    /* The host's configured location if it gave one. Otherwise the legacy
+-     * bare name -- which resolves against the CWD, not the executable
+-     * directory, and is why a build could appear to forget its login after a
+-     * rebuild that ran from somewhere else. */
+-    if (g_secret_path[0]) {
+-        snprintf(out, cap, "%s", g_secret_path);
+-        return;
+-    }
+-    snprintf(out, cap, "%s", SECRET_LEGACY_NAME);
++    snprintf(out, cap, "%s", btj_auth_secret_file);
++
+ }
+ 
+ static void secret_store(const char *player_id, const char *secret);
+@@ -214,18 +208,10 @@
+     char path[512];
+     FILE *f;
+     size_t n;
+-    int from_legacy = 0;
+     secret_path(path, sizeof(path));
+     g.secret[0] = '\0';
+     g.player_id[0] = '\0';
+     f = fopen(path, "rb");
+-    if (!f && g_secret_path[0]) {
+-        /* Configured path is empty but the old CWD-relative file may still be
+-         * sitting where a previous run left it. Read it rather than making the
+-         * player sign in again just because the path moved. */
+-        f = fopen(SECRET_LEGACY_NAME, "rb");
+-        from_legacy = (f != NULL);
+-    }
+     if (!f) return;
+     /* Read the WHOLE LINE into its own buffer, not into g.secret.
+      *
+@@ -255,11 +241,7 @@
+         snprintf(g.player_id, sizeof(g.player_id), "%s", line);
+         snprintf(g.secret, sizeof(g.secret), "%s", sp + 1);
+     }
+-    /* Migrate forward so the next run finds it in the stable place. The old
+-     * file is deliberately left alone: it is a credential, and deleting one
+-     * on the strength of a write we have not confirmed is the wrong order. */
+-    if (from_legacy && g.secret[0])
+-        secret_store(g.player_id, g.secret);
++
+ }
+ 
+ static void secret_store(const char *player_id, const char *secret) {
+@@ -291,74 +273,7 @@
+ /* Returns the HTTP status, or <0 on a transport failure. Body is copied into
+  * `body` (truncated to fit), which is enough for these small JSON replies. */
+ static int http_post(const char *path, const char *json, char *body, size_t cap) {
+-    struct addrinfo hints, *res = NULL, *ai;
+-    char portstr[16], req[2048];
+-    char buf[4096];
+-    int fd = -1, status = -1;
+-    size_t total = 0;
+-    const char *hdr_end;
+-
+-    if (body && cap) body[0] = '\0';
+-    /* Sign-in can precede any lobby, LAN or debug socket. Initialize the
+-     * shared transport here so first-use HTTP also works on Windows. */
+-    rnet_os_startup();
+-    snprintf(portstr, sizeof(portstr), "%d", g.port);
+-    memset(&hints, 0, sizeof(hints));
+-    hints.ai_family = AF_UNSPEC;
+-    hints.ai_socktype = SOCK_STREAM;
+-    if (getaddrinfo(g.host, portstr, &hints, &res) != 0 || !res) return -1;
+-    for (ai = res; ai; ai = ai->ai_next) {
+-        fd = (int)socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
+-        if (fd < 0) continue;
+-        if (connect(fd, ai->ai_addr, (int)ai->ai_addrlen) == 0) break;
+-        close(fd);
+-        fd = -1;
+-    }
+-    /* Bound the exchange. There was no timeout at all, so a server that
+-     * accepted the connection and then said nothing parked this worker
+-     * thread forever -- and with it any hope of the launcher ever answering
+-     * "am I signed in?". Retries are worthless if one attempt can hang. */
+-    if (fd >= 0) {
+-#if defined(_WIN32)
+-        DWORD tv = 5000;
+-#else
+-        struct timeval tv;
+-        tv.tv_sec = 5;
+-        tv.tv_usec = 0;
+-#endif
+-        (void)setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char *)&tv, sizeof(tv));
+-        (void)setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char *)&tv, sizeof(tv));
+-    }
+-    freeaddrinfo(res);
+-    if (fd < 0) return -2;
+-
+-    snprintf(req, sizeof(req),
+-             "POST %s HTTP/1.1\r\n"
+-             "Host: %s:%d\r\n"
+-             "Content-Type: application/json\r\n"
+-             "Content-Length: %d\r\n"
+-             "Connection: close\r\n\r\n%s",
+-             path, g.host, g.port, (int)strlen(json), json);
+-    if (send(fd, req, (int)strlen(req), 0) < 0) {
+-        close(fd);
+-        return -3;
+-    }
+-
+-    for (;;) {
+-        int n = (int)recv(fd, buf + total, (int)(sizeof(buf) - 1 - total), 0);
+-        if (n <= 0) break;
+-        total += (size_t)n;
+-        if (total >= sizeof(buf) - 1) break;
+-    }
+-    close(fd);
+-    buf[total] = '\0';
+-    if (total < 12) return -4;
+-    status = atoi(buf + 9); /* "HTTP/1.1 NNN ..." */
+-    hdr_end = strstr(buf, "\r\n\r\n");
+-    if (hdr_end && body && cap) {
+-        snprintf(body, cap, "%s", hdr_end + 4);
+-    }
+-    return status;
++    return btj_auth_post(path,json,body,cap);
+ }
+ 
+ /* ---- one challenge/proof round ------------------------------------------ */
+@@ -486,7 +401,7 @@
+         }
+         /* Anything else is final. Say what it was: a login that dies with a
+          * generic message is the hardest kind to report. */
+-        fprintf(stderr, "rnet_account: poll ended with HTTP %d %s\n", st, body);
++        fprintf(stderr, "rnet_account: poll ended with HTTP %d\n", st);
+         if (st == 403 && strstr(body, "expired")) {
+             set_err("That sign-in expired before it finished. "
+                     "Press Retry to start a new one.");
+@@ -668,35 +583,39 @@
+ /* ---- public surface ----------------------------------------------------- */
+ 
+ void rnet_account_init(const char *ws_url) {
+-    const char *p = ws_url;
+-    const char *slash;
+-    const char *colon;
+-    char hostport[192];
+-
+-    memset(g.host, 0, sizeof(g.host));
+-    g.port = 8765;
+-    if (p) {
+-        if (strncmp(p, "ws://", 5) == 0) p += 5;
+-        else if (strncmp(p, "wss://", 6) == 0) p += 6;
+-        slash = strchr(p, '/');
+-        snprintf(hostport, sizeof(hostport), "%.*s",
+-                 slash ? (int)(slash - p) : (int)strlen(p), p);
+-        colon = strrchr(hostport, ':');
+-        if (colon && strchr(colon, ']') == NULL) {
+-            g.port = atoi(colon + 1);
+-            *(char *)colon = '\0';
+-        }
+-        snprintf(g.host, sizeof(g.host), "%s", hostport);
++    char origin[512], hex[65];
++    unsigned char digest[32];
++    int n;
++    /* Account credentials are scoped to the first valid WSS origin in
++     * this process. Changing server requires a restart for sign-in;
++     * guest lobby connections still work. No worker can race an origin
++     * change or leak its old session to a different lobby. */
++    static int curl_ready;
++    if(!curl_ready) {
++        if(curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK) {btj_auth_blocked=1; return;}
++        curl_ready=1;
+     }
+-    if (!g.initialized) {
+-        g.state = RNET_ACCOUNT_GUEST;
+-        secret_load();
+-        g.initialized = 1;
++    if(!btj_auth_origin(ws_url,origin,sizeof origin)) {
++        btj_auth_blocked=1; return;
+     }
++    if(g.initialized) {
++        btj_auth_blocked=strcmp(origin,btj_auth_origin_url)!=0;
++        return;
++    }
++    rnet_sha256_compute((const unsigned char *)origin,strlen(origin),digest);
++    hex_encode(digest,32,hex);
++    n=snprintf(btj_auth_secret_file,sizeof btj_auth_secret_file,"%s.%s",
++               g_secret_path[0]?g_secret_path:SECRET_LEGACY_NAME,hex);
++    if(n<0 || (size_t)n>=sizeof btj_auth_secret_file) {btj_auth_blocked=1; return;}
++    strcpy(btj_auth_origin_url,origin);
++    btj_auth_blocked=0;
++    g.state=RNET_ACCOUNT_GUEST;
++    secret_load();
++    g.initialized=1;
+ }
+ 
+ void rnet_account_pump(void) {
+-    if (!g.initialized || g.busy) return;
++    if (!g.initialized || g.busy || btj_auth_blocked) return;
+     /* A stored key is redeemed once, lazily, on the first pump: the launcher
+      * should come up signed in without the player doing anything. */
+     if (!g.tried_stored_key && g.secret[0] && g.player_id[0]) {
+@@ -709,11 +628,12 @@
+ int rnet_account_available(void) {
+     /* Unknown counts as available: offering the button is right, because the
+      * first /auth/discord/start settles it and a 503 turns it off for good. */
+-    return !g.unavailable;
++    return !g.unavailable && !btj_auth_blocked;
+ }
+ 
+ 
+ int rnet_account_login_begin(void) {
++    if (!g.initialized || btj_auth_blocked) return -1;
+     /* Retry has to work while a login is still polling, so ask the old worker
+      * to stand down and wait briefly for it. It checks the flag every 250ms. */
+     if (g.busy) {
+@@ -732,19 +652,26 @@
+ }
+ 
+ 
+-int rnet_account_state(void) { return g.state; }
++int rnet_account_state(void) { return btj_auth_blocked ? RNET_ACCOUNT_GUEST : g.state; }
+ const char *rnet_account_handle(void) { return g.handle; }
+ const char *rnet_account_username(void) { return g.username; }
+ const char *rnet_account_error(void) { return g.error; }
+-const char *rnet_account_session(void) { return g.session; }
++const char *rnet_account_session(void) {
++    return !btj_auth_blocked && g.state==RNET_ACCOUNT_SIGNED_IN ? g.session : "";
++}
++const char *rnet_account_session_for_url(const char *url) {
++    char origin[512];
++    return g.initialized && btj_auth_origin(url,origin,sizeof origin) &&
++           !strcmp(origin,btj_auth_origin_url) ? rnet_account_session() : "";
++}
+ 
+ int rnet_account_sign_out(void) {
+-    if (g.busy) return -1;
++    if (g.busy || !g.initialized || btj_auth_blocked) return -1;
+     return start_job(JOB_SIGN_OUT);
+ }
+ 
+ int rnet_account_set_handle(const char *handle) {
+-    if (g.busy || !handle || !handle[0]) return -1;
++    if (g.busy || !g.initialized || btj_auth_blocked || !handle || !handle[0]) return -1;
+     snprintf(g.pending_handle, sizeof(g.pending_handle), "%s", handle);
+     g.error[0] = '\0';
+     if (start_job(JOB_SET_HANDLE) != 0) return -1;
+--- a/include/recomp_net/auth.h
++++ b/include/recomp_net/auth.h
+@@ -13,17 +13,11 @@
+  *
+  * Two credentials, and the difference matters:
+  *
+- *   netplay_secret  Long-lived, per device, written to a file beside the
+- *                   config. NEVER sent anywhere. Proved by HMAC over a
+- *                   server nonce, because no runner has TLS yet and a
+- *                   permanent bearer token in cleartext would be captured
+- *                   once and reused forever.
+- *   session         Short-lived JWT, minted from that proof, and the only
+- *                   thing that goes to the lobby (in `hello`).
+- *
+- * The secret file is what makes a browserless device work: sign in once on a
+- * PC, and the file travels with a build installed on a handheld. It is a
+- * password in a file -- do not put it in anything you distribute.
++ *   netplay_secret  Long-lived, per device. The BTJ online build stores
++ *                   it in a separate file for the exact TLS origin.
++ *                   Proved by HMAC over a server nonce; never sent.
++ *   session         Short-lived JWT, minted from that proof over HTTPS,
++ *                   and sent only to that same WSS origin in hello.
+  */
+ #ifndef RECOMP_NET_AUTH_H
+ #define RECOMP_NET_AUTH_H
+@@ -52,9 +46,8 @@
+  * that know their own executable directory should say so here; that is the
+  * "travels with the build" behaviour this file's header describes.
+  *
+- * If the configured path does not exist but a legacy CWD-relative
+- * "netplay_secret" does, the legacy one is read and then migrated to the
+- * configured path, so turning this on does not sign anyone out.
++ * BTJ online appends an origin-specific SHA-256 suffix; unscoped legacy
++ * secrets are deliberately not imported or deleted.
+  */
+ void rnet_account_set_secret_path(const char *path);
+ 
+@@ -77,6 +70,8 @@
+ 
+ /* The session for `hello`, or "" when this client is a guest. */
+ const char *rnet_account_session(void);
++/* Return a session only for the exact TLS origin that issued it. */
++const char *rnet_account_session_for_url(const char *ws_url);
+ 
+ #ifdef __cplusplus
+ }
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -72,6 +72,8 @@
+ )
+ 
+ add_library(recomp_net STATIC ${RNET_CORE_SOURCES})
++find_package(CURL 8.14 REQUIRED)
++target_link_libraries(recomp_net PUBLIC CURL::libcurl)
+ add_library(recomp_net::recomp_net ALIAS recomp_net)
+ 
+ target_include_directories(recomp_net
+@@ -235,6 +237,7 @@
+   add_library(recomp_net_module SHARED ${RNET_CORE_SOURCES} module/rnet_module.c
+     ${RNET_RBENGINE_DIR}/src/snap/rbe_snap_ring.c
+     ${RNET_RBENGINE_DIR}/src/util/rbe_mono_ms.c)
++  target_link_libraries(recomp_net_module PRIVATE CURL::libcurl)
+   target_include_directories(recomp_net_module
+     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
+     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${RNET_RBENGINE_DIR}/include)

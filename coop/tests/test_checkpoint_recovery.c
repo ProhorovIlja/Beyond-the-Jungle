@@ -8,6 +8,12 @@
 #define SAVESTATE_SLOTS 12
 typedef struct { char lobby_id[PSX_LOBBY_ID_LEN]; } PsxLobbyJoinInfo;
 static PsxLobbyJoinInfo join;
+typedef struct { int slot,is_spectator; char player_id[PSX_LOBBY_ID_LEN],account[PSX_LOBBY_ID_LEN]; } PsxLobbyMember;
+static PsxLobbyMember guest;
+static int guest_present;
+static int psx_lobby_member_count(void) {return guest_present;}
+static int psx_lobby_member_get(int index, PsxLobbyMember *o) {if(index || !guest_present)return 0; *o=guest;return 1;}
+
 static int connected=1, host=1, busy, pending, file_ok=1, accept_save=1, accept_load=1;
 static int saves, loads;
 static uint32_t file_size=262144, file_crc=0x1234;
@@ -40,6 +46,7 @@ static void reset(void) {
     btj_cp_startup_consumed=0; unsetenv("BTJ_COOP_CHECKPOINT_ALT_SLOT"); unsetenv("BTJ_COOP_RESUME_SLOT");
     strcpy(join.lobby_id,"room-A"); setenv("BTJ_COOP_CHECKPOINT_SLOT","11",1);
     connected=host=file_ok=accept_save=accept_load=1;
+    memset(&guest,0,sizeof guest); guest_present=1; guest.slot=1; strcpy(guest.player_id,"temporary-guest");
     busy=pending=saves=loads=0; file_size=262144; file_crc=0x1234;
 }
 static void commit(void) {
@@ -98,5 +105,15 @@ int main(void) {
     btj_cp_load_complete(); g_np.xfer=NP_XFER_NONE; CHECK(btj_cp_poll()); btj_cp_end(); btj_cp_begin(); CHECK(!btj_cp.resume);
     reset(); setenv("BTJ_COOP_RESUME_SLOT","3",1); btj_cp_begin(); CHECK(btj_cp.resume && !btj_cp.valid);
     CHECK(!btj_cp_poll() && !loads);
+    reset(); strcpy(guest.account,"account-A"); btj_cp_begin(); commit(); btj_cp_disconnected(); btj_cp_end();
+    strcpy(guest.player_id,"new-connection"); strcpy(guest.account,"account-B");
+    btj_cp_begin(); CHECK(g_np.load_apply_failed && !btj_cp.enabled && btj_cp.armed && !loads);
+    btj_cp_end(); g_np.load_apply_failed=0; guest.account[0]=0;
+    btj_cp_begin(); CHECK(g_np.load_apply_failed && btj_cp.armed && !loads);
+    btj_cp_end(); g_np.load_apply_failed=0; strcpy(guest.account,"account-A");
+    btj_cp_begin(); CHECK(btj_cp.resume && btj_cp_poll() && loads==1);
+    reset(); strcpy(guest.account,"account-A"); btj_cp_begin(); commit(); reconnect();
+    guest_present=0; CHECK(!btj_cp_poll() && g_np.load_apply_failed && btj_cp.armed && !loads);
+    reset(); guest_present=0; btj_cp_begin(); commit(); btj_cp_disconnected(); CHECK(!btj_cp.armed);
     printf("checkpoint adapter: %d checks passed\n", checks);
 }

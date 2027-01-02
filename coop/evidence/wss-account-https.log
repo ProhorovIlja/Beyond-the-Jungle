@@ -1,0 +1,4 @@
+PASS late authenticated hello without rename, stock sign-out and socket removal
+psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "same-name" for game "btj-auth-test"
+Combined HTTPS/WSS: PASS guest->signed in->revoked->closed

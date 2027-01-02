@@ -1,6 +1,6 @@
 --- a/src/ws_lobby.rs
 +++ b/src/ws_lobby.rs
-@@ -3569,6 +3569,28 @@
+@@ -3569,6 +3569,29 @@
      Ok(())
  }
  
@@ -10,7 +10,8 @@
 +        && (lobby.game_version.ends_with("-campaign-probe-netepoch2")
 +            || lobby.game_version.ends_with("-campaign-probe-netepoch3")
 +            || lobby.game_version.ends_with("-campaign-probe-netepoch4")
-+            || lobby.game_version.ends_with("-campaign-probe-netepoch5"))
++            || lobby.game_version.ends_with("-campaign-probe-netepoch5")
++            || lobby.game_version.ends_with("-campaign-probe-netepoch6"))
 +}
 +
 +fn btj_ready_for_start(lobby: &Lobby) -> Result<(), &'static str> {
@@ -29,7 +30,7 @@
  /// Launch a lobby on the host relay, or on ICE when `allow_ice` and the
  /// host relay is not available (`start_transport`).
  ///
-@@ -3601,6 +3623,13 @@
+@@ -3601,6 +3624,13 @@
          let Some(lobby) = g.lobbies.get(&lid) else {
              break 'prep Err("gone");
          };
@@ -43,7 +44,7 @@
          let n = player_count(lobby);
          if n < 2 {
              break 'prep Err("need_players");
-@@ -3648,10 +3677,10 @@
+@@ -3648,10 +3678,10 @@
           * confused with packets from the previous delay-sync session. */
          let sid = g.next_session;
          g.next_session = g.next_session.saturating_add(1);
@@ -56,7 +57,7 @@
          Ok(v) => v,
          Err(code) => return Err(code),
      };
-@@ -3672,6 +3701,15 @@
+@@ -3672,6 +3702,15 @@
          let Some(lobby) = g.lobbies.get_mut(&lid) else {
              break 'out StartOut::Err("gone");
          };
@@ -72,13 +73,13 @@
          if let Some(caps) = fresh_caps {
              lobby.match_caps = Some(caps);
          }
-@@ -5890,6 +5928,25 @@
+@@ -5890,6 +5929,25 @@
      }
  
      #[test]
 +    fn btj_two_seats_must_confirm_every_match() {
 +        let mut l = lobby(2, 0);
-+        l.game_version = "btj-native-coop-integrated-v73-campaign-probe-netepoch5".into();
++        l.game_version = "btj-native-coop-integrated-v73-campaign-probe-netepoch6".into();
 +        assert_eq!(btj_ready_for_start(&l), Err("need_players"));
 +        l.slots[0] = Some(slot("host"));
 +        l.slots[1] = Some(slot("guest"));

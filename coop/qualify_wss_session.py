@@ -11,7 +11,7 @@ class Room:
         self.started=False; self.caps={}; self.lock=asyncio.Lock(); self.errors=[]; self.late=[]; self.replayed=0; self.early=0; self.stale=0; self.guest_launched=False
         self.session=0x42544A10+mode; self.starts=0; self.last_launch={}
     def state(self, op, name=None):
-        slots=[dict(slot=i,player_id=player,display_name=player,
+        slots=[dict(slot=i,player_id=player,display_name=player, account="test-host-account" if i==0 else "test-guest-account",
                     ready=self.ready.get(player,False)) for i, player in enumerate(('peer0',self.guest)) if player in self.seats]
         return dict(op=op,lobby_id='test-room',host_player_id='peer0',
             local_slot=0 if name=='peer0' else 1,session_id=self.session if self.started else 1,max_slots=2,

@@ -102,8 +102,12 @@ def qualify(opt,level):
             frames=[q(i,'get_registers')['frame']for i in (0,1)];now=min(frames)
             if menu:
                 tick=min(q(i,'netplay_status')['tick']for i in (0,1))
-                if idx==0 and tick>=20:inp(0,0xbfff);idx=1
-                elif idx==1 and tick>=35:inp(0,0xffff);idx=2
+                # The actual original menu animation may still be settling
+                # at the recovered source frame. Only ordinary Cross edges,
+                # never a synthetic title state or actor placement.
+                target=20+(idx//2)*60+(15 if idx%2 else 0)
+                if tick>=target:
+                    inp(0,0xffff if idx%2 else 0xbfff);idx+=1
                 return None
             if opt.retain_menu and not retained and 2680<=now<2765:
                 # The stock source route is not yet selected. Preserve this
@@ -164,11 +168,22 @@ def qualify(opt,level):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
-    p.add_argument('--level',type=int,choices=range(2,15),required=True);p.add_argument('--port-offset',type=int,default=200)
+    route=p.add_mutually_exclusive_group(required=True)
+    route.add_argument('--level',type=int,choices=range(2,15))
+    route.add_argument('--levels',type=int,choices=range(2,15),nargs='+',help='One-shot sequential smoke pass against the same authenticated stock menu (one pair at a time)')
+    p.add_argument('--port-offset',type=int,default=200)
     p.add_argument('--retain-menu',action='store_true',help='Retain authentic original pre-scene menu for broad smoke tests')
     p.add_argument('--menu-save',type=Path);p.add_argument('--menu-receipt',type=Path)
     p.add_argument('--retain-stage',action='store_true',help='Retain authentic stock constructor state before gameplay')
     a=p.parse_args()
     if bool(a.menu_save)!=bool(a.menu_receipt):p.error('supply both private original menu snapshot and receipt')
     if b'btj-native-coop-integrated-v73-scene-route-qa\0' not in a.exe.read_bytes():p.error('requires dedicated source route QA profile')
-    qualify(a,a.level)
+    if a.levels:
+        if not a.menu_save:p.error('multi-scene qualification requires the authenticated original menu checkpoint')
+        reports=[]
+        for level in dict.fromkeys(a.levels):
+            try:reports.append(qualify(a,level))
+            except RuntimeError as err:
+                reports.append(dict(level=level,error=str(err),gameplay_qualified=False))
+        (a.output/'matrix.json').write_text(json.dumps(reports,indent=2,sort_keys=True))
+    else:qualify(a,a.level)

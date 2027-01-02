@@ -1,0 +1,65 @@
+--- a/runtime/src/psx_lobby_client.c
++++ b/runtime/src/psx_lobby_client.c
+@@ -371,6 +371,7 @@
+ static BtjWss *g_connect_worker_wss;
+ static char g_wss_connect_url[2048];
+ static int g_wss_io_failed;
++static int g_btj_hello_authenticated;
+ static int lobby_send_text(const char *text)
+ {
+     if (g_wss) {
+@@ -387,6 +388,7 @@
+     btj_wss_close(g_wss);
+     g_wss = NULL;
+     g_wss_io_failed = 0;
++    g_btj_hello_authenticated=0;
+ }
+ 
+ enum {
+@@ -3352,7 +3354,11 @@
+     char game_esc[PSX_LOBBY_NAME_LEN * 2 + 8];
+     char sess_esc[2048];
+     char msg[PSX_LOBBY_NAME_LEN * 4 + 2176];
+-    const char *sess = rnet_account_session();
++    const char *sess = rnet_account_session_for_url(g_wss_connect_url);
++    if(g_btj_hello_authenticated && (!sess || !sess[0])) {
++        psx_lobby_disconnect();
++        return;
++    }
+     json_escape(g_lc.display_name, name_esc, sizeof(name_esc));
+     json_escape(g_lc.filter_game_name, game_esc, sizeof(game_esc));
+     /* The session is OPTIONAL and omitted entirely when this client is a
+@@ -3369,7 +3375,7 @@
+                  "{\"op\":\"hello\",\"display_name\":\"%s\",\"game_name\":\"%s\"}",
+                  name_esc, game_esc);
+     }
+-    queue_send(msg);
++    if (queue_send(msg)) g_btj_hello_authenticated = sess && sess[0];
+     flush_pending();
+ }
+ 
+@@ -4467,6 +4473,7 @@
+     {
+         const char *url = ws_url ? ws_url : psx_lobby_default_url();
+         g_wss_connect_url[0] = 0;
++        rnet_account_init(url);
+         if (!strncmp(url, "wss://", 6))
+             snprintf(g_wss_connect_url, sizeof g_wss_connect_url, "%s", url);
+     }
+@@ -4966,6 +4973,16 @@
+         }
+     }
+ after_receive:
++    if (g_wss && g_lc.player_id[0]) {
++        const char *sess = rnet_account_session_for_url(g_wss_connect_url);
++        if (!g_btj_hello_authenticated && sess && sess[0]) queue_hello();
++        else if (g_btj_hello_authenticated && (!sess || !sess[0])) {
++            /* Server connections cannot downgrade their account mid-socket. */
++            psx_lobby_disconnect();
++            return;
++        }
++    }
++
+     /* Host STUN advertise (may briefly close the waiting-room RTT sock). */
+     lobby_host_advertise_tick();
+     /* Local UDP broadcast: host announce / guest cache for list RTT. */

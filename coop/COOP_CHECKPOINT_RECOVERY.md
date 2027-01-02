@@ -105,3 +105,10 @@ Final combined v73.1 rerun (wss-checkpoint-rotation-v731.log) passed all
 six scenarios with all three alternate-write failure cases restoring slot
 2, 24 peer runs and digest b828dbff. Together with the preceding run:
 12 scenarios, 24 sessions, 48 peer runs, six deliberate hard guest losses.
+
+## netepoch6 account guard
+See COOP_AUTHENTICATED_RECOVERY.md. Same-account recovery uses the
+upstream member account field when available; the host can still admit
+an anonymous replacement to an anonymous room. A different signed-in
+account or missing seat blocks automatic LOAD while retaining the
+validated same-room receipt. Prior netepoch5 states may be incompatible.

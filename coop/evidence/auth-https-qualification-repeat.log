@@ -1,0 +1,12 @@
+AUTH HTTPS CASE PASS
+valid: PASS requests=2
+AUTH HTTPS CASE PASS
+untrusted: PASS requests=0
+AUTH HTTPS CASE PASS
+wrong-host: PASS requests=0
+AUTH HTTPS CASE PASS
+redirect: PASS requests=3
+AUTH HTTPS CASE PASS
+oversize: PASS requests=3
+AUTH HTTPS CASE PASS
+plaintext: PASS requests=0

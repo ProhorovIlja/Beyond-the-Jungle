@@ -121,6 +121,7 @@ async def scenario(mode, cert, ctx, client, port):
                 print(f'mode={mode} peer={i}\n{out.decode()}',end='',flush=True)
                 if procs[i].returncode:
                     print(err.decode(),flush=True)
+            for i,(out,err) in enumerate(results):
                 assert procs[i].returncode==0,(mode,i,room.errors)
                 matches=list(re.finditer(r'DONE seat=(\d+) ticks=160 digest=([0-9a-f]{8}) state=262144 signals=(\d+) blocked=(\d+) turn=(\d+)',out.decode()))
                 assert len(matches)==2

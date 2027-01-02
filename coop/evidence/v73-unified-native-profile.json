@@ -1,0 +1,14 @@
+{
+  "compatibility_id": "btj-native-coop-integrated-v73-campaign-probe-netepoch2",
+  "fixture_markers": {
+    "BTJ_BOSS_CHAIN_PLACE": false,
+    "BTJ_BOSS_VALVE_PLACE": false,
+    "BTJ_CAMPAIGN_EXIT_PLACE": false,
+    "BTJ_NATIVE_SOURCE_SCENE_ROUTE": false
+  },
+  "original_boss_adapter_present": true,
+  "original_continue_present": true,
+  "profile_present": true,
+  "scope": "Actual linked unified native online profile; fixture exclusions verified; no binary exported.",
+  "sha256": "54231deadbe19785becc7ad3ca5930aa037e1fcfdd3f245f6914d833b50da7b4"
+}

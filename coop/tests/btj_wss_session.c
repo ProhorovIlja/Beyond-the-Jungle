@@ -132,7 +132,35 @@ static void tick_to(int target) {
         rnet_u32 t=rnet_session_sim_tick(p.s);
         if(t<(rnet_u32)target && rnet_session_try_admit(p.s,t)) rnet_session_advance(p.s);
     }
+    if(p.published!=target || p.invalid) {
+        RNetSessionStats stats={0};
+        rnet_session_get_stats(p.s,&stats);
+        fprintf(stderr,"TICK_TIMEOUT seat=%d target=%d published=%d invalid=%d sim=%u running=%d desync=%d path=%s\n",
+                p.slot,target,p.published,p.invalid,rnet_session_sim_tick(p.s),stats.is_running,stats.input_desync,stats.ice_path);
+    }
     assert(p.published==target && !p.invalid);
+}
+/* Match the stock PSXRecomp SAVE coordination: a size-zero SAVE
+ * probe carries a shared simulation tick and does not stall admission.
+ * An early STATE_BEGIN previously stopped a lagging peer at tick 79
+ * while it was still waiting for tick 80. Do not paper over this with
+ * sleeps or artificially raised timeouts. */
+static void coordinate_tick(int seat,rnet_u32 tick) {
+    uint64_t end=psx_host_mono_ms()+25000;
+    assert(rnet_session_sim_tick(p.s)==tick);
+    if(!seat) {
+        assert(!rnet_session_state_probe(p.s,RNET_STATE_OP_SAVE,2,0,tick));
+        int match=0,ready=0;
+        while(psx_host_mono_ms()<end && !(ready=rnet_session_state_probe_take_reply(p.s,&match)))assert(!pump());
+        assert(ready&&match);
+        rnet_session_state_probe_finish(p.s);
+    }else{
+        rnet_u8 op=255,slot=255; rnet_u32 size=0,target=0;int pending=0;
+        while(psx_host_mono_ms()<end && !(pending=rnet_session_state_probe_pending(p.s,&op,&slot,&size,&target)))assert(!pump());
+        assert(pending&&op==RNET_STATE_OP_SAVE&&slot==2&&size==0&&target==tick);
+        assert(!rnet_session_state_probe_reply(p.s,1));
+    }
+    printf("COORDINATED seat=%d sim=%u\n",seat,tick);fflush(stdout);
 }
 static void check_path(int mode) {
     RNetSessionStats stats;
@@ -223,6 +251,7 @@ int main(int argc,char **argv){
     }
     assert(!rnet_session_start_ice(p.s,&ice));
     tick_to(80); check_path(mode);
+    coordinate_tick(seat,80);
     printf("INPUT seat=%d ticks=80 signals=%d\n",seat,match_signals); fflush(stdout);
     for(size_t i=0;i<sizeof payload;i++) payload[i]=(unsigned char)((i*17u+(i>>5))&255u);
     int op_expected=round ? RNET_STATE_OP_LOAD : RNET_STATE_OP_SAVE;

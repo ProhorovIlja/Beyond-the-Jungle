@@ -1,0 +1,100 @@
+localhost flow flow: FLOW PASS: two ordered TX, 10000-byte fragmented RX, ping, ack 
+localhost flow reject: REJECT PASS btj_wss: connect failed (60)
+127.0.0.1 flow reject: REJECT PASS btj_wss: connect failed (60)
+localhost binary invalid: INVALID FRAME PASS 
+localhost oversize invalid: INVALID FRAME PASS 
+host PINNED CLIENT PASS: worker, welcome, hello, list, rename, disconnect psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "host" for game "btj-transport-test"
+guest PINNED CLIENT PASS: worker, welcome, hello, list, rename, disconnect psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "guest" for game "btj-transport-test"
+mode=0 peer=0
+08:19:04 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:19:04 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=0 round=1
+08:19:04 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+08:19:05 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:19:05 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=0 round=2
+08:19:05 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+DONE seat=0 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+mode=0 peer=1
+LAUNCH seat=1 session=1112820241 mode=0 round=1
+08:19:04 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+LAUNCH seat=1 session=1112820242 mode=0 round=2
+08:19:05 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=1 ticks=80 signals=2
+DONE seat=1 ticks=160 digest=b828dbff state=262144 signals=2 blocked=0 turn=0
+CHAIN PASS mode=0 signals=12 late_rtt=6 early_match=2 stale_epoch=2 digest=b828dbff
+mode=1 peer=0
+08:19:05 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:19:05 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820242 mode=1 round=1
+INPUT seat=0 ticks=80 signals=2
+psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "peer0" for game "btj-chain-test"
+psx_lobby: turn_credentials ok stun=127.0.0.1:36948 turn=127.0.0.1:36948 user=btj-local-test ttl=120s
+psx_lobby: advertised host_endpoint=127.0.0.1:7777 (LAN via local beacon)
+rnet_ice: force_relay — strip non-relay from SDP/trickle (no STUN/srflx; libjuice may still gather local host)
+psx_lobby: ICE RTT probe start (controlling=1 force_relay=1)
+psx_lobby: ICE RTT state=connecting path=pending rtt=-1
+psx_lobby: launch transport=ice (peer-to-peer, signalled over the lobby)
+rnet_ice: force_relay — strip non-relay from SDP/trickle (no STUN/srflx; libjuice may still gather local host)
+rnet_ice: selected candidates
+  local:  a=candidate:3 1 UDP 1048063 127.0.0.1 45676 typ relay raddr 0.0.0.0 rport 0
+  remote: a=candidate:3 1 UDP 1048063 127.0.0.1 52433 typ relay raddr 0.0.0.0 rport 0
+rnet_ice: selected addresses local=127.0.0.1:45676 remote=127.0.0.1:52433
+rnet_state: xfer_id=1 op=0 0/262144 acked (0 KiB/s) cwnd=32768 chunks=16 to=80ms (ice)
+rnet_state: xfer_id=1 op=0 33600/262144 acked (6562 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 70560/262144 acked (8613 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 71680/262144 acked (8750 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 92960/262144 acked (10086 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 136640/262144 acked (13343 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 176960/262144 acked (15710 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 178080/262144 acked (15809 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 208320/262144 acked (16953 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 209440/262144 acked (17044 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 210560/262144 acked (17135 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 238560/262144 acked (17920 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+TICK_TIMEOUT seat=0 target=160 published=82 invalid=0 sim=82 running=1 desync=0 path=relay
+session: <workspace>/project/coop/tests/btj_wss_session.c:141: tick_to: Assertion `p.published==target && !p.invalid' failed.
+
+mode=1 peer=1
+LAUNCH seat=1 session=1112820242 mode=1 round=1
+psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "peer1" for game "btj-chain-test"
+psx_lobby: turn_credentials ok stun=127.0.0.1:36948 turn=127.0.0.1:36948 user=btj-local-test ttl=120s
+rnet_ice: force_relay — strip non-relay from SDP/trickle (no STUN/srflx; libjuice may still gather local host)
+psx_lobby: ICE RTT probe start (controlling=0 force_relay=1)
+psx_lobby: ICE RTT state=idle path=pending rtt=-1
+psx_lobby: launch transport=ice (peer-to-peer, signalled over the lobby)
+rnet_ice: force_relay — strip non-relay from SDP/trickle (no STUN/srflx; libjuice may still gather local host)
+rnet_ice: selected candidates
+  local:  a=candidate:3 1 UDP 1048063 127.0.0.1 52433 typ relay raddr 0.0.0.0 rport 0
+  remote: a=candidate:3 1 UDP 1048063 127.0.0.1 45676 typ relay raddr 0.0.0.0 rport 0
+rnet_ice: selected addresses local=127.0.0.1:52433 remote=127.0.0.1:45676
+TICK_TIMEOUT seat=1 target=80 published=79 invalid=0 sim=79 running=1 desync=0 path=relay
+session: <workspace>/project/coop/tests/btj_wss_session.c:141: tick_to: Assertion `p.published==target && !p.invalid' failed.
+
+Traceback (most recent call last):
+  File "<workspace>/project/coop/qualify_wss_session.py", line 159, in <module>
+    asyncio.run(main(*sys.argv[1:]))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "<workspace>/project/coop/qualify_wss_session.py", line 152, in main
+    await scenario(mode,cert,ctx,client,port)
+  File "<workspace>/project/coop/qualify_wss_session.py", line 125, in scenario
+    assert procs[i].returncode==0,(mode,i,room.errors)
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (1, 0, [])

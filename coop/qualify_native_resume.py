@@ -890,6 +890,29 @@ def run(opt):
             rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in logs()];cand=[v for v in rr[0] if v in rr[1] and int(v[1])>int(state[1]) and max(abs(positions(v)[j]-positions(state)[j]) for j in (0,1))>=180]
             return cand[-1] if cand else None
         m=wait(moved,90 if opt.require_campaign_render else 45);q(1,'set_input',port=1,buttons='0xffff');print('FRESH_NATIVE_ACTOR_MOVED',m[:13],flush=True)
+        action_rows=[]
+        if opt.all_native_actions:
+            # One uninterrupted stock route rather than distinct load per
+            # action. All masks are the original controller wire buttons.
+            def advancing(ticks,seat=1):
+                start=q(seat,'netplay_status')['tick'];wait(lambda:q(seat,'netplay_status')['tick']>=start+ticks,90)
+            advancing(12)
+            for name,mask,frames,settle,expected in [
+                ('jump',0xbfff,12,24,0x40),
+                ('crouch',0xf7ff,18,12,0x08),
+                ('roll',0xf7ef,24,24,0x08),
+                ('pickaxe',0x7fff,12,48,0x80)]:
+                start=q(1,'netplay_status')['tick']
+                q(1,'set_input',port=1,buttons=hex(mask));advancing(frames)
+                q(1,'set_input',port=1,buttons='0xffff');advancing(settle)
+                end=q(1,'netplay_status')['tick']
+                post=[v.split('peer ready, resuming lockstep')[-1]for v in logs()]
+                rr=[NATIVE_PERSIST_PATTERN.findall(t)for t in post]
+                rows=[v for v in rr[0] if v in rr[1] and start<=int(v[0])<=end]
+                observed=[v for v in rows if int(v[4],16)&expected and v[-1]=='1']
+                action_rows.append(dict(action=name,wire_mask=hex(mask),start_tick=start,end_tick=end,native_samples=len(rows),native_input_samples=len(observed),native_pose_states=sorted(set(int(v[2])for v in observed)),committed=bool(observed),p1_body_unchanged=all(v[13]=='0'for v in rows)))
+                print('STOCK_ACTION',action_rows[-1],flush=True)
+
         def post_digests():
             post=[x.split('peer ready, resuming lockstep')[-1] for x in logs()]
             a,b=map(digest_rows,post);common=sorted(set(a)&set(b))
@@ -923,6 +946,8 @@ def run(opt):
             if len(both)<6 or any(a[t][10]!=b[t][10] for t in both):raise RuntimeError('both seat views did not preserve the same canonical actor state')
             if not any(a[t][5:10]!=b[t][5:10] for t in both):raise RuntimeError('both cameras produced identical render work')
         report={'postload_canonical_samples' :common,'postload_native_overlap':overlap,'postload_separate_views':len(views),'campaign_render_frames_per_seat':[len(v) for v in campaign_views],'campaign_render_matched_ticks':both if opt.require_campaign_render else [],'campaign_render_examples':([v[0] for v in campaign_views] if campaign_views else []),'campaign_render_stats':render_stats,'campaign_presented_images':presented,'campaign_probe_level':opt.campaign_probe,'postload_original_camera_samples':len(cameras),'postload_lives':int(integrated[-1][9]),'ok':True,'identical_saved_bytes':True,'save_sha256':hashes[0],'save_bytes':saved[0].stat().st_size,'save_target_tick':tick,'saved_step':expected_step,'expected_actor':expected_actor,'restored_step':int(state[1]),'restored_actor':positions(state),'moved_step':int(m[1]),'moved_actor':positions(m),'load_completion':loaded,'netplay_status':st,'scope':'Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport.'}
+        if opt.all_native_actions:
+            report['stock_actions']=action_rows
         (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True)
     finally:
         for i,p in enumerate(ps):
@@ -940,6 +965,7 @@ if __name__=='__main__':
     p.add_argument('--save',type=Path,help='Private byte-identical coordinated stock save retained from prior run')
     p.add_argument('--prior-receipt',type=Path,help='Verified source receipt for the retained private save')
     p.add_argument('--campaign-probe',type=int,choices=range(2,12),help='Experimental original actor and camera state only; no independent render claim')
+    p.add_argument('--all-native-actions',action='store_true',help='Single continuous original movement/jump/crouch/roll/attack input route after cold restore')
     p.add_argument('--require-campaign-render',action='store_true',help='Require actual original scene and HUD commits for both local seats')
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
     p.add_argument('--stage-constructor-resume',action='store_true',help='Resume authenticated original next stage constructor and use stock password continue')

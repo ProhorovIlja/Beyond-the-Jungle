@@ -1,0 +1,50 @@
+localhost flow flow: FLOW PASS: two ordered TX, 10000-byte fragmented RX, ping, ack 
+localhost flow reject: REJECT PASS btj_wss: connect failed (60)
+127.0.0.1 flow reject: REJECT PASS btj_wss: connect failed (60)
+localhost binary invalid: INVALID FRAME PASS 
+localhost oversize invalid: INVALID FRAME PASS 
+guest PINNED CLIENT PASS: worker, welcome, hello, list, rename, disconnect psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "guest" for game "btj-transport-test"
+host PINNED CLIENT PASS: worker, welcome, hello, list, rename, disconnect psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "host" for game "btj-transport-test"
+mode=0 peer=0
+08:17:00 ERROR   udp.c:524: getifaddrs failed, errno=1
+08:17:00 ERROR   agent.c:247: Failed to gather local host candidates
+LAUNCH seat=0 session=1112820241 mode=0 round=1
+08:17:00 ERROR   agent.c:588: Remote candidate added after remote gathering done
+INPUT seat=0 ticks=80 signals=2
+psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "peer0" for game "btj-chain-test"
+psx_lobby: turn_credentials ok stun=127.0.0.1:51211 turn=127.0.0.1:51211 user=btj-local-test ttl=120s
+psx_lobby: advertised host_endpoint=127.0.0.1:7777 (LAN via local beacon)
+psx_lobby: ICE RTT probe start (controlling=1 force_relay=0)
+psx_lobby: ICE RTT state=connecting path=pending rtt=-1
+psx_lobby: launch transport=ice (peer-to-peer, signalled over the lobby)
+rnet_ice: selected candidates
+  local:  a=candidate:1 1 UDP 2114977791 127.0.0.1 45437 typ host
+  remote: a=candidate:1 1 UDP 2114977791 127.0.0.1 37246 typ host
+rnet_ice: selected addresses local=127.0.0.1:45437 remote=127.0.0.1:37246
+rnet_state: xfer_id=1 op=0 0/262144 acked (0 KiB/s) cwnd=32768 chunks=16 to=80ms (ice)
+rnet_state: xfer_id=1 op=0 33600/262144 acked (16406 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 136640/262144 acked (19062 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+rnet_state: xfer_id=1 op=0 259840/262144 acked (28194 KiB/s) cwnd=262144 chunks=64 to=40ms (ice)
+session: <workspace>/project/coop/tests/btj_wss_session.c:135: tick_to: Assertion `p.published==target && !p.invalid' failed.
+
+Traceback (most recent call last):
+  File "<workspace>/project/coop/qualify_wss_session.py", line 158, in <module>
+    asyncio.run(main(*sys.argv[1:]))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "<workspace>/project/coop/qualify_wss_session.py", line 151, in main
+    await scenario(mode,cert,ctx,client,port)
+  File "<workspace>/project/coop/qualify_wss_session.py", line 124, in scenario
+    assert procs[i].returncode==0,(mode,i,room.errors)
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0, 0, [])

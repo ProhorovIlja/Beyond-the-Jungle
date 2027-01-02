@@ -829,3 +829,56 @@ Source audits generated all 11 continuation branch identities and 14 native
 scene routes from the authorized original disc. Shell syntax and git
 diff check passed. All proprietary disc/BIOS/derived game data remain
 private; only source contracts, code and documented evidence are committed.
+
+### v73 follow-up: verified native combined build and direct stage launch
+
+- The actual **unified ICE/WSS-capable native title**, running its stock LAN
+  path, repeated the Craters controller/independent renderer qualification
+  without placement or direct-scene fixture. Captured 20 original render
+  passes per seat, 21 matched actor rows, canonical samples through tick
+  320, and original P2 movement. A coordinated stock save at tick 343
+  yielded byte-identical 1,892,883-byte playable states; actual P2 step 22
+  and position (-3659,-4714), HP255. Private file retained separately,
+  verified SHA in v73-craters-native-playable-save.json.
+- Direct smoke selection is now live-proven: on both fresh peers the actual
+  original shell New Game invocation at 0x8002df60 selected native scene 8
+  (Level06), no other level played. Original P2 factory constructed 15
+  source nodes, native gameplay bootstrap tick 4263, real P2 direction
+  through the native controller moved from (-35180,-4596) to
+  (-34847,-4247), health255, 21 identical committed actor rows, 10 valid
+  original local view frames per seat and no desync through tick 4320.
+  This confirms the direct-loader qualification approach, not full campaign.
+- Locally requalified the merged companion ICE/WSS code with the actual
+  freshly compiled pinned libraries. Two initial harness runs exposed a
+  race: host began a STATE transfer at published tick 80 while its guest
+  was stalled at 79, before its test loop could enter the STATE handler.
+  This is the harness missing the original coordinated SAVE barrier, not
+  proof of a retail-game desync. Reuse PSXRecomp's existing zero-size SAVE
+  probe carrying the shared tick; wait for guest ACK before beginning
+  the ordinary STATE transfer. No arbitrary sleeps or increased timeouts.
+  After this, Direct ICE, forced TURN, and fallback with direct UDP blocked
+  each completed two matches in the same WSS room. Both peers reached
+  80 and 160 with matching digest b828dbff and exact 262,144-byte
+  synthetic state. This is native network-library qualification using
+  loopback fixtures, not a production server or real WAN play.
+- Added optional authentic stock pre-scene menu snapshot/constructor
+  retention to the direct scene driver, and continuous real P2 action
+  route after cold native restore. The next stages should reuse retained
+  checkpoints and source route rather than replay the full campaign.
+- Cold restored the actual playable Craters save in the unified no-placement
+  binary. Original P2 movement, jump (state 14), crouch (16/50), roll
+  (9/52), and pickaxe (32) all committed in one continuous native control
+  route. 87 identical native actor samples, 86 valid renderer frames per
+  seat, canonical digests through tick 256, first-person body untouched
+  by P2 projection. Both peers restored the authenticated stage state.
+- Direct original Kryll (boss 13) launch also succeeded at source shell
+  scene 15 (constructor 15 nodes, original controller 0x8001da5c at
+  tick 3658; 87 matching canonical samples). This proves original boss
+  entry and identifies the actual controller, not co-op combat: the
+  generalized actor bank, death, target and rendering adapters remain
+  pending for this boss.
+- Direct original Level08 also passed native bootstrap, P2 movement
+  including original falling state 49 and actual terrain, with both
+  independent original render outputs and equal sampled canonical
+  hashes. Started at (-38359,-10787), reached (-38272,-10272), HP255;
+  21 shared actor rows. See v73-source-direct-level08.json.

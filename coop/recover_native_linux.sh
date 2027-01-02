@@ -32,6 +32,9 @@ if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
   git -C "$net" apply --check "$source_dir/recomp-net-turn-sdp-filter.patch"
   git -C "$net" apply "$source_dir/recomp-net-turn-sdp-filter.patch"
   git -C "$net" diff --check
+  git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-wss-lobby.patch"
+  git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-wss-lobby.patch"
+  cp "$source_dir/btj_wss.c" "$source_dir/btj_wss.h" "$kit/psxrecomp/runtime/src/"
 fi
 for patch in reserved-actor-input netplay-instruction-hooks netplay-overlay-instructions; do
   git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-$patch.patch"

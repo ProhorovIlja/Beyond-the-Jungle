@@ -101,3 +101,9 @@ STATE test. The audited newer server explicitly retired SFU; the runtime's
 legacy SFU support is not proof of a server offering it. The inspected server
 has a 2P ICE fallback, which is not yet live-server-qualified; pinned runtime
 does not support WSS.
+
+## Follow-up: TLS WebSocket signaling
+
+The pinned WSS limitation described above is addressed in the online-only
+companion patch. See [COOP_WSS_QUALIFICATION.md](COOP_WSS_QUALIFICATION.md).
+The underlying game simulation and lobby semantics are unchanged.

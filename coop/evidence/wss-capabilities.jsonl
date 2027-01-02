@@ -1,0 +1,2 @@
+{"schema":1,"scope":"linked-recomp-net","ice_expected":true,"ice_available":true,"match":true,"wss_available":true,"wan_qualified":false}
+{"schema":1,"scope":"linked-recomp-net","ice_expected":false,"ice_available":false,"match":true,"wss_available":false,"wan_qualified":false}

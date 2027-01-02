@@ -1,0 +1,21 @@
+{
+  "coordinated_stock_save_tick": 1144,
+  "identical_save": true,
+  "level": 11,
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot09.pst",
+  "next_constructor": [
+    "11",
+    "0",
+    "1",
+    "0",
+    "9f000080"
+  ],
+  "ok": true,
+  "save_bytes": 1767644,
+  "save_sha256": "bdf1802a12264d29eac5f57b5e8ecf0319c1aa40d3a351c234af81a20ec2b917",
+  "scope": "Actual stock original direct scene constructor; before gameplay qualification.",
+  "source_route": [
+    "85",
+    "8002df60"
+  ]
+}

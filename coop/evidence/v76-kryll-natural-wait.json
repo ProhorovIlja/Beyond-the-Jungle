@@ -1,0 +1,24 @@
+{
+  "after_steps": [
+    47,
+    47
+  ],
+  "before_steps": [
+    47,
+    47
+  ],
+  "canonical_matches": [
+    0,
+    32,
+    64
+  ],
+  "death_mask": [
+    2,
+    2
+  ],
+  "first_tick": 5,
+  "last_tick": 66,
+  "level": 13,
+  "ok": true,
+  "scope": "Normal unified profile, authentic prior native-dead P2 state, original living P1 pad input; no fixture."
+}

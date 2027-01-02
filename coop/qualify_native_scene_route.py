@@ -164,6 +164,16 @@ def qualify(opt,level):
             render=re.compile(rf'BTJ_CAMPAIGN_RENDER level={level} seat=(\d+) tick=(\d+) ok=(\d+) phase=(\d+) terrain=(\d+) regions=(\d+) world=(\d+) bodies=(\d+) hud=(\d+) state=([0-9a-f]+)/([0-9a-f]+) host=(\d+)')
             views=[render.findall(t)for t in logs()]
             receipt.update(initial=initial,password_continue_ticks=seen,actor_samples=len(rows),moved=moved[-1]if moved else None,views=list(map(len,views)),gameplay_qualified=bool(moved and all(len(v)>=3 and all(x[2:4]==('1','7')and x[9]==x[10]and x[11]=='1'for x in v)for v in views)))
+        if opt.retain_stage and level<12 and receipt['gameplay_qualified']:
+            # Retain the actual qualified native state, not just the pre-intro
+            # constructor. Bind the receipt to the last paired actor frame
+            # before the stock coordinated save tick.
+            ready=coordinated_save('retained-playable',dict(level=level,scope='Actual qualified native main-level gameplay after ordinary input.'))
+            target=ready['coordinated_stock_save_tick']
+            paired=[v for v in both(NATIVE_PERSIST_PATTERN) if int(v[0])<target]
+            assert paired;last=paired[-1]
+            ready.update(native_actor_saved_step=int(last[1]),native_actor_saved_xy_hp=[int(last[6]),int(last[7]),int(last[12])])
+            (here/'retained-playable.json').write_text(json.dumps(ready,indent=2,sort_keys=True));receipt['playable_save']=ready
         canonical_logs=[t.split('peer ready, resuming lockstep')[-1] for t in logs()] if menu else logs()
         h0,h1=map(digest_rows,canonical_logs);common=sorted(set(h0)&set(h1));receipt['matching_digest_ticks']=common
         receipt['digest_match']=bool(common and all(h0[t]==h1[t]for t in common))

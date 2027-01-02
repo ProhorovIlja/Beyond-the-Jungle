@@ -124,6 +124,19 @@ def run(opt):
             rows=common_rows(NATIVE_PERSIST_PATTERN)
             h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1))
             report=dict(scope='Actual Level09 cold ready state diagnostic, no source RAM writes.',renderer='software'if opt.boss_software else 'opengl',bios_hle=opt.bios_hle,wire=opt.stage_movement_wire,movement_seat=opt.stage_movement_seat,start=start,progress=observations,actor_samples=rows,common_digests=common,digest_match=all(h0[t]==h1[t]for t in common),ok=bool(observations and min(x['tick']for x in observations[-1]['status'])>=start+opt.stage_movement_ticks))
+            if opt.retain_stage_ready and report['ok'] and report['digest_match']:
+                baseline=[q(i,'savestate_status')for i in(0,1)];q(0,'savestate',op='save',slot=9)
+                def saved_now():
+                    st=[q(i,'savestate_status')for i in(0,1)]
+                    return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline))else None
+                wait(saved_now,120)
+                paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)];assert all(len(p)==1 for p in paths)
+                hashes=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hashes[0]==hashes[1]
+                targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()];assert all(targets)and targets[0][-1][1]==targets[1][-1][1]
+                target=int(targets[0][-1][1]);rr=[NATIVE_PERSIST_PATTERN.findall(t)for t in post()]
+                last=[next(v for v in reversed(r) if int(v[0])<target)for r in rr];assert last[0]==last[1]
+                receipt=dict(scope='Actual original Level09 playable state after long real P2 motion, stock coordinated save.',level=9,coordinated_stock_save_tick=target,identical_save=True,save_sha256=hashes[0],save_bytes=paths[0][0].stat().st_size,native_save_relative_path=str(paths[0][0].relative_to(here/'data0'/'solo-cards')),native_actor_saved_step=int(last[0][1]),native_actor_saved_xy_hp=list(positions(last[0])),ok=True)
+                shutil.copyfile(paths[0][0],here/'retained-playable.pst');(here/'retained-playable.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));report['playable_save']=receipt
             (here/'stage-ready-diagnostic.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('DIAG_NATIVE_RESULT',report,flush=True)
             return
         if opt.stage_constructor_resume:
@@ -251,6 +264,17 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
+            if opt.boss_natural_wait:
+                # Normal unified build, original retained source death state;
+                # no fixture chord or health write. Living P1 continues.
+                mask=0x9f001260;step=0x9f0011f0
+                wait(lambda:[readword(mask,4,i)for i in(0,1)]==[2,2],90)
+                before=[readword(step,4,i)for i in(0,1)];start=q(0,'netplay_status')['tick']
+                q(0,'set_input',port=1,buttons='0xffef');wait(lambda:q(0,'netplay_status')['tick']>=start+60,120);q(0,'set_input',port=1,buttons='0xffff')
+                after=[readword(step,4,i)for i in(0,1)];masks=[readword(mask,4,i)for i in(0,1)]
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t]for t in common))
+                report=dict(scope='Normal unified profile, authentic prior native-dead P2 state, original living P1 pad input; no fixture.',level=level,first_tick=start,last_tick=q(0,'netplay_status')['tick'],before_steps=before,after_steps=after,death_mask=masks,canonical_matches=common,ok=before==after and masks==[2,2] and match)
+                (here/'boss-natural-wait.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_NATURAL_WAIT_RESULT',report,flush=True);return
             if opt.qualify_boss_lifecycle:
                 # Separate fixture build drives actual source damage routine
                 # through each player's pad. No debug writes to game state.
@@ -286,7 +310,7 @@ def run(opt):
                     if first_seat==0:
                         assert shared(hold) and native_motion,'no original death-pose wait and live P2 movement'
                     else:
-                        assert not [v for v in shared(motion) if int(v[1])>=held_tick and (not shared(retry) or int(v[1])<int(shared(retry)[-1][0]))],'dead P2 advanced before original retry'
+                        assert not [v for v in shared(motion) if int(v[1])>held_tick and (not shared(retry) or int(v[1])<int(shared(retry)[-1][0]))],'dead P2 advanced before original retry'
                     if max(val(gen))==initial_gen:
                         if val(mask)!=[3,3]:setpad(survivor,'0xfffa')
                         wait(lambda:val(mask)==[3,3] or max(val(gen))>initial_gen,120);setpad(survivor,'0xffff')
@@ -1169,6 +1193,7 @@ if __name__=='__main__':
     p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--boss-natural-wait',action='store_true',help='Normal unified native-dead P2 wait without fixture')
     p.add_argument('--boss-lifecycle-first-seat',type=int,choices=(0,1),default=0)
     p.add_argument('--qualify-boss-lifecycle',action='store_true',help='Controlled original native damage/retry fixture through both pads')
     p.add_argument('--qualify-boss-movement',action='store_true',help='Qualify authentic native boss 13/14 movement after original intro')

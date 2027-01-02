@@ -1023,3 +1023,48 @@ second source damage at tick 188, native both-dead retry admitted and
 original HP/state restored at tick 192, both private death bits cleared and
 P2 reseeded; matching digests. See v75-bakuu-lifecycle.json. This tests the
 source lifecycle policy, not the actual boss hit/finish/camera routes.
+Gladiator's opposite seat order also passed the controlled source damage
+fixture: P2 fatal at tick 66, the original P1 continued moving while P2's
+source motion was frozen, P1 fatal at 135, original retry admitted at 213,
+HP/state restored tick 220 and P2 reseeded; both death bits cleared. See
+v75-gladiator-lifecycle.json. Survivor victory and all actual shared combat
+hit routes remain to be qualified; do not enable the development candidate
+as a finished boss implementation.
+
+Level11 actual source menu route loaded its real constructor and saved
+identical coordinated stock bytes at tick 1144; original P2 movement and
+both independent local cameras qualified, 21 paired actor rows, 20 valid
+render commits per seat and 50 matched canonical samples. See
+v75-level11-native-gameplay.json and v75-level11-constructor.json.
+
+A second cold 244+ tick run on the ordinary unified online build with the
+stock pinned runtime (all investigation-only instrumentation removed)
+repeated the Level09 fix, including 82 matching native actor rows and 41
+complete local render passes per seat. Coordinated original playable save
+at tick 249, exact matching bytes, second actor step 85, HP255. See
+v75-level09-clean-unified.json and v75-level09-playable-save.json.
+A private public-only build dependency cache was retained to avoid cloning
+and downloading the same tools every disposable-cloud reset. Archive name
+BTJ-public-build-dependencies-v75.tar.gz (SHA256
+ad4b77c9f8c3ad6b05d2c24164d6e45033f9b64129bdc05552a47cb8ccfae431),
+contains local public toolchain/GL headers and public Git object metadata,
+NOT owned original disc/BIOS, generated game code, binaries or savestates.
+The optional BTJ_PUBLIC_GIT_CACHE path was validated by a fresh copy and
+no-fetch submodule checkout of the exact four source pins; standard recovery
+revision checks still apply. The actual retail input is still required.
+
+### v76 — original three-boss death/wait and joint retry integrated
+The revised native Kryll source-constructor test also passed: native P1 fatal
+at tick 68; waiting P1's original final death-pose frame; 16 live P2 movement
+samples; native P2 fatal and joint retry at 154, actual original HP and P2
+reseed at 157. Together with the Bakuu and opposite Gladiator seat order
+receipts, this qualifies the native death/wait/joint-retry boundary across
+all three arenas under the controlled native damage fixture. The unified
+development build now includes the guarded lifecycle (without the input
+fixture; new v76 compatibility ID). A no-fixture build also kept the retained
+original already-dead P2 frozen while P1 continued for 61 ticks, matching
+canonical samples. This is not a full boss combat/victory/camera qualification;
+actual living-survivor finish and shared boss effects still need verification.
+Level07 also reached the original 15-node constructor from the retained
+source menu; a coordinated native constructor save is retained. The complete
+playable source smoke result is separate (do not infer it from constructor).

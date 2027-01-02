@@ -1,0 +1,429 @@
+{
+  "runs": [
+    {
+      "exception_fields": [
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 164,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x80069B4C",
+          "ra": "0x80069B78",
+          "s6": "0x0000000A",
+          "s7": "0x00000000",
+          "sp": "0x8007CE3C",
+          "sr": "0x40020404",
+          "step": 1
+        },
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 163,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x80066680",
+          "ra": "0x80069A2C",
+          "s6": "0x00000000",
+          "s7": "0x00000000",
+          "sp": "0x8007CE64",
+          "sr": "0x40020404",
+          "step": 1
+        }
+      ],
+      "irq_progress": [
+        {
+          "cycle": 2412374919,
+          "irq": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000001"
+          }
+        },
+        {
+          "cycle": 2623559445,
+          "irq": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000021",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000021"
+          }
+        }
+      ],
+      "irqctx_last": [
+        {
+          "cdrom_active": 0,
+          "cycle": 2381043188,
+          "d44": "0xF7B6F254",
+          "dma_depth": 0,
+          "entry_sp": "0x801FFE18",
+          "exit_cycle": 0,
+          "exit_pc": "0x00000000",
+          "exit_reason": 0,
+          "frame": 164,
+          "imask": "0x0000002D",
+          "istat": "0x00000001",
+          "pump_site": 1,
+          "ra_exit": "0x00000000",
+          "ra_saved": "0x00000000",
+          "real_epc": "0x80065C58",
+          "redirects": 1,
+          "restored": 0,
+          "same_thread": 0,
+          "seq": 130,
+          "sr": "0x40020401",
+          "take_pc": "0x80065C58",
+          "v0_exit": "0x00000000",
+          "v0_saved": "0x00000000",
+          "v1_exit": "0x00000000",
+          "v1_saved": "0x00000000",
+          "vblank": 1
+        },
+        {
+          "cdrom_active": 0,
+          "cycle": 2381043188,
+          "d44": "0xF7B6F254",
+          "dma_depth": 0,
+          "entry_sp": "0x801FFE18",
+          "exit_cycle": 0,
+          "exit_pc": "0x00000000",
+          "exit_reason": 0,
+          "frame": 163,
+          "imask": "0x0000002D",
+          "istat": "0x00000001",
+          "pump_site": 1,
+          "ra_exit": "0x00000000",
+          "ra_saved": "0x00000000",
+          "real_epc": "0x80065C58",
+          "redirects": 1,
+          "restored": 0,
+          "same_thread": 0,
+          "seq": 130,
+          "sr": "0x40020401",
+          "take_pc": "0x80065C58",
+          "v0_exit": "0x00000000",
+          "v0_saved": "0x00000000",
+          "v1_exit": "0x00000000",
+          "v1_saved": "0x00000000",
+          "vblank": 1
+        }
+      ],
+      "last_ticks": [
+        79,
+        79
+      ],
+      "scenario": "stock"
+    },
+    {
+      "exception_fields": [
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 162,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x8006CC14",
+          "ra": "0x80069AEC",
+          "s6": "0x00000000",
+          "s7": "0x00000000",
+          "sp": "0x8007CE3C",
+          "sr": "0x40020404",
+          "step": 1
+        },
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 161,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x8006CE48",
+          "ra": "0x80069AEC",
+          "s6": "0x00000000",
+          "s7": "0x00000000",
+          "sp": "0x8007CE04",
+          "sr": "0x40020404",
+          "step": 1
+        }
+      ],
+      "irq_progress": [
+        {
+          "cycle": 2412019662,
+          "irq": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000001"
+          }
+        },
+        {
+          "cycle": 2624403609,
+          "irq": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000021",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000021"
+          }
+        }
+      ],
+      "irqctx_last": [
+        {
+          "cdrom_active": 0,
+          "cycle": 2381043188,
+          "d44": "0xF7B6F254",
+          "dma_depth": 0,
+          "entry_sp": "0x801FFE18",
+          "exit_cycle": 0,
+          "exit_pc": "0x00000000",
+          "exit_reason": 0,
+          "frame": 162,
+          "imask": "0x0000002D",
+          "istat": "0x00000001",
+          "pump_site": 1,
+          "ra_exit": "0x00000000",
+          "ra_saved": "0x00000000",
+          "real_epc": "0x80065C58",
+          "redirects": 1,
+          "restored": 0,
+          "same_thread": 0,
+          "seq": 130,
+          "sr": "0x40020401",
+          "take_pc": "0x80065C58",
+          "v0_exit": "0x00000000",
+          "v0_saved": "0x00000000",
+          "v1_exit": "0x00000000",
+          "v1_saved": "0x00000000",
+          "vblank": 1
+        },
+        {
+          "cdrom_active": 0,
+          "cycle": 2381043188,
+          "d44": "0xF7B6F254",
+          "dma_depth": 0,
+          "entry_sp": "0x801FFE18",
+          "exit_cycle": 0,
+          "exit_pc": "0x00000000",
+          "exit_reason": 0,
+          "frame": 161,
+          "imask": "0x0000002D",
+          "istat": "0x00000001",
+          "pump_site": 1,
+          "ra_exit": "0x00000000",
+          "ra_saved": "0x00000000",
+          "real_epc": "0x80065C58",
+          "redirects": 1,
+          "restored": 0,
+          "same_thread": 0,
+          "seq": 130,
+          "sr": "0x40020401",
+          "take_pc": "0x80065C58",
+          "v0_exit": "0x00000000",
+          "v0_saved": "0x00000000",
+          "v1_exit": "0x00000000",
+          "v1_saved": "0x00000000",
+          "vblank": 1
+        }
+      ],
+      "last_ticks": [
+        79,
+        79
+      ],
+      "scenario": "lle"
+    },
+    {
+      "exception_fields": [
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 162,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x8006CEAC",
+          "ra": "0x80069AEC",
+          "s6": "0x00000000",
+          "s7": "0x00000000",
+          "sp": "0x8007CE04",
+          "sr": "0x40020404",
+          "step": 1
+        },
+        {
+          "cause": "0x00000400",
+          "dim_x": 2,
+          "dim_z": 16,
+          "epc": "0x80065C58",
+          "frame": 161,
+          "gp": "0x8007DAC0",
+          "mode": 4294967295,
+          "pc": "0x8006CDE4",
+          "ra": "0x80069AEC",
+          "s6": "0x00000000",
+          "s7": "0x00000000",
+          "sp": "0x8007CE04",
+          "sr": "0x40020404",
+          "step": 1
+        }
+      ],
+      "instrumented_witness": [
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801d80 width=2 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801d82 width=2 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801db0 width=2 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801db2 width=2 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801daa width=2 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801800 width=1 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801802 width=1 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_BLOCK tick=78 addr=1f801802 width=1 write=1 frozen=1 func=00000f40",
+        "BTJ_PROJECTION_THAW pc=80065c18 func=00000f40 ra=80063b10 cycles=400066 budget=400000",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=000018bc",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=00001858",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=000017f4",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=00001794",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=00004a4c",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=00002458",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801070 width=4 write=0 frozen=0 func=00002458",
+        "BTJ_PROJECTION_BLOCK tick=79 addr=1f801074 width=4 write=0 frozen=0 func=00002458"
+      ],
+      "irq_progress": [
+        {
+          "cycle": 2405689298,
+          "irq": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000001",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000001",
+            "vblank_acked": 81,
+            "vblank_delivered": 81,
+            "vblank_raised": 205
+          }
+        },
+        {
+          "cycle": 2646436342,
+          "irq": {
+            "BEV": 0,
+            "IEc": 0,
+            "IM2": 1,
+            "cop0_sr": "0x40020404",
+            "dicr": "0x00900000",
+            "dpcr": "0x3B3BBB33",
+            "i_mask": "0x0000002D",
+            "i_stat": "0x00000021",
+            "id": 1,
+            "ok": true,
+            "pending": "0x00000021",
+            "vblank_acked": 81,
+            "vblank_delivered": 81,
+            "vblank_raised": 631
+          }
+        }
+      ],
+      "irqctx_last": [
+        {
+          "cdrom_active": 0,
+          "cycle": 2381043188,
+          "d44": "0xF7B6F254",
+          "dma_depth": 0,
+          "entry_sp": "0x801FFE18",
+          "exit_cycle": 0,
+          "exit_pc": "0x00000000",
+          "exit_reason": 0,
+          "frame": 162,
+          "imask": "0x0000002D",
+          "istat": "0x00000001",
+          "pump_site": 1,
+          "ra_exit": "0x00000000",
+          "ra_saved": "0x00000000",
+          "real_epc": "0x80065C58",
+          "redirects": 1,
+          "restored": 0,
+          "same_thread": 0,
+          "seq": 130,
+          "sr": "0x40020401",
+          "take_pc": "0x80065C58",
+          "v0_exit": "0x00000000",
+          "v0_saved": "0x00000000",
+          "v1_exit": "0x00000000",
+          "v1_saved": "0x00000000",
+          "vblank": 1
+        },
+        {
+          "cdrom_active": 0,
+          "cycle": 2381043188,
+          "d44": "0xF7B6F254",
+          "dma_depth": 0,
+          "entry_sp": "0x801FFE18",
+          "exit_cycle": 0,
+          "exit_pc": "0x00000000",
+          "exit_reason": 0,
+          "frame": 161,
+          "imask": "0x0000002D",
+          "istat": "0x00000001",
+          "pump_site": 1,
+          "ra_exit": "0x00000000",
+          "ra_saved": "0x00000000",
+          "real_epc": "0x80065C58",
+          "redirects": 1,
+          "restored": 0,
+          "same_thread": 0,
+          "seq": 130,
+          "sr": "0x40020401",
+          "take_pc": "0x80065C58",
+          "v0_exit": "0x00000000",
+          "v0_saved": "0x00000000",
+          "v1_exit": "0x00000000",
+          "v1_saved": "0x00000000",
+          "vblank": 1
+        }
+      ],
+      "last_ticks": [
+        79,
+        79
+      ],
+      "scenario": "probe-trace"
+    }
+  ],
+  "scope": "Actual original source camera target/CD command conflict from retained Level09 ready checkpoint. HLE/LLE comparison and read-only instrumentation; no audio/IRQ bypass in this diagnostic."
+}

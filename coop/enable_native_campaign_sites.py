@@ -134,3 +134,24 @@ assert len(ix)==1
 i=ix[0];current=json.loads(lines[i].split('=',1)[1]);current_int={int(x,16)for x in current}
 lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}'for x in sorted(gates-current_int)])+'\n'
 p.write_text(''.join(lines))
+
+# Original camera scanner's device-effect gates (not ordinary camera branches).
+rows=Path(__file__).with_name('btj_native_camera_audio_contract.h').read_text().splitlines();gates=set();entries=set()
+for row in rows:
+ if not row.startswith('    {'):continue
+ fields=[int(v,16) for v in re.findall(r'0x([0-9a-f]+)u',row.split(',"')[0])]
+ gates.update((fields[1],fields[3]))
+ if fields[5]:entries.add(fields[5])
+for key,values in [('mod_instruction_sites',gates),('mod_function_entry_funcs',entries)]:
+ lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith(key+' = [')];assert len(ix)==1
+ i=ix[0];current=json.loads(lines[i].split('=',1)[1]);old={int(v,16)for v in current}
+ lines[i]=key+' = '+json.dumps(current+[f'0x{x:08X}'for x in sorted(values-old)])+'\n';p.write_text(''.join(lines))
+
+# Original native death-animation completion branches, guarded at runtime.
+if '--boss-handoff' in sys.argv[2:]:
+ rows=Path(__file__).with_name('btj_native_boss_lifecycle_contract.h').read_text().splitlines();gates=set()
+ for row in rows:
+  if row.startswith('    {'):
+   fields=[int(v,16) for v in re.findall(r'0x([0-9a-f]+)u',row.split(',"')[0])];gates.add(fields[6])
+ lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith('mod_instruction_sites = [')];assert len(ix)==1
+ i=ix[0];current=json.loads(lines[i].split('=',1)[1]);old={int(v,16)for v in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}'for x in sorted(gates-old)])+'\n';p.write_text(''.join(lines))

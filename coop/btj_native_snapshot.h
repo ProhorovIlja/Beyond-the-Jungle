@@ -132,6 +132,9 @@ static int btj_snapshot_validate(const uint8_t *data,uint32_t len) {
 /* Restore only canonical host mirrors. This is shared by persistent loading
  * and the ephemeral local-render checkpoint; neither path allocates. */
 static void btj_snapshot_apply_host(const BTJHostSnapshot *v) {
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    native_camera_local_target=0u;
+#endif
     private_storage=v->storage;private_table=v->table;private_heap=v->heap;private_end=v->end;
     generation=v->generation;ctor_tick=v->ctor_tick;gpu_storage=v->gpu_storage;draw_tick=v->draw_tick;
     ctor_attempted=(int)v->ctor_attempted;pose_attempted=(int)v->pose_attempted;ctor_failed=(int)v->ctor_failed;

@@ -5456,8 +5456,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_SCENE_ROUTE)
-        .compatibility_id="btj-native-coop-integrated-v74-scene-route-qa",
+#if defined(BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE)
+        .compatibility_id="btj-native-coop-integrated-v75-boss-lifecycle-qa",
+#elif defined(BTJ_COOP_TEST_SCENE_ROUTE)
+        .compatibility_id="btj-native-coop-integrated-v75-scene-route-qa",
 #elif defined(BTJ_COOP_TEST_ROLLBACK)
         .compatibility_id="btj-native-coop-integrated-v73-rollback-qualification",
 #elif defined(BTJ_COOP_TEST_BOSS_VALVE)
@@ -5485,7 +5487,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v74-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v75-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5606,11 +5608,21 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
         if(!psx_game_register_netplay_function_entry(native_boss_controllers[i].entry,boss_controller_entry)||
            !psx_game_register_netplay_instruction(native_boss_controllers[i].ret,native_boss_controllers[i].ret_word,boss_controller_return))abort();
 #ifdef BTJ_COOP_TEST_BOSS_MOTION
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    for(unsigned i=0;i<sizeof native_boss_lifecycle/sizeof native_boss_lifecycle[0];++i)
+        if(!psx_game_register_netplay_instruction(native_boss_lifecycle[i].gate,native_boss_lifecycle[i].gate_word,boss_lifecycle_gate))abort();
+#endif
     for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)
         if(!psx_game_register_netplay_instruction(native_boss_target_sites[i].pc,native_boss_target_sites[i].word,boss_target_site))abort();
 #endif
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
+    for(unsigned i=0;i<sizeof native_camera_audio/sizeof native_camera_audio[0];++i){
+        const NativeCameraAudio *a=&native_camera_audio[i];
+        if(!psx_game_register_netplay_instruction(a->xa,a->xa_word,native_camera_audio_gate)||
+           !psx_game_register_netplay_instruction(a->volume,a->volume_word,native_camera_audio_gate)||
+           (a->sound&&!psx_game_register_netplay_function_filter(a->sound,native_camera_audio_cue)))abort();
+    }
     for(unsigned i=0;i<sizeof native_password_continue/sizeof native_password_continue[0];++i){const NativePasswordContinue *r=&native_password_continue[i];if(!psx_game_register_netplay_instruction(r->pc,r->word,campaign_password_continue))abort();}
     for(unsigned i=1;i<NATIVE_ACTOR_FACTORY_COUNT;++i)if(!psx_game_register_netplay_function_entry(native_actor_factories[i].entry,ctor_entry)||!psx_game_register_netplay_function_entry(native_actor_runtimes[i].actor,update_entry)||!psx_game_register_netplay_function_entry(native_render_bindings[i].flip,local_view_flip)||!psx_game_register_netplay_instruction(native_world_bindings[i].gate,native_world_bindings[i].gate_word,campaign_world_region_gate))abort();
     for(unsigned i=1;i<NATIVE_ACTOR_RUNTIME_COUNT;++i)for(unsigned j=0;j<2u;++j){

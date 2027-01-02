@@ -20,6 +20,9 @@ _Static_assert(BOSS_FINISH_P1_FRAME+4u<=ARENA_BYTES,"boss finish anchor");
 
 _Static_assert(BOSS_BANK+60u*4u<=BOSS_STEPS&&BOSS_LAST+4u<=0x1200u,"boss movement bank");
 #include "btj_native_boss_phase.h"
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+#include "btj_native_boss_lifecycle.h"
+#endif
 static void boss_motion_probe(CPUState *cpu,const NativeBossController *control) {
     if(native_projection_probe_active||!g_psx_ram||g_psx_ram_mask!=0x1fffffu)return;
     const unsigned level=control->level;const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
@@ -40,6 +43,9 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     if(!identity(d->motion,d->entry_sha)||!identity(d->call,d->call_sha)||d->gp!=control->gp)return;
     const uint32_t p1=psx_mod_read_word(control->root),p2=psx_mod_read_word(s);
     if(!ram(p1,NODE_BYTES)||p2<private_heap||p2>private_end-NODE_BYTES||psx_mod_read_word(control->table)!=p1)return;
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    if(boss_lifecycle_mask(s)&2u)return;
+#endif
     const uint32_t steps=psx_mod_read_word(s+BOSS_STEPS);
     if(steps&&psx_mod_read_word(s+BOSS_LAST)==tick)return;
     /* The original chain wait animation belongs to the player who reaches
@@ -153,6 +159,9 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     uint64_t control_cycles=0,motion_cycles=0;int charged1=0,charged2=0;
+#ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
+    if(steps&&held==5u)(void)boss_lifecycle_fixture_damage(cpu,boss_lifecycle(level),control->ret,1u);
+#endif
     (void)psx_mod_call_guest_uncharged_counted(cpu,control->entry,control->ret,held_native,pressed_native,probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged1,&control_cycles);
     *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
@@ -186,6 +195,10 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     }
 #endif
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    const NativeBossLifecycle *death=boss_lifecycle(level);
+    const uint32_t mode_after_contact=psx_mod_read_word(death->mode);
+#endif
     const uint32_t phase_after=gladiator?psx_mod_read_word(d->gp+0x138u):0u;
     const uint32_t phase_code=gladiator?psx_mod_read_word(d->gp+0x13cu):0u,phase_last=gladiator?psx_mod_read_word(d->gp+0x194u):0u;
 
@@ -242,6 +255,9 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     }
     const uint32_t hp=(int32_t)hp_after_contact>0?hp_after_contact:0u;
     psx_mod_write_word(s+P2_HEALTH,hp);
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    boss_lifecycle_mark(death,1u,(int32_t)hp_after_contact,mode_after_contact);
+#endif
     if(psx_mod_read_word(s+P2_PICKUP_INIT)!=1u){
         const uint32_t options=psx_mod_read_word(d->gp+(gladiator?0xcu:level==13u?0xb0u:0xb8u));
         if(ram(options,0x1acu)){

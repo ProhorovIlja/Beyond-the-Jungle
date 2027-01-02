@@ -35,6 +35,16 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
         }
     }
 #endif
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+    boss_lifecycle_pre(d);
+#ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
+    PsxNetPad fixture_damage;
+    if(psx_mod_read_word(private_storage+BOSS_STEPS)&&psx_netplay_sim_pad(0,&fixture_damage)&&((~fixture_damage.buttons)&0xffffu)==5u){
+        if(boss_lifecycle_fixture_damage(cpu,boss_lifecycle(d->level),d->ret,0u))boss_lifecycle_pre(d);
+        cpu->gpr[4]=cpu->gpr[5]=0u;
+    }
+#endif
+#endif
     boss_motion_probe(cpu,d);
 #endif
     if(!trace())return;

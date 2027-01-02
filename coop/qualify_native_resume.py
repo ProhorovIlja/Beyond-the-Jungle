@@ -69,7 +69,7 @@ def run(opt):
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
-            env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='rollback' if opt.rollback_qualification else 'delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            env=dict(os.environ,PSX_BIOS_HLE=str(opt.bios_hle),PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='rollback' if opt.rollback_qualification else 'delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
             if opt.rollback_qualification:
                 env.update(RNET_SIM_LATENCY_MS=str(opt.rollback_latency),RNET_SIM_JITTER_MS=str(opt.rollback_jitter),RNET_SIM_LOSS_PCT=str(opt.rollback_loss),RNET_SIM_SEED=str(0x5eed1234+i))
             f=(here/f'peer{i}.log').open('w');files.append(f);render_args=['--headless','--renderer','software'] if opt.boss_software else ['--headless-opengl','--renderer','opengl'];ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay',*render_args,'--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
@@ -111,6 +111,9 @@ def run(opt):
                     obs=dict(status=status,fields=fields)
                     if len(observations)>=2 and all(status[i]['tick']==observations[-1]['status'][i]['tick']==observations[-2]['status'][i]['tick'] for i in (0,1)) and 'runtime' not in observations[-1]:
                         obs['runtime']=[{name:q(i,name) for name in ('irq_state','timers_state','cycles_to_next_event','irq_exc_stats','gpu_state')} for i in (0,1)]
+                        obs['irqctx']=[q(i,'irqctx_ring',count=8) for i in (0,1)]
+                        obs['restore_trace']=[q(i,'restore_trace',count=12)for i in (0,1)]
+                        obs['guest_stack']=[q(i,'read_ram',addr=fields[i]['sp'],len=128)for i in (0,1)]
                     observations.append(obs);print('DIAG_NATIVE_LEVEL09',obs,flush=True)
                     (here/'stage-ready-diagnostic-progress.json').write_text(json.dumps(observations,indent=2))
                     if min(v['tick']for v in status)>=start+opt.stage_movement_ticks:break
@@ -120,7 +123,7 @@ def run(opt):
             q(opt.stage_movement_seat,'set_input',port=1,buttons='0xffff')
             rows=common_rows(NATIVE_PERSIST_PATTERN)
             h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1))
-            report=dict(scope='Actual Level09 cold ready state diagnostic, no source RAM writes.',renderer='software'if opt.boss_software else 'opengl',wire=opt.stage_movement_wire,movement_seat=opt.stage_movement_seat,start=start,progress=observations,actor_samples=rows,common_digests=common,digest_match=all(h0[t]==h1[t]for t in common),ok=bool(observations and min(x['tick']for x in observations[-1]['status'])>=start+opt.stage_movement_ticks))
+            report=dict(scope='Actual Level09 cold ready state diagnostic, no source RAM writes.',renderer='software'if opt.boss_software else 'opengl',bios_hle=opt.bios_hle,wire=opt.stage_movement_wire,movement_seat=opt.stage_movement_seat,start=start,progress=observations,actor_samples=rows,common_digests=common,digest_match=all(h0[t]==h1[t]for t in common),ok=bool(observations and min(x['tick']for x in observations[-1]['status'])>=start+opt.stage_movement_ticks))
             (here/'stage-ready-diagnostic.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('DIAG_NATIVE_RESULT',report,flush=True)
             return
         if opt.stage_constructor_resume:
@@ -248,6 +251,52 @@ def run(opt):
                 try:wait(idle,100)
                 except RuntimeError:print('BOSS_NATIVE_IDLE_NOT_OBSERVED',flush=True)
             start=q(1,'netplay_status')['tick']
+            if opt.qualify_boss_lifecycle:
+                # Separate fixture build drives actual source damage routine
+                # through each player's pad. No debug writes to game state.
+                hp_addr={12:0x8005a4fc,13:0x80067b94,14:0x8005c9cc}[level];mode_addr={12:0x8005a66c,13:0x80067c60,14:0x8005ca88}[level];fatal={12:13,13:19,14:19}[level]
+                base=0x9f000000;mask=base+0x1260;steps=base+0x11f0;gen=base+0x1268
+                dead=re.compile(rf'BTJ_BOSS_NATIVE_DEAD level={level} tick=(\d+) seat=(\d+) hp=(-?\d+) mode=(\d+) mask=(\d+)')
+                hold=re.compile(rf'BTJ_BOSS_NATIVE_WAIT level={level} tick=(\d+) seat=0 mask=1 frame=(\d+)')
+                admit=re.compile(rf'BTJ_BOSS_NATIVE_RETRY_ADMIT level={level} tick=(\d+) mask=3')
+                retry=re.compile(rf'BTJ_BOSS_NATIVE_RETRY_DONE level={level} tick=(\d+) native_hp=(-?\d+) mode=(\d+) generation=(\d+)')
+                qa=re.compile(rf'BTJ_BOSS_QA_DAMAGE level={level} tick=(\d+) seat=(\d+) source=([0-9a-f]+) hp=(-?\d+)/(-?\d+) mode=(\d+) cycles=(\d+)')
+                def val(a):return [readword(a,4,i) for i in(0,1)]
+                def tick():return q(0,'netplay_status')['tick']
+                def setpad(seat,wire):q(seat,'set_input',port=1,buttons=wire)
+                wait(lambda:min(val(steps))>=2,90);wait(lambda:min(val(hp_addr))>0,90)
+                before=dict(tick=tick(),hp=val(hp_addr),mode=val(mode_addr),step=val(steps),mask=val(mask),generation=val(gen))
+                initial_gen=max(before['generation']);fail=None;out={'before':before}
+                try:
+                    initial_mask=val(mask)
+                    if initial_mask==[0,0]:
+                        setpad(opt.boss_lifecycle_first_seat,'0xfffa')
+                        wait(lambda:val(mask) in ([1,1],[2,2]),90)
+                        setpad(opt.boss_lifecycle_first_seat,'0xffff')
+                    first_mask=val(mask)[0];assert first_mask in (1,2)
+                    first_seat=0 if first_mask==1 else 1;survivor=1-first_seat
+                    if first_seat==0:wait(lambda:shared(hold) or max(val(gen))>initial_gen,120)
+                    held_step=val(steps);held_tick=tick()
+                    setpad(survivor,'0xffef')
+                    wait(lambda:tick()>=held_tick+60 or max(val(gen))>initial_gen or val(mask)==[3,3],120)
+                    setpad(survivor,'0xffff')
+                    native_motion=[v for v in shared(motion) if held_tick<=int(v[1]) and v[3]!='0000' and v[-1]=='1' and (v[9]!='0'or v[10]!='0')]
+                    alive=dict(tick=tick(),hp=val(hp_addr),mode=val(mode_addr),step=val(steps),mask=val(mask),wait_count=len(shared(hold)),survivor=survivor,native_motion=native_motion)
+                    out['survivor']=alive
+                    if first_seat==0:
+                        assert shared(hold) and native_motion,'no original death-pose wait and live P2 movement'
+                    else:
+                        assert not [v for v in shared(motion) if int(v[1])>=held_tick and (not shared(retry) or int(v[1])<int(shared(retry)[-1][0]))],'dead P2 advanced before original retry'
+                    if max(val(gen))==initial_gen:
+                        if val(mask)!=[3,3]:setpad(survivor,'0xfffa')
+                        wait(lambda:val(mask)==[3,3] or max(val(gen))>initial_gen,120);setpad(survivor,'0xffff')
+                    wait(lambda:max(val(gen))>initial_gen and val(mask)==[0,0] and min(val(steps))>0,160)
+                    out['after_retry']=dict(tick=tick(),hp=val(hp_addr),mode=val(mode_addr),step=val(steps),mask=val(mask),generation=val(gen))
+                except (RuntimeError,AssertionError,ValueError,OSError)as err:fail=str(err)
+                finally:setpad(0,'0xffff');setpad(1,'0xffff')
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                out.update(scope='Controlled native boss damage-call fixture; original source fatal/retry gate, ordinary input, no real combat-hit qualification.',level=level,dead=shared(dead),waits=shared(hold),admit=shared(admit),retry=shared(retry),damage=shared(qa),canonical_matched_samples=common,ok=fail is None and match,error=fail)
+                (here/'boss-lifecycle.json').write_text(json.dumps(out,indent=2,sort_keys=True));print('BOSS_LIFECYCLE_RESULT',out,flush=True);return
             if opt.qualify_boss_movement:
                 # The actual original controller's first invocation can
                 # precede intro completion. Wait for the scoped native
@@ -1093,6 +1142,7 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-heal',action='store_true',help='Require three native healing effects in controlled fixture')
     p.add_argument('--stage-ready-diagnostic',action='store_true',help='Diagnose actual Level09 ready source state and original frame loop')
     p.add_argument('--retain-stage-ready',action='store_true',help='Retain real original gameplay state before movement qualification')
+    p.add_argument('--bios-hle',type=int,choices=(0,1),default=1,help='Select existing pinned stock BIOS path for diagnostic comparison')
     p.add_argument('--stage-movement-ticks',type=int,default=60)
     p.add_argument('--stage-movement-wire',default='0xffef')
     p.add_argument('--stage-movement-seat',type=int,choices=(0,1),default=1)
@@ -1119,6 +1169,8 @@ if __name__=='__main__':
     p.add_argument('--require-boss-target',action='store_true',help='Witness the original boss distance and angle calculations with selected input')
     p.add_argument('--boss-resume',action='store_true',help='Cold load a verified original boss development checkpoint')
     p.add_argument('--port-offset',type=int,default=0,help='Isolate an independent local two-peer test')
+    p.add_argument('--boss-lifecycle-first-seat',type=int,choices=(0,1),default=0)
+    p.add_argument('--qualify-boss-lifecycle',action='store_true',help='Controlled original native damage/retry fixture through both pads')
     p.add_argument('--qualify-boss-movement',action='store_true',help='Qualify authentic native boss 13/14 movement after original intro')
     p.add_argument('--require-boss-motion',action='store_true',help='Also exercise original private-controller motion in diagnostic boss profile')
     p.add_argument('--require-boss-handoff',action='store_true',help='Observe exact original boss construction and controller after stock handoff, not playable P2 combat')

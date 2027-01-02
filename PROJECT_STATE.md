@@ -965,3 +965,61 @@ both peers' identical original exception EPC 0x80065c58 (native VSync
 negative-mode query), SR IEc=0, VBlank pending. The precise stuck original
 interrupt callbacks and same EPC are now recorded; no speculative source
 or BIOS patch is being asserted. See v74-level09-long-runtime-diagnosis.json.
+
+### v75 — original camera/audio device ownership, Level09 unblocked
+
+After the cloud workspace reset, the exact branch, owned disc+BIOS and
+coordinated native checkpoints were recovered. The pinned ICE/WSS runtime
+built successfully (linked ICE and WSS present; external WAN not qualified).
+A stock HLE-vs-LLE comparison both stopped at the same original VSync EPC.
+Read-only instrumentation proved the cause: while running the original
+Level09 P2 camera target, a source region triggered CD/SPU audio commands
+inside the reversible device-blocking scope. At source tick 78, hardware
+writes were blocked, the original CD wait reached its real VSync query,
+and the stock uncharged-call budget thawed at 400066/400000 cycles with
+`ra=0x80063b10`; the subsequently delivered VBlank ISR could not acknowledge
+its real hardware inside the blocked scope. Evidence: v75-level09-audio-thaw.json.
+
+The shared source generator now derives/validates the original XA and SPU
+volume branch identities in **all 11 original overlays**, plus Level04's
+original sound-only call inside a camera transition. The private camera
+replay takes the game's existing non-device branch; actual native camera
+math, world, player controller and the canonical game's audio path remain
+intact. This prevents a second private view from operating the single shared
+CD/SPU device. Per-seat independent soundtrack/cue routing is NOT claimed.
+No speculative IRQ fix, disabling the renderer, or wholesale audio disable.
+Two independent actual game clients restored the real Level09 ready save,
+held actual P2 directional input through 244+ simulation ticks, committed 82
+matching actor rows (56 with input-dependent motion) and 40 complete local
+world/body/HUD render passes per seat. 49 exact native audio-gate events on
+both peers, zero cycle thaws, eight matching canonical digest samples. The
+previous failure at 79 is resolved in that run. See
+v75-level09-native-camera-owner.json. Diagnostic instrumentation was read-only
+and is not needed by the source ownership fix.
+
+Level10 loaded through the same retained original scene menu, constructed the
+native second actor at the real constructor, saved identical stock bytes at
+tick 1161, and entered gameplay through its original controller. 21 paired
+actor samples, P2 travelled 1800+ units, 20 valid full camera commits per
+seat, 52 matching canonical digests. See v75-level10-constructor.json and
+v75-level10-native-gameplay.json. This is representative original gameplay
+smoke coverage, not an entire level playthrough.
+
+A separately guarded three-boss lifecycle candidate derives the real fatal
+HP predicates and native death animation completion gates. A source damage
+fixture is private LAN QA only, not a shipping feature. Early Kryll run
+observed native P2 already dead in the old motion snapshot (HP -1), a source
+P1 damage call, one native retry, 22 original death-pose waits and 19 actual
+P2 horizontal source movements while P1 waited, followed by a natural P2
+fatal event and a second native retry. The initial test's expected-survivor
+assertion failed because the survivor actually died; retain the genuine
+observations as an incomplete test, do not claim all-boss lifecycle or combat.
+The ordinary unified build does not yet enable the unqualified lifecycle
+candidate. Subsequent controlled source tests must cover both seat orders,
+all bosses, actual original retry and resulting arena state.
+Bakuu's controlled native damage fixture subsequently passed: P1 original
+fatal damage at tick 68, source death wait, 28 native P2 movement samples,
+second source damage at tick 188, native both-dead retry admitted and
+original HP/state restored at tick 192, both private death bits cleared and
+P2 reseeded; matching digests. See v75-bakuu-lifecycle.json. This tests the
+source lifecycle policy, not the actual boss hit/finish/camera routes.

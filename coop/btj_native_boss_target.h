@@ -85,14 +85,25 @@ static void boss_target_site(CPUState *cpu,uint32_t address) {
     if(address==0x8002203cu){
         /* Source already computed its own P1 distance. No synthetic exit:
          * suppress only admission until P2 has genuinely reached the chain. */
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+        const unsigned dead=boss_lifecycle_mask(s);
+        const unsigned p1=(dead&1u)||cpu->gpr[2]==0u,p2=(dead&2u)||psx_mod_read_word(s+BOSS_CHAIN_READY)==1u;
+        if(dead==3u){cpu->gpr[2]=1u;return;}
+        if((dead&1u)&&p2)cpu->gpr[2]=0u;
+#else
         const unsigned p1=cpu->gpr[2]==0u,p2=psx_mod_read_word(s+BOSS_CHAIN_READY)==1u;
+#endif
         if(!p2)cpu->gpr[2]=1u;
         if(trace()&&(p1||p2))fprintf(stderr,"BTJ_BOSS_CHAIN_GATE tick=%u mask=%u admit=%u radius_dist=%u\n",
             psx_netplay_sim_tick(),p1|(p2<<1),p1&&p2,cpu->gpr[19]);
         return;
     }
     if(address==0x800220c8u){
-        if(psx_mod_read_word(d->state)==16u&&psx_mod_read_word(s+BOSS_CHAIN_READY)==1u){
+        if(psx_mod_read_word(d->state)==16u&&(psx_mod_read_word(s+BOSS_CHAIN_READY)==1u
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+           ||(boss_lifecycle_mask(s)&2u)
+#endif
+           )){
             psx_mod_write_word(s+BOSS_CHAIN_COMMIT,1u);
             if(trace())fprintf(stderr,"BTJ_BOSS_CHAIN_COMMIT tick=%u native_state=16\n",psx_netplay_sim_tick());
         }
@@ -107,7 +118,12 @@ static void boss_target_site(CPUState *cpu,uint32_t address) {
     const uint32_t bx=psx_mod_read_word(0x8006d8a4u),bz=psx_mod_read_word(0x8006d8acu);
     const uint64_t dist1=boss_distance2(bx,bz,p1x,p1z),dist2=boss_distance2(bx,bz,p2x,p2z);
     if(address==0x8002b134u){
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+        const unsigned dead=boss_lifecycle_mask(s);
+        const unsigned seat=(dead&2u)?0u:(dead&1u)?1u:(!psx_mod_read_word(s+BOSS_CHAIN_READY)&&dist2<dist1&&dist2!=UINT64_MAX&&dist1!=UINT64_MAX?1u:0u);
+#else
         const unsigned seat=!psx_mod_read_word(s+BOSS_CHAIN_READY)&&dist2<dist1&&dist2!=UINT64_MAX&&dist1!=UINT64_MAX?1u:0u;
+#endif
         psx_mod_write_word(s+BOSS_TARGET_SEAT,seat);
         psx_mod_write_word(s+BOSS_TARGET_TICK,tick);
     }

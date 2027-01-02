@@ -1,0 +1,315 @@
+diff --git a/runtime/runtime.cmake b/runtime/runtime.cmake
+index a2955ae..a7102da 100644
+--- a/runtime/runtime.cmake
++++ b/runtime/runtime.cmake
+@@ -2364,6 +2364,9 @@ function(psxrecomp_add_runtime_target target)
+     endif()
+     if(PSXRECOMP_HAS_LOBBY_CLIENT)
+         target_compile_definitions(${target} PRIVATE PSX_HAS_LOBBY_CLIENT=1)
++        find_package(CURL 8.14 REQUIRED)
++        target_sources(${target} PRIVATE "${PSXRECOMP_ROOT}/runtime/src/btj_wss.c")
++        target_link_libraries(${target} PRIVATE CURL::libcurl)
+     endif()
+     if(PSX_SETUP_WIZARD)
+         target_compile_definitions(${target} PRIVATE PSX_HAS_SETUP_WIZARD=1)
+diff --git a/runtime/src/psx_lobby_client.c b/runtime/src/psx_lobby_client.c
+index 0806636..c03e741 100644
+--- a/runtime/src/psx_lobby_client.c
++++ b/runtime/src/psx_lobby_client.c
+@@ -217,6 +217,8 @@ void psx_lobby_clear_launch_pending(void) {}
+ #else /* PSX_HAS_LOBBY_CLIENT */
+ 
+ #include "rnet_ws.h"
++#include "btj_wss.h"
++#include <stdatomic.h>
+ #include "rnet_sha1.h"
+ #include "recomp_net/address.h"
+ #include "recomp_net/host_relay.h"
+@@ -355,6 +357,28 @@ static LobbyClient g_lc = {
+     .filter_game_version = PSX_GAME_VERSION,
+ };
+ 
++static BtjWss *g_wss;
++static BtjWss *g_connect_worker_wss;
++static char g_wss_connect_url[2048];
++static int g_wss_io_failed;
++static int lobby_send_text(const char *text)
++{
++    if (g_wss) {
++        if (btj_wss_queue(g_wss, text)) {
++            g_wss_io_failed = 1;
++            return -1;
++        }
++        return 0;
++    }
++    return rnet_ws_write_text(g_lc.fd, text, 1) < 0 ? -1 : 0;
++}
++static void lobby_close_secure(void)
++{
++    btj_wss_close(g_wss);
++    g_wss = NULL;
++    g_wss_io_failed = 0;
++}
++
+ enum {
+     PSX_LOBBY_SIG_RTT_PING = 100,
+     PSX_LOBBY_SIG_RTT_PONG = 101,
+@@ -1289,8 +1313,8 @@ static int send_signal_to(const char *to_player_id, int type, int flag, const ch
+              "{\"op\":\"signal\",\"lobby_id\":\"%s\",\"to_player_id\":\"%s\","
+              "\"type\":%d,\"flag\":%d,\"text\":\"%s\"}",
+              lid_esc, to_esc, type, flag, esc);
+-    if (g_lc.handshake_done && g_lc.fd >= 0)
+-        return rnet_ws_write_text(g_lc.fd, msg, 1) < 0 ? -1 : 0;
++    if (g_lc.handshake_done && psx_lobby_connected())
++        return lobby_send_text(msg);
+     queue_send(msg);
+     return 0;
+ }
+@@ -1486,44 +1510,8 @@ const char *psx_lobby_default_url(void)
+ 
+ static int parse_ws_url(const char *url, char *host, size_t hcap, int *port, char *path, size_t pcap)
+ {
+-    const char *p = url;
+-    const char *slash;
+-    char hostport[192];
+-    char *colon;
+-    if (!url) {
+-        return -1;
+-    }
+-    if (strncmp(p, "ws://", 5) == 0) {
+-        p += 5;
+-    } else if (strncmp(p, "wss://", 6) == 0) {
+-        return -1; /* TLS not in this phase */
+-    }
+-    slash = strchr(p, '/');
+-    if (slash) {
+-        size_t n = (size_t)(slash - p);
+-        if (n >= sizeof(hostport)) {
+-            n = sizeof(hostport) - 1;
+-        }
+-        memcpy(hostport, p, n);
+-        hostport[n] = '\0';
+-        strncpy(path, slash, pcap - 1);
+-        path[pcap - 1] = '\0';
+-    } else {
+-        strncpy(hostport, p, sizeof(hostport) - 1);
+-        hostport[sizeof(hostport) - 1] = '\0';
+-        strncpy(path, "/", pcap - 1);
+-    }
+-    colon = strrchr(hostport, ':');
+-    if (colon && strchr(hostport, ']') == NULL) {
+-        *colon = '\0';
+-        *port = atoi(colon + 1);
+-        strncpy(host, hostport, hcap - 1);
+-    } else {
+-        strncpy(host, hostport, hcap - 1);
+-        *port = 8765;
+-    }
+-    host[hcap - 1] = '\0';
+-    return 0;
++    if (btj_wss_init()) return -1;
++    return btj_wss_parse_url(url, host, hcap, port, path, pcap);
+ }
+ 
+ static const char *json_get_str(const char *json, const char *key, char *out, size_t cap)
+@@ -2236,7 +2224,12 @@ void psx_lobby_set_local_match_caps(const PsxLobbyMatchCaps *caps)
+ 
+ static int queue_send(const char *json)
+ {
+-    if (!json || g_lc.pending_n >= 8 || strlen(json) >= sizeof(g_lc.pending_tx[0])) return 0;
++    if (g_wss)
++        return json && lobby_send_text(json) == 0;
++    if (!json || g_lc.pending_n >= 8 || strlen(json) >= sizeof(g_lc.pending_tx[0])) {
++        if (g_wss_connect_url[0]) g_wss_io_failed = 1;
++        return 0;
++    }
+     strcpy(g_lc.pending_tx[g_lc.pending_n], json);
+     g_lc.pending_n++;
+     return 1;
+@@ -2249,7 +2242,7 @@ static void flush_pending(void)
+         return;
+     }
+     for (i = 0; i < g_lc.pending_n; ++i) {
+-        rnet_ws_write_text(g_lc.fd, g_lc.pending_tx[i], 1);
++        if (lobby_send_text(g_lc.pending_tx[i]) < 0 && g_wss) break;
+     }
+     g_lc.pending_n = 0;
+ }
+@@ -3988,11 +3981,11 @@ static int set_block(int fd)
+ enum { PSX_LOBBY_CONNECT_TIMEOUT_MS = 3000 };
+ 
+ static int g_lc_tcp_connecting;
+-static unsigned g_connect_gen;
+-static volatile int g_connect_cancel;
+-static volatile int g_connect_worker_done;
+-static volatile int g_connect_worker_rc;
+-static volatile unsigned g_connect_worker_gen;
++static atomic_uint g_connect_gen;
++static atomic_int g_connect_cancel;
++static atomic_int g_connect_worker_done;
++static atomic_int g_connect_worker_rc;
++static atomic_uint g_connect_worker_gen;
+ static int g_connect_worker_fd;
+ #if defined(_WIN32)
+ static HANDLE g_connect_thread;
+@@ -4135,21 +4128,30 @@ static void *lobby_connect_worker(void *arg)
+     int fd = -1;
+     int rc;
+ 
+-    rc = lobby_tcp_connect(g_lc.host, g_lc.port, &fd);
+-    if (rc == 0 && !g_connect_cancel && gen == g_connect_gen)
+-        rc = lobby_send_ws_upgrade(fd, g_lc.host, g_lc.port, g_lc.path);
++    BtjWss *secure = NULL;
++    if (g_wss_connect_url[0]) {
++        rc = btj_wss_open(g_wss_connect_url, getenv("BTJ_WSS_CA_FILE"),
++                          PSX_LOBBY_MESSAGE_JSON_CAP, PSX_LOBBY_CONNECT_TIMEOUT_MS, &secure);
++    } else {
++        rc = lobby_tcp_connect(g_lc.host, g_lc.port, &fd);
++        if (rc == 0 && !g_connect_cancel && gen == g_connect_gen)
++            rc = lobby_send_ws_upgrade(fd, g_lc.host, g_lc.port, g_lc.path);
++    }
+     if (g_connect_cancel || gen != g_connect_gen) {
++        btj_wss_close(secure);
+         if (fd >= 0)
+             close(fd);
+         g_connect_worker_fd = -1;
+         g_connect_worker_rc = -1;
+     } else if (rc != 0) {
++        btj_wss_close(secure);
+         if (fd >= 0)
+             close(fd);
+         g_connect_worker_fd = -1;
+         g_connect_worker_rc = rc;
+     } else {
+         g_connect_worker_fd = fd;
++        g_connect_worker_wss = secure;
+         g_connect_worker_rc = 0;
+     }
+     g_connect_worker_gen = gen;
+@@ -4194,33 +4196,43 @@ static void lobby_finish_connect_worker(void)
+     int fd;
+     int rc;
+     unsigned gen;
++    BtjWss *secure;
+ 
+     if (!g_connect_worker_done)
+         return;
+     lobby_join_connect_worker();
+     fd = g_connect_worker_fd;
++    secure = g_connect_worker_wss;
++    g_connect_worker_wss = NULL;
+     rc = g_connect_worker_rc;
+     gen = g_connect_worker_gen;
+     g_connect_worker_fd = -1;
+     g_connect_worker_done = 0;
+     g_lc_tcp_connecting = 0;
+ 
+-    if (gen != g_connect_gen || rc != 0 || fd < 0) {
++    if (gen != g_connect_gen || rc != 0 || (fd < 0 && !secure)) {
++        btj_wss_close(secure);
+         if (fd >= 0)
+             close(fd);
+         return;
+     }
+ 
+     g_lc.fd = fd;
+-    set_nonblock(fd);
+-    lobby_store_connected_peer_ip(fd);
++    g_wss = secure;
++    if (secure) {
++        snprintf(g_lc.connected_peer_ip, sizeof(g_lc.connected_peer_ip), "%s",
++                 btj_wss_peer_ip(secure));
++    } else {
++        set_nonblock(fd);
++        lobby_store_connected_peer_ip(fd);
++    }
+     if (g_lc.connected_peer_ip[0] &&
+         strcmp(g_lc.connected_peer_ip, g_lc.host) != 0) {
+         fprintf(stderr, "psx_lobby: WS connected peer %s (url host %s)\n",
+                 g_lc.connected_peer_ip, g_lc.host);
+     }
+     g_lc.connected = 1;
+-    g_lc.handshake_done = 0;
++    g_lc.handshake_done = secure != NULL;
+     g_lc.rx_http_len = 0;
+ }
+ 
+@@ -4308,6 +4320,7 @@ int psx_lobby_connect(const char *ws_url)
+         close(g_lc.fd);
+         g_lc.fd = -1;
+     }
++    lobby_close_secure();
+     lobby_client_reset_keep_identity();
+ 
+ #if defined(_WIN32)
+@@ -4325,6 +4338,12 @@ int psx_lobby_connect(const char *ws_url)
+         return -1;
+     }
+ 
++    {
++        const char *url = ws_url ? ws_url : psx_lobby_default_url();
++        g_wss_connect_url[0] = 0;
++        if (!strncmp(url, "wss://", 6))
++            snprintf(g_wss_connect_url, sizeof g_wss_connect_url, "%s", url);
++    }
+     g_connect_cancel = 0;
+     g_connect_worker_done = 0;
+     g_connect_worker_rc = -1;
+@@ -4372,12 +4391,13 @@ void psx_lobby_disconnect(void)
+     if (g_lc.fd >= 0) {
+         close(g_lc.fd);
+     }
++    lobby_close_secure();
+     lobby_client_reset_keep_identity();
+ }
+ 
+ int psx_lobby_connected(void)
+ {
+-    return g_lc.connected && g_lc.fd >= 0;
++    return g_lc.connected && (g_wss || g_lc.fd >= 0);
+ }
+ 
+ int psx_lobby_connecting(void)
+@@ -4727,6 +4747,23 @@ void psx_lobby_pump(void)
+     if (!psx_lobby_connected()) {
+         return;
+     }
++    if (g_wss) {
++        unsigned budget = 64;
++        char text[PSX_LOBBY_MESSAGE_JSON_CAP];
++        flush_pending();
++        if (g_wss_io_failed || btj_wss_flush(g_wss) < 0) {
++            psx_lobby_disconnect();
++            return;
++        }
++        while (budget--) {
++            int rc = btj_wss_recv(g_wss, text, sizeof text);
++            if (rc < 0) { psx_lobby_disconnect(); return; }
++            if (!rc) break;
++            handle_server_json(text);
++            if (!g_wss || !psx_lobby_connected()) return;
++        }
++        goto after_receive;
++    }
+     if (!g_lc.handshake_done) {
+         n = recv(g_lc.fd, buf, sizeof(buf), 0);
+         if (n < 0) {
+@@ -4802,6 +4839,7 @@ void psx_lobby_pump(void)
+             break;
+         }
+     }
++after_receive:
+     /* Host STUN advertise (may briefly close the waiting-room RTT sock). */
+     lobby_host_advertise_tick();
+     /* Local UDP broadcast: host announce / guest cache for list RTT. */
+@@ -5772,8 +5810,8 @@ int psx_lobby_send_signal(int type, int flag, const char *text)
+              "\"type\":%d,\"flag\":%d,\"text\":\"%s\"}",
+              lid_esc, type, flag, esc);
+     /* Write immediately — ICE candidates arrive in bursts larger than pending_tx. */
+-    if (g_lc.handshake_done && g_lc.fd >= 0) {
+-        if (rnet_ws_write_text(g_lc.fd, msg, 1) < 0)
++    if (g_lc.handshake_done && psx_lobby_connected()) {
++        if (lobby_send_text(msg) < 0)
+             return -1;
+         return 0;
+     }

@@ -1,0 +1,49 @@
+{
+  "base": "ed19f87ae6b43dc44ac4dcc6f9396d110c3a3252",
+  "net_pin": "7a4d330ecf995b881d167234da3c0b01675fd512",
+  "juice_pin": "3c40a3545b6b1b62c7adee7f8f2bd58aa290afd6",
+  "server_source_review_pin": "a39d1d448df914602fb00078fb62ce6a42eb0f4f",
+  "compiler": "GCC 14.2.0 Linux",
+  "baseline_sdp": {
+    "passed": 9,
+    "failed": 5,
+    "exit": 1
+  },
+  "patched_sdp": {
+    "passed": 14,
+    "failed": 0,
+    "exit": 0
+  },
+  "session_run": {
+    "exit": 0,
+    "scenarios": [
+      {
+        "case": "direct",
+        "matched_ticks_per_peer": 160,
+        "state_bytes": 262144
+      },
+      {
+        "case": "force_turn",
+        "matched_ticks_per_peer": 160,
+        "state_bytes": 262144,
+        "to_turn_datagrams": 3026,
+        "blocked_during_session": 0
+      },
+      {
+        "case": "auto_ice_turn_selected",
+        "matched_ticks_per_peer": 160,
+        "state_bytes": 262144,
+        "to_turn_datagrams": 3070,
+        "blocked_during_session": 16
+      }
+    ],
+    "digest": "b828dbff",
+    "network_boundary_selftest": true
+  },
+  "scope": "loopback UDP, synthetic inputs and synthetic STATE buffer, real embedded libjuice TURN server and test-only direct peer deny filter",
+  "automatic_restart_timer_qualified": false,
+  "actual_title_build_qualified": false,
+  "public_WAN_qualified": false,
+  "secure_WSS_qualified": false,
+  "live_lobby_qualified": false
+}

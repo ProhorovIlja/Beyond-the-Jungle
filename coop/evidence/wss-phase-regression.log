@@ -1,0 +1,9 @@
+localhost flow flow: FLOW PASS: two ordered TX, 10000-byte fragmented RX, ping, ack 
+localhost flow reject: REJECT PASS btj_wss: connect failed (60)
+127.0.0.1 flow reject: REJECT PASS btj_wss: connect failed (60)
+localhost binary invalid: INVALID FRAME PASS 
+localhost oversize invalid: INVALID FRAME PASS 
+guest PINNED CLIENT PASS: worker, welcome, hello, list, rename, disconnect psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "guest" for game "btj-transport-test"
+host PINNED CLIENT PASS: worker, welcome, hello, list, rename, disconnect psx_lobby: WS connected peer 127.0.0.1 (url host localhost)
+psx_lobby: hello as "host" for game "btj-transport-test"

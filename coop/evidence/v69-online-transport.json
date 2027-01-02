@@ -1,0 +1,21 @@
+{
+  "base": "8ba6070966c575f03e51b1d958ab28f5514afd82",
+  "recomp_net": "7a4d330ecf995b881d167234da3c0b01675fd512",
+  "libjuice": "3c40a3545b6b1b62c7adee7f8f2bd58aa290afd6",
+  "compiler": "GCC 14.2.0 linux",
+  "source_blobs_verified": 129,
+  "build_method": "direct C compiler, static libraries; no CMake available",
+  "profile_contract_tests_passed": 7,
+  "actual_capability_match_passed": 2,
+  "actual_capability_mismatch_rejected": 2,
+  "upstream_tests": [
+    {"name": "host_ice_test", "exit": 0, "pass_lines": 51},
+    {"name": "ice_rtt_test", "exit": 0, "pass_lines": 5},
+    {"name": "lobby_ice_launch_test", "exit": 0, "pass_lines": 17},
+    {"name": "ice_hub_test", "exit": 0, "pass_lines": 20, "note": "Case D silent-seat delivery check skipped; ICE-state assertions passed"}
+  ],
+  "network_scope": "localhost UDP; no public WAN qualification",
+  "native_title_cmake_qualified": false,
+  "windows_qualified": false,
+  "wan_qualified": false
+}

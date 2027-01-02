@@ -10,8 +10,11 @@ fi
 root="$1"; cue="$(realpath "$2")"; bios="$(realpath "$3")"
 [[ -f "$cue" && -f "$bios" ]] || { echo "Owned CUE/BIOS missing" >&2; exit 2; }
 [[ ! -e "$root" ]] || { echo "Choose a new private work directory" >&2; exit 2; }
-for cmd in git python cmake ninja cc c++; do command -v "$cmd" >/dev/null || { echo "Missing tool: $cmd" >&2; exit 2; }; done
 source_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+# Validate the selected transport before creating a work directory or cloning.
+source "$source_dir/btj_network_mode.sh"
+btj_network_configure
+for cmd in git python cmake ninja cc c++; do command -v "$cmd" >/dev/null || { echo "Missing tool: $cmd" >&2; exit 2; }; done
 mkdir -p -- "$root"; root="$(realpath "$root")"
 kit="$root/kit"
 git clone --depth 1 --branch v0.1.2 https://github.com/alexbeavs-ps1-ports/pitfall-3d-beyond-the-jungle-recomp.git "$kit"
@@ -22,6 +25,21 @@ git -C "$kit/psxrecomp" submodule update --init --depth 1
 [[ "$(git -C "$kit/recomp-ui" rev-parse HEAD)" == 11918821052db9d29f741cddce8f70ac43fe5731 ]]
 [[ "$(git -C "$kit/psxrecomp/lib/recomp-net" rev-parse HEAD)" == 7a4d330ecf995b881d167234da3c0b01675fd512 ]]
 [[ "$(git -C "$kit/psxrecomp/lib/retcomm-rbengine" rev-parse HEAD)" == 28a2a472986a7d692d0378a22e756b0936413507 ]]
+# Correct the pinned ICE candidate filter only for the explicit online profile.
+# The pinned transport library, not the title simulation, owns this policy.
+if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
+  net="$kit/psxrecomp/lib/recomp-net"
+  git -C "$net" apply --check "$source_dir/recomp-net-turn-sdp-filter.patch"
+  git -C "$net" apply "$source_dir/recomp-net-turn-sdp-filter.patch"
+  git -C "$net" diff --check
+  git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-wss-lobby.patch"
+  git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-wss-lobby.patch"
+  git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-ice-room-phase.patch"
+  git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-ice-room-phase.patch"
+  git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-rematch-ready.patch"
+  git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-rematch-ready.patch"
+  cp "$source_dir/btj_wss.c" "$source_dir/btj_wss.h" "$kit/psxrecomp/runtime/src/"
+fi
 for patch in reserved-actor-input netplay-instruction-hooks netplay-overlay-instructions; do
   git -C "$kit/psxrecomp" apply --check "$source_dir/psxrecomp-$patch.patch"
   git -C "$kit/psxrecomp" apply "$source_dir/psxrecomp-$patch.patch"
@@ -90,12 +108,18 @@ case "${BTJ_BUILD_MODE:-ordinary}" in
     ;;
   *) echo "Invalid BTJ_BUILD_MODE" >&2; exit 2 ;;
 esac
+# Wire phase epoch is incompatible with clients from the old experimental profile.
+if [[ "${BTJ_NETWORK_MODE:-lan}" == online ]]; then
+  python "$source_dir/btj_online_identity.py" "$kit/btj_native_ingress.c"
+fi
 git -C "$kit" diff --check
 git -C "$kit/psxrecomp" diff --check
 # The original project generator enforces its known retail identities.
 (cd "$kit"; python psxrecomp/psxrecomp_cli.py generate --project-root "$kit" --config "$kit/game.toml" --disc "$cue" --bios "$bios" --no-toolchain-download) > "$root/generate.log" 2>&1
+cp "$source_dir/btj_network.cmake" "$source_dir/btj_network_capability.c" "$kit/"
+printf '\ninclude("${CMAKE_CURRENT_SOURCE_DIR}/btj_network.cmake")\n' >> "$kit/CMakeLists.txt"
 args=(-S "$kit" -B "$root/build" -G Ninja -DCMAKE_BUILD_TYPE=Debug '-DCMAKE_C_FLAGS_DEBUG=-O0 -g0' '-DCMAKE_CXX_FLAGS_DEBUG=-O0 -g0'
-  -DPSXRECOMP_FORCE_SETUP_HOST=OFF -DPSXRECOMP_REQUIRE_GAME_C=ON -DRNET_ENABLE_ICE=OFF -DSDL_UNIX_CONSOLE_BUILD=ON)
+  -DPSXRECOMP_FORCE_SETUP_HOST=OFF -DPSXRECOMP_REQUIRE_GAME_C=ON -DSDL_UNIX_CONSOLE_BUILD=ON "${btj_network_args[@]}")
 # Optional private Debian GL headers; no system package installation.
 if [[ -n "${BTJ_GL_SYSROOT:-}" ]]; then
   inc="$(realpath "$BTJ_GL_SYSROOT")/usr/include"
@@ -107,5 +131,7 @@ if [[ -n "${BTJ_GL_SYSROOT:-}" ]]; then
 fi
 cmake "${args[@]}" > "$root/configure.log" 2>&1
 cmake --build "$root/build" --parallel "${BTJ_BUILD_JOBS:-4}" > "$root/build.log" 2>&1
+"$root/build/btj_network_capability" > "$root/network-capability.json"
+cat "$root/network-capability.json"
 sha256sum "$root/build/pitfall_3d_beyond_the_jungle"
 echo "Private native build complete. A linked executable is not gameplay qualification."

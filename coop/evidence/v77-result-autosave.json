@@ -1,0 +1,39 @@
+{
+  "autosave_status": [
+    {
+      "generation": 2,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "save",
+      "last_slot": 0,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    },
+    {
+      "generation": 2,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "save",
+      "last_slot": 0,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    }
+  ],
+  "level": 2,
+  "ok": true,
+  "reward": [
+    [
+      "136",
+      "0",
+      "5",
+      "5"
+    ]
+  ],
+  "save_bytes": 1836416,
+  "save_sha256": "a047d9321ea42cb0139dbc6c00a42f489fa050f992da058895b220e740e19073",
+  "scope": "Actual original native results, before either confirmation; stock automatic coordinated save, no manual save RPC."
+}

@@ -71,7 +71,7 @@ static int btj_snapshot_ready(void) {
        psx_mod_read_word(private_storage+NP_COMPLETE)==1u&&
        psx_mod_read_word(private_storage+P2_PICKUP_BEGIN_TICK)==psx_netplay_sim_tick()&&
        psx_mod_read_word(private_storage+P2_PICKUP_END_TICK)!=psx_netplay_sim_tick()){
-#ifdef BTJ_COOP_TEST_ROLLBACK
+#if defined(BTJ_COOP_TEST_ROLLBACK) || defined(BTJ_COOP_CAMPAIGN_UNIFIED)
         if(!campaign_pickup_snapshot_safe()){
             if(trace())fprintf(stderr,"BTJ_ROLLBACK_SNAPSHOT_WAIT tick=%u reason=pickup-in-progress\n",psx_netplay_sim_tick());
             return 0;
@@ -102,7 +102,7 @@ static int btj_snapshot_write(uint8_t *out, uint32_t len) {
     PstW w; pst_w_init(&w,out,len);
     for (unsigned i=0;i<BTJ_SNAPSHOT_WORDS;++i)
         if (!pst_w_u32(&w,words[i])) return 0;
-#ifdef BTJ_COOP_TEST_ROLLBACK
+#if defined(BTJ_COOP_TEST_ROLLBACK) || defined(BTJ_COOP_CAMPAIGN_UNIFIED)
     if(trace()&&w.written==len)fprintf(stderr,"BTJ_ROLLBACK_SNAPSHOT_WRITTEN tick=%u level=%u generation=%u bytes=%u\n",psx_netplay_sim_tick(),private_storage?psx_mod_read_word(private_storage+P2_CAMPAIGN_LEVEL):0,generation,len);
 #endif
     return w.written==len;
@@ -181,7 +181,7 @@ static void btj_snapshot_read(const uint8_t *data,uint32_t len) {
     BTJHostSnapshot v;
     if (!btj_snapshot_decode(data,len,&v)) abort();
     btj_snapshot_apply_host(&v);
-#ifdef BTJ_COOP_TEST_ROLLBACK
+#if defined(BTJ_COOP_TEST_ROLLBACK) || defined(BTJ_COOP_CAMPAIGN_UNIFIED)
     if(trace())fprintf(stderr,"BTJ_ROLLBACK_SNAPSHOT_RESTORED tick=%u level=%u generation=%u bytes=%u\n",psx_netplay_sim_tick(),private_storage?psx_mod_read_word(private_storage+P2_CAMPAIGN_LEVEL):0,generation,len);
 #endif
     draw_probe_logged=draw_model_reason=draw_model_node=pickup_end_samples=0;

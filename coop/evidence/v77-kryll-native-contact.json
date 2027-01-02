@@ -1,0 +1,73 @@
+{
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96,
+    128
+  ],
+  "contact_examples": [
+    [
+      "14",
+      "1",
+      "1",
+      "64",
+      "64",
+      "64",
+      "64",
+      "12100",
+      "0",
+      "1",
+      "1"
+    ],
+    [
+      "17",
+      "2",
+      "1",
+      "64",
+      "64",
+      "64",
+      "64",
+      "12423",
+      "0",
+      "1",
+      "1"
+    ],
+    [
+      "20",
+      "3",
+      "1",
+      "64",
+      "64",
+      "64",
+      "64",
+      "12423",
+      "0",
+      "1",
+      "1"
+    ]
+  ],
+  "level": 13,
+  "move_count": 18,
+  "native_contact_hits": [
+    [
+      "128",
+      "39",
+      "1",
+      "64",
+      "64",
+      "-1",
+      "64",
+      "11887",
+      "0",
+      "1",
+      "1"
+    ]
+  ],
+  "native_contact_rows": 39,
+  "ok": true,
+  "scope": "Actual original stock boss constructor and native independent P2 controller/motion; no battle, shared effects or independent view qualification.",
+  "source_call_count": 6,
+  "valid_count": 39,
+  "world_move_count": 18
+}

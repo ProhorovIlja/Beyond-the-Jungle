@@ -1,0 +1,15 @@
+/* Actual original results frame helpers, used only while source result is active. */
+typedef struct {uint32_t level,entry;const char *sha;} NativeResultAutosave;
+static const NativeResultAutosave native_result_autosaves[]={
+    {0x1u,0x8002aa20u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x2u,0x8002b404u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x3u,0x8002ee8cu,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x4u,0x8002ebc0u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x5u,0x8002e1a0u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x6u,0x8002e7f4u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x7u,0x8002e5a0u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x8u,0x8002d2b8u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0x9u,0x80029f74u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0xau,0x8002c46cu,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+    {0xbu,0x80029b40u,"667baa1f6733605a74b3a6d4a57965d8c8c39d21917657bdee6c9f05d97af103"},
+};

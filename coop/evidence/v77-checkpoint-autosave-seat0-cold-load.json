@@ -1,0 +1,104 @@
+{
+  "campaign_presented_images": [],
+  "campaign_probe_level": 2,
+  "campaign_render_examples": [],
+  "campaign_render_frames_per_seat": [],
+  "campaign_render_matched_ticks": [],
+  "campaign_render_stats": [],
+  "expected_actor": [
+    -9457,
+    5423,
+    255
+  ],
+  "identical_saved_bytes": true,
+  "load_completion": [
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 0,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    },
+    {
+      "generation": 1,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "load",
+      "last_slot": 0,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    }
+  ],
+  "loaded_autosave_slot": 0,
+  "moved_actor": [
+    -9277,
+    5475,
+    255
+  ],
+  "moved_step": 142,
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 4,
+      "resolved_through": 0,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 1
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 0,
+      "resolved_through": 0,
+      "rollback": 0,
+      "stall": "wait_confirm",
+      "tick": 3
+    }
+  ],
+  "ok": true,
+  "postload_canonical_samples": [
+    0,
+    32,
+    64
+  ],
+  "postload_lives": 6,
+  "postload_native_overlap": 25,
+  "postload_original_camera_samples": 4,
+  "postload_separate_views": 0,
+  "restored_actor": [
+    -9457,
+    5469,
+    255
+  ],
+  "restored_step": 118,
+  "save_bytes": 1840554,
+  "save_sha256": "156a805ad3a22d0bfbba8cef2832e58dcb845359d3f1df5dbb3c3f6adb679847",
+  "save_target_tick": 86,
+  "saved_step": 117,
+  "scope": "Fresh matching native peers loaded an actual previously saved co-op slot using the stock coordinated PSXRecomp protocol; no replay/teleport."
+}

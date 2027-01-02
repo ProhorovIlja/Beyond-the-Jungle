@@ -103,6 +103,10 @@ if '--boss-handoff' in sys.argv[2:]:
  for line in target.read_text().splitlines():
   if line.startswith('    {'):
    fields=re.findall(r'0x([0-9a-f]+)u',line);ret.add(int(fields[0],16))
+ aim=Path(__file__).with_name('btj_native_boss_aim_contract.h')
+ for line in aim.read_text().splitlines():
+  if line.startswith('    {'):
+   fields=re.findall(r'0x([0-9a-f]+)u',line);ret.add(int(fields[1],16))
  for key,sites in [('mod_function_entry_funcs',entry),('mod_instruction_sites',ret)]:
   lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith(key+' = [')]
   if len(ix)!=1:raise SystemExit('missing configuration: '+key)
@@ -155,3 +159,10 @@ if '--boss-handoff' in sys.argv[2:]:
    fields=[int(v,16) for v in re.findall(r'0x([0-9a-f]+)u',row.split(',"')[0])];gates.add(fields[6])
  lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith('mod_instruction_sites = [')];assert len(ix)==1
  i=ix[0];current=json.loads(lines[i].split('=',1)[1]);old={int(v,16)for v in current};lines[i]='mod_instruction_sites = '+json.dumps(current+[f'0x{x:08X}'for x in sorted(gates-old)])+'\n';p.write_text(''.join(lines))
+
+# Original results frame clear helpers; no simulation or menu replacement.
+rows=Path(__file__).with_name('btj_native_result_autosave_contract.h').read_text().splitlines();entries=set()
+for row in rows:
+ if row.startswith('    {'):entries.add(int(re.findall(r'0x([0-9a-f]+)u',row)[1],16))
+lines=p.read_text().splitlines(keepends=True);ix=[i for i,v in enumerate(lines)if v.startswith('mod_function_entry_funcs = [')];assert len(ix)==1
+i=ix[0];current=json.loads(lines[i].split('=',1)[1]);old={int(v,16)for v in current};lines[i]='mod_function_entry_funcs = '+json.dumps(current+[f'0x{x:08X}'for x in sorted(entries-old)])+'\n';p.write_text(''.join(lines))

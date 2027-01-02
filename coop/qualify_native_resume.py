@@ -69,20 +69,68 @@ def run(opt):
         for i in (0,1):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
-            env=dict(os.environ,PSX_BIOS_HLE=str(opt.bios_hle),PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='rollback' if opt.rollback_qualification else 'delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            env=dict(os.environ,PSX_BIOS_HLE=str(opt.bios_hle),PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY=str(opt.rollback_input_delay if opt.rollback_qualification else 2),PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i+opt.port_offset}',PSX_NET_PEER=f'127.0.0.1:{29121-i+opt.port_offset}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='rollback' if opt.rollback_qualification else 'delay',BTJ_COOP_INPUT_TRACE='0' if opt.boss_untraced else '1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            if opt.qualify_autosave:env['BTJ_COOP_TEST_CHECKPOINT_SEAT']=str(opt.checkpoint_seat)
             if opt.rollback_qualification:
                 env.update(RNET_SIM_LATENCY_MS=str(opt.rollback_latency),RNET_SIM_JITTER_MS=str(opt.rollback_jitter),RNET_SIM_LOSS_PCT=str(opt.rollback_loss),RNET_SIM_SEED=str(0x5eed1234+i))
+                if opt.rollback_input_delay==0:env.update(RBE_RB_ZERO_DELAY='1',PSX_RB_HC_SILENT='0')
             f=(here/f'peer{i}.log').open('w');files.append(f);render_args=['--headless','--renderer','software'] if opt.boss_software else ['--headless-opengl','--renderer','opengl'];ps.append(subprocess.Popen([str(exe),'--no-launcher','--netplay',*render_args,'--game',str(kit/'game.toml'),'--disc',str(disc),'--bios',str(bios),'--data-dir',str(d),'--memcard-dir',str(mc),'--debug-port',str(ports[i])],cwd=kit,env=env,stdout=f,stderr=subprocess.STDOUT))
         def ready():
             s=[q(i,'netplay_status') for i in (0,1)]
             return s if all(a['active'] and a['players']==2 and a['tick']>=80 and not a['desync'] for a in s) else None
         st=wait(ready,180);print('FRESH_PEERS_READY',st,flush=True)
         if opt.rollback_qualification:assert all(x.get('rollback')==1 for x in st),'stock runtime refused rollback; no rollback qualification'
-        before=[q(i,'savestate_status') for i in (0,1)];print('FRESH_LOAD_REQUEST',q(0,'savestate',op='load',slot=9),flush=True)
+        before=[q(i,'savestate_status') for i in (0,1)];print('FRESH_LOAD_REQUEST',q(0,'savestate',op='load',slot=opt.load_slot),flush=True)
         def completed():
             s=[q(i,'savestate_status') for i in (0,1)]
-            return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==9 and v['pending']==0 for v,a in zip(s,before)) else None
+            return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==opt.load_slot and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
+        if opt.qualify_rollback_replay:
+            # Native two-client stock rollback, no debug guest writes. The
+            # transport's existing test-only latency/loss simulator is used;
+            # all changing player input goes through normal physical pads.
+            assert opt.rollback_qualification and not opt.boss_resume
+            def post():return [t.split('peer ready, resuming lockstep')[-1] for t in logs()]
+            def status():return [q(i,'netplay_status') for i in (0,1)]
+            def advance(n):
+                start=min(v['tick'] for v in status())
+                return wait(lambda:min(v['tick'] for v in status())>=start+n,120)
+            wait(lambda:all(NATIVE_PERSIST_PATTERN.search(t) for t in post()),90)
+            initial=status();actions=[]
+            for k in range(12):
+                seat=k%2;wire=('0xffef','0xffdf','0xffbf','0xff7f')[k%4]
+                start=status();q(seat,'set_input',port=1,buttons=wire)
+                advance(9);q(seat,'set_input',port=1,buttons='0xffff');advance(6)
+                actions.append(dict(seat=seat,wire=wire,start=[v['tick']for v in start],end=[v['tick']for v in status()]))
+            # Require ample post-action confirmed frontier, not a local-only
+            # display tick. The default engine may lag after a real episode.
+            advance(160)
+            last_action=max(max(a['end']) for a in actions)
+            wait(lambda:min(v['resolved_through'] for v in status())>=last_action+96,150)
+            end=status();postlog=post()
+            restores=[re.findall(r'BTJ_ROLLBACK_SNAPSHOT_RESTORED tick=(\d+) level=(\d+) generation=(\d+) bytes=(\d+)',t)for t in postlog]
+            # Rollback replays can emit repeated historical samples. Only
+            # judge resolved samples after the changing inputs and last
+            # restore, not discarded speculations (retain actual raw logs).
+            after=max([max(a['end']) for a in actions]+[int(r[0]) for rr in restores for r in rr])
+            from qualify_live_evidence import DIGEST,DIGEST_PAYLOAD
+            final=[]
+            for t in postlog:
+                rows={}
+                for n,payload in DIGEST.findall(t):
+                    if int(n)>after and DIGEST_PAYLOAD.fullmatch(payload.strip()):rows[int(n)]=payload.strip()
+                final.append(rows)
+            common=sorted(set(final[0])&set(final[1]));confirmed=[x for x in common if x<=min(v['resolved_through']for v in end)]
+            match=bool(len(confirmed)>=2 and all(final[0][x]==final[1][x]for x in confirmed))
+            actor_rows=[NATIVE_PERSIST_PATTERN.findall(t)for t in postlog]
+            moves=[len([v for v in rr if int(v[4],16)&0xf000 and v[-1]=='1' and (v[8]!='0' or v[9]!='0')]) for rr in actor_rows]
+            replays=[re.findall(r'rb replay (\d+)\.\.(\d+)',t)for t in postlog]
+            commits=[re.findall(r'rb episode commit through=(\d+)',t)for t in postlog]
+            posts=[re.findall(r'rb post sent tip=(\d+) dig_m=([0-9a-f]+)',t)for t in postlog]
+            replay_match=sorted(set(replays[0])&set(replays[1]));commit_match=sorted(set(commits[0])&set(commits[1]));post_match=sorted(set(posts[0])&set(posts[1]))
+            recorded=bool(all(restores) and replay_match and commit_match and post_match)
+            result=dict(scope='Actual unified native campaign runtime; two real peers, native input under stock transport simulation. No WAN claim.',level=prior['level'],network=dict(one_way_latency_ms=opt.rollback_latency,jitter_ms=opt.rollback_jitter,loss_percent=opt.rollback_loss,requested_delay=opt.rollback_input_delay),initial=initial,end=end,actions=actions,restores=restores,matching_replays=replay_match,matching_episode_commits=commit_match,matching_post_digests=post_match,confirmed_ticks=confirmed,confirmed_match=match,native_directional_samples=moves,ok=match and all(moves) and all(v['rollback']==1 and not v['desync']for v in end),actual_resimulation_observed=recorded)
+            (here/'rollback-replay.json').write_text(json.dumps(result,indent=2,sort_keys=True));print('NATIVE_ROLLBACK_REPLAY',result,flush=True);return
         if opt.stage_ready_diagnostic:
             # Authentic stock state after the original gameplay controller
             # became ready. Diagnose whether the original frame advances
@@ -346,7 +394,8 @@ def run(opt):
                     r=dict(level=level,scope='Actual source boss loaded; isolated original controller/motion not qualified',source_controller=first,observations=observations,rows=shared(motion),ok=False,error=str(err))
                     (here/'boss-all-motion.json').write_text(json.dumps(r,indent=2));print('BOSS_ALL_MOTION_TIMEOUT',r,flush=True);return
                 actions=[]
-                for name,mask,n in [('forward','0xffef',60),('right','0xffdf',42),('neutral','0xffff',24)]:
+                route=[('back','0xffbf',60),('left','0xff7f',42),('neutral','0xffff',24)] if opt.boss_reverse_route else [('forward','0xffef',60),('right','0xffdf',42),('neutral','0xffff',24)]
+                for name,mask,n in route:
                     tick=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons=mask)
                     wait(lambda:q(1,'netplay_status')['tick']>=tick+n,120)
                     actions.append((name,tick,q(1,'netplay_status')['tick']))
@@ -388,7 +437,18 @@ def run(opt):
                     # Two independent native contacts with the original chain,
                     # using controlled coordinates only in the QA build.
                     wait(lambda:shared(motion),120)
-                    if opt.boss_p2_first:
+                    if opt.boss_survivor_first_dead is not None:
+                        deadseat=opt.boss_survivor_first_dead;survivor=1-deadseat
+                        # Existing source exact damage-call fixture; distinct
+                        # chord from native source chain placement.
+                        q(deadseat,'set_input',port=1,buttons='0xfff6')
+                        wait(lambda:[readword(0x9f001260,4,i)for i in(0,1)]==[1<<deadseat]*2,90)
+                        q(deadseat,'set_input',port=1,buttons='0xffff')
+                        q(survivor,'set_input',port=1,buttons='0xfff9')
+                        print('ORIGINAL_BOSS_SURVIVOR',survivor,'dead',deadseat,flush=True)
+                        if survivor==1:wait(lambda:shared(ready_chain),120)
+                        blocked='dead-seat-no-contact-required'
+                    elif opt.boss_p2_first:
                         q(1,'set_input',port=1,buttons='0xfff9')
                         wait(lambda:shared(ready_chain),120)
                         q(1,'set_input',port=1,buttons='0xffff')
@@ -434,7 +494,7 @@ def run(opt):
                     h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
                     statuses=[q(i,'netplay_status')for i in(0,1)]
                     assert all(v['active']and not v['desync']for v in statuses)
-                    report={'scope':'Cold stock victory result restore; no placement fixture required. Actual original two-seat confirmation gate, no following-stage claim.','chain_commit':commit,'p1_result':one,'p2_result':both,'canonical_matched_samples':common,'netplay_status':statuses,'ok':True}
+                    report={'scope':'Cold stock victory result restore; no placement fixture required. Actual original two-seat confirmation gate, no following-stage claim.','chain_commit':commit,'death_mask':[readword(0x9f001260,4,i)for i in(0,1)],'p1_result':one,'p2_result':both,'canonical_matched_samples':common,'netplay_status':statuses,'ok':True}
                     (here/'boss-result-only-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));return
                 ctor=re.compile(r'BTJ_CAMPAIGN_CONSTRUCTOR level=(\d+) previous=(\d+) generation=(\d+) carry=(\d+) root=([0-9a-f]+)')
                 if opt.boss_skip_movie:
@@ -468,7 +528,7 @@ def run(opt):
                 except RuntimeError:
                     st=[q(i,'netplay_status')for i in(0,1)]
                     regs=[q(i,'get_registers')for i in(0,1)]
-                    report={'scope':'Original two-seat Gladiator chain and result confirmed; next constructor not observed.','chain_gate_rows':shared(gate),'chain_commit':commit,'p1_result':one,'p2_result':both,'netplay_status':st,'pc_gp':[(r['pc'],r['gpr'][28])for r in regs],'movie_progress':progress,'ok':False}
+                    report={'scope':'Original two-seat Gladiator chain and result confirmed; next constructor not observed.','chain_gate_rows':shared(gate),'chain_commit':commit,'death_mask':[readword(0x9f001260,4,i)for i in(0,1)],'p1_result':one,'p2_result':both,'netplay_status':st,'pc_gp':[(r['pc'],r['gpr'][28])for r in regs],'movie_progress':progress,'ok':False}
                     (here/'boss-victory-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print('BOSS_HANDOFF_NOT_OBSERVED',report,flush=True);return
                 boot=re.compile(r'BTJ_CAMPAIGN_BOOTSTRAP level=5 tick=(\d+) p2=(-?\d+)/(-?\d+)/(-?\d+) hp=(\d+) lives=(\d+)')
                 assert next_actor[3]=='1',next_actor
@@ -513,7 +573,7 @@ def run(opt):
                 views=[render.findall(t)for t in post()]
                 if not opt.boss_software:assert all(len(v)>=3 and all(x[2:4]==('1','7') and x[9]==x[10] and x[11]=='1' for x in v)for v in views)
                 h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));assert common and all(h0[t]==h1[t] for t in common)
-                report={'scope':'Actual stock Gladiator checkpoint, original chain contacts, original victory animation/result branch and original next-stage loader; controlled chain coordinates only.','level':level,'chain_gate_rows':shared(gate),'chain_ready':shared(ready_chain),'chain_commit':commit,'p1_result':one,'p2_result':both,'next_original_actor':next_actor,'next_bootstrap':booted,'canonical_matched_samples':common,'movie_progress':progress,'next_actor_paired_rows':len(paired),'next_actor_moved':moved[-1],'next_render_frames_per_seat':[len(v)for v in views],'ok':True}
+                report={'scope':'Actual stock Gladiator checkpoint, original chain contacts, original victory animation/result branch and original next-stage loader; controlled chain coordinates only.','level':level,'chain_gate_rows':shared(gate),'chain_ready':shared(ready_chain),'chain_commit':commit,'death_mask':[readword(0x9f001260,4,i)for i in(0,1)],'p1_result':one,'p2_result':both,'next_original_actor':next_actor,'next_bootstrap':booted,'canonical_matched_samples':common,'movie_progress':progress,'next_actor_paired_rows':len(paired),'next_actor_moved':moved[-1],'next_render_frames_per_seat':[len(v)for v in views],'ok':True}
                 if opt.save_next_stage:
                     baseline=[q(i,'savestate_status')for i in(0,1)]
                     q(0,'savestate',op='save',slot=9)
@@ -700,6 +760,17 @@ def run(opt):
                 assert len(reward)==1 and int(reward[0][3])==min(99,int(reward[0][2])+max(0,int(reward[0][1])))
                 wait(lambda:q(0,'netplay_status')['tick']>=160,120)
                 print('ORIGINAL_RESULT_NATIVE_BONUS',reward,flush=True)
+                if opt.qualify_result_autosave:
+                    def saved_result():
+                        st=[q(i,'savestate_status')for i in(0,1)]
+                        return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==0 and x['pending']==0 for x,y in zip(st,loaded))else None
+                    auto=wait(saved_result,150)
+                    paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot00.pst'))for i in(0,1)]
+                    assert all(len(p)==1 for p in paths)
+                    hh=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert hh[0]==hh[1]
+                    receipt=dict(scope='Actual original native results, before either confirmation; stock automatic coordinated save, no manual save RPC.',level=int(level),reward=reward,autosave_status=auto,save_sha256=hh[0],save_bytes=paths[0][0].stat().st_size,ok=True)
+                    (here/'result-autosave.json').write_text(json.dumps(receipt,indent=2,sort_keys=True));shutil.copyfile(paths[0][0],here/'retained-result-autosave.pst');print('NATIVE_RESULT_AUTOSAVE',receipt,flush=True)
+
                 for i in (0,1):
                     ring=q(i,'present_image_ring_stats')
                     q(i,'present_image_ring_get',sequence=ring['newest_sequence'],path=str(here/f'result-seat{i}.png'))
@@ -1053,7 +1124,7 @@ def run(opt):
                 for rows in [pa,co,gr,cp]:
                     overlap=min(map(len,rows));assert rows[0][:overlap]==rows[1][:overlap], 'differing peer fixture rows'
                 assert [int(x[1]) for x in pa[0][:4]]==ids,'wrong original source target'
-                assert all(i in {int(x[1]) for x in co[0]} for i in ids),'source contact not witnessed for all four items'
+                assert all(i in {int(x[1]) for x in co[0]} for i in (ids[:3] if opt.qualify_autosave and opt.checkpoint_seat==0 else ids)),'source contact not witnessed for all selected P2 items'
                 valid=[x for x in gr[0] if int(x[2])+int(x[3])>0]
                 assert {(int(x[2]),int(x[3])) for x in valid}>= {(1,0),(0,1),(5,0)}, 'original stock/life awards missing'
                 for x in valid:
@@ -1079,6 +1150,20 @@ def run(opt):
                 xyz=q(i,'read_ram',addr='0x80085368',len=12)['hex'];native.append((states,xyz))
             assert native[0]==native[1] and native[0][0][:3]==['02','02','02'] and native[0][0][3]=='01','native world pickup bytes not shared'
             report={'scope':'Controlled placement beside actual original Level02 items in separate fixture-only build, no synthetic state or award; native two-peer co-op contact, grants and checkpoint commit. Not natural traversal.','placements':pa,'native_contacts':co,'native_heals':heals,'native_grants':gr,'native_checkpoint':cp,'canonical_matched_samples':common,'native_state_bytes':native[0][0],'native_checkpoint_xyz_hex':native[0][1],'netplay_status':status,'ok':True,'save_sha256':hashes[0]}
+            if opt.qualify_autosave:
+                def auto_completed():
+                    st=[q(i,'savestate_status')for i in(0,1)]
+                    return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==0 and x['pending']==0 for x,y in zip(st,loaded))else None
+                auto=wait(auto_completed,150)
+                paths=[list((here/f'data{i}'/'solo-cards').rglob('*slot00.pst'))for i in (0,1)]
+                assert all(len(p)==1 for p in paths),paths
+                digest=[hashlib.sha256(p[0].read_bytes()).hexdigest()for p in paths];assert digest[0]==digest[1]
+                assert all('btj-coop-v1' in str(p[0].relative_to(here))for p in paths)
+                assert all(saved[i].is_file()for i in(0,1)) and all(hashlib.sha256(saved[i].read_bytes()).hexdigest()==hashes[0]for i in(0,1))
+                if opt.checkpoint_seat==0:
+                    assert all('BTJ_CAMPAIGN_CHECKPOINT_SOURCE seat=0' in t for t in logs()),'P1 source witness missing'
+                report.update(autosave=True,autosave_slot=0,checkpoint_actor=opt.checkpoint_seat,autosave_bytes=paths[0][0].stat().st_size,autosave_sha256=digest[0],autosave_status=auto,separate_save_namespace=True,load_slot_unchanged=True)
+                shutil.copyfile(paths[0][0],here/'retained-checkpoint-autosave.pst')
             (here/'receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True));print(json.dumps(report),flush=True);return
         # Prove normal input advances after restore, not just snapshot ACK.
         q(1,'set_input',port=1,buttons='0xffef')
@@ -1157,6 +1242,7 @@ def run(opt):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--load-slot',type=int,choices=range(10),default=9)
     p.add_argument('--previous',type=Path,help='Private prior run directory with both original saves and logs')
     p.add_argument('--save',type=Path,help='Private byte-identical coordinated stock save retained from prior run')
     p.add_argument('--prior-receipt',type=Path,help='Verified source receipt for the retained private save')
@@ -1171,7 +1257,9 @@ if __name__=='__main__':
     p.add_argument('--stage-movement-wire',default='0xffef')
     p.add_argument('--stage-movement-seat',type=int,choices=(0,1),default=1)
     p.add_argument('--stage-constructor-resume',action='store_true',help='Resume authenticated original next stage constructor and use stock password continue')
+    p.add_argument('--qualify-rollback-replay',action='store_true',help='Exercise normal changing inputs under existing rollback and inspect actual stock restores')
     p.add_argument('--rollback-qualification',action='store_true',help='Require pinned stock rollback mode in a distinct development profile')
+    p.add_argument('--rollback-input-delay',type=int,choices=range(21),default=2,help='Private QA only; zero selects the existing legacy no-buffer stress mode')
     p.add_argument('--rollback-latency',type=int,default=0,help='Pinned recomp-net test-only one-way latency in milliseconds')
     p.add_argument('--rollback-jitter',type=int,default=0,help='Pinned recomp-net test-only jitter in milliseconds')
     p.add_argument('--rollback-loss',type=int,default=0,help='Pinned recomp-net test-only datagram loss percent')
@@ -1180,6 +1268,7 @@ if __name__=='__main__':
     p.add_argument('--boss-result-only',action='store_true',help='Stop after actual source two-seat result confirmation (cold result checkpoint)')
     p.add_argument('--boss-retain-result',action='store_true',help='Retain authentic native coordinated victory results checkpoint before voting')
     p.add_argument('--boss-software',action='store_true',help='Use the pinned stock software renderer for FMV diagnostic')
+    p.add_argument('--boss-survivor-first-dead',type=int,choices=(0,1),help='Private combined fixture: original source death of one seat before source chain escape')
     p.add_argument('--boss-p2-first',action='store_true',help='Use P2 chain contact before P1 in controlled QA')
     p.add_argument('--boss-skip-movie',action='store_true',help='Use original Start skip input after shared boss confirmation')
     p.add_argument('--require-boss-victory',action='store_true',help='Qualify original Gladiator chain escape, two confirmations and actual Level05 handoff')
@@ -1196,6 +1285,7 @@ if __name__=='__main__':
     p.add_argument('--boss-natural-wait',action='store_true',help='Normal unified native-dead P2 wait without fixture')
     p.add_argument('--boss-lifecycle-first-seat',type=int,choices=(0,1),default=0)
     p.add_argument('--qualify-boss-lifecycle',action='store_true',help='Controlled original native damage/retry fixture through both pads')
+    p.add_argument('--boss-reverse-route',action='store_true',help='Use genuine opposite directional inputs in boss qualification')
     p.add_argument('--qualify-boss-movement',action='store_true',help='Qualify authentic native boss 13/14 movement after original intro')
     p.add_argument('--require-boss-motion',action='store_true',help='Also exercise original private-controller motion in diagnostic boss profile')
     p.add_argument('--require-boss-handoff',action='store_true',help='Observe exact original boss construction and controller after stock handoff, not playable P2 combat')
@@ -1207,6 +1297,9 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-mechanisms',action='store_true',help='Require actual P2 source mechanism activation/damage')
     p.add_argument('--require-campaign-enemy-kill',action='store_true',help='Require actual P2 pad attack and original shared kill/score')
     p.add_argument('--require-campaign-enemies',action='store_true',help='Require actual original enemy scope and independent hit in controlled fixture')
+    p.add_argument('--qualify-result-autosave',action='store_true',help='Require actual automatic slot 0 stock coordinated save from original result panel')
+    p.add_argument('--qualify-autosave',action='store_true',help='Require actual automatic slot 0 stock coordinated save from real checkpoint fixture')
+    p.add_argument('--checkpoint-seat',type=int,choices=(0,1),default=1)
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     a=p.parse_args()
     if a.stage_constructor_resume and (a.previous or not a.save or not a.prior_receipt or a.boss_resume):p.error('stage-constructor-resume requires a private constructor save and its verified receipt')

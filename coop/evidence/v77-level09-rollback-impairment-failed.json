@@ -1,0 +1,20 @@
+{
+  "boot_digests": [
+    [
+      "b2108e8c"
+    ],
+    [
+      "1795d304"
+    ]
+  ],
+  "jitter_ms": 30,
+  "level": 9,
+  "loss_pct": 5,
+  "ok": false,
+  "one_way_latency_ms": 100,
+  "overflow": [
+    0,
+    517
+  ],
+  "scope": "Actual Level09 coordinated load under transport impairment; boot digest mismatch and simulator overflow; failed. No WAN claim."
+}

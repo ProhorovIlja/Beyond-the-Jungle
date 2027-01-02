@@ -1,0 +1,88 @@
+{
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160,
+    192,
+    224,
+    256,
+    288,
+    320,
+    352,
+    384,
+    416,
+    448
+  ],
+  "chain_commit": "73",
+  "death_mask": [
+    1,
+    1
+  ],
+  "first_dead_seat": 0,
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 1,
+      "resolved_through": 459,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 461
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 460,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 461
+    }
+  ],
+  "ok": true,
+  "p1_result": [
+    "422",
+    "2",
+    "1",
+    "0",
+    "1",
+    "0"
+  ],
+  "p2_result": [
+    "452",
+    "2",
+    "3",
+    "1",
+    "0",
+    "1"
+  ],
+  "scope": "Controlled source damage call and controlled original chain coordinates; original native victory and results confirmation for survivor; no artificial world/health store.",
+  "source_lifecycle_events": [
+    "BTJ_BOSS_NATIVE_DEAD level=12 tick=67 seat=0 hp=-1 mode=13 mask=1",
+    "BTJ_BOSS_CHAIN_READY tick=73 seat=1 native_state=16",
+    "BTJ_BOSS_SURVIVOR_CONTACT tick=73 seat=1 source=8001b8f8",
+    "BTJ_BOSS_SURVIVOR_CONTACT tick=73 seat=1 source=8001b970",
+    "BTJ_BOSS_CHAIN_COMMIT tick=73 native_state=16"
+  ]
+}

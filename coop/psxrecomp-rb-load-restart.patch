@@ -1,0 +1,132 @@
+diff --git a/runtime/include/psx_netplay_rb.h b/runtime/include/psx_netplay_rb.h
+index 276704d..6b3b59b 100644
+--- a/runtime/include/psx_netplay_rb.h
++++ b/runtime/include/psx_netplay_rb.h
+@@ -39,6 +39,10 @@ typedef struct PsxNetplayRbBindings {
+ void psx_netplay_rb_bind(const PsxNetplayRbBindings *b);
+ void psx_netplay_rb_start(void);
+ void psx_netplay_rb_shutdown(void);
++/* A coordinated user load resets network ticks to zero. Recreate the existing
++ * host timeline/ring while preserving restored CPU/IRQ resume state. Device
++ * observers still protect media present in the restored guest. */
++void psx_netplay_rb_restart_after_load(void);
+ /* Soft-return / rematch: wipe RB host residue that rb_shutdown leaves
+  * (follow-NACK, tip-dense FIFO, episode wire, dig0 latch). Safe with no session. */
+ void psx_netplay_rb_cold_reset(void);
+diff --git a/runtime/src/psx_netplay.c b/runtime/src/psx_netplay.c
+index 8b3ec5c..1722615 100644
+--- a/runtime/src/psx_netplay.c
++++ b/runtime/src/psx_netplay.c
+@@ -2109,9 +2109,10 @@ static void np_commit_load_sync(void)
+     g_np.needs_advance = 0;
+     g_np.latched_for_tick = 0;
+     /* staged_valid left set by prime — tip must match delay-prefix hold. */
+-    /* §95: load is a hard resync — drop leftover FMV DESYNC invent-hold. */
++    /* The network clock is a fresh era. Drop the old RB host timeline and
++     * snapshots, keeping the loaded CPU/device state and selected profile. */
+     if (g_np.rollback)
+-        psx_netplay_rb_clear_fmv_desync_hold("netplay load sync");
++        psx_netplay_rb_restart_after_load();
+ }
+ 
+ static void np_enter_load_ready(int slot)
+diff --git a/runtime/src/psx_netplay_rb.c b/runtime/src/psx_netplay_rb.c
+index fe20c15..610aa0c 100644
+--- a/runtime/src/psx_netplay_rb.c
++++ b/runtime/src/psx_netplay_rb.c
+@@ -5,6 +5,7 @@
+ #if !defined(PSX_HAS_RECOMP_NET)
+ void psx_netplay_rb_bind(const PsxNetplayRbBindings *b) { (void)b; }
+ void psx_netplay_rb_start(void) {}
++void psx_netplay_rb_restart_after_load(void) {}
+ void psx_netplay_rb_shutdown(void) {}
+ void psx_netplay_rb_cold_reset(void) {}
+ void psx_netplay_rb_poll(struct CPUState *cpu, uint32_t resume_pc)
+@@ -6617,19 +6618,22 @@ void psx_netplay_rb_bind(const PsxNetplayRbBindings *b)
+     g_bound = 1;
+ }
+ 
+-void psx_netplay_rb_start(void)
++static void rb_shutdown(int clear_guest_resume);
++
++static void rb_start(int clear_guest_resume)
+ {
+     RNetRbConfig cfg;
+     RNetRollbackVTable vt;
+     RNetSession *s = sess();
+     int delay;
+ 
+-    psx_netplay_rb_shutdown(); /* also clears IRQ resume latches */
++    rb_shutdown(clear_guest_resume);
+     if (!g_bound || !s)
+         return;
+     /* Rematch: belt-and-suspenders with interrupts_init (shutdown already
+      * cleared; re-clear after recreate path in case bind raced). */
+-    psx_irq_clear_resume_latches();
++    if (clear_guest_resume)
++        psx_irq_clear_resume_latches();
+ 
+     /* §96: dirty-VRAM tracking only while RB netplay is live. */
+     gpu_vram_dirty_set_tracking(1);
+@@ -6744,6 +6748,22 @@ void psx_netplay_rb_start(void)
+             (unsigned)snap_interval(), (unsigned)tip_dense_window());
+ }
+ 
++void psx_netplay_rb_start(void)
++{
++    rb_start(1);
++}
++
++void psx_netplay_rb_restart_after_load(void)
++{
++    /* A manual load starts a new tick domain, not another recovery episode.
++     * The existing reset owner drops old snapshots, authoritative ceilings,
++     * peer episode bookkeeping and media deadlines together. CPU/IRQ resume
++     * latches belong to the restored state and must remain intact. */
++    rb_start(0);
++    fprintf(stderr, "psxrecomp: rb host timeline restarted after netplay load\n");
++    fflush(stderr);
++}
++
+ void psx_netplay_rb_cold_reset(void)
+ {
+     /* Residue rb_shutdown historically left until the next rb_start — a
+@@ -6780,6 +6800,7 @@ void psx_netplay_rb_cold_reset(void)
+     g_stat_replay_ticks_total = 0;
+     g_pending_save_valid = 0;
+     g_pending_load_valid = 0;
++    g_auth_snap_through = 0;
+     g_pending_resume_valid = 0;
+     g_live_realign_pending = 0;
+     g_was_in_fmv = 0;
+@@ -6808,7 +6829,7 @@ void psx_netplay_rb_cold_reset(void)
+     g_last_good_bb_pc = 0;
+ }
+ 
+-void psx_netplay_rb_shutdown(void)
++static void rb_shutdown(int clear_guest_resume)
+ {
+     if (g_rb) {
+         rnet_rb_destroy(g_rb);
+@@ -6820,7 +6841,8 @@ void psx_netplay_rb_shutdown(void)
+     }
+     /* BYE / soft-exit: drop resume latches before lobby rematch so dig0 cannot
+      * see a prior-match game PC between shutdown and interrupts_init. */
+-    psx_irq_clear_resume_latches();
++    if (clear_guest_resume)
++        psx_irq_clear_resume_latches();
+     psx_netplay_rb_cold_reset();
+     gpu_vram_dirty_set_tracking(0);
+     boot_state_vram_mirror_reset();
+@@ -6899,6 +6921,11 @@ void psx_netplay_rb_shutdown(void)
+     g_rb_rtt_ema_ms = 0;
+ }
+ 
++void psx_netplay_rb_shutdown(void)
++{
++    rb_shutdown(1);
++}
++
+ /* Dense tip snaps: settle + digest lockstep/+tip (§26) — first Cross/Start
+  * after FMV still wants a near-tip load. Media uses fmv_media_snap_interval
+  * instead (§96); episodes into media remain refused. */

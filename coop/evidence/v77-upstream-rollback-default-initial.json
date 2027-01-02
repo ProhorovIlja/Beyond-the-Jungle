@@ -1,0 +1,293 @@
+{
+  "actions": [
+    {
+      "end": [
+        16,
+        22
+      ],
+      "seat": 0,
+      "start": [
+        1,
+        1
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        33,
+        38
+      ],
+      "seat": 1,
+      "start": [
+        16,
+        22
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        56,
+        49
+      ],
+      "seat": 0,
+      "start": [
+        33,
+        38
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        71,
+        64
+      ],
+      "seat": 1,
+      "start": [
+        56,
+        49
+      ],
+      "wire": "0xff7f"
+    },
+    {
+      "end": [
+        84,
+        79
+      ],
+      "seat": 0,
+      "start": [
+        72,
+        64
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        96,
+        96
+      ],
+      "seat": 1,
+      "start": [
+        84,
+        80
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        114,
+        111
+      ],
+      "seat": 0,
+      "start": [
+        96,
+        96
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        129,
+        128
+      ],
+      "seat": 1,
+      "start": [
+        114,
+        111
+      ],
+      "wire": "0xff7f"
+    },
+    {
+      "end": [
+        144,
+        144
+      ],
+      "seat": 0,
+      "start": [
+        129,
+        128
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        162,
+        160
+      ],
+      "seat": 1,
+      "start": [
+        144,
+        144
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        177,
+        176
+      ],
+      "seat": 0,
+      "start": [
+        162,
+        160
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        193,
+        192
+      ],
+      "seat": 1,
+      "start": [
+        177,
+        176
+      ],
+      "wire": "0xff7f"
+    }
+  ],
+  "actual_resimulation_observed": true,
+  "all_common_live_digest_ticks": [
+    0,
+    32,
+    64,
+    96,
+    128,
+    160,
+    192,
+    224,
+    256
+  ],
+  "all_common_live_digests_match": true,
+  "confirmed_match": false,
+  "confirmed_ticks": [
+    224
+  ],
+  "end": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 225,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 290
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 5,
+      "resolved_through": 259,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 288
+    }
+  ],
+  "initial": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 5,
+      "resolved_through": 0,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 0
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 4,
+      "resolved_through": 0,
+      "rollback": 1,
+      "stall": "boot_dig0_wait",
+      "tick": 1
+    }
+  ],
+  "level": 7,
+  "matched_commit": [
+    "88"
+  ],
+  "matched_episode_replay": [
+    [
+      "80",
+      "88"
+    ]
+  ],
+  "matched_post": [
+    [
+      "88",
+      "851ec753"
+    ]
+  ],
+  "native_directional_samples": [
+    9,
+    9
+  ],
+  "network": {
+    "jitter_ms": 30,
+    "loss_pct": 5,
+    "one_way_latency_ms": 120
+  },
+  "ok": false,
+  "restores": [
+    [
+      [
+        "86",
+        "7",
+        "1",
+        "56"
+      ]
+    ],
+    [
+      [
+        "82",
+        "7",
+        "1",
+        "56"
+      ]
+    ]
+  ],
+  "scope": "Actual unified native campaign runtime; two real peers, native input under stock transport simulation. No WAN claim. First run isolated from stricter post-action certificate; one post-action confirmed sample in medium run, actual episode independently witnessed on both.",
+  "upstream_backports": [
+    "9931615",
+    "beb2944",
+    "f08afbf",
+    "861b8d3",
+    "39520e2"
+  ]
+}

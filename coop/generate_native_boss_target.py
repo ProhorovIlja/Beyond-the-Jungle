@@ -21,8 +21,10 @@ def generate(path):
  assert word(0x80021fc8)==0x34120010 and word(0x800220ac)==0xaf920404
  assert word(0x8002202c)==0x344249ef and word(0x80022038)==0x0053102b
  assert word(0x80030dbc)==0x30a20040
+ assert word(0x8001b8f0)==0x8f820290 and word(0x8001b8f8)>>26==5
+ assert word(0x8001b968)==0x8f8302f0 and word(0x8001b970)>>26==4 and (word(0x8001b970)>>21)&31==3
  sites=(0x8002b134,0x8002b150,0x8002b16c,0x8002b178,0x8002b194,0x8002cc90,0x8002cc94,0x8002ccac,
-        0x8002e61c,0x8002e638,0x8002e658,0x8002e67c,0x8002e684,0x8002e6a0,0x8002203c,0x800220c8,0x80030dc0,0x80030ddc)
+        0x8002e61c,0x8002e638,0x8002e658,0x8002e67c,0x8002e684,0x8002e6a0,0x8002203c,0x800220c8,0x80030dc0,0x80030ddc,0x8001b970,0x8001b8f8)
  out=['/* Generated original target input/return sites; no game code body. */',
       'typedef struct {uint32_t pc,word;const char *sha;} NativeBossTargetSite;',
       'static const NativeBossTargetSite native_boss_target_sites[]={']

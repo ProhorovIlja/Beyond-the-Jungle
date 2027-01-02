@@ -1,0 +1,4 @@
+confirmed ancestry / promotion / replay / real mismatch controls PASS
+psxrecomp: rb FIRST CORE DIVERGE sim=1 local=00001111 peer=00009999 | local parts cpu=00000000 clk=00000000 tim=00000000 ram=00000000 dirty=00000000 av=00000000 cd=00000000 spu=00000000 mdec=00000000 aux=00000000 (compare peer rb live dig at same sim)
+psxrecomp: rb ABORT — resim core diverge sim=1 local=00001111 peer=00009999 (no false POST commit)
+psxrecomp: rb ABORT — resim core diverge sim=1 local=00001111 peer=00009999 (no false POST commit)

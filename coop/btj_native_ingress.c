@@ -9,6 +9,10 @@
 #include "mod_plugins.h"
 #include "mod_netplay.h"
 #include "psx_netplay.h"
+#if defined(BTJ_COOP_CHECKPOINT_AUTOSAVE)
+#include "psx_netplay_rb.h"
+#include "savestate.h"
+#endif
 #include "psx_sha256.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -547,6 +551,20 @@ static uint32_t generation, ctor_tick;
 static uint32_t gpu_storage,gpu_used[GPU_BLOCKS],draw_tick;
 static unsigned draw_probe_logged,draw_model_reason,draw_model_node,pickup_end_samples;
 static int ctor_attempted, pose_attempted, ctor_failed;
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+/* Host-only queue; never included in the shared simulation digest. A source
+ * event is accepted only when its canonical tick has been confirmed. */
+static struct {uint32_t level,id,tick,generation,status_generation;unsigned kind,inflight;} btj_autosave;
+static void btj_autosave_tick(void);
+static void btj_autosave_note(unsigned kind,unsigned level,unsigned id,uint32_t tick) {
+    if(!psx_netplay_is_host())return;
+    if(btj_autosave.kind==kind&&btj_autosave.level==level&&btj_autosave.id==id&&btj_autosave.tick==tick&&btj_autosave.generation==generation)return;
+    if(btj_autosave.inflight)return; /* an already coordinated save owns its tick */
+    PSXSavestateStatus st;savestate_get_status(&st);
+    btj_autosave.kind=kind;btj_autosave.level=level;btj_autosave.id=id;btj_autosave.tick=tick;btj_autosave.generation=generation;btj_autosave.status_generation=st.generation;
+}
+#endif
+
 #define ENEMY_VIEW_NODES 24u
 #define ENEMY_VIEW_CHILDREN 8u
 #define ENEMY_VIEW_ROOT 0x8008c9d8u
@@ -562,6 +580,9 @@ static EnemyViewPose enemy_view_cache[ENEMY_VIEW_SLOTS];
 #include "btj_native_snapshot_reserve.h"
 #endif
 static void reset_session(void) {
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+    memset(&btj_autosave,0,sizeof btj_autosave);
+#endif
 #ifdef BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER
     btj_snapshot_reset_reservations();
 #endif
@@ -5281,7 +5302,7 @@ static int local_view_draw(CPUState *cpu,void *user,uint32_t alpha) {
 #if !defined(BTJ_COOP_NATIVE_INTEGRATED) || defined(BTJ_COOP_TEST_FIXTURE)
 #error "Snapshot provider requires non-fixture integrated co-op"
 #endif
-#ifdef BTJ_COOP_TEST_ROLLBACK
+#if defined(BTJ_COOP_TEST_ROLLBACK) || defined(BTJ_COOP_CAMPAIGN_UNIFIED)
 static int campaign_pickup_snapshot_safe(void);
 #endif
 #include "btj_native_snapshot.h"
@@ -5322,7 +5343,42 @@ static void boss_result_confirm(CPUState *cpu,uint32_t address) {
 
 #include "btj_native_pickup_binding.h"
 #endif
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+#include "btj_native_result_autosave_contract.h"
+static void btj_autosave_tick(void) {
+    if(!btj_autosave.kind||!psx_netplay_is_host()||!private_storage||psx_mod_local_view_scope()||native_projection_probe_active||psx_netplay_rb_is_resimulating())return;
+    PSXSavestateStatus st;savestate_get_status(&st);
+    if(btj_autosave.inflight){
+        if(st.generation!=btj_autosave.status_generation&&!st.pending&&!psx_netplay_in_load_barrier()){
+            if(trace())fprintf(stderr,"BTJ_AUTOSAVE_COMPLETE level=%u id=%u kind=%u slot=0 ok=%d\n",btj_autosave.level,btj_autosave.id,btj_autosave.kind,st.last_ok&&!st.last_load&&st.last_slot==0);
+            memset(&btj_autosave,0,sizeof btj_autosave);
+        }
+        return;
+    }
+    if(st.generation!=btj_autosave.status_generation&&st.last_load){memset(&btj_autosave,0,sizeof btj_autosave);return;}
+    const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
+    if(generation!=btj_autosave.generation||psx_mod_read_word(s+P2_CAMPAIGN_LEVEL)!=btj_autosave.level||
+       (btj_autosave.kind==1u&&(!psx_mod_read_word(s+CP_COMMITTED)||psx_mod_read_word(s+P2_CHECKPOINT_ID)!=btj_autosave.id||psx_mod_read_word(s+CP_COMMIT_TICK)!=btj_autosave.tick))||
+       (btj_autosave.kind==2u&&!(psx_mod_read_word(s+P2_RESULT_STATE)&RESULT_BONUS))){memset(&btj_autosave,0,sizeof btj_autosave);return;}
+    if(tick<=btj_autosave.tick||psx_netplay_resolved_through()<btj_autosave.tick||st.pending||psx_netplay_in_load_barrier()||psx_netplay_rb_active()||psx_netplay_rb_tip_holding()||psx_netplay_rb_load_pending()||(btj_autosave.kind==1u&&!btj_snapshot_ready()))return;
+    btj_autosave.status_generation=st.generation;
+    if(psx_netplay_request_save(0)&&psx_netplay_in_load_barrier()){
+        btj_autosave.inflight=1u;
+        if(trace())fprintf(stderr,"BTJ_AUTOSAVE_REQUEST level=%u id=%u kind=%u event=%u tick=%u slot=0\n",btj_autosave.level,btj_autosave.id,btj_autosave.kind,btj_autosave.tick,tick);
+    }
+ }
+static void btj_result_autosave_frame(CPUState *cpu,uint32_t address){
+    const uint32_t s=private_storage;if(!s||!cpu||!psx_netplay_is_host()||!btj_autosave.kind||btj_autosave.kind!=2u)return;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    if(!level||level>NATIVE_ACTOR_RUNTIME_COUNT||!(psx_mod_read_word(s+P2_RESULT_STATE)&RESULT_BONUS))return;
+    const NativeResultAutosave *r=&native_result_autosaves[level-1u];
+    if(r->level==level&&address==r->entry&&cpu->gpr[28]==native_actor_runtimes[level-1u].gp&&identity(r->entry,r->sha))btj_autosave_tick();
+}
+#endif
 static void local_view_flip(CPUState *cpu,uint32_t addr) {
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+    btj_autosave_tick();
+#endif
     const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
     if(s&&cpu){const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
@@ -5456,7 +5512,9 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     static const PSXModNetplayProfile profile = {
         .plugin_id=ID,
 #ifdef BTJ_COOP_EXPERIMENTAL_CAMPAIGN
-#if defined(BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE)
+#if defined(BTJ_COOP_TEST_BOSS_SURVIVOR_FIXTURE)
+        .compatibility_id="btj-native-coop-integrated-v77-boss-survivor-qa",
+#elif defined(BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE)
         .compatibility_id="btj-native-coop-integrated-v75-boss-lifecycle-qa",
 #elif defined(BTJ_COOP_TEST_SCENE_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v75-scene-route-qa",
@@ -5487,7 +5545,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #elif defined(BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE)
         .compatibility_id="btj-native-coop-integrated-v68-campaign-pickup-only-fixture",
 #else
-        .compatibility_id="btj-native-coop-integrated-v76-campaign-probe",
+        .compatibility_id="btj-native-coop-integrated-v77-campaign-probe",
 #endif
 #elif defined(BTJ_COOP_EXPERIMENTAL_RECOVERY)
         .compatibility_id="btj-native-coop-integrated-v57-recovery-probe",
@@ -5558,7 +5616,7 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
 #else
         .compatibility_id="btj-native-coop-context-v45",
 #endif
-#ifdef BTJ_COOP_TEST_ROLLBACK
+#if defined(BTJ_COOP_TEST_ROLLBACK) || defined(BTJ_COOP_CAMPAIGN_UNIFIED)
 #if !defined(BTJ_COOP_EXPERIMENTAL_CAMPAIGN) || !defined(BTJ_COOP_EXPERIMENTAL_SNAPSHOT_PROVIDER)
 #error "Rollback qualification requires the stock snapshot provider and original campaign"
 #endif
@@ -5612,6 +5670,8 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
     for(unsigned i=0;i<sizeof native_boss_lifecycle/sizeof native_boss_lifecycle[0];++i)
         if(!psx_game_register_netplay_instruction(native_boss_lifecycle[i].gate,native_boss_lifecycle[i].gate_word,boss_lifecycle_gate))abort();
 #endif
+    for(unsigned i=0;i<sizeof native_boss_aim/sizeof native_boss_aim[0];++i)
+        if(!psx_game_register_netplay_instruction(native_boss_aim[i].pc,native_boss_aim[i].word,boss_aim_site))abort();
     for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)
         if(!psx_game_register_netplay_instruction(native_boss_target_sites[i].pc,native_boss_target_sites[i].word,boss_target_site))abort();
 #endif
@@ -5631,6 +5691,10 @@ PSX_MOD_CONSTRUCTOR(btj_register_native_ingress) {
            (b->visible&&!psx_game_register_netplay_instruction(b->visible,b->visible_word,campaign_mechanism_visibility))||
            (b->visible2&&!psx_game_register_netplay_instruction(b->visible2,b->visible2_word,campaign_mechanism_visibility)))abort();
     }
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+    for(unsigned i=0;i<sizeof native_result_autosaves/sizeof native_result_autosaves[0];++i)
+        if(!psx_game_register_netplay_function_entry(native_result_autosaves[i].entry,btj_result_autosave_frame))abort();
+#endif
     for(unsigned j=0;j<NATIVE_RESULT_BINDING_COUNT;++j){const NativeResultBinding *r=&native_result_bindings[j];
         if(!psx_game_register_netplay_instruction(r->gate,r->gate_word,campaign_result_confirm)||
            !psx_game_register_netplay_instruction(r->bonus,r->bonus_word,campaign_result_bonus)||

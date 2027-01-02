@@ -1,10 +1,7 @@
-/* Original Gladiator contact and native health debit identities. */
-#define BOSS_CONTACT_ENTRY 0x80020548u
-#define BOSS_CONTACT_CALL 0x8001b9acu
-#define BOSS_CONTACT_RET 0x8001b9b4u
-#define BOSS_CONTACT_GATE 0x8001b968u
-#define BOSS_DAMAGE_ENTRY 0x8002748cu
-static const char boss_contact_entry_sha[]="1d648dcf9272f14fa71ac5a0f6f02b378910aad0503d98b6e070b31bf0d7684e";
-static const char boss_contact_call_sha[]="b13fd6fff3c68d927c3c26f4f8a2f3afe17adabc8800567437b8090b80cebc71";
-static const char boss_contact_gate_sha[]="3cb9523c6dddf8d4fbcb10b3baf78eaf606dc9ae0c326ebf83d68489a6c40876";
-static const char boss_damage_entry_sha[]="3a3949be52b17df666beda755588085d100be1b53f45bcf199b8513fc477086a";
+/* Original three-boss post-motion contact and native health debit identities. */
+typedef struct {uint32_t level,entry,call,ret,gate,damage,damage_calls;const char *entry_sha,*call_sha,*gate_sha,*damage_sha;} NativeBossContact;
+static const NativeBossContact native_boss_contacts[]={
+    {0xcu,0x80020548u,0x8001b9acu,0x8001b9b4u,0x8001b968u,0x8002748cu,0xau,"1d648dcf9272f14fa71ac5a0f6f02b378910aad0503d98b6e070b31bf0d7684e","b13fd6fff3c68d927c3c26f4f8a2f3afe17adabc8800567437b8090b80cebc71","3cb9523c6dddf8d4fbcb10b3baf78eaf606dc9ae0c326ebf83d68489a6c40876","3a3949be52b17df666beda755588085d100be1b53f45bcf199b8513fc477086a"},
+    {0xdu,0x8002c31cu,0x8001d3f8u,0x8001d400u,0x8001d3d4u,0x8003597cu,0x6u,"134f9396f8d9889f7e7bfe24f23c4375955d076760fc0164007b13197b29ee93","1696b7f76ae4b4e0d35a1c5f4523c2ad989ae8c40f8f1a39b7578086a7d5096f","f270efe9fd560a772c0d7c166b42dcb116a6952c7368403e1f3dcb10d1ad3ff0","2a286b23ed40398771bb59eb0ef414328aef74f8cfc714107beb9659b5d10d13"},
+    {0xeu,0x8001f9bcu,0x8001c284u,0x8001c28cu,0x8001c220u,0x80029b80u,0xcu,"7f16f63a8a39eaf9a89be1e036a0c9f1f1ef662d77ded41c7fc19c4b1a1e4700","632beef1f431e3f557dc85cb48630fe27882bb3e9a49ec1c3925eccdc7ed959b","8a879c4d1cad0d2a93575ae1b6ce856c94b9f7a5a7c6e72c9bd63916290a8442","770e7c50f52ab2c277862b90e02e2f8ed0de5d5769879660428cefd9924d67f9"},
+};

@@ -1,0 +1,282 @@
+{
+  "actions": [
+    {
+      "end": [
+        18,
+        21
+      ],
+      "seat": 0,
+      "start": [
+        1,
+        4
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        33,
+        36
+      ],
+      "seat": 1,
+      "start": [
+        18,
+        21
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        49,
+        54
+      ],
+      "seat": 0,
+      "start": [
+        33,
+        37
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        65,
+        69
+      ],
+      "seat": 1,
+      "start": [
+        49,
+        54
+      ],
+      "wire": "0xff7f"
+    },
+    {
+      "end": [
+        82,
+        85
+      ],
+      "seat": 0,
+      "start": [
+        66,
+        69
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        98,
+        102
+      ],
+      "seat": 1,
+      "start": [
+        82,
+        85
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        113,
+        115
+      ],
+      "seat": 0,
+      "start": [
+        98,
+        102
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        128,
+        131
+      ],
+      "seat": 1,
+      "start": [
+        113,
+        115
+      ],
+      "wire": "0xff7f"
+    },
+    {
+      "end": [
+        144,
+        146
+      ],
+      "seat": 0,
+      "start": [
+        128,
+        131
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        160,
+        162
+      ],
+      "seat": 1,
+      "start": [
+        144,
+        146
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        176,
+        178
+      ],
+      "seat": 0,
+      "start": [
+        160,
+        162
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        192,
+        194
+      ],
+      "seat": 1,
+      "start": [
+        176,
+        178
+      ],
+      "wire": "0xff7f"
+    }
+  ],
+  "actual_resimulation_observed": false,
+  "canonical_samples": [
+    [
+      0,
+      true
+    ],
+    [
+      32,
+      true
+    ],
+    [
+      64,
+      true
+    ],
+    [
+      96,
+      false
+    ],
+    [
+      128,
+      false
+    ],
+    [
+      160,
+      false
+    ],
+    [
+      192,
+      false
+    ],
+    [
+      224,
+      false
+    ],
+    [
+      256,
+      false
+    ]
+  ],
+  "confirmed_match": false,
+  "confirmed_ticks": [],
+  "end": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 4,
+      "resolved_through": 27,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 288
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 7,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 290
+    }
+  ],
+  "initial": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 4,
+      "resolved_through": 0,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 1
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 0,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 3
+    }
+  ],
+  "level": 7,
+  "native_directional_samples": [
+    8,
+    8
+  ],
+  "ok": false,
+  "original_runtime_refusals": [
+    [],
+    [
+      "psxrecomp: rb begin REFUSED mismatch=72 slot=0 \u2014 no confirmed snap (ring count=13 oldest=16 newest=80 hc=7 agreed=80)"
+    ]
+  ],
+  "restores": [
+    [],
+    []
+  ],
+  "scope": "Actual unified native campaign runtime; two real peers, native input under stock transport simulation. No WAN claim."
+}

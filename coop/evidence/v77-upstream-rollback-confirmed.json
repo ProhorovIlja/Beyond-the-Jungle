@@ -1,0 +1,254 @@
+{
+  "actions": [
+    {
+      "end": [
+        16,
+        20
+      ],
+      "seat": 0,
+      "start": [
+        0,
+        1
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        33,
+        36
+      ],
+      "seat": 1,
+      "start": [
+        16,
+        20
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        48,
+        51
+      ],
+      "seat": 0,
+      "start": [
+        33,
+        36
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        64,
+        66
+      ],
+      "seat": 1,
+      "start": [
+        48,
+        51
+      ],
+      "wire": "0xff7f"
+    },
+    {
+      "end": [
+        80,
+        81
+      ],
+      "seat": 0,
+      "start": [
+        64,
+        66
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        95,
+        95
+      ],
+      "seat": 1,
+      "start": [
+        80,
+        81
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        110,
+        110
+      ],
+      "seat": 0,
+      "start": [
+        95,
+        95
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        126,
+        125
+      ],
+      "seat": 1,
+      "start": [
+        110,
+        110
+      ],
+      "wire": "0xff7f"
+    },
+    {
+      "end": [
+        142,
+        141
+      ],
+      "seat": 0,
+      "start": [
+        126,
+        126
+      ],
+      "wire": "0xffef"
+    },
+    {
+      "end": [
+        157,
+        157
+      ],
+      "seat": 1,
+      "start": [
+        142,
+        142
+      ],
+      "wire": "0xffdf"
+    },
+    {
+      "end": [
+        174,
+        173
+      ],
+      "seat": 0,
+      "start": [
+        157,
+        157
+      ],
+      "wire": "0xffbf"
+    },
+    {
+      "end": [
+        191,
+        189
+      ],
+      "seat": 1,
+      "start": [
+        174,
+        173
+      ],
+      "wire": "0xff7f"
+    }
+  ],
+  "actual_resimulation_observed": false,
+  "confirmed_match": true,
+  "confirmed_ticks": [
+    192,
+    224,
+    256,
+    288,
+    320,
+    352
+  ],
+  "end": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 6,
+      "resolved_through": 409,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 410
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 360,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 412
+    }
+  ],
+  "initial": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 5,
+      "resolved_through": 0,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 0
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 5,
+      "resolved_through": 0,
+      "rollback": 1,
+      "stall": "ok",
+      "tick": 0
+    }
+  ],
+  "level": 7,
+  "matching_episode_commits": [],
+  "matching_post_digests": [],
+  "matching_replays": [],
+  "native_directional_samples": [
+    8,
+    8
+  ],
+  "network": {
+    "jitter_ms": 30,
+    "loss_percent": 5,
+    "one_way_latency_ms": 120,
+    "requested_delay": 2
+  },
+  "ok": true,
+  "restores": [
+    [],
+    []
+  ],
+  "scope": "Actual unified native campaign runtime; two real peers, native input under stock transport simulation. No WAN claim."
+}

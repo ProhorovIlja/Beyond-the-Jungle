@@ -160,7 +160,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
     uint64_t control_cycles=0,motion_cycles=0;int charged1=0,charged2=0;
 #ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
-    if(steps&&held==5u)(void)boss_lifecycle_fixture_damage(cpu,boss_lifecycle(level),control->ret,1u);
+    if(steps&&held==BOSS_DAMAGE_QA_CHORD)(void)boss_lifecycle_fixture_damage(cpu,boss_lifecycle(level),control->ret,1u);
 #endif
     (void)psx_mod_call_guest_uncharged_counted(cpu,control->entry,control->ret,held_native,pressed_native,probe_saved_cpu.gpr[6],probe_saved_cpu.gpr[7],1000000u,&charged1,&control_cycles);
     *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
@@ -172,28 +172,24 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     const uint32_t action=gladiator?psx_mod_read_word(d->gp+0x300u):0u,tile_x=gladiator?psx_mod_read_word(d->gp+0x790u):0u,tile_z=gladiator?psx_mod_read_word(d->gp+0x794u):0u;
 
     uint64_t contact_cycles=0;int contact_charged=0,contact_called=0;
-    if(gladiator&&identity(BOSS_CONTACT_ENTRY,boss_contact_entry_sha)&&identity(BOSS_CONTACT_CALL,boss_contact_call_sha)&&
-       identity(BOSS_CONTACT_GATE,boss_contact_gate_sha)&&identity(BOSS_DAMAGE_ENTRY,boss_damage_entry_sha)&&
-       psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x41cu)&&!psx_mod_read_word(d->gp+0x1bcu)&&
-       (int32_t)psx_mod_read_word(d->gp+0x1c4u)<2){
+    const NativeBossContact *contact=&native_boss_contacts[level-12u];
+    const int contact_enabled=gladiator?
+        (psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x41cu)&&!psx_mod_read_word(d->gp+0x1bcu)&&
+         (int32_t)psx_mod_read_word(d->gp+0x1c4u)<2):level==13u?
+        (!psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x1b0u)):
+        (!psx_mod_read_word(d->gp+0x2e8u)&&psx_mod_read_word(d->gp+0x360u)!=19u&&
+         !psx_mod_read_word(d->gp+0x1a8u)&&!psx_mod_read_word(d->gp+0x160u)&&
+         (int32_t)psx_mod_read_word(d->gp+0x324u)>=3);
+    /* Original native contact for each arena; Kryll and Bakuu include every
+     * direct native HP debit call here. Use the existing personal actor
+     * scope, exact original eligibility and original renderer output. */
+    if(contact_enabled&&contact->level==level&&identity(contact->entry,contact->entry_sha)&&
+       identity(contact->call,contact->call_sha)&&identity(contact->gate,contact->gate_sha)&&identity(contact->damage,contact->damage_sha)){
         *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
         cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
         contact_called=1;
-        (void)psx_mod_call_guest_uncharged_counted(cpu,BOSS_CONTACT_ENTRY,BOSS_CONTACT_RET,0u,0u,0u,0u,1000000u,&contact_charged,&contact_cycles);
+        (void)psx_mod_call_guest_uncharged_counted(cpu,contact->entry,contact->ret,0u,0u,0u,0u,1000000u,&contact_charged,&contact_cycles);
     }
-#ifdef BTJ_COOP_TEST_BOSS_ALL_MOTION
-    /* Kryll's original post-motion floor/obstacle contact. Its own native
-     * landing branch clamps the falling actor's base and sets landing mode.
-     * Project only this player's bank; shared effects remain disposable. */
-    if(level==13u&&identity(0x8002c31cu,"134f9396f8d9889f7e7bfe24f23c4375955d076760fc0164007b13197b29ee93")&&
-       identity(0x8001d3f8u,"1696b7f76ae4b4e0d35a1c5f4523c2ad989ae8c40f8f1a39b7578086a7d5096f")&&
-       !psx_mod_read_word(d->gp+0x2f0u)&&!psx_mod_read_word(d->gp+0x1b0u)){
-        *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
-        cpu->write_word=probe_write_word;cpu->write_half=probe_write_half;cpu->write_byte=probe_write_byte;
-        contact_called=1;
-        (void)psx_mod_call_guest_uncharged_counted(cpu,0x8002c31cu,0x8001d400u,0,0,0,0,1000000u,&contact_charged,&contact_cycles);
-    }
-#endif
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
 #ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
     const NativeBossLifecycle *death=boss_lifecycle(level);

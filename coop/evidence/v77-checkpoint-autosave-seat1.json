@@ -1,0 +1,213 @@
+{
+  "autosave": true,
+  "autosave_bytes": 1853549,
+  "autosave_sha256": "8b35cc2961d7213c4e17ffb97a813c7051b4bc0cc575b9e8ac12cc8217c96819",
+  "autosave_slot": 0,
+  "autosave_status": [
+    {
+      "generation": 2,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "save",
+      "last_slot": 0,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    },
+    {
+      "generation": 2,
+      "id": 1,
+      "last_ok": 1,
+      "last_op": "save",
+      "last_slot": 0,
+      "ok": true,
+      "pending": 0,
+      "polls": 1,
+      "wait": ""
+    }
+  ],
+  "canonical_matched_samples": [
+    0,
+    32,
+    64,
+    96
+  ],
+  "checkpoint_actor": 1,
+  "load_slot_unchanged": true,
+  "native_checkpoint": [
+    [
+      "79",
+      "416",
+      "-27104",
+      "-3840",
+      "-6992"
+    ]
+  ],
+  "native_checkpoint_xyz_hex": "2096ffff00f1ffffb0e4ffff",
+  "native_contacts": [
+    [
+      "4",
+      "616",
+      "2",
+      "70493241",
+      "0"
+    ],
+    [
+      "29",
+      "609",
+      "10",
+      "84918445",
+      "0"
+    ],
+    [
+      "53",
+      "653",
+      "9",
+      "391791333",
+      "0"
+    ],
+    [
+      "79",
+      "416",
+      "0",
+      "146551002",
+      "0"
+    ]
+  ],
+  "native_grants": [
+    [
+      "4",
+      "1",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "5",
+      "5",
+      "5",
+      "5"
+    ],
+    [
+      "29",
+      "1",
+      "0",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "5",
+      "6",
+      "5",
+      "6"
+    ],
+    [
+      "53",
+      "1",
+      "5",
+      "0",
+      "1",
+      "6",
+      "1",
+      "6",
+      "6",
+      "6",
+      "6",
+      "6"
+    ]
+  ],
+  "native_heals": [],
+  "native_state_bytes": [
+    "02",
+    "02",
+    "02",
+    "01"
+  ],
+  "netplay_status": [
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 1,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 96,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 97
+    },
+    {
+      "active": 1,
+      "architecture": "p2p",
+      "desync": 0,
+      "desync_tick": 0,
+      "host": 0,
+      "id": 1,
+      "local_hash": 0,
+      "max_players": 2,
+      "ok": true,
+      "players": 2,
+      "remote_hash": 0,
+      "remote_lead": 2,
+      "resolved_through": 96,
+      "rollback": 0,
+      "stall": "ok",
+      "tick": 97
+    }
+  ],
+  "ok": true,
+  "placements": [
+    [
+      "4",
+      "616",
+      "2",
+      "-20880",
+      "-288",
+      "5552",
+      "19",
+      "4"
+    ],
+    [
+      "29",
+      "609",
+      "10",
+      "-20064",
+      "-288",
+      "5472",
+      "19",
+      "4"
+    ],
+    [
+      "53",
+      "653",
+      "9",
+      "-9456",
+      "-384",
+      "5360",
+      "20",
+      "4"
+    ],
+    [
+      "79",
+      "416",
+      "0",
+      "-27104",
+      "-3440",
+      "-6992",
+      "13",
+      "4"
+    ]
+  ],
+  "save_sha256": "af205aeb063835ca70f6407f8e50056b0bffb584e39881e3f7949094bf47afd9",
+  "scope": "Controlled placement beside actual original Level02 items in separate fixture-only build, no synthetic state or award; native two-peer co-op contact, grants and checkpoint commit. Not natural traversal.",
+  "separate_save_namespace": true
+}

@@ -25,7 +25,7 @@ class BossSourceContract(unittest.TestCase):
         self.assertIn('defined(BTJ_COOP_TEST_BOSS_MOTION) && !defined(BTJ_COOP_CAMPAIGN_UNIFIED)',i)
     def test_native_target_and_four_crank_contracts(self):
         target=Path(__file__).with_name('btj_native_boss_target_contract.h').read_text()
-        self.assertEqual(len(re.findall(r'^[ ]+\{0x',target,re.M)),18)
+        self.assertEqual(len(re.findall(r'^[ ]+\{0x',target,re.M)),20)
         phase=Path(__file__).with_name('btj_native_boss_phase_contract.h').read_text()
         self.assertEqual(re.findall(r'^[ ]+\{(\d+)u,(\d+)u,(\d+)u,',phase,re.M),
                          [('1','1','9'),('2','9','1'),('3','9','9'),('4','1','1')])

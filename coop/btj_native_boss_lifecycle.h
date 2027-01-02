@@ -64,6 +64,11 @@ static void boss_lifecycle_gate(CPUState *cpu,uint32_t address) {
     if(trace())fprintf(stderr,"BTJ_BOSS_NATIVE_WAIT level=%u tick=%u seat=0 mask=1 frame=%u\n",d->level,psx_netplay_sim_tick(),frames-1u);
 }
 #ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
+#ifdef BTJ_COOP_TEST_BOSS_SURVIVOR_FIXTURE
+#define BOSS_DAMAGE_QA_CHORD 9u
+#else
+#define BOSS_DAMAGE_QA_CHORD 5u
+#endif
 /* Controlled QA only: inject fatal DAMAGE through the original exact source
  * routine using a reserved pad chord. No health/mode writes or fake death.
  * This is not a substitute for validating real combat hit paths. */

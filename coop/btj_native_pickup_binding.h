@@ -49,7 +49,7 @@ static const NativePickupBinding *campaign_pickup_current(CPUState *cpu) {
     if(cpu->gpr[28]!=d->gp||native_stage_read(d,0x258u)!=UINT32_MAX)return NULL;
     return &native_pickup_bindings[level-1u];
 }
-#ifdef BTJ_COOP_TEST_ROLLBACK
+#if defined(BTJ_COOP_TEST_ROLLBACK) || defined(BTJ_COOP_CAMPAIGN_UNIFIED)
 /* A frame boundary can arrive between native pickup begin and end even
  * with no selected item or source grant. Verify original arrays and the
  * source award baseline before allowing the stock rollback snapshot. */
@@ -87,9 +87,21 @@ static void campaign_pickup_begin(CPUState *cpu,uint32_t address) {
         if(sequence<sizeof ids/sizeof ids[0]&&(!sequence||tick-psx_mod_read_word(s+NP_PROBE_TICK)>=24u)){
             const unsigned id=ids[sequence];const NativeWorldBinding *w=&native_world_bindings[p->level-1u];
             if(id%32u<psx_mod_read_byte(p->count+id/32u)&&psx_mod_read_byte(p->state+id)==0u){
-                const uint32_t a=w->pickup_positions+id*16u,root=psx_mod_read_word(s),x=psx_mod_read_word(a),y=psx_mod_read_word(a+4u),z=psx_mod_read_word(a+8u);
-                psx_mod_write_word(root+24u,x);psx_mod_write_word(root+28u,y);psx_mod_write_word(root+32u,z);psx_mod_write_word(s+P2_VERTICAL_BASE,y);psx_mod_write_word(s+P2_ANIM_Y,0u);psx_mod_write_word(s+INTEGRATED_RAW_Y,y);psx_mod_write_word(s+P2_POSE_STATE,0u);
-                psx_mod_write_word(s+CONTEXT_BANK+11u*4u,y);psx_mod_write_word(s+CONTEXT_BANK+10u*4u,0u);
+                const uint32_t a=w->pickup_positions+id*16u,x=psx_mod_read_word(a),y=psx_mod_read_word(a+4u),z=psx_mod_read_word(a+8u);
+                const char *cp_seat=getenv("BTJ_COOP_TEST_CHECKPOINT_SEAT");const int p1_cp=sequence==3u&&cp_seat&&!strcmp(cp_seat,"0");
+                if(p1_cp){
+                    const uint32_t root=psx_mod_read_word(d->root);if(!ram(root,NODE_BYTES))return;
+                    const uint32_t old_origin=psx_mod_read_word(w->pickup_origin_y),dx=x-psx_mod_read_word(root+24u),dy=y-(psx_mod_read_word(root+28u)+old_origin),dz=z-psx_mod_read_word(root+32u);
+                    NativeCameraState cam;native_camera_capture(d,&cam);cam.cx+=dx;cam.cz+=dz;cam.ox+=dx;cam.oy+=dy;cam.oz+=dz;native_camera_project(d,&cam);
+                    psx_mod_write_word(w->pickup_origin_y,old_origin+dy);
+                    psx_mod_write_word(root+24u,x);psx_mod_write_word(root+28u,y-(old_origin+dy));psx_mod_write_word(root+32u,z);
+                    native_actor_history_init(d,x,psx_mod_read_word(root+28u),z);
+                    native_stage_write(d,0x290u,y);native_stage_write(d,0x288u,0u);native_stage_write(d,0x1d0u,0u);native_stage_write(d,0x1ccu,0u);
+                    if(trace())fprintf(stderr,"BTJ_CAMPAIGN_CHECKPOINT_QA_PLACE seat=0 tick=%u id=%u\n",tick,id);
+                }else{
+                    const uint32_t root=psx_mod_read_word(s);psx_mod_write_word(root+24u,x);psx_mod_write_word(root+28u,y);psx_mod_write_word(root+32u,z);psx_mod_write_word(s+P2_VERTICAL_BASE,y);psx_mod_write_word(s+P2_ANIM_Y,0u);psx_mod_write_word(s+INTEGRATED_RAW_Y,y);psx_mod_write_word(s+P2_POSE_STATE,0u);
+                    psx_mod_write_word(s+CONTEXT_BANK+11u*4u,y);psx_mod_write_word(s+CONTEXT_BANK+10u*4u,0u);
+                }
                 unsigned selected=0,prior=0;(void)native_world_region_union(w,x,z,&selected,&prior);
                 psx_mod_write_word(s+NP_TEST_PLACED,sequence+1u);psx_mod_write_word(s+NP_PROBE_TICK,tick);
                 fprintf(stderr,"BTJ_CAMPAIGN_PICKUP_TEST_PLACE tick=%u id=%u type=%u xyz=%d/%d/%d region=%u prior=%u\n",tick,id,psx_mod_read_byte(p->types+id)&127u,(int32_t)x,(int32_t)y,(int32_t)z,selected,prior);
@@ -128,6 +140,9 @@ static void campaign_pickup_contact(CPUState *cpu,uint32_t address) {
     const uint64_t d1=native_pickup_metric(psx_mod_read_word(p1+24u),psx_mod_read_word(p1+28u)+origin,psx_mod_read_word(p1+32u),pos),d2=native_pickup_metric(x,y,z,pos);
     /* Native handler still owns the actual radius/eligibility. Only choose
      * the nearer genuinely adjacent P2, ties keep original player. */
+#ifdef BTJ_COOP_TEST_CAMPAIGN_PICKUP_ROUTE
+    if(id==416u&&trace()&&d1<=1000000u)fprintf(stderr,"BTJ_CAMPAIGN_CHECKPOINT_QA_RANGE tick=%u d1=%llu d2=%llu state=%u\n",tick,(unsigned long long)d1,(unsigned long long)d2,native_stage_read(d,0x194u));
+#endif
     if(d2>=d1||d2>PICKUP_RADIUS2)return;
     const uint32_t proxy=s+NP_PROXY;psx_mod_write_word(proxy+24u,x);psx_mod_write_word(proxy+28u,y-origin);psx_mod_write_word(proxy+32u,z);
     cpu->gpr[w->pickup_root_reg]=proxy;psx_mod_write_word(s+NP_SELECTED,id+1u);
@@ -136,9 +151,26 @@ static void campaign_pickup_contact(CPUState *cpu,uint32_t address) {
 static void campaign_pickup_site(CPUState *cpu,uint32_t address) {
     const NativePickupBinding *p=campaign_pickup_current(cpu);const uint32_t s=private_storage,tick=psx_netplay_sim_tick();
     if(!p||psx_mod_read_word(s+NP_COMPLETE)!=1u||psx_mod_read_word(s+P2_PICKUP_BEGIN_TICK)!=tick)return;
-    const unsigned sel=psx_mod_read_word(s+NP_SELECTED);if(!sel||sel>1152u)return;
-    unsigned id;if(!campaign_pickup_slot(p,cpu,&id)||id+1u!=sel)return;
+    const unsigned sel=psx_mod_read_word(s+NP_SELECTED);if(sel>1152u)return;
+    unsigned id;if(!campaign_pickup_slot(p,cpu,&id)||(sel&&id+1u!=sel))return;
     const NativePickupRoute *q=native_pickup_route(p,cpu->gpr[p->type_reg]);if(!q)return;
+    /* Both seats can activate the original shared checkpoint. Only P2
+     * needs projection; a native P1 commit is observed without changing
+     * any original actor eligibility or coordinate register. */
+    if(!sel){
+        if(!q->checkpoint)return;
+        for(unsigned i=0;i<p->hook_count;++i){const NativePickupSite *h=&p->hooks[i];if(h->pc!=address||!identity(h->pc,h->sha))continue;
+            if(h->kind==6&&psx_mod_read_byte(p->state+id)==0u)psx_mod_write_word(s+CP_WITNESSED,id+1u);
+            else if(h->kind==5&&psx_mod_read_word(s+CP_WITNESSED)==id+1u&&psx_mod_read_byte(p->state+id)==1u&&psx_mod_read_half(p->timer+2u*id)==128u){
+                const NativeActorRuntimeContract *d=&native_actor_runtimes[p->level-1u];const uint32_t root=cpu->gpr[p->cp_root_reg];
+                if(root!=psx_mod_read_word(d->root)||!ram(root,NODE_BYTES))return;
+                psx_mod_write_word(s+CP_EXPECT_X,psx_mod_read_word(root+24u));psx_mod_write_word(s+CP_EXPECT_Z,psx_mod_read_word(root+32u));psx_mod_write_word(s+CP_EXPECT_Y,p->cp_base_reg?cpu->gpr[p->cp_base_reg]-400u:psx_mod_read_word(root+28u));
+                if(trace())fprintf(stderr,"BTJ_CAMPAIGN_CHECKPOINT_SOURCE seat=0 level=%u tick=%u id=%u\n",p->level,tick,id);
+            }
+            return;
+        }
+        return;
+    }
     for(unsigned i=0;i<p->hook_count;++i){const NativePickupSite *h=&p->hooks[i];if(h->pc!=address||!identity(h->pc,h->sha))continue;
         switch(h->kind){
         case 1:case 2:if(psx_mod_read_byte(p->state+id)==0u)cpu->gpr[h->reg]=h->kind==1?1u:0u;break;
@@ -176,6 +208,9 @@ static void campaign_pickup_end(CPUState *cpu,uint32_t address) {
             psx_mod_write_word(s+NP_COMPLETE,2u);fprintf(stderr,"BTJ_CAMPAIGN_PICKUP_REJECT level=%u tick=%u checkpoint=%u native=%d/%d/%d expected=%d/%d/%d\n",p->level,tick,id,(int32_t)x,(int32_t)y,(int32_t)z,(int32_t)psx_mod_read_word(s+CP_EXPECT_X),(int32_t)psx_mod_read_word(s+CP_EXPECT_Y),(int32_t)psx_mod_read_word(s+CP_EXPECT_Z));return;
         }
         psx_mod_write_word(s+P2_CHECKPOINT_ID,cp);psx_mod_write_word(s+CP_COMMITTED,1u);psx_mod_write_word(s+CP_COMMIT_TICK,tick);psx_mod_write_word(s+CP_WITNESSED,0u);
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+        btj_autosave_note(1u,p->level,cp,tick);
+#endif
         if(trace())fprintf(stderr,"BTJ_CAMPAIGN_CHECKPOINT_COMMIT level=%u tick=%u id=%u xyz=%d/%d/%d native_state=1 timer=128\n",p->level,tick,id,(int32_t)x,(int32_t)y,(int32_t)z);
     }
 }

@@ -72,6 +72,32 @@ static void boss_final_site(CPUState *cpu,uint32_t address,const NativeBossMotio
         }
     }
 }
+#include "btj_native_boss_aim_contract.h"
+static void boss_aim_site(CPUState *cpu,uint32_t address) {
+    const uint32_t s=private_storage;
+    if(!cpu||!s||native_projection_probe_active||psx_mod_local_view_scope()||!psx_netplay_active()||!psx_mod_read_word(s+BOSS_STEPS))return;
+    const unsigned level=psx_mod_read_word(s+P2_CAMPAIGN_LEVEL);
+    if(level<13u||level>14u)return;
+    const NativeBossMotion *d=&native_boss_motion[level-12u];
+    if(d->gp!=cpu->gpr[28])return;
+    for(unsigned i=0;i<sizeof native_boss_aim/sizeof native_boss_aim[0];++i){
+        const NativeBossAim *a=&native_boss_aim[i];
+        if(a->level!=level||a->pc!=address||!identity(a->pc,a->sha))continue;
+        const uint32_t bx=cpu->gpr[a->object_x],bz=cpu->gpr[a->object_z];
+        const uint32_t p1x=cpu->gpr[a->player_x],p1z=cpu->gpr[a->player_z];
+        if(p1x!=psx_mod_read_word(d->position)||p1z!=psx_mod_read_word(d->position+8u))return;
+        const uint32_t p2x=boss_bank_word(d,s,d->position),p2z=boss_bank_word(d,s,d->position+8u);
+        const uint64_t dist1=boss_distance2(bx,bz,p1x,p1z),dist2=boss_distance2(bx,bz,p2x,p2z);
+        unsigned dead=0;
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+        dead=boss_lifecycle_mask(s);
+#endif
+        const unsigned seat=!(dead&2u)&&dist2!=UINT64_MAX&&((dead&1u)||dist2<dist1);
+        if(seat){cpu->gpr[a->player_x]=p2x;cpu->gpr[a->player_z]=p2z;}
+        if(trace())fprintf(stderr,"BTJ_BOSS_AIM level=%u tick=%u source=%08x seat=%u dead=%u object=%d/%d p1=%d/%d p2=%d/%d\n",level,psx_netplay_sim_tick(),a->pc,seat,dead,(int32_t)bx,(int32_t)bz,(int32_t)p1x,(int32_t)p1z,(int32_t)p2x,(int32_t)p2z);
+        return;
+    }
+}
 static void boss_result_confirm(CPUState *cpu,uint32_t address);
 static void boss_target_site(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;
@@ -82,6 +108,21 @@ static void boss_target_site(CPUState *cpu,uint32_t address) {
     for(unsigned i=0;i<sizeof native_boss_target_sites/sizeof native_boss_target_sites[0];++i)
         if(native_boss_target_sites[i].pc==address){site=&native_boss_target_sites[i];break;}
     if(!site||!identity(site->pc,site->sha))return;
+    if(address==0x8001b970u||address==0x8001b8f8u){
+#ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
+        /* The dead canonical seat's original contact-active flag is zero.
+         * Admit the original routine only AFTER the living remote seat has
+         * reached the actual original chain state. Its native branch owns
+         * the shared outcome, not a synthetic level transition. */
+        if(boss_lifecycle_mask(s)==1u&&psx_mod_read_word(s+BOSS_CHAIN_READY)==1u&&
+           !psx_mod_read_word(s+BOSS_CHAIN_COMMIT)&&psx_mod_read_word(d->gp+0x138u)==5u&&
+           psx_mod_read_word(d->state)==13u){
+            if(address==0x8001b970u)cpu->gpr[3]=1u;else cpu->gpr[2]=0u;
+            if(trace())fprintf(stderr,"BTJ_BOSS_SURVIVOR_CONTACT tick=%u seat=1 source=%08x\n",psx_netplay_sim_tick(),address);
+        }
+#endif
+        return;
+    }
     if(address==0x8002203cu){
         /* Source already computed its own P1 distance. No synthetic exit:
          * suppress only admission until P2 has genuinely reached the chain. */

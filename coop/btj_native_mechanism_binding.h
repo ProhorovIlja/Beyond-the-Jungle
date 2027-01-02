@@ -196,6 +196,9 @@ static const NativeResultBinding *campaign_result_current(CPUState *cpu,uint32_t
 }
 static void campaign_result_confirm(CPUState *cpu,uint32_t address) {
     const NativeResultBinding *r=campaign_result_current(cpu,address,0u);if(!r)return;
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+    btj_autosave_tick();
+#endif
     const unsigned reg=address==r->alternate_gate?r->alternate_reg:r->input_reg;
     const uint32_t s=private_storage,prior=psx_mod_read_word(s+P2_RESULT_STATE),input=cpu->gpr[reg];
     PsxNetPad second;
@@ -216,6 +219,9 @@ static void campaign_result_bonus(CPUState *cpu,uint32_t address) {
     if(!(state&RESULT_ACTIVE)||(state&RESULT_BONUS))return;
     const int32_t delta=(int32_t)cpu->gpr[r->delta_reg];const uint32_t before=psx_mod_read_word(s+P2_LIVES),after=native_result_life_bonus(before,delta);
     psx_mod_write_word(s+P2_LIVES,after);psx_mod_write_word(s+P2_RESULT_STATE,state|RESULT_BONUS);
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+    btj_autosave_note(2u,r->level,0u,psx_netplay_sim_tick());
+#endif
     if(trace())fprintf(stderr,"BTJ_CAMPAIGN_RESULT_BONUS level=%u tick=%u delta=%d p2lives=%u/%u\n",r->level,psx_netplay_sim_tick(),delta,before,after);
 }
 static void campaign_action_restore(CPUState *cpu,uint32_t address) {

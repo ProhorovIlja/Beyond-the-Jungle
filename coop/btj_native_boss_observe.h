@@ -39,7 +39,7 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
     boss_lifecycle_pre(d);
 #ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
     PsxNetPad fixture_damage;
-    if(psx_mod_read_word(private_storage+BOSS_STEPS)&&psx_netplay_sim_pad(0,&fixture_damage)&&((~fixture_damage.buttons)&0xffffu)==5u){
+    if(psx_mod_read_word(private_storage+BOSS_STEPS)&&psx_netplay_sim_pad(0,&fixture_damage)&&((~fixture_damage.buttons)&0xffffu)==BOSS_DAMAGE_QA_CHORD){
         if(boss_lifecycle_fixture_damage(cpu,boss_lifecycle(d->level),d->ret,0u))boss_lifecycle_pre(d);
         cpu->gpr[4]=cpu->gpr[5]=0u;
     }

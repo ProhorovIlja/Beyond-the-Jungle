@@ -1,0 +1,17 @@
+{
+  "checkpoint_actor": 0,
+  "coordinated_stock_save_tick": 86,
+  "identical_save": true,
+  "level": 2,
+  "native_actor_saved_step": 117,
+  "native_actor_saved_xy_hp": [
+    -9457,
+    5423,
+    255
+  ],
+  "native_save_relative_path": "btj-coop-v1/state_8008DB88_slot00.pst",
+  "ok": true,
+  "save_bytes": 1840554,
+  "save_sha256": "156a805ad3a22d0bfbba8cef2832e58dcb845359d3f1df5dbb3c3f6adb679847",
+  "scope": "Actual automatic native checkpoint save at the original source checkpoint (controlled location fixture, no synthetic state)."
+}

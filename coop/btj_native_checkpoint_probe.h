@@ -105,8 +105,16 @@ static void native_checkpoint_witness(CPUState *cpu,uint32_t address) {
     const uint32_t s=private_storage;unsigned id;
     if(address!=0x80045780u||!identity(address,checkpoint_commit_sha)||
        !native_pickup_loop_id(cpu,&id)||(psx_mod_read_byte(PICKUP_TYPE+id)&127u)!=1u||
-       psx_mod_read_word(s+NP_SELECTED)!=id+1u||psx_mod_read_word(s+CP_WITNESSED))return;
+       psx_mod_read_word(s+CP_WITNESSED))return;
+    const uint32_t selected=psx_mod_read_word(s+NP_SELECTED);
+#ifdef BTJ_COOP_NATIVE_INTEGRATED
+    if(selected&&selected!=id+1u)return;
+    const uint32_t proxy=selected?s+NP_PROXY:psx_mod_read_word(ROOT_SLOT);
+    if(!selected&&!ram(proxy,NODE_BYTES))return;
+#else
+    if(selected!=id+1u)return;
     const uint32_t proxy=s+NP_PROXY;
+#endif
     psx_mod_write_word(s+CP_WITNESSED,id+1u);
 #ifdef BTJ_COOP_NATIVE_INTEGRATED
     psx_mod_write_word(s+CP_COMMITTED,0u);
@@ -149,6 +157,9 @@ static int native_checkpoint_after(CPUState *cpu,uint32_t tick) {
             return 1;
         }
         psx_mod_write_word(s+P2_CHECKPOINT_ID,w);psx_mod_write_word(s+CP_COMMITTED,1u);psx_mod_write_word(s+CP_COMMIT_TICK,tick);
+#ifdef BTJ_COOP_CHECKPOINT_AUTOSAVE
+        btj_autosave_note(1u,1u,w,tick);
+#endif
         /* Cache an actual ground sample, not the native local-Y payload. */
         uint32_t floor;
         if(native_ground_height(cpu,x,z,&floor))set_p1_checkpoint_cache(x,floor,z);

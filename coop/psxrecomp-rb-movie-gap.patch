@@ -1,0 +1,43 @@
+diff --git a/runtime/src/psx_netplay.c b/runtime/src/psx_netplay.c
+index 84575fe..d93ebbd 100644
+--- a/runtime/src/psx_netplay.c
++++ b/runtime/src/psx_netplay.c
+@@ -763,6 +763,18 @@ void psx_netplay_execution_anchor(uint32_t tick)
+     s_commit_anchor_ready = 1;
+ }
+ 
++/* Companion to the rollback owner's explicit movie-gap HC re-prime. This
++ * retires omitted producer rows only: it does not accept a state baseline,
++ * change executed inputs, or waive the boot / post-movie peer checks. */
++void psx_netplay_frame_commit_prime_after(uint32_t tick)
++{
++    if (!g_np.rollback || !s_commit_anchor_ready ||
++        psx_netplay_rb_is_resimulating())
++        return;
++    if (s_commit_next_tick <= tick)
++        s_commit_next_tick = tick + 1u;
++}
++
+ static NpPartSlot *np_part_ring_execution(uint32_t tick)
+ {
+     NpPartSlot *part = &s_part_ring[tick % NP_PART_RING];
+diff --git a/runtime/src/psx_netplay_rb.c b/runtime/src/psx_netplay_rb.c
+index 68cebb1..c057ff5 100644
+--- a/runtime/src/psx_netplay_rb.c
++++ b/runtime/src/psx_netplay_rb.c
+@@ -1275,8 +1275,14 @@ static void rb_fmv_tick_settle(void)
+         g_fmv_lockstep_until = sim + RB_FMV_LOCKSTEP_MIN;
+         /* Live FRAME_COMMITs were skipped during depth24 — waive the gap so
+          * hash_confirm can advance again once digests resume. */
+-        if (g_b.hc)
++        if (g_b.hc) {
+             netplay_hc_prime_after(g_b.hc, sim);
++            /* The contiguous producer must retire the same deliberately
++             * omitted movie rows. The next real state still needs its own
++             * executed-input lineage and matching peer FRAME_COMMIT. */
++            extern void psx_netplay_frame_commit_prime_after(uint32_t tick);
++            psx_netplay_frame_commit_prime_after(sim);
++        }
+         fprintf(stderr,
+                 "psxrecomp: rb FMV settle until sim=%u invent_hold=%u "
+                 "dense_lockstep min=%u max=%u confirm=%u "

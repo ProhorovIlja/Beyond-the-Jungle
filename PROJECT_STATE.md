@@ -1072,3 +1072,91 @@ The complete Level07 source-route smoke then passed: 21 matching actor samples,
 10 valid independent camera passes per seat, 52 matching canonical samples,
 actual native P2 movement and an identical coordinated stock playable save at
 1652. See v76-level07-native-gameplay.json and v76-level07-playable-save.json.
+
+### v77 — actual rollback episode, shared checkpoint autosave, survivor victory
+This integrates the existing native PSXRecomp rollback path into the unified
+campaign development profile instead of adding a second network engine. The
+pinned earlier runtime demonstrably refused a real mispredict at tick72
+(`no confirmed snap`, retained range 16..80, HC7) and the two real Level07
+machines diverged from sample96. See v77-prior-pinned-rollback-refusal.json.
+Reused five existing upstream PSXRecomp repairs with only pinned-context
+adaptations (reserve-seat trace hunk, older media guard, equivalent existing
+collective transfer phase):
+- [host timeline reset after load](https://github.com/RetroPortingToolKit/psxrecomp/commit/9931615aa4a4495df8421d50ce0bca72237aa0ca)
+- [confirmed executed-input lineage](https://github.com/RetroPortingToolKit/psxrecomp/commit/beb29446536d96a6a73972bc930704e0b6950ae9)
+- [omitted-frame progression](https://github.com/RetroPortingToolKit/psxrecomp/commit/f08afbf7d3bb2c5ad07fdf653bfe9d23d8bd3c24)
+- [post-movie gap re-prime](https://github.com/RetroPortingToolKit/psxrecomp/commit/861b8d3cad3178a5bad48a7bb8ecf74ca9f4536b)
+- [retained agreed pin load](https://github.com/RetroPortingToolKit/psxrecomp/commit/39520e2a6dbf5a99bb24a205a2ae7aa548d20a58)
+The actual source commit-lineage fixture adapted to this exact combined
+source passed, including execution ancestry/promotion/replay/real mismatch.
+A real two-client Level07 stock load in the unified ICE/WSS-linked build,
+LAN datagram simulator 120ms one-way, +/-30ms jitter, 5% loss, changing
+physical input from both seats: actual late P2 input caused epoch8, original
+stock snapshot loaded at80 on both, re-simulated 80..88, matching POST
+851ec753 and both episode commit88, then continued through tick288+ with
+all sampled live canonical digests matching. One post-action confirmed
+sample in that first run; the separate stricter repeat passed six confirmed
+samples 192..352 with both frontiers beyond 360, no additional resim needed.
+A 210ms one-way, +/-120 jitter, 8% loss run separately matched all sampled
+state and three confirmed post-action samples without an episode. A repeat
+stress run did not complete startup, and a Level09 impaired cold-load run
+hit simulator overflow and boot digest mismatch. Zero delay debug mode
+failed admission; it is not a shipping setting. This is actual game
+rollback under controlled localhost impairment, not Internet/WAN, across
+all levels or high-latency guarantee. Separate delay-sync regression with
+actual Level07 independent native camera outputs and movement passed.
+
+One source-derived contact adapter now covers all three boss arenas, using
+native contact/eligibility and original HP debit calls, no replacement combat.
+Bakuu: 44 matched native contact passes, 34 motion inputs, 33 native world
+moves, no actual HP hit in that route. Kryll: 39 matched contacts, real
+native damage to P2 only (64 to -1, P1 remained64) and original dead wait.
+Five original Kryll/Bakuu aim sites use source nearest living player inputs
+to the original angle routine. Kryll reverse input route observed 44 matched
+source aim rows, 25 choosing the remote living actor. Bakuu candidate
+heading site was not reached; do not claim its targeting runtime qualification.
+Original shared boss attack/victory effects and independent boss views remain.
+
+Gladiator: two opposite controlled source damage/chain coordinate fixtures
+from the authentic four-valve checkpoint. If P2 dead, P1 source chain admitted
+at76. If P1 dead, native death state skipped the original contact section;
+only after the living P2 actually reached native state16, open the two exact
+original contact gates, then original chain admission and state16 at73. Both
+cases reached the native results and required both confirmations. Death bits
+stayed set (1/1 or 2/2) through confirmation; both peers matched 15 canonical
+samples and no mid-battle revival. See v77-gladiator-survivor-dead{0,1}.json.
+The explicit combined damage/placement fixture requires private LAN profile.
+
+The original checkpoint contact source now observes genuine P1 as well as
+projected P2 activations across the eleven main overlays; P1 coordinate and
+base inputs are never replaced during the normal source checkpoint route.
+Host-only autosave requests the existing stock coordinated SAVE slot0 only
+after the source event's canonical tick is confirmed and the stock transfer
+and rollback owners are idle; no manual save RPC by the test. The independent
+existing btj-coop-v1 save namespace is retained. Controlled real Level02
+checkpoint #416 activated separately by P1 and P2; exact source state1/timer128
+and checkpoint coordinate payload in both, one stock save target86 (two
+byte-identical save files per case), slot9 untouched. Both actual autosaves
+were cold-loaded in the non-placement unified build via slot0; native actor
+state returned and input moved again, 25 matching actor rows and three
+canonical digests in each. See v77-checkpoint-autosave-seat{0,1}*.json.
+Result-panel autosave candidate reuses original result bonus and source
+clear-frame call (one exact helper per main overlay), before either ready
+confirmation. Runtime result-panel qualification pending; no claim of all
+boss/solo autosaves, user-facing Continue accessibility, or removal of debug
+savestate controls. No proprietary inputs or private snapshots in Git.
+
+Automated source/profile tests: 104 + 12 passed. Final release is not yet a
+complete campaign: boss rendering and remaining shared combat/victory,
+full original handoffs, stable real WAN and user-facing online flow remain.
+
+Follow-up runtime receipts: the exact original per-overlay result clear-frame
+helper resolves the result-panel autosave (the regular gameplay flip is not
+called in that panel). Actual Level02 native bonus at136, automatic source
+result SAVE at251, both stock slot0 saves byte-identical (1,836,416 bytes),
+completed before any ready input; first confirmation293 waited, second320
+admitted. Evidence v77-result-autosave.json. The two checkpoint slot0 cold
+resume receipts are also retained. Level09 clean stock rollback-mode run
+(no impairment) passed 12 changing inputs, reached352+, confirmed samples
+224,256,288,320, both resolved351 and no desync. This resolves the clean
+Level09 rollback-mode check, not the failed overflowing impairment test.

@@ -8,13 +8,15 @@ from pathlib import Path
 from qualify_live_receipt import NATIVE_PERSIST_PATTERN
 from qualify_live_evidence import digest_rows
 from qualify_integrated_session import VIEWS,INTEGRATED
-from fixture_link import FixtureLink,PROFILES
+from fixture_link import FixtureLink,PROFILES,verify_blackout
 from qualify_campaign_link import campaign_profile,strict_resume_interval,verify_phases,CampaignEvidenceError,LOAD_BARRIER,verify_campaign_view_counters
 
 def run(opt):
     kit,exe,disc,bios,here=[getattr(opt,k).resolve() for k in ('kit','exe','disc','bios','output')]
     link=None;profile=None;load_traffic=None
     fault_profile=getattr(opt,'link_profile',None)
+    blackout_ms=getattr(opt,'blackout_ms',None)
+    if blackout_ms is not None and not fault_profile:raise RuntimeError('blackout requires --link-profile')
     if fault_profile:
         # Restrict to the real, no-placement campaign route. The other
         # qualification branches are deliberately separate fixture builds.
@@ -78,6 +80,10 @@ def run(opt):
             d=here/f'data{i}';mc=d/'solo-cards';mc.mkdir(parents=True)
             dst=mc/relative[i];dst.parent.mkdir(parents=True);shutil.copyfile(saved[i],dst)
             env=dict(os.environ,PSX_BIOS_HLE='1',PSX_NETPLAY='1',PSX_NET_SLOT=str(i),PSX_NET_SLOTS='2',PSX_NET_INPUT_PLAYER=str(i),PSX_NET_DELAY='2',PSX_NET_SESSION_ID='949',PSX_NET_BIND=f'127.0.0.1:{29120+i}',PSX_NET_PEER=f'127.0.0.1:{29121-i}',PSX_NET_TRANSPORT='lan',PSX_NET_MODE='delay',BTJ_COOP_INPUT_TRACE='1',BTJ_COOP_TEST_EXIT_LEVEL=str(opt.campaign_probe or 2),PSX_NET_DIAG='1',PSX_NET_DIGEST='1',PSX_INTERNAL_RESOLUTION='native',SDL_VIDEODRIVER='offscreen',LIBGL_ALWAYS_SOFTWARE='1',PSX_RENDER_PASS_VERIFY='1',MESA_SHADER_CACHE_DIR=str(d/'mesa-cache'))
+            if blackout_ms is not None:
+                # Match the pinned runtime's normal liveness threshold,
+                # not an inherited development override that masks timeout.
+                env["PSX_NET_LIVENESS_MS"]="1500"
             if link:
                 host,port=link.endpoint(i)
                 env["PSX_NET_PEER"]=f"{host}:{port}"
@@ -483,8 +489,58 @@ def run(opt):
             rr=[NATIVE_PERSIST_PATTERN.findall(x) for x in postload_actor_logs()];cand=[v for v in rr[0] if v in rr[1] and int(v[1])>int(state[1]) and max(abs(positions(v)[j]-positions(state)[j]) for j in (0,1))>=180]
             return cand[-1] if cand else None
         m=wait(moved,90 if opt.require_campaign_render else 45);q(1,'set_input',port=1,buttons='0xffff');print('FRESH_NATIVE_ACTOR_MOVED',m[:13],flush=True)
+        outage=None;last_move=m
+        if blackout_ms is not None:
+            # First reach admitted gameplay beyond the runtime's early
+            # boot liveness exemption (sim <48); neutral before the cut.
+            def cut_ready():
+                ss=[q(i,'netplay_status') for i in (0,1)]
+                if not all(x['active'] and x['players']==2 and not x['desync'] and x['tick']>=96 for x in ss):
+                    return None
+                r=[NATIVE_PERSIST_PATTERN.findall(t) for t in postload_actor_logs()]
+                rows=[v for v in r[0] if v in r[1] and int(v[0])>int(m[0]) and not int(v[4],16)&0xf000]
+                return (rows[-1],ss) if rows else None
+            before_cut,pre_status=wait(cut_ready,90)
+            barrier_counts=[t.count(LOAD_BARRIER) for t in load_epoch()]
+            if barrier_counts!=[1,1]:raise CampaignEvidenceError('unexpected load epoch before blackout')
+            print('CAMPAIGN_BLACKOUT_START',blackout_ms,pre_status,flush=True)
+            link.begin_blackout()
+            time.sleep(blackout_ms/1000)
+            cut=link.end_blackout()
+            print('CAMPAIGN_BLACKOUT_END',cut,flush=True)
+            # Original directional input only. Require a new native motion
+            # row after reopening, with the original directional held bits.
+            # Try another direction if the actor reached a terrain wall.
+            def resumed_motion():
+                if [t.count(LOAD_BARRIER) for t in load_epoch()]!=barrier_counts:
+                    raise CampaignEvidenceError('new LOAD barrier during blackout recovery')
+                ss=[q(i,'netplay_status') for i in (0,1)]
+                if not all(x['active'] and x['players']==2 and not x['desync'] for x in ss):
+                    raise CampaignEvidenceError('session did not survive blackout')
+                if any(x.get('host')!=y.get('host') or x.get('architecture')!=y.get('architecture')
+                       for x,y in zip(ss,pre_status)):
+                    raise CampaignEvidenceError('peer identity or transport changed during blackout')
+                if not all(x['tick']>max(y['tick'] for y in pre_status) for x in ss):return None
+                r=[NATIVE_PERSIST_PATTERN.findall(t) for t in postload_actor_logs()]
+                rows=[v for v in r[0] if v in r[1] and int(v[0])>int(before_cut[0])
+                      and int(v[1])>int(before_cut[1]) and int(v[4],16)&0xf000
+                      and max(abs(positions(v)[j]-positions(before_cut)[j]) for j in (0,1))>=180]
+                return (rows[-1],ss) if rows else None
+            continued=None
+            for mask in ('0xffef','0xffbf','0xffdf','0xff7f'):
+                q(1,'set_input',port=1,buttons=mask)
+                try:continued=wait(resumed_motion,30)
+                except RuntimeError as err:
+                    if str(err)!='timeout':raise
+                finally:q(1,'set_input',port=1,buttons='0xffff')
+                if continued:break
+            if not continued:raise CampaignEvidenceError('no native movement after blackout')
+            last_move,after_status=continued
+            outage={'requested_ms':blackout_ms,'cut':cut,'before_native':before_cut[:13],
+                   'after_native':last_move[:13],'before_status':pre_status,'after_status':after_status,
+                   'load_barrier_counts':barrier_counts}
         def post_digests():
-            if link:return strict_resume_interval(load_epoch(),int(state[0]),int(m[0]))
+            if link:return strict_resume_interval(load_epoch(),int(state[0]),int(last_move[0]))
             post=[x.split('peer ready, resuming lockstep')[-1] for x in logs()]
             a,b=map(digest_rows,post);common=sorted(set(a)&set(b))
             if any(a[t]!=b[t] for t in common):raise RuntimeError('restored canonical digest mismatch')
@@ -495,7 +551,7 @@ def run(opt):
         if not overlap or rr[0][:overlap]!=rr[1][:overlap]:raise RuntimeError('restored native actor mismatch')
         if link:
             common_rows=rr[0][:overlap]
-            if state not in common_rows or m not in common_rows or any(
+            if state not in common_rows or m not in common_rows or last_move not in common_rows or any(
                 int(v[0])>=int(w[0]) or int(v[1])+1!=int(w[1])
                 for v,w in zip(common_rows,common_rows[1:])
             ) or any(v[-1]!='1' for v in common_rows):
@@ -548,7 +604,9 @@ def run(opt):
             clean=clean and all(proc.returncode==0 for proc in ps)
             link.close();result=link.result()
             phases=verify_phases(result,fault_profile,load_traffic,movement_traffic)
-            report.update({'ok':bool(clean and phases),'campaign_executable_profile':profile,
+            blackout_ok=(blackout_ms is None or verify_blackout(result,blackout_ms))
+            report.update({'ok':bool(clean and phases and blackout_ok),'blackout_verified':blackout_ok if blackout_ms is not None else None,
+                'blackout_recovery':outage,'campaign_executable_profile':profile,
                 'executable_sha256':hashlib.sha256(exe.read_bytes()).hexdigest(),
                 'network_fault_profile':fault_profile,'network_fault_result':result,
                 'network_load_traffic':load_traffic,'network_postload_traffic':movement_traffic,
@@ -598,4 +656,5 @@ if __name__=='__main__':
     p.add_argument('--require-campaign-pickups',action='store_true',help='Require original stock +1/+5, life and checkpoint in separately compiled controlled-placement fixture')
     p.add_argument('--link-profile',choices=PROFILES,help='Isolated loopback UDP fault link, active before coordinated LOAD through native movement')
     p.add_argument('--link-seed',type=int,default=1)
+    p.add_argument('--blackout-ms',type=int,choices=(250,500,750),help='One complete bidirectional packet cut in admitted gameplay after stock LOAD; require continued native movement without new LOAD')
     run(p.parse_args())

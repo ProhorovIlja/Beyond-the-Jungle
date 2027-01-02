@@ -85,6 +85,12 @@ def run(opt):
             s=[q(i,'savestate_status') for i in (0,1)]
             return s if all(v['generation']>a['generation'] and v['last_op']=='load' and v['last_ok']==1 and v['last_slot']==opt.load_slot and v['pending']==0 for v,a in zip(s,before)) else None
         loaded=wait(completed,150);print('FRESH_NATIVE_LOAD_COMPLETED',loaded,flush=True)
+        if opt.kryll_natural_mount:
+            # Authentic opening save has a dangerous initial source attack;
+            # controlled placement is allowed before any source contact.
+            q(1,'set_input',port=1,buttons='0xfff6')
+            t=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=t+9,60)
+            q(1,'set_input',port=1,buttons='0xffff')
         if opt.qualify_rollback_replay:
             # Native two-client stock rollback, no debug guest writes. The
             # transport's existing test-only latency/loss simulator is used;
@@ -348,6 +354,78 @@ def run(opt):
                 h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
                 report=dict(scope='Fresh restored original victory autosave; P2 alone holds vote, then real P1 confirm admits the original transition. Completion of following native scene is a distinct check.',level=level,before=before,after_p2=still,votes=shared(vote),next_level=readword(0x9f0017fc),next_constructor=next_ctor,transition_progress=progress,transition_pass=bool(next_ctor),canonical_matches=common,canonical_match=match,ok=match and accepted(2,0) and accepted(3,1))
                 (here/'boss-result-resume.json').write_text(json.dumps(report,indent=2));print('BOSS_RESULT_RESUME',report,flush=True);return
+            if opt.scourge_section_route:
+                assert level==14 and readword(0x80065dd4)==3
+                place=re.compile(r'BTJ_SCOURGE_SECTION_PLACE tick=(\d+) region=(\d+) xz=(-?\d+)/(-?\d+)')
+                region=re.compile(r'BTJ_SCOURGE_SOURCE_REGION tick=(\d+) p1=(-?\d+) p2=(-?\d+)')
+                before=[readword(a)for a in (0x80063dcc,0x80065dd4,0x80065dfc,0x9f001260)]
+                print('SCOURGE_SECTION_PRE',before,flush=True)
+                def source_ready():
+                    return readword(0x80063dcc)>=4 or (readword(0x80063dcc)==3 and readword(0x80065dfc)==1 and readword(0x9f001148) in (25,26))
+                try:wait(source_ready,220)
+                except RuntimeError:
+                    print('SCOURGE_SECTION_READY_TIMEOUT',[readword(a)for a in (0x80063dcc,0x80065dd4,0x80065dfc,0x80063fd4,0x80064004,0x9f001148,0x9f0012f0)],flush=True);return
+                # The stock chute controller in mode 25 accepts left/right
+                # and the original configured jump button. Use its actual
+                # authored region 21 extent to steer, not a phase write.
+                actions=[];obj=0x8006fea4+21*28
+                target=[readword(obj),readword(obj+8),readword(obj+16,2),readword(obj+18,2)]
+                pos=lambda:[readword(a)for a in (0x9f001184,0x9f001188,0x9f00118c)]
+                print('SCOURGE_CHUTE_NATIVE_READY',target,pos(),readword(0x9f001148),flush=True)
+                def advance(n):
+                    t=q(1,'netplay_status')['tick'];wait(lambda:q(1,'netplay_status')['tick']>=t+n or readword(0x80063dcc)>=4,120)
+                # The chute uses the original moving floor plates. Riding
+                # them is the ordinary path; jumping at the very beginning
+                # dismounts the source support and strands the actor.
+                # Observe original world coordinates/stock support rather than
+                # inventing a forward velocity or manufacturing a phase.
+                travel=[];start=q(1,'netplay_status')['tick'];last=[-96]
+                def riding():
+                    tick=q(1,'netplay_status')['tick']
+                    if tick-last[0]>=72:
+                        last[0]=tick;support=readword(0x9f001140)
+                        x,_,z=pos();tile_ptr=readword(0x8005ccfc);tile=tile_ptr+12*((z>>10)*16+(x>>10))
+                        data=[tick,pos(),support,readword(0x8005ca00),readword(0x80065f14),readword(0x9f0012f0),readword(0x80063dcc),dict(source_tile=hex(tile),tile_words=[readword(tile+k*4) for k in range(3)] if 0x80000000<=tile<=0x801fff00 else [],source_conveyor_enabled=readword(0x8005ca64),personal_object_contact=readword(0x9f001138),primary_object_contact=readword(0x8005c9f8),source_position=[readword(a) for a in (0x80054df0,0x80054df4,0x80054df8)],source_global210=readword(0x80065dfc))]
+                        travel.append(data);print('SCOURGE_CHUTE_NATIVE_RIDE',data,flush=True)
+                    return readword(0x80063dcc)>=4 or tick>=start+520 or (pos()[2]>=target[1]-1200 and readword(0x9f001148) in(25,26))
+                try:wait(riding,180)
+                except RuntimeError:pass
+                for attempt in range(3):
+                    if readword(0x80063dcc)>=4:break
+                    x=pos()[0];goal=target[0]+target[2]//2
+                    if abs(x-goal)>60:
+                        wire='0xffdf' if x<goal else '0xff7f'
+                        q(1,'set_input',port=1,buttons=wire)
+                        t=q(1,'netplay_status')['tick']
+                        wait(lambda:abs(pos()[0]-goal)<=100 or q(1,'netplay_status')['tick']>=t+60 or readword(0x80063dcc)>=4,120)
+                        q(1,'set_input',port=1,buttons='0xffff');advance(9)
+                    options=readword(0x8005c7e0);jump=readword(options+0x1a8,2)
+                    wire=hex(0xffff^(((jump&255)<<8)|(jump>>8)))
+                    q(1,'set_input',port=1,buttons=wire);advance(12);q(1,'set_input',port=1,buttons='0xffff');advance(36)
+                    actions.append([attempt,pos(),readword(0x9f0012f0),readword(0x80063dcc)])
+                    print('SCOURGE_CHUTE_NATIVE_INPUT',actions[-1],flush=True)
+                if readword(0x80063dcc)<4:
+                    # Representative controlled geometry fallback; the
+                    # actual source region lookup and authored rule remain.
+                    t=q(1,'netplay_status')['tick'];q(1,'set_input',port=1,buttons='0xfff6')
+                    wait(lambda:readword(0x80063dcc)>=4 or q(1,'netplay_status')['tick']>=t+24,80);q(1,'set_input',port=1,buttons='0xffff')
+                    try:wait(lambda:readword(0x80063dcc)>=4,120)
+                    except RuntimeError:pass
+                after=[readword(a)for a in (0x80063dcc,0x80065dd4,0x80065dfc,0x9f001260,0x9f0012f0)]
+                h0,h1=map(digest_rows,post());common=sorted(set(h0)&set(h1));match=bool(common and all(h0[t]==h1[t] for t in common))
+                report=dict(scope='Original post-hit-3 native authored chute trigger; actual survivor region lookup, controlled position in original authored region box, no phase writes.',before=before,after=after,native_input_actions=actions,native_ride=travel,source_region_box=target,placement=shared(place),regions=shared(region),canonical_matches=common,canonical_match=match,ok=match and after[0]>=4 and after[1]==3)
+                if report['ok']:
+                    baseline=[q(i,'savestate_status') for i in(0,1)];q(0,'savestate',op='save',slot=9)
+                    def complete():
+                        st=[q(i,'savestate_status')for i in(0,1)]
+                        return st if all(x['generation']>y['generation'] and x['last_ok']==1 and x['last_op']=='save' and x['last_slot']==9 and x['pending']==0 for x,y in zip(st,baseline)) else None
+                    wait(complete,120);paths=[next((here/f'data{i}'/'solo-cards').rglob('*slot09.pst'))for i in(0,1)]
+                    hashes=[hashlib.sha256(x.read_bytes()).hexdigest()for x in paths];assert hashes[0]==hashes[1]
+                    targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
+                    assert all(targets) and targets[0][-1][1]==targets[1][-1][1]
+                    receipt=dict(scope='Private actual original source Scourge second-section start after genuine source region transition; no user boss save.',level=14,first_source_controller='8001c85c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),hits=3,ok=True)
+                    shutil.copyfile(paths[0],here/'scourge-section2.pst');(here/'scourge-section2.json').write_text(json.dumps(receipt,indent=2));report['retained']=receipt
+                (here/'scourge-section-route.json').write_text(json.dumps(report,indent=2));print('SCOURGE_SECTION_ROUTE_RESULT',report,flush=True);return
             if opt.scourge_survivor:
                 assert level==14
                 initial=[readword(0x80065dd4,4,i) for i in(0,1)]
@@ -406,7 +484,8 @@ def run(opt):
                                     g=[1,4,5,11,20,21,50,51,53,69,209,229,230,233,238]
                                     print('SCOURGE_AUTHORED_STATE',tick,{i:readword(base+40*i) for i in g},
                                           'p1mode',readword(0x8005ca88),'p2mode',readword(0x9f001148),flush=True)
-                                return readword(0x8006625c)==0 and readword(0x8005c928)==0 and readword(0x80065e4c)!=0 and readword(0x9f001148) in (0,1,2)
+                                hits=readword(0x80065dd4); phase=readword(0x80063dcc)
+                                return phase==(2 if hits<3 else 6 if hits<6 else 8) and readword(0x8006625c)==0 and readword(0x8005c928)==0 and readword(0x80065e4c)!=0 and readword(0x9f001148) in (0,1,2)
                             wait(vulnerable,650)
                         except RuntimeError as err:
                             print('SCOURGE_SOURCE_WINDOW_NOT_READY',str(err),[readword(a) for a in (0x80065dd4,0x8006625c,0x8005c928,0x80065e4c,0x9f001148,0x80063dcc,0x80065eec,0x80065f14)],flush=True);break
@@ -484,6 +563,17 @@ def run(opt):
                 stock=[[readword(0x800708a8,4,i),readword(0x9f001340,4,i)]for i in(0,1)]
                 report=dict(scope='Controlled availability and actual positional contact with original type-4 ammo mechanism; original authored script grants ammo, no injected stock.',pickup=pickup,stock=stock,canonical_match=match,canonical_matches=common,ok=match and stock==[[0,5],[0,5]])
                 (here/'kryll-pickup-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_PICKUP_FIXTURE_RESULT',report,flush=True);return
+            if opt.kryll_platform_inspect:
+                assert level==13
+                n=readword(0x80067a3c)
+                def signed(addr):
+                    x=readword(addr);return x-0x100000000 if x>=0x80000000 else x
+                records=[]
+                for idx in (0,1,63,64):
+                    a=0x800852c0+76*idx
+                    records.append(dict(index=idx,active=readword(a+2,2),type=readword(a,1),xyz=[signed(a+4+4*k)for k in range(3)],native_geometry=hex(readword(a+0x34))))
+                info=dict(count=n,records=records,player=[readword(0x9f000920),readword(0x9f001260),readword(0x9f001148)],source=[readword(0x8006e968),readword(0x80070dd0),readword(0x80070c40)])
+                (here/'kryll-platform-inspect.json').write_text(json.dumps(info,indent=2));print('KRYLL_PLATFORM_INSPECT',info,flush=True);return
             if opt.kryll_natural_mount:
                 assert level==13 and readword(0x8006e968)>=2
                 def advance(n):
@@ -531,12 +621,22 @@ def run(opt):
                 # Complete the source Fire Djinn opener using P2's original
                 # physical melee input; do not write encounter stage or enemy HP.
                 djinn=re.compile(r'BTJ_KRYLL_DJINN_HIT tick=(\d+) index=(\d+) hits=(\d+)/(\d+)')
-                opening=[]
+                opening=[];opening_placed=False
                 for attempt in range(16):
                     st=[readword(a) for a in (0x8006e968,0x8007d81c,0x8007d828,0x8007d82c,0x9f001148)]
                     print('KRYLL_DJINN_BEFORE',attempt,st,flush=True)
                     if st[0]>0:break
                     if st[1]==0:
+                        if opt.kryll_opening_save and not opening_placed:
+                            # Positional placement on the original cannon
+                            # approach ONLY, while ordinary source actor and
+                            # collision remain active. Avoid retaining an
+                            # actor in the already verified fatal fall path.
+                            p=re.compile(r'BTJ_KRYLL_MOUNT_PLACE tick=(\d+) platform=(\d+) xyz=(-?\d+)/(-?\d+)/(-?\d+)')
+                            q(1,'set_input',port=1,buttons='0xfff6')
+                            try:wait(lambda:shared(p),60);opening_placed=True
+                            except RuntimeError:pass
+                            q(1,'set_input',port=1,buttons='0xffff')
                         advance(30);opening.append([st,[readword(a) for a in (0x8006e968,0x8007d81c,0x8007d828,0x8007d82c,0x9f001148)]]);continue
                     q(1,'set_input',port=1,buttons='0x7ffc');advance(16)
                     q(1,'set_input',port=1,buttons='0xffff');advance(18)
@@ -549,6 +649,8 @@ def run(opt):
                     (here/'kryll-victory-fixture.json').write_text(json.dumps(report,indent=2));print('KRYLL_OPENING_RESULT',report,flush=True);return
                 wait(lambda:readword(0x80070c40)!=0,150)
                 if opt.kryll_opening_save:
+                    if opening_placed:
+                        wait(lambda:readword(0x9f001260)==0 and readword(0x9f001148) in (0,1,2),100)
                     # Stock coordinated save at actual authored phase 2,
                     # before any controlled cannon mode / reserve setup.
                     baseline=[q(i,'savestate_status') for i in(0,1)]
@@ -561,7 +663,7 @@ def run(opt):
                     hashes=[hashlib.sha256(x.read_bytes()).hexdigest()for x in paths];assert hashes[0]==hashes[1]
                     targets=[re.findall(r'save slot=9 — staging @ sim=(\d+) \(target=(\d+)\)',t)for t in logs()]
                     assert all(targets) and targets[0][-1][1]==targets[1][-1][1]
-                    receipt=dict(scope='Private actual original encounter phase 2, following three native Fire Djinn hits by P2. No cannon or stage writes.',level=13,first_source_controller='8001da5c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),state=source_state(),opening=opening,djinn=shared(djinn),ok=True)
+                    receipt=dict(scope='Private actual original encounter phase 2, following three native Fire Djinn hits by P2. No cannon or stage writes.',level=13,first_source_controller='8001da5c',coordinated_stock_save_tick=int(targets[0][-1][1]),identical_save=True,save_sha256=hashes[0],save_bytes=paths[0].stat().st_size,native_save_relative_path=str(paths[0].relative_to(here/'data0'/'solo-cards')),state=source_state(),opening=opening,djinn=shared(djinn),approach_placed=opening_placed,ok=True)
                     shutil.copyfile(paths[0],here/'kryll-opening.pst');(here/'kryll-opening.json').write_text(json.dumps(receipt,indent=2))
                     print('KRYLL_OPENING_SAVED',receipt,flush=True);return
                 q(1,'set_input',port=1,buttons='0xfffc');wait(lambda:shared(init),80);q(1,'set_input',port=1,buttons='0xffff');advance(6)
@@ -1588,6 +1690,8 @@ def run(opt):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('kit','exe','disc','bios','output'):p.add_argument('--'+k,type=Path,required=True)
+    p.add_argument('--scourge-section-route',action='store_true')
+    p.add_argument('--kryll-platform-inspect',action='store_true')
     p.add_argument('--kryll-opening-save',action='store_true')
     p.add_argument('--kryll-natural-mount',action='store_true')
     p.add_argument('--scourge-survivor',action='store_true',help='Verify original scripted restart when only one seat died')

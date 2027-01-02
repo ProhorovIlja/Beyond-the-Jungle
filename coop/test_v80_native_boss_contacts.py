@@ -29,7 +29,8 @@ class NativeBossContacts(unittest.TestCase):
     def test_original_script_survivor_operand(self):
         src=(ROOT/'btj_native_boss_shared_gates.h').read_text()
         self.assertIn('boss_lifecycle_mask(s)==1u',src)
-        self.assertIn('if(type==1u)cpu->gpr[18]=mode;',src)
+        self.assertIn('cpu->gpr[18]=actor[type]',src)
+        self.assertIn('boss_camera_region_word(s,14u)',src)
         self.assertIn('native_scourge_script_site',src)
         self.assertIn('native_scourge_world_site',src)
         self.assertIn('cpu->gpr[2]=1u;',src)

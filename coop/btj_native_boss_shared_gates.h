@@ -21,7 +21,7 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
          * only its branch operand while the other seat truly survives;
          * the original primary death contact and animation stay untouched. */
         if(boss_lifecycle_mask(s)==1u&&!cpu->gpr[2]&&!psx_mod_read_word(0x8005c888u)&&!psx_mod_read_word(0x8005ca10u)&&
-           psx_mod_read_word(0x8005ca88u)==19u&&
+           (int32_t)psx_mod_read_word(0x8005c9ccu)<=0&&
            boss_bank_word(&native_boss_motion[2],s,0x8005ca88u)!=19u&&psx_mod_read_word(s+P2_HEALTH)>0u){
             cpu->gpr[2]=1u;
             if(trace()&&!(psx_netplay_sim_tick()&31u))fprintf(stderr,"BTJ_BOSS_WORLD_SURVIVOR level=14 tick=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(SCOURGE_HITS));
@@ -33,9 +33,15 @@ static void boss_shared_gate(CPUState *cpu,uint32_t pc) {
             const uint32_t cond=cpu->gpr[19];
             if(ram(cond,12u)){
                 const uint32_t type=psx_mod_read_byte(cond),rhs=psx_mod_read_byte(cond+4u);
-                const uint32_t mode=boss_bank_word(&native_boss_motion[2],s,0x8005ca88u);
-                if(type==1u)cpu->gpr[18]=mode;
-                if(rhs==1u)cpu->gpr[17]=mode;
+                const NativeBossMotion *d=&native_boss_motion[2];
+                const uint32_t mode=boss_bank_word(d,s,0x8005ca88u);
+                /* These are the stock expression operand types 0..4:
+                 * authored region, actor mode, animation frame, HP,
+                 * and actor state. Shared variables/objects are untouched. */
+                const uint32_t actor[5]={boss_camera_region_word(s,14u),mode,
+                    boss_bank_word(d,s,0x8005c9e4u),psx_mod_read_word(s+P2_HEALTH),boss_bank_word(d,s,0x8005c9d8u)};
+                if(type<5u&&(type||psx_mod_read_word(s+BOSS_CAMERA_VALID)))cpu->gpr[18]=actor[type];
+                if(rhs<5u&&(rhs||psx_mod_read_word(s+BOSS_CAMERA_VALID)))cpu->gpr[17]=actor[rhs];
                 if(trace()&&type==1u&&mode!=19u&&psx_mod_read_half(cond+6u)==19u&&psx_mod_read_word(cond+8u)==0u)
                     fprintf(stderr,"BTJ_BOSS_SCRIPT_SURVIVOR level=14 tick=%u source_mode=%u survivor_mode=%u hits=%u\n",psx_netplay_sim_tick(),psx_mod_read_word(0x8005ca88u),mode,psx_mod_read_word(SCOURGE_HITS));
             }

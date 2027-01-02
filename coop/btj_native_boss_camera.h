@@ -38,6 +38,13 @@ static uint32_t boss_camera_saved(const NativeBossCamera *c,const uint32_t *bank
     for(unsigned i=0;i<c->count;++i)if(c->fields[i]==field)return bank[i];
     return 0u;
 }
+static uint32_t boss_camera_region_word(uint32_t s,unsigned level){
+    const NativeBossCamera *c=boss_camera_binding(level);
+    if(!c||!psx_mod_read_word(s+BOSS_CAMERA_VALID))return 0xffffffffu;
+    const uint32_t addr=c->gp+(level==14u?0x770u:0x880u);
+    for(unsigned i=0;i<c->count;++i)if(c->fields[i]==addr)return psx_mod_read_word(s+BOSS_CAMERA_BANK+4u*i);
+    return 0xffffffffu;
+}
 /* Execute the exact original camera-zone selectors and the exact native
  * follow routine, using the already projected source actor. No host math. */
 static int boss_camera_native(CPUState *cpu,const NativeBossMotion *d,const NativeBossCamera *c,

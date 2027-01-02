@@ -57,14 +57,19 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     /* The original chain wait animation belongs to the player who reaches
      * it. Do not replay the shared result or end-scene controller in P2. */
     if(gladiator&&(psx_mod_read_word(s+BOSS_CHAIN_READY)||psx_mod_read_word(d->gp+0x1c0u)))return;
+    unsigned player_enabled=1u;
     if(!gladiator){
-        /* Exact original controller gates: neither the native introduction,
-         * pause/menu handlers nor a disabled original pad is P2 gameplay. */
+        /* The original native introduction cannot instantiate P2 yet.
+         * Once initialized, however, stock scripted control-disable
+         * gates zero the pad but STILL advance the actor's current state
+         * and animation (especially Scourge's inter-section sequence).
+         * Do not turn that short input lock into a permanent P2 freeze. */
         const unsigned enabled=psx_mod_read_word(level==13u?0x80070c40u:0x80065e4cu);
+        player_enabled=enabled!=0u;
         const unsigned menu=psx_mod_read_word(d->gp+(level==13u?0x1b0u:0x160u))||
                             psx_mod_read_word(d->gp+(level==13u?0x19cu:0x164u))||
                             (level==13u&&psx_mod_read_word(d->gp+0x104u));
-        if(!enabled||menu)return;
+        if((!enabled&&!steps)||menu)return;
         if(!steps){
             const int32_t hp=(int32_t)psx_mod_read_word(hp_address);
             if(hp<=0||hp>255)return;
@@ -154,7 +159,7 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     const uint32_t hp_before=psx_mod_read_word(hp_address);
     for(unsigned k=0;k<3u;++k)world_before[k]=psx_mod_read_word(d->position+k*4u);
 
-    const uint32_t h=native_mask(held)&0xf0ffu,pr=native_mask(held&~old)&0xf0ffu;
+    const uint32_t h=player_enabled?(native_mask(held)&0xf0ffu):0u,pr=player_enabled?(native_mask(held&~old)&0xf0ffu):0u;
 #ifdef BTJ_COOP_TEST_BOSS_VALVE
     const uint32_t held_native=placed?0u:h,pressed_native=placed?0u:pr;
 #else
@@ -307,6 +312,22 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
 #endif
 
     const uint32_t hp_after_contact=psx_mod_read_word(hp_address);
+#ifdef BTJ_COOP_TEST_SCOURGE_HIT_FIXTURE
+    /* Private representative traversal qualification at the original
+     * authored chute exit box. Source region lookup and authored rule
+     * own the trigger; no phase/control/region value is written here. */
+    if(level==14u&&steps&&held==9u&&psx_mod_read_word(0x80063dccu)==3u&&psx_mod_read_word(0x80065dfcu)==1u){
+        const unsigned region=21u;const uint32_t obj=0x8006fea4u+0x1cu*region;
+        const uint32_t x0=psx_mod_read_word(obj),z0=psx_mod_read_word(obj+8u);
+        const uint32_t w=psx_mod_read_half(obj+0x10u),h=psx_mod_read_half(obj+0x12u);
+        if(w&&h&&w<20000u&&h<20000u){
+            const uint32_t x1=x0+w/2u,z1=z0+h/2u;
+            psx_mod_write_word(d->position,x1);psx_mod_write_word(d->position+8u,z1);
+            psx_mod_write_word(p2+24u,x1-psx_mod_read_word(0x80054500u));psx_mod_write_word(p2+32u,z1-psx_mod_read_word(0x80054508u));
+            if(trace())fprintf(stderr,"BTJ_SCOURGE_SECTION_PLACE tick=%u region=%u xz=%d/%d\n",tick,region,(int32_t)x1,(int32_t)z1);
+        }
+    }
+#endif
     uint32_t camera_bank[BOSS_CAMERA_FIELDS]={0};uint64_t camera_cycles=0;
     const unsigned blocked_before=probe_blocked_reads+probe_blocked_writes;
     *cpu=probe_saved_cpu;cpu->read_word=probe_read_word;cpu->read_half=probe_read_half;cpu->read_byte=probe_read_byte;
@@ -369,6 +390,15 @@ static void boss_motion_probe(CPUState *cpu,const NativeBossController *control)
     ))return;
     if(level==13u&&!gun.active)psx_mod_write_word(s+KRYLL_P2_COOLDOWN,psx_mod_read_word(s+KRYLL_P2_COOLDOWN)+1u);
     if(camera_ok){
+        /* The existing stock camera selector already computes the
+         * exact source authored region; reuse its existing private bank
+         * for script operands rather than executing another lookup. */
+        if(level==14u){
+            const uint32_t region=boss_camera_saved(camera,camera_bank,0x8005ce98u);
+            const uint32_t old=boss_camera_region_word(s,14u);
+            if(trace()&&(!psx_mod_read_word(s+BOSS_CAMERA_VALID)||old!=region))
+                fprintf(stderr,"BTJ_SCOURGE_SOURCE_REGION tick=%u p1=%d p2=%d\n",tick,(int32_t)psx_mod_read_word(0x8005ce98u),(int32_t)region);
+        }
         for(unsigned i=0;i<camera->count;++i)psx_mod_write_word(s+BOSS_CAMERA_BANK+4u*i,camera_bank[i]);
         psx_mod_write_word(s+BOSS_CAMERA_VALID,1u);psx_mod_write_word(s+BOSS_CAMERA_TICK,tick);
         if(trace())fprintf(stderr,"BTJ_BOSS_CAMERA_NATIVE level=%u tick=%u p1=%d/%d/%d p2=%d/%d/%d distance=%u cycles=%llu restored=%d\n",

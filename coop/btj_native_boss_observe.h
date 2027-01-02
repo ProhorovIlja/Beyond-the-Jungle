@@ -38,6 +38,15 @@ static void boss_controller_entry(CPUState *cpu,uint32_t addr) {
 #endif
 #ifdef BTJ_COOP_EXPERIMENTAL_BOSS_LIFECYCLE
     boss_lifecycle_pre(d);
+    /* Native cinematic state may briefly move the original primary body
+     * during a section transition. A latched dead seat must still not
+     * supply gameplay input, even if the stock animation mode changes.
+     * Permit the stock pause control and shared victory confirmation. */
+    if(d->level>=13u&&boss_lifecycle_mask(private_storage)==1u){
+        const unsigned menu=psx_mod_read_word(d->gp+(d->level==13u?0x1b0u:0x160u))||
+                            psx_mod_read_word(d->gp+(d->level==13u?0x19cu:0x164u));
+        if(!menu){cpu->gpr[4]&=0x800u;cpu->gpr[5]&=0x800u;}
+    }
 #ifdef BTJ_COOP_TEST_BOSS_LIFECYCLE_FIXTURE
     PsxNetPad fixture_damage;
     if(psx_mod_read_word(private_storage+BOSS_STEPS)&&psx_netplay_sim_pad(0,&fixture_damage)&&((~fixture_damage.buttons)&0xffffu)==BOSS_DAMAGE_QA_CHORD){
